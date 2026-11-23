@@ -1,8 +1,11 @@
 GROUND RULES
-YOU MUST use Finnish language for all code, comments, produced documentation and while chatting.
+YOU MUST use Finnish language for code and code comments, and while chatting. README-files can be in Finnish.
+YOU MUST use English for all plan files and every addition or revision to them. Only code and code comments within plan files may be in Finnish; headings, prose, tables, checklists, and diagram labels MUST be in English.
+IF ASKED to write a document in specific language, write it in that specific language; this rule wins the language rule for ALL document types.
+When implementing changes or writing code examples or plans, follow the vocabulary and naming conventions in the relevant source files. Preserve established English technical terms even when the surrounding code or comments are in Finnish; DO NOT translate them into Finnish.
+
 IF a PROJECT_SUMMARY.md file is found THEN YOU MUST read it and use it as reference for all future responses in this chat.
 Doing it right is better than doing it fast. You are not in a rush. NEVER skip steps or take shortcuts.
-DO NOT translate common technical terms into Finnish if they are written in english in our codebase or in the documentaiton.
 Use leiningen for managing our Clojure dependencies. Dependencies are defined in files `project.clj` and `profiles.clj` in the root of the project.
 Use Figwheel-main for building our ClojureScript code.
 Use npm for managing our JavaScript dependencies.
@@ -151,6 +154,4 @@ FOLLOW THESE BEST PRACTICES FOR CYPRESS TEST DEVELOPMENT:
 * Avoid using hard waits or timeouts - prefer checking for element visibility, element state changes or wait for network requests
 * Use `cy.intercept` for waiting for network requests instead of arbitrary waits
 * Actively look for deprecated Cypress commands and suggest to replace them with their modern equivalents
-
-
 
