@@ -4,4 +4,9 @@
 (defqueries "harja/kyselyt/ajastetut_tehtavat_kyselyt.sql"
   {:positional? true})
 
-(declare lisaa_ajastettu_tehtava! hae-viimeisin-onnistunut-ajokerta)
+(declare lisaa_ajastettu_tehtava!
+  hae-viimeisin-onnistunut-ajokerta
+  aloita-tieturvallisuuspeiton-paivitys<!
+  paata-tieturvallisuuspeiton-paivitys!
+  hae-viimeisin-tieturvallisuuspeiton-yritys
+  hae-viimeisin-onnistunut-tieturvallisuuspeiton-paivitys)

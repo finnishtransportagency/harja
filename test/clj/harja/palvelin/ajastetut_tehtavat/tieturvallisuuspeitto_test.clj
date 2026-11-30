@@ -3,6 +3,7 @@
             [com.stuartsierra.component :as component]
             [harja.palvelin.ajastetut-tehtavat.tieturvallisuuspeitto :as tieturvallisuuspeitto]
             [harja.palvelin.komponentit.tietokanta :as tietokanta]
+            [harja.kyselyt.lukot :as lukot-kyselyt]
             [harja.kyselyt.tieturvallisuuspeitto :as q]
             [harja.testi :refer [hae-kayttajan-id-kayttajanimella
                                  hae-raahen-maanteiden-hoitourakan-2023-2028-id
@@ -89,6 +90,72 @@
         (tieturvallisuuspeitto/laske-puuttuvat-jaksot
           (:db jarjestelma)
           "2023-10-16"))))
+
+(deftest onnistunut-ajo-lokitetaan
+  (let [db (:db jarjestelma)]
+    (u "DELETE FROM ajastetut_tehtavat
+         WHERE tyyppi = 'tieturvallisuuspeiton_paivitys'")
+    (try
+      (with-redefs [tieturvallisuuspeitto/laske-puuttuvat-jaksot
+                    (fn [& _] 3)]
+        (let [vastaus (tieturvallisuuspeitto/aja-tieturvallisuuspeitto db {})
+              loki (first (q-map
+                            "SELECT onnistunut, kasitelty_maara, kaynnistetty, valmistunut
+                               FROM ajastetut_tehtavat
+                              WHERE tyyppi = 'tieturvallisuuspeiton_paivitys'"))]
+          (is (= {:tila :ok :kasitelty-maara 3} vastaus))
+          (is (true? (:onnistunut loki)))
+          (is (= 3 (:kasitelty_maara loki)))
+          (is (instance? java.util.Date (:kaynnistetty loki)))
+          (is (instance? java.util.Date (:valmistunut loki)))))
+      (finally
+        (u "DELETE FROM ajastetut_tehtavat
+             WHERE tyyppi = 'tieturvallisuuspeiton_paivitys'")))))
+
+(deftest epaonnistunut-ajo-lokitetaan-ja-poikkeus-valitetaan
+  (let [db (:db jarjestelma)]
+    (u "DELETE FROM ajastetut_tehtavat
+         WHERE tyyppi = 'tieturvallisuuspeiton_paivitys'")
+    (try
+      (with-redefs [tieturvallisuuspeitto/laske-puuttuvat-jaksot
+                    (fn [& _] (throw (Exception. "testivirhe")))]
+        (is (thrown-with-msg?
+              Exception
+              #"testivirhe"
+              (tieturvallisuuspeitto/aja-tieturvallisuuspeitto db {}))))
+      (let [loki (first (q-map
+                          "SELECT onnistunut, virhe, kasitelty_maara, valmistunut
+                             FROM ajastetut_tehtavat
+                            WHERE tyyppi = 'tieturvallisuuspeiton_paivitys'"))]
+        (is (false? (:onnistunut loki)))
+        (is (re-find #"testivirhe" (:virhe loki)))
+        (is (nil? (:kasitelty_maara loki)))
+        (is (instance? java.util.Date (:valmistunut loki))))
+      (is (lukot-kyselyt/aseta-lukko?
+            db
+            tieturvallisuuspeitto/+lukon-tunniste+
+            60)
+          "Poikkeuksen jälkeen ajo voidaan käynnistää uudelleen")
+      (finally
+        (lukot-kyselyt/avaa-lukko? db tieturvallisuuspeitto/+lukon-tunniste+)
+        (u "DELETE FROM ajastetut_tehtavat
+             WHERE tyyppi = 'tieturvallisuuspeiton_paivitys'")))))
+
+(deftest lukossa-olevaa-ajoa-ei-kaynnisteta-rinnakkain
+  (let [db (:db jarjestelma)
+        laskenta-kutsuttiin? (atom false)]
+    (is (lukot-kyselyt/aseta-lukko?
+          db
+          tieturvallisuuspeitto/+lukon-tunniste+
+          60))
+    (try
+      (with-redefs [tieturvallisuuspeitto/laske-puuttuvat-jaksot
+                    (fn [& _] (reset! laskenta-kutsuttiin? true))]
+        (is (= {:tila :lukossa}
+              (tieturvallisuuspeitto/aja-tieturvallisuuspeitto db {}))))
+      (is (false? @laskenta-kutsuttiin?))
+      (finally
+        (lukot-kyselyt/avaa-lukko? db tieturvallisuuspeitto/+lukon-tunniste+)))))
 
 (deftest pysyva-kajaani-fixtuuri-tuottaa-laskettavan-jakson
   (let [urakka-id (hae-urakan-id-nimella "POP MHU Kajaani 2025-2030")

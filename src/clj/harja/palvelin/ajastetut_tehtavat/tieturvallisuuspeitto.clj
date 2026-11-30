@@ -1,7 +1,9 @@
 (ns harja.palvelin.ajastetut-tehtavat.tieturvallisuuspeitto
   (:require [clojure.spec.alpha :as s]
             [com.stuartsierra.component :as component]
+            [harja.kyselyt.ajastetut-tehtavat-kyselyt :as ajastetut-tehtavat-kyselyt]
             [harja.kyselyt.kayttajat :as kayttajat-kyselyt]
+            [harja.kyselyt.lukot :as lukot-kyselyt]
             [harja.kyselyt.tieturvallisuuspeitto :as q]
             [harja.palvelin.tyokalut.ajastettu-tehtava :as ajastettu-tehtava]
             [harja.palvelin.tyokalut.lukot :as lukot]
@@ -25,8 +27,13 @@
   #{"valmis" "puutteellinen" "ei-vaadittua-verkkoa" "ei-tarkastuksia"})
 (s/def ::verkko_luotu (s/nilable inst?))
 (s/def ::urakka-id pos-int?)
+(s/def ::evk-id pos-int?)
+(s/def ::hoitokauden-alkuvuosi
+  (s/and int? #(>= % 2023)))
 (s/def ::jakso-alku inst?)
 (s/def ::jakso-loppu inst?)
+(s/def ::ajon-rajaus
+  (s/keys :opt-un [::urakka-id ::evk-id ::hoitokauden-alkuvuosi]))
 (s/def ::laskentatulos
   (s/keys :req-un [::vaadittu_pituus ::tarkka_pituus ::toleroitu_pituus
                    ::tarkka_pois_suljettu_pituus ::toleroitu_pois_suljettu_pituus
@@ -54,46 +61,101 @@
   tulos)
 
 (defn laske-puuttuvat-jaksot
-  [db laskenta-aika]
-  (when-not (instance? java.util.Date laskenta-aika)
-    (throw (ex-info "Laskenta-aika ei ole päivämäärä" {:laskenta-aika laskenta-aika})))
-  (let [integraatiokayttaja
-        (first (kayttajat-kyselyt/hae-kayttaja-kayttajanimella
-                 db {:kayttajanimi "Integraatio"}))]
-    (when-not (:id integraatiokayttaja)
-      (throw (ex-info "Integraatiokäyttäjää ei löytynyt tieturvallisuuspeiton laskentaan" {})))
-    (let [puuttuvat-jaksot (q/hae-puuttuvat-jaksot
-                             db
-                             {:laskenta_aika laskenta-aika
-                              :laskentaversio +laskentaversio+})]
-      (doseq [{:keys [urakka-id jakso-alku jakso-loppu]}
-              (map varmista-laskettava-jakso! puuttuvat-jaksot)]
-        (let [tulos (varmista-laskentatulos!
-                      (first
-                        (q/laske-urakan-jakso
-                          db {:urakka_id urakka-id
-                              :jakso_alku jakso-alku
-                              :jakso_loppu jakso-loppu})))]
-          (q/tallenna-urakan-jakso!
-            db
-            (merge tulos
-              {:laskentaversio +laskentaversio+
-               :jakso_alku jakso-alku
-               :jakso_loppu jakso-loppu
-               :urakka_id urakka-id
-               :luoja (:id integraatiokayttaja)}))))
-      (count puuttuvat-jaksot))))
+  ([db laskenta-aika]
+   (laske-puuttuvat-jaksot db laskenta-aika {}))
+  ([db laskenta-aika
+    {:keys [urakka-id evk-id hoitokauden-alkuvuosi] :as rajaus}]
+   (when-not (instance? java.util.Date laskenta-aika)
+     (throw (ex-info "Laskenta-aika ei ole päivämäärä" {:laskenta-aika laskenta-aika})))
+   (when-not (s/valid? ::ajon-rajaus rajaus)
+     (throw (ex-info "Tieturvallisuuspeiton ajon rajaus ei vastaa odotettua muotoa"
+                     {:selitys (s/explain-data ::ajon-rajaus rajaus)})))
+   (let [integraatiokayttaja
+         (first (kayttajat-kyselyt/hae-kayttaja-kayttajanimella
+                  db {:kayttajanimi "Integraatio"}))]
+     (when-not (:id integraatiokayttaja)
+       (throw (ex-info "Integraatiokäyttäjää ei löytynyt tieturvallisuuspeiton laskentaan" {})))
+     (let [puuttuvat-jaksot (q/hae-puuttuvat-jaksot
+                              db
+                              {:laskenta_aika laskenta-aika
+                               :laskentaversio +laskentaversio+
+                               :urakka_annettu (some? urakka-id)
+                               :urakka_id urakka-id
+                               :evk_annettu (some? evk-id)
+                               :evk_id evk-id
+                               :hoitovuosi_annettu (some? hoitokauden-alkuvuosi)
+                               :hoitokauden_alkuvuosi hoitokauden-alkuvuosi})]
+       (doseq [{:keys [urakka-id jakso-alku jakso-loppu]}
+               (map varmista-laskettava-jakso! puuttuvat-jaksot)]
+         (let [tulos (varmista-laskentatulos!
+                       (first
+                         (q/laske-urakan-jakso
+                           db {:urakka_id urakka-id
+                               :jakso_alku jakso-alku
+                               :jakso_loppu jakso-loppu})))]
+           (q/tallenna-urakan-jakso!
+             db
+             (merge tulos
+               {:laskentaversio +laskentaversio+
+                :jakso_alku jakso-alku
+                :jakso_loppu jakso-loppu
+                :urakka_id urakka-id
+                :luoja (:id integraatiokayttaja)}))))
+       (count puuttuvat-jaksot)))))
+
+(def +lukon-tunniste+ "tieturvallisuuspeiton_laskenta")
+
+(defn aja-tieturvallisuuspeitto
+  ([db]
+   (aja-tieturvallisuuspeitto db {}))
+  ([db {:keys [urakka-id evk-id hoitokauden-alkuvuosi] :as rajaus}]
+   (when-not (s/valid? ::ajon-rajaus rajaus)
+     (throw (ex-info "Tieturvallisuuspeiton ajon rajaus ei vastaa odotettua muotoa"
+                     {:selitys (s/explain-data ::ajon-rajaus rajaus)})))
+   (let [lukko-saatu? (atom false)
+         tulos (atom {:tila :lukossa})]
+     (try
+       (lukot/yrita-ajaa-lukon-kanssa
+         db
+         +lukon-tunniste+
+         (fn []
+           (reset! lukko-saatu? true)
+           (let [ajo-id (:id
+                          (ajastetut-tehtavat-kyselyt/aloita-tieturvallisuuspeiton-paivitys<!
+                            db
+                            {:urakka_id urakka-id
+                             :evk_id evk-id
+                             :hoitokauden_alkuvuosi hoitokauden-alkuvuosi}))]
+             (try
+               (let [maara (laske-puuttuvat-jaksot db (java.util.Date.) rajaus)]
+                 (ajastetut-tehtavat-kyselyt/paata-tieturvallisuuspeiton-paivitys!
+                   db
+                   {:id ajo-id
+                    :onnistunut true
+                    :virhe nil
+                    :kasitelty_maara maara})
+                 (reset! tulos {:tila :ok :kasitelty-maara maara})
+                 (log/info "Tieturvallisuuspeiton laskenta käsitteli" maara "urakka-jaksoa."))
+               (catch Exception e
+                 (log/error e "Tieturvallisuuspeiton päivitys epäonnistui")
+                 (ajastetut-tehtavat-kyselyt/paata-tieturvallisuuspeiton-paivitys!
+                   db
+                   {:id ajo-id
+                    :onnistunut false
+                    :virhe (str e)
+                    :kasitelty_maara nil})
+                 (throw e)))))
+         +lukon-vanhenemisaika-sekunteina+)
+       @tulos
+       (finally
+         (when @lukko-saatu?
+           (lukot-kyselyt/avaa-lukko? db +lukon-tunniste+)))))))
 
 (defn- ajasta [db]
   (ajastettu-tehtava/ajasta-paivittain
     [2 30 0]
     (fn [_]
-      (lukot/yrita-ajaa-lukon-kanssa
-        db
-        "tieturvallisuuspeiton_laskenta"
-        #(let [maara (laske-puuttuvat-jaksot db (java.util.Date.))]
-           (log/info "Tieturvallisuuspeiton laskenta käsitteli" maara "urakka-jaksoa."))
-        +lukon-vanhenemisaika-sekunteina+))))
+      (aja-tieturvallisuuspeitto db))))
 
 (defrecord TieturvallisuuspeitonLaskenta []
   component/Lifecycle

@@ -49,3 +49,21 @@ CREATE INDEX IF NOT EXISTS tieturvallisuusverkko_geometria_idx
 COMMENT ON TABLE tieturvallisuuden_tarkastuspeitto IS
     'Versioitu, ajastetusti laskettu tieturvallisuustarkastusten verkkopeitto urakkaa ja 14 vuorokauden jaksoa kohti.';
 
+ALTER TYPE ajastettu_tehtava
+    ADD VALUE 'tieturvallisuuspeiton_paivitys';
+
+ALTER TABLE ajastetut_tehtavat
+    ADD COLUMN kaynnistetty          TIMESTAMP,
+    ADD COLUMN valmistunut           TIMESTAMP,
+    ADD COLUMN kasitelty_maara       INTEGER,
+    ADD COLUMN urakka                INTEGER REFERENCES urakka (id),
+    ADD COLUMN hoitokauden_alkuvuosi INTEGER,
+    ADD COLUMN elinvoimakeskus       INTEGER REFERENCES organisaatio (id);
+
+ALTER TABLE ajastetut_tehtavat
+    ADD CONSTRAINT ajastetut_tehtavat_kasitelty_maara_check
+        CHECK (kasitelty_maara IS NULL OR kasitelty_maara >= 0),
+    ADD CONSTRAINT ajastetut_tehtavat_valmistuminen_check
+        CHECK (valmistunut IS NULL OR kaynnistetty IS NOT NULL),
+    ADD CONSTRAINT ajastetut_tehtavat_hoitokauden_alkuvuosi_check
+        CHECK (hoitokauden_alkuvuosi IS NULL OR hoitokauden_alkuvuosi >= 2023);

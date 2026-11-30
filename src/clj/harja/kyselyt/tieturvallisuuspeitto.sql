@@ -24,6 +24,10 @@ WHERE u.tyyppi = 'teiden-hoito'
       + (jakso.numero + 1) * INTERVAL '14 days' + INTERVAL '24 hours' <= :laskenta_aika
   AND make_date(hoitovuosi.vuosi, 10, 1)
       + (jakso.numero + 1) * INTERVAL '14 days' <= u.loppupvm::TIMESTAMP + INTERVAL '1 day'
+  AND (:urakka_annettu IS NOT TRUE OR u.id = :urakka_id)
+  AND (:evk_annettu IS NOT TRUE OR u.elinvoimakeskus_id = :evk_id)
+  AND (:hoitovuosi_annettu IS NOT TRUE
+       OR hoitovuosi.vuosi = :hoitokauden_alkuvuosi)
   AND NOT EXISTS (
       SELECT 1
       FROM tieturvallisuuden_tarkastuspeitto tp
@@ -33,6 +37,28 @@ WHERE u.tyyppi = 'teiden-hoito'
         AND tp.laskentaversio = :laskentaversio
   )
 ORDER BY u.id, "jakso-alku";
+
+-- name: hae-ajon-rajaukset
+SELECT DISTINCT
+    u.id AS "urakka-id",
+    COALESCE(u.lyhyt_nimi, u.nimi) AS "urakka-nimi",
+    o.id AS "evk-id",
+    o.nimi AS "evk-nimi",
+    hoitovuosi.vuosi AS "hoitokauden-alkuvuosi"
+FROM urakka u
+JOIN organisaatio o ON o.id = u.elinvoimakeskus_id
+CROSS JOIN LATERAL generate_series(
+    GREATEST(EXTRACT(YEAR FROM u.alkupvm)::INTEGER, 2023),
+    EXTRACT(YEAR FROM u.loppupvm)::INTEGER
+) AS hoitovuosi(vuosi)
+WHERE u.tyyppi = 'teiden-hoito'
+  AND u.urakkanro IS NOT NULL
+  AND u.alkupvm >= DATE '2023-10-01'
+  AND u.alkupvm <= make_date(hoitovuosi.vuosi, 10, 1)
+  AND make_date(hoitovuosi.vuosi, 10, 1) + INTERVAL '14 days'
+      <= u.loppupvm::TIMESTAMP + INTERVAL '1 day'
+  AND u.poistettu IS NOT TRUE
+ORDER BY "evk-nimi", "urakka-nimi", "hoitokauden-alkuvuosi";
 
 -- name: laske-urakan-jakso
 WITH urakka_verkko AS (
