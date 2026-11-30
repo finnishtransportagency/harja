@@ -123,6 +123,54 @@
   margin-top: 1.5rem;
 }
 
+.ui-tarkastelu-variaatiot {
+  display: flex;
+  flex-direction: column;
+  gap: @ui-vali-keski;
+  padding: 1rem;
+  background: @gray245;
+  border: 1px solid @gray220;
+  border-radius: 0.25rem;
+}
+
+.ui-tarkastelu-variaatiot-ohjaimet {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: @ui-vali-pieni;
+
+  label {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    color: @gray100;
+    font-size: 0.8rem;
+    font-weight: 700;
+  }
+
+  select {
+    min-width: 10rem;
+    padding: 0.4rem 0.6rem;
+    background: @white-default;
+    border: 1px solid @gray200;
+    border-radius: 0.25rem;
+    color: @gray25;
+  }
+
+  button {
+    padding: 0.45rem 0.75rem;
+    background: @white-default;
+    border: 1px solid @gray200;
+    border-radius: 0.25rem;
+    color: @gray25;
+    font-weight: 700;
+  }
+}
+
+.ui-tarkastelu-variaatio-esimerkki {
+  min-width: 0;
+}
+
 .ui-simulaattori-tyopoyta {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

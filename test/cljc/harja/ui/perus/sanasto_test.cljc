@@ -30,3 +30,16 @@
   (is (= {:arvot #{:pieni :keski :suuri :taysi}
           :oletus :taysi}
         (:kenttaleveys sanasto/sanastot))))
+
+(deftest sanastovariaatio-ohjaimet-ovat-vakaita
+  (is (= [{:asetus :leveys
+           :sanasto :kenttaleveys
+           :arvot [:keski :pieni :suuri :taysi]
+           :oletus :taysi}
+          {:asetus :savy
+           :sanasto :savy
+           :arvot [:ei :info :neutraali :onnistui :varoitus :virhe]
+           :oletus :ei}]
+        (sanasto/variaatiot {:savy :savy :leveys :kenttaleveys})))
+  (is (thrown? #?(:clj AssertionError :cljs js/Error)
+        (sanasto/variaatiot {:leveys :tuntematon}))))

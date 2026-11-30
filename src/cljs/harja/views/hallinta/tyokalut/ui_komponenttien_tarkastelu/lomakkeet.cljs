@@ -53,6 +53,17 @@
     (let [ankkuri (kehys/ankkuri komponentti)]
       [kehys/kortti komponentti
        [:p "Suodatin antaa kentälle id:n. Käyttöpaikka omistaa arvon ja muutoksen käsittelyn."]
+       [kehys/sanastovariaatiot komponentti
+        (fn [asetukset]
+          [ui/suodatin (merge {:otsikko "Leveysvariaatio"
+                               :id (str ankkuri "-variaatio")}
+                         asetukset)
+           (fn [{:keys [id]}]
+             [kentat/tee-kentta
+              {:tyyppi :string
+               :elementin-id id
+               :placeholder "Kokeile leveyttä"}
+              haku])])]
        [ui/suodatinrivi {:data-cy (str ankkuri "-rivi")}
         [ui/suodatin {:otsikko "Urakka"
                       :id (str ankkuri "-haku")
@@ -354,6 +365,11 @@
   (let [ankkuri (kehys/ankkuri komponentti)]
     [kehys/kortti komponentti
      [:p "Pino asettaa lapset allekkain. Välit omistaa rakenne."]
+     [kehys/sanastovariaatiot komponentti
+      (fn [asetukset]
+        [ui/pino (assoc asetukset :data-cy (str ankkuri "-pino-variaatio"))
+         [:div "Ensimmäinen lapsi"]
+         [:div "Toinen lapsi"]])]
      [ui/pino {:data-cy (str ankkuri "-pino")}
       [:div {:data-cy (str ankkuri "-lapsi-a")} "Ensimmäinen lapsi"]
       [:div {:data-cy (str ankkuri "-lapsi-b")} "Toinen lapsi"]]
@@ -366,6 +382,11 @@
   (let [ankkuri (kehys/ankkuri komponentti)]
     [kehys/kortti komponentti
      [:p "Vaaka asettaa lapset vierekkäin ja omistaa välit, tasaukset sekä rivityksen."]
+     [kehys/sanastovariaatiot komponentti
+      (fn [asetukset]
+        [ui/vaaka (assoc asetukset :data-cy (str ankkuri "-vaaka-variaatio"))
+         [napit/nappi "Ensimmäinen" (constantly nil)]
+         [napit/nappi "Toinen" (constantly nil)]])]
      [ui/pino {:data-cy (str ankkuri "-esimerkit")}
       [ui/vaaka {:data-cy (str ankkuri "-normaali")
                  :vali :pieni
@@ -386,6 +407,10 @@
   (let [ankkuri (kehys/ankkuri komponentti)]
     [kehys/kortti komponentti
      [:p "Säiliö rajaa sisällön leveyden ja sivun vaakasuuntaiset sisäreunat ilman ulkomarginaaleja."]
+     [kehys/sanastovariaatiot komponentti
+      (fn [asetukset]
+        [ui/sailio (assoc asetukset :data-cy (str ankkuri "-sailio-variaatio"))
+         [:p "Muuta leveyttä ja sisäreunaa yllä olevista valitsimista."]])]
      [ui/sailio {:data-cy (str ankkuri "-sailio")
                  :leveys :keski
                  :sisareuna :pieni}
@@ -404,6 +429,13 @@
   (let [ankkuri (kehys/ankkuri komponentti)]
     [kehys/kortti komponentti
      [:p "Osio yhdistää otsikon ja sisältöalueen saavutettavasti käyttöpaikan antamalla id:llä."]
+     [kehys/sanastovariaatiot komponentti
+      (fn [asetukset]
+        [ui/osio (merge {:id (str ankkuri "-osio-variaatio")
+                         :otsikko "Valittu väli"}
+                   asetukset)
+         [:div "Ensimmäinen sisältöalue"]
+         [:div "Toinen sisältöalue"]])]
      [ui/osio {:id (str ankkuri "-osio")
                :otsikko "Urakan yhteenveto"
                :otsikkotaso 3
@@ -418,6 +450,13 @@
   (let [ankkuri (kehys/ankkuri komponentti)]
     [kehys/kortti komponentti
      [:p "Ruudukko tukee 1–4 palstaa. Alle 48 rem:n levyinen näkymä käyttää aina yhtä palstaa."]
+     [kehys/sanastovariaatiot komponentti
+      (fn [asetukset]
+        [ui/ruudukko (merge {:data-cy (str ankkuri "-ruudukko-variaatio")
+                             :palstoja 2}
+                       asetukset)
+         [:div "Ensimmäinen ruutu"]
+         [:div "Toinen ruutu"]])]
      [ui/ruudukko {:data-cy (str ankkuri "-ruudukko")
                    :palstoja 3
                    :vali :keski}
@@ -478,6 +517,18 @@
     (let [ankkuri (kehys/ankkuri komponentti)]
       [kehys/kortti komponentti
        [:p "Natiivi kenttä saa id:n ja ARIA-attribuutit, jolloin label, ohje ja virhe liittyvät siihen."]
+       [kehys/sanastovariaatiot komponentti
+        (fn [asetukset]
+          [ui/kenttaryhma
+           (merge {:otsikko "Leveysvariaatio"
+                   :id (str ankkuri "-variaatio")}
+             asetukset)
+           (fn [kentta-attribuutit]
+             [:input (merge {:type "text"
+                             :value @arvo
+                             :placeholder "Kokeile leveyttä"
+                             :on-change #(reset! arvo (.. % -target -value))}
+                       kentta-attribuutit)])])]
        [ui/kenttaryhma {:otsikko "Natiivi kenttä (ei Harja-komponentti)"
                         :id (str ankkuri "-natiivi")
                         :ohje "Anna vähintään yksi merkki."
@@ -565,6 +616,12 @@
     (let [ankkuri (kehys/ankkuri komponentti)]
       [kehys/kortti komponentti
        [:p "Yhteinen korttipohja: otsake, sisältö, valinnainen toiminto, sävy ja alatunniste."]
+       [kehys/sanastovariaatiot komponentti
+        (fn [asetukset]
+          [ui/kortti (merge {:id (str ankkuri "-variaatio")
+                             :otsikko "Valittu pintasävy"}
+                       asetukset)
+           [:p "Valitse sävy yllä olevasta valitsimesta."]])]
        [ui/kortti {:id (str ankkuri "-kaytto")
                    :otsikko "Laskun tiedot"
                    :savy :info

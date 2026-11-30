@@ -5,7 +5,9 @@
   Ankkurit johdetaan rekisteristä (`rekisteri/ankkuri`), jotta kortin, navigaation ja
   sopimusruudun ankkurit eivät voi erota toisistaan."
   (:require [clojure.string :as str]
+            [reagent.core :as r]
             [harja.ui.perus :as ui]
+            [harja.ui.perus.sanasto :as sanasto]
             [harja.ui.perus.rekisteri :as rekisteri]))
 
 (defn ankkuri
@@ -95,6 +97,42 @@
                 :otsikkotaso 3
                 :luokka "ui-tarkastelu-kortti"}
      (into [ui/pino {}] lapset)]))
+
+(defn sanastovariaatiot
+  "Näyttää komponentin jaettujen sanastojen interaktiiviset variaatiot.
+
+  Renderöintifunktio saa käyttöpaikan public API:lle valmiin asetusmapin."
+  [komponentti renderoi]
+  (let [{:keys [id]} komponentti
+        ohjaimet (sanasto/variaatiot (:sanastot komponentti))
+        oletukset (into {} (map (juxt :asetus :oletus)) ohjaimet)]
+    (when (seq ohjaimet)
+      (r/with-let [valinnat (r/atom oletukset)]
+        [:section.ui-tarkastelu-variaatiot
+         {:data-cy (str (ankkuri komponentti) "-variaatiot")
+          :aria-label "Komponentin variaatiot"}
+         [:div.ui-tarkastelu-variaatiot-ohjaimet
+          (doall
+            (for [{:keys [asetus arvot oletus]} ohjaimet
+                  :let [valitsin-id (str "ui-variaatio-" (name id) "-" (name asetus))]]
+              ^{:key asetus}
+              [:label {:for valitsin-id}
+               [:span (str (name asetus) " (oletus " (name oletus) ")")]
+               [:select {:id valitsin-id
+                         :data-cy (str (ankkuri komponentti) "-variaatio-" (name asetus))
+                         :value (name (get @valinnat asetus))
+                         :on-change #(swap! valinnat assoc asetus
+                                       (keyword (.. % -target -value)))}
+                (for [arvo arvot]
+                  ^{:key arvo}
+                  [:option {:value (name arvo)} (name arvo)])]]))
+          [:button {:type "button"
+                    :data-cy (str (ankkuri komponentti) "-variaatiot-palauta")
+                    :on-click #(reset! valinnat oletukset)}
+           "Palauta oletus"]]
+         [:div.ui-tarkastelu-variaatio-esimerkki
+          {:data-cy (str (ankkuri komponentti) "-variaatio-esimerkki")}
+          [renderoi @valinnat]]]))))
 
 (defn asetukset-taulukko
   [asetukset]

@@ -63,6 +63,11 @@ Uuden komponentin lisääminen:
 3. Lisää sopimustesti, jos komponentti on shared-komponentti.
 4. `rekisteri/virheet`-testi epäonnistuu, jos rekisterin tiedot ovat puutteelliset.
 
+Kun komponentin public API käyttää `:sanastot`-karttaa, kääri komponentin
+esikatselu `kehys/sanastovariaatiot`-apuriin. Apuri johtaa valinnat ja
+oletusarvot rekisteristä sekä välittää renderöijälle komponentin asetusmapin.
+Älä toista sanaston arvoja tai CSS-luokkia ryhmäkohtaisessa esikatselussa.
+
 ## Rekisterin tulostus
 
 `lein komponenttirekisteri` tulostaa EDN-kartan `{:komponentit [...] :esimerkit [...]}` stdoutiin ilman appia, tietokantaa tai selainta. Suodattimet annetaan avain-arvo-pareina: `lein komponenttirekisteri :id nappi` tai `lein komponenttirekisteri :ryhma lomakkeet`. Suodatin kohdistuu komponentteihin; `:esimerkit` sisältää koko katalogin. Komponentit sisältävät rekisterimerkinnän kaikki avaimet (mm. `:funktio`, `:asetukset`, `:simulaattori-asetukset`, `:suositus`, `:korvaa`, `:variantit`, `:bootstrap-luokat`) ja lisäksi `:ankkuri`. Funktioarvot jätetään pois. Tuntematon suodatin, pariton argumenttimäärä sekä tuntematon `:id` tai `:ryhma` tulostavat virheen stderriin ja päättyvät koodilla 1.

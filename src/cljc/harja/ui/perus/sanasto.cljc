@@ -12,6 +12,19 @@
    :kenttaleveys {:arvot #{:pieni :keski :suuri :taysi}
                   :oletus :taysi}})
 
+(defn variaatiot
+  "Palauttaa sanastokartasta vakaassa järjestyksessä tarkastelun variaatio-ohjaimet."
+  [sanastokartta]
+  (->> sanastokartta
+    (sort-by key)
+    (mapv (fn [[asetus sanasto-id]]
+            (let [{:keys [arvot oletus]} (get sanastot sanasto-id)]
+              (assert (some? arvot) (str "Tuntematon sanasto: " sanasto-id))
+              {:asetus asetus
+               :sanasto sanasto-id
+               :arvot (vec (sort-by name arvot))
+               :oletus oletus})))))
+
 (defn- arvo [sanasto annettu-arvo]
   (let [{:keys [arvot oletus]} (get sanastot sanasto)
         arvo (or annettu-arvo oletus)]
