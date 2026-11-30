@@ -14,46 +14,104 @@
                               :vali :keski
                               :data-cy "pilotti-kulujen-kirjaus-otsikko"}
                   :lapset [{:komponentti :lomake
-                            :lapset [{:komponentti :osio
-                                      :asetukset {:otsikko "Kohdistus 1"
-                                                  :otsikkotaso 2
-                                                  :vali :pieni
-                                                  :data-cy "pilotti-kulujen-kirjaus-kohdistus"}
-                                      :lapset [{:komponentti :ruudukko
-                                                :asetukset {:palstoja 3
-                                                            :vali :keski
-                                                            :data-cy "pilotti-kulujen-kirjaus-kohdistuskentat"}
-                                                :lapset [{:komponentti :kenttaryhma
-                                                          :asetukset {:otsikko "Kulun tyyppi"
-                                                                      :pakollinen? true
-                                                                      :data-cy "pilotti-kulujen-kirjaus-tyyppi"}
-                                                          :lapset [{:komponentti :livi-pudotusvalikko
+                            :lapset [{:komponentti :pino
+                                      :asetukset {:vali :keski
+                                                  :data-cy "pilotti-kulujen-kirjaus-kohdistukset"}
+                                      :lapset [{:komponentti :kortti
+                                                :asetukset {:data-cy "pilotti-kulujen-kirjaus-kohdistus-1"
+                                                            :otsikko "Kohdistus 1"
+                                                            :otsikkotaso 2
+                                                            :toiminto "Poista kohdistus"}
+                                                :lapset [{:komponentti :ruudukko
+                                                          :asetukset {:palstoja 3
+                                                                      :vali :keski
+                                                                      :data-cy "pilotti-kulujen-kirjaus-kohdistuskentat-1"}
+                                                          :lapset [{:komponentti :kenttaryhma
                                                                     :asetukset {:otsikko "Kulun tyyppi"
-                                                                                :valinnat [{:arvo :hankintakulu
-                                                                                            :nimi "Hankintakulu"}
-                                                                                           {:arvo :muu-kulu
-                                                                                            :nimi "Muu kulu"}]
-                                                                                :optiot {}}}]}
-                                                         {:komponentti :kenttaryhma
-                                                          :asetukset {:otsikko "Tehtäväryhmä"
-                                                                      :pakollinen? true
-                                                                      :data-cy "pilotti-kulujen-kirjaus-tehtavaryhma"}
-                                                          :lapset [{:komponentti :livi-pudotusvalikko
+                                                                                :pakollinen? true
+                                                                                :data-cy "pilotti-kulujen-kirjaus-tyyppi-1"}
+                                                                    :lapset [{:komponentti :livi-pudotusvalikko
+                                                                              :asetukset {:otsikko "Kulun tyyppi"
+                                                                                          :valinnat [{:arvo :hankintakulu
+                                                                                                      :nimi "Hankintakulu"}
+                                                                                                     {:arvo :muu-kulu
+                                                                                                      :nimi "Muu kulu"}]
+                                                                                          :optiot {}}}]}
+                                                                   {:komponentti :kenttaryhma
                                                                     :asetukset {:otsikko "Tehtäväryhmä"
-                                                                                :valinnat [{:arvo :talvihoito
-                                                                                            :nimi "Talvihoito"}
-                                                                                           {:arvo :liikenneymparisto
-                                                                                            :nimi "Liikenneympäristön hoito"}]
-                                                                                :optiot {}}}]}
-                                                         {:komponentti :kenttaryhma
-                                                          :asetukset {:otsikko "Summa"
-                                                                      :pakollinen? true
-                                                                      :ohje "Anna summa euroina."
-                                                                      :virhe "Summa puuttuu."
-                                                                      :data-cy "pilotti-kulujen-kirjaus-summa"}
-                                                          :lapset [{:komponentti :numerokentta
-                                                                    :asetukset {:desimaalien-maara 2
-                                                                                :vaadi-ei-negatiivinen? true}}]}]}]}
+                                                                                :pakollinen? true
+                                                                                :data-cy "pilotti-kulujen-kirjaus-tehtavaryhma-1"}
+                                                                    :lapset [{:komponentti :livi-pudotusvalikko
+                                                                              :asetukset {:otsikko "Tehtäväryhmä"
+                                                                                          :valinnat [{:arvo :talvihoito
+                                                                                                      :nimi "Talvihoito"}
+                                                                                                     {:arvo :liikenneymparisto
+                                                                                                      :nimi "Liikenneympäristön hoito"}]
+                                                                                          :optiot {}}}]}
+                                                                   {:komponentti :kenttaryhma
+                                                                    :asetukset {:otsikko "Summa"
+                                                                                :pakollinen? true
+                                                                                :ohje "Anna summa euroina. Kulu kirjataan miinusmerkkisenä."
+                                                                                :virhe "Summa puuttuu."
+                                                                                :data-cy "pilotti-kulujen-kirjaus-summa-1"}
+                                                                    :lapset [{:komponentti :numerokentta
+                                                                              :asetukset {:desimaalien-maara 2
+                                                                                          :vaadi-ei-negatiivinen? true}}]}]}]}
+                                               {:komponentti :kortti
+                                                :asetukset {:data-cy "pilotti-kulujen-kirjaus-kohdistus-2"
+                                                            :otsikko "Kohdistus 2"
+                                                            :otsikkotaso 2
+                                                            :toiminto "Poista kohdistus"}
+                                                :lapset [{:komponentti :ruudukko
+                                                          :asetukset {:palstoja 3
+                                                                      :vali :keski
+                                                                      :data-cy "pilotti-kulujen-kirjaus-kohdistuskentat-2"}
+                                                          :lapset [{:komponentti :kenttaryhma
+                                                                    :asetukset {:otsikko "Kulun tyyppi"
+                                                                                :pakollinen? true
+                                                                                :data-cy "pilotti-kulujen-kirjaus-tyyppi-2"}
+                                                                    :lapset [{:komponentti :livi-pudotusvalikko
+                                                                              :asetukset {:otsikko "Kulun tyyppi"
+                                                                                          :valinnat [{:arvo :hankintakulu
+                                                                                                      :nimi "Hankintakulu"}
+                                                                                                     {:arvo :muu-kulu
+                                                                                                      :nimi "Muu kulu"}]
+                                                                                          :optiot {}}}]}
+                                                                   {:komponentti :kenttaryhma
+                                                                    :asetukset {:otsikko "Tehtäväryhmä"
+                                                                                :pakollinen? true
+                                                                                :data-cy "pilotti-kulujen-kirjaus-tehtavaryhma-2"}
+                                                                    :lapset [{:komponentti :livi-pudotusvalikko
+                                                                              :asetukset {:otsikko "Tehtäväryhmä"
+                                                                                          :valinnat [{:arvo :talvihoito
+                                                                                                      :nimi "Talvihoito"}
+                                                                                                     {:arvo :liikenneymparisto
+                                                                                                      :nimi "Liikenneympäristön hoito"}]
+                                                                                          :optiot {}}}]}
+                                                                   {:komponentti :kenttaryhma
+                                                                    :asetukset {:otsikko "Summa"
+                                                                                :pakollinen? true
+                                                                                :ohje "Anna summa euroina. Kulu kirjataan miinusmerkkisenä."
+                                                                                :virhe "Summa puuttuu."
+                                                                                :data-cy "pilotti-kulujen-kirjaus-summa-2"}
+                                                                    :lapset [{:komponentti :numerokentta
+                                                                              :asetukset {:desimaalien-maara 2
+                                                                                          :vaadi-ei-negatiivinen? true}}]}]}]}
+                                               {:komponentti :nappi
+                                                :asetukset {:teksti "Lisää kohdistus"
+                                                            :variantti :toissijainen
+                                                            :data-cy "pilotti-kulujen-kirjaus-lisaa-kohdistus"}}]}
+                                     {:komponentti :info-laatikko
+                                      :asetukset {:tyyppi :vahva-ilmoitus
+                                                  :ensisijainen-viesti "Hoitovuoden kulujen kirjauksen määräpäivä on 30.11."
+                                                  :toissijainen-viesti "Varmista, että kuluihin liittyvät toteumat on kirjattu."}}
+                                     {:komponentti :info-laatikko
+                                      :asetukset {:tyyppi :varoitus
+                                                  :ensisijainen-viesti "Kulu on lukittu"
+                                                  :toissijainen-viesti "Kuluja ei voi enää lisätä tai muokata, koska hoitovuoden välikatselmuksen päätös on vahvistettu."}}
+                                     {:komponentti :tilaviesti
+                                      :asetukset {:tila :lataus
+                                                  :viesti "Ladataan kulun tietoja..."}}
                                      {:komponentti :osio
                                       :asetukset {:otsikko "Laskun tiedot"
                                                   :otsikkotaso 2
@@ -83,6 +141,7 @@
                                                          {:komponentti :kenttaryhma
                                                           :asetukset {:otsikko "Laskun numero"
                                                                       :pakollinen? true
+                                                                      :ohje "Yhdellä laskun numerolla voi olla yksi päivämäärä. Jos haluat kirjata laskun eri päivämäärälle, vaihda laskun numero."
                                                                       :data-cy "pilotti-kulujen-kirjaus-laskunumero"}
                                                           :lapset [{:komponentti :tekstikentta}]}
                                                          {:komponentti :kenttaryhma
@@ -96,10 +155,10 @@
                                      {:komponentti :toimintoryhma
                                       :asetukset {:data-cy "pilotti-kulujen-kirjaus-toiminnot"}
                                       :lapset [{:komponentti :nappi
-                                                :asetukset {:teksti "Peruuta"
-                                                            :variantti :toissijainen
-                                                            :data-cy "pilotti-kulujen-kirjaus-peruuta"}}
-                                               {:komponentti :nappi
                                                 :asetukset {:teksti "Tallenna kulu"
                                                             :variantti :ensisijainen
-                                                            :data-cy "pilotti-kulujen-kirjaus-tallenna"}}]}]}]}]}]}
+                                                            :data-cy "pilotti-kulujen-kirjaus-tallenna"}}
+                                               {:komponentti :nappi
+                                                :asetukset {:teksti "Peruuta"
+                                                            :variantti :toissijainen
+                                                            :data-cy "pilotti-kulujen-kirjaus-peruuta"}}]}]}]}]}]}

@@ -96,3 +96,53 @@
                 :pilotti-kustannussuunnitelma
                 :pilotti-paallystysilmoitus]]
       (is (pos? (komponentit id :muokkausgrid)) (str id " ei sisällä tuotannon muokkausgridiä")))))
+
+(deftest kulujen-kirjauksen-kohdistukset-ovat-korteissa
+  (let [solmut (->> (esimerkkisivut/hae :pilotti-kulujen-kirjaus)
+                    :puu
+                    (tree-seq coll? seq)
+                    (filter map?)
+                    vec)
+        kohdistukset (->> solmut
+                          (filter #(and (= :kortti (:komponentti %))
+                                        (re-matches #"Kohdistus [12]"
+                                                    (get-in % [:asetukset :otsikko] ""))))
+                          vec)
+        lisaysnappi (first (filter #(and (= :nappi (:komponentti %))
+                                         (= "Lisää kohdistus" (get-in % [:asetukset :teksti])))
+                                   solmut))]
+    (is (= ["Kohdistus 1" "Kohdistus 2"]
+           (mapv #(get-in % [:asetukset :otsikko]) kohdistukset)))
+    (is (every? #(= "Poista kohdistus" (get-in % [:asetukset :toiminto]))
+                kohdistukset))
+    (is (some? lisaysnappi))))
+
+(deftest kulujen-kirjauksen-rajatilat-ja-ohjeet-ovat-esimerkeissa
+  (let [solmut (->> (esimerkkisivut/hae :pilotti-kulujen-kirjaus)
+                    :puu
+                    (tree-seq coll? seq)
+                    (filter map?)
+                    vec)
+        info-viestit (->> solmut
+                          (filter #(= :info-laatikko (:komponentti %)))
+                          (map #(get-in % [:asetukset :ensisijainen-viesti])))
+        ohjeet (->> solmut
+                    (filter #(= :kenttaryhma (:komponentti %)))
+                    (map #(get-in % [:asetukset :ohje])))]
+    (is (some #(str/includes? % "määräpäivä") info-viestit))
+    (is (some #(str/includes? % "lukittu") info-viestit))
+    (is (some #(and (= :tilaviesti (:komponentti %))
+                    (= :lataus (get-in % [:asetukset :tila])))
+              solmut))
+    (is (some #(and % (str/includes? % "Yhdellä laskun numerolla")) ohjeet))
+    (is (some #(and % (str/includes? % "miinusmerkkisenä")) ohjeet))))
+
+(deftest kulujen-kirjauksen-toiminnot-alkavat-tallennuksella
+  (let [toimintoryhma (->> (esimerkkisivut/hae :pilotti-kulujen-kirjaus)
+                            :puu
+                            (tree-seq coll? seq)
+                            (filter #(and (map? %)
+                                          (= :toimintoryhma (:komponentti %))))
+                            first)]
+    (is (= ["Tallenna kulu" "Peruuta"]
+           (mapv #(get-in % [:asetukset :teksti]) (:lapset toimintoryhma))))))
