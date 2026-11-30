@@ -132,6 +132,17 @@
        [taulukko-hoitourakat e! {:urakat urakat
                                  :haku-kaynnissa? haku-kaynnissa?}])]))
 
+(defn tieturvallisuuspeiton-vienti
+  [e! {:keys [valinnat tieturvallisuus-erittely-haku?]}]
+  (when (= :hoito (get-in valinnat [:urakkatyyppi :arvo]))
+    [:div.kojelauta-hae-nappi
+     [napit/lataa
+      "Lataa tieturvallisuuspeiton CSV"
+      #(e! (tiedot/->LataaTieturvallisuusErittely))
+      {:disabled tieturvallisuus-erittely-haku?
+       :tallennus-kaynnissa? tieturvallisuus-erittely-haku?
+       :vayla-tyyli? true
+       :data-cy "lataa-tieturvallisuuspeitto-csv"}]]))
 
 (defn kojelauta* [e! app]
   [:div.kojelauta-hallinta
@@ -139,6 +150,7 @@
    (when (pvm/ennen? (pvm/nyt) (pvm/->pvm "7.12.2024"))
      [yleiset/vihje vihjeteksti-uudesta-ominaisuudesta])
    [suodattimet e! app]
+   [tieturvallisuuspeiton-vienti e! app]
    [listaus e! app]])
 
 

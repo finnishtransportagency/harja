@@ -2,6 +2,7 @@
   (:require [harja.fmt :as fmt]
             [harja.math :as math]
             [harja.pvm :as pvm]
+            [clojure.string :as str]
             [harja.ui.viesti :as viesti]
             [harja.ui.protokollat :as protokollat]
             [harja.ui.yleiset :as yleiset]
@@ -27,6 +28,7 @@
             (vec (sort-by :nimi itemit)))))))
 
 (def tila (atom {:urakat []
+                 :tieturvallisuus-erittely-haku? false
                  :valinnat {:urakkatyyppi {:nimi "Hoito" :arvo :hoito}
                             :evkt []
                             :urakat #{}
@@ -165,6 +167,63 @@
 (defrecord HaeUrakat [])
 (defrecord HaeUrakatOnnistui [vastaus])
 (defrecord HaeUrakatEpaonnistui [vastaus])
+(defrecord LataaTieturvallisuusErittely [])
+(defrecord LataaTieturvallisuusErittelyOnnistui [vastaus])
+(defrecord LataaTieturvallisuusErittelyEpaonnistui [vastaus])
+
+(defn- erittelyparametrit [app]
+  (let [valitut-evkt (get-in app [:valinnat :evkt])]
+    {:hoitokauden-alkuvuosi (get-in app [:valinnat :urakkavuosi])
+     :urakka-idt (into #{} (map :id (get-in app [:valinnat :urakat])))
+     :evk-idt (if-let [evk-id @nav/valittu-hallintayksikko-id]
+                #{evk-id}
+                (into #{} (map :id valitut-evkt)))}))
+
+(def +erittely-kentat+
+  [["Elinvoimakeskus" :evk-nimi]
+   ["Urakka" :urakka-nimi]
+   ["Jakso alkaa" :jakso-alku pvm/pvm-opt]
+   ["Jakso loppuu" :jakso-loppu pvm/pvm-opt]
+   ["Vaadittu pituus m" :vaadittu-pituus]
+   ["Tarkka peitto m" :tarkka-pituus]
+   ["Tarkka peitto %" :tarkka-prosentti]
+   ["Toleranssipeitto m" :toleroitu-pituus]
+   ["Toleranssipeitto %" :toleroitu-prosentti]
+   ["20 000-sarjan tarkka pituus m" :pois-suljettu-tarkka-pituus]
+   ["20 000-sarjan toleroitu pituus m" :pois-suljettu-toleroitu-pituus]
+   ["Tarkastuksia" :tarkastuksia]
+   ["API-tarkastuksia" :api-tarkastuksia]
+   ["UI-tarkastuksia" :ui-tarkastuksia]
+   ["Puutteellisia tarkastuksia" :puutteellisia-tarkastuksia]
+   ["Laskennan tila" :laskennan-tila]
+   ["Laskentaversio" :laskentaversio]
+   ["Verkko tuotu" :verkko-luotu pvm/pvm-opt]
+   ["Laskettu" :laskettu pvm/pvm-opt]])
+
+(defn- csv-kentta [arvo]
+  (str "\""
+       (str/replace (if (nil? arvo) "" (str arvo)) "\"" "\"\"")
+       "\""))
+
+(defn erittely-csv [rivit]
+  (let [muunna (fn [rivi [_ avain muunnos]]
+                 (csv-kentta (if muunnos
+                               (muunnos (avain rivi))
+                               (avain rivi))))
+        otsikko (str/join ";" (map (comp csv-kentta first) +erittely-kentat+))
+        data (map #(str/join ";" (map (partial muunna %) +erittely-kentat+)) rivit)]
+    (str "\ufeff" (str/join "\r\n" (cons otsikko data)))))
+
+(defn lataa-erittely! [rivit]
+  (let [linkki (.createElement js/document "a")
+        sisalto (erittely-csv rivit)
+        url (str "data:text/csv;charset=utf-8,"
+                 (.encodeURIComponent js/window sisalto))]
+    (.setAttribute linkki "href" url)
+    (.setAttribute linkki "download" "harja-tieturvallisuuspeitto.csv")
+    (.appendChild (.-body js/document) linkki)
+    (.click linkki)
+    (.remove linkki)))
 
 (extend-protocol tuck/Event
 
@@ -174,17 +233,12 @@
 
   HaeUrakat
   (process-event [_ app]
-    (let [valitut-evkt (get-in app [:valinnat :evkt])]
-      (tuck-apurit/post! :hae-urakat-kojelautaan
-        {:urakkatyyppi (or (get-in app [:valinnat :urakkatyyppi :arvo]) :hoito)
-         :hoitokauden-alkuvuosi (get-in app [:valinnat :urakkavuosi])
-         :urakka-idt (into #{} (map :id (get-in app [:valinnat :urakat])))
-         :evk-idt (if-let [evk-id @nav/valittu-hallintayksikko-id]
-                    #{evk-id}
-                    (into #{} (map :id valitut-evkt)))}
-        {:onnistui ->HaeUrakatOnnistui
-         :epaonnistui ->HaeUrakatEpaonnistui})
-      (assoc app :haku-kaynnissa? true)))
+    (tuck-apurit/post! :hae-urakat-kojelautaan
+      (assoc (erittelyparametrit app)
+        :urakkatyyppi (or (get-in app [:valinnat :urakkatyyppi :arvo]) :hoito))
+      {:onnistui ->HaeUrakatOnnistui
+       :epaonnistui ->HaeUrakatEpaonnistui})
+    (assoc app :haku-kaynnissa? true))
 
   HaeUrakatOnnistui
   (process-event [{:keys [vastaus]} app]
@@ -194,8 +248,30 @@
       :urakkahaku (tee-urakkahaku vastaus)))
 
   HaeUrakatEpaonnistui
-  (process-event [{:keys [vastaus]} app]
+  (process-event [_ app]
     (viesti/nayta-toast! "Virhe urakoiden haussa" :varoitus)
     (assoc app
       :urakat []
-      :haku-kaynnissa? false)))
+      :haku-kaynnissa? false))
+
+  LataaTieturvallisuusErittely
+  (process-event [_ app]
+    (tuck-apurit/post! :hae-tieturvallisuuspeiton-erittely
+      (erittelyparametrit app)
+      {:onnistui ->LataaTieturvallisuusErittelyOnnistui
+       :epaonnistui ->LataaTieturvallisuusErittelyEpaonnistui})
+    (assoc app :tieturvallisuus-erittely-haku? true))
+
+  LataaTieturvallisuusErittelyOnnistui
+  (process-event [{:keys [vastaus]} app]
+    (if (seq vastaus)
+      (do
+        (lataa-erittely! vastaus)
+        (viesti/nayta-toast! "Tieturvallisuuspeiton CSV ladattu" :onnistunut))
+      (viesti/nayta-toast! "Valinnoilla ei ole tieturvallisuuspeiton erittelyä" :varoitus))
+    (assoc app :tieturvallisuus-erittely-haku? false))
+
+  LataaTieturvallisuusErittelyEpaonnistui
+  (process-event [_ app]
+    (viesti/nayta-toast! "Tieturvallisuuspeiton erittelyn haku epäonnistui" :varoitus)
+    (assoc app :tieturvallisuus-erittely-haku? false)))

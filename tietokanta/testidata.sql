@@ -198,6 +198,7 @@ SELECT paivita_paallystys_ja_paikkausurakoiden_geometriat();
 
 -- Tieturvallisuusverkko geometriat
 \i testidata/tieturvallisuusverkko.sql
+\i testidata/tieturvallisuuspeitto.sql
 
 -- Tyokoneseurannan havainnot
 \i testidata/tyokonehavainnot.sql
