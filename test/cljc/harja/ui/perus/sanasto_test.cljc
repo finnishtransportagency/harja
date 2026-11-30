@@ -5,13 +5,28 @@
 (deftest luokat-validoi-ja-kayttaa-oletusta
   (testing "jaettu luokka käyttää oletusta"
     (is (= "ui-vali-keski" (sanasto/luokat :vali)))
-    (is (= "ui-sivuleveys-suuri" (sanasto/luokat :sivuleveys))))
+    (is (= "ui-sivuleveys-suuri" (sanasto/luokat :sivuleveys)))
+    (is (= "ui-savy-ei ui-kenttaleveys-taysi"
+           (sanasto/luokat {:savy :savy :leveys :kenttaleveys} {}))))
   (testing "annetun arvon luokka palautetaan"
     (is (= "ui-vali-pieni" (sanasto/luokat :vali :pieni)))
     (is (= "ui-sailio-leveys-keski"
-           (sanasto/luokat "ui-sailio-leveys" :sivuleveys :keski))))
+           (sanasto/luokat "ui-sailio-leveys" :sivuleveys :keski)))
+    (is (= "ui-savy-info ui-kenttaleveys-pieni"
+           (sanasto/luokat {:savy :savy :leveys :kenttaleveys}
+             {:savy :info :leveys :pieni}))))
   (testing "tuntematon sanasto tai arvo hylätään"
     (is (thrown? #?(:clj AssertionError :cljs js/Error)
           (sanasto/luokat :vali :massiivinen)))
     (is (thrown? #?(:clj AssertionError :cljs js/Error)
-          (sanasto/luokat :tuntematon :pieni)))))
+          (sanasto/luokat :tuntematon :pieni)))
+    (is (thrown? #?(:clj AssertionError :cljs js/Error)
+          (sanasto/luokat {:savy :savy} {:savy :ei-tama})))))
+
+(deftest savy-ja-kenttaleveys-sanastot
+  (is (= {:arvot #{:ei :neutraali :info :varoitus :onnistui :virhe}
+          :oletus :ei}
+        (:savy sanasto/sanastot)))
+  (is (= {:arvot #{:pieni :keski :suuri :taysi}
+          :oletus :taysi}
+        (:kenttaleveys sanasto/sanastot))))

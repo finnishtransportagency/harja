@@ -15,7 +15,8 @@
   (`lein test harja.ui.perus.esikatselu-test harja.ui.perus.esimerkkisivut-test`).
 
   `asettelut.edn` näyttää layout-komponenttien yhteiskäytön, ja
-  `renderoijien_kattavuus.edn` kattaa myös legacy-renderöijät kuten `panel`."
+  `renderoijien_kattavuus.edn` kattaa myös legacy-renderöijät kuten `panel`
+  sekä sävy- ja kenttäleveyssanastojen EDN-käytön."
   #?(:clj (:require [clojure.edn :as edn]
                     [clojure.java.io :as io]
                     [clojure.string :as str])

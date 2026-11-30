@@ -1,11 +1,16 @@
 (ns harja.ui.perus.sanasto
-  "Jaettujen komponenttiasetusten nimetyt arvot ja CSS-luokat.")
+  "Jaettujen komponenttiasetusten nimetyt arvot ja CSS-luokat."
+  (:require [clojure.string :as str]))
 
 (def sanastot
   {:vali {:arvot #{:pieni :keski :suuri}
            :oletus :keski}
    :sivuleveys {:arvot #{:pieni :keski :suuri}
-                :oletus :suuri}})
+                :oletus :suuri}
+   :savy {:arvot #{:ei :neutraali :info :varoitus :onnistui :virhe}
+          :oletus :ei}
+   :kenttaleveys {:arvot #{:pieni :keski :suuri :taysi}
+                  :oletus :taysi}})
 
 (defn- arvo [sanasto annettu-arvo]
   (let [{:keys [arvot oletus]} (get sanastot sanasto)
@@ -21,6 +26,11 @@
   ([sanasto]
    (luokat sanasto nil))
   ([sanasto annettu-arvo]
-   (str "ui-" (name sanasto) "-" (name (arvo sanasto annettu-arvo))))
+   (if (map? sanasto)
+     (->> sanasto
+       (map (fn [[asetus sanasto-id]]
+              (luokat sanasto-id (get annettu-arvo asetus))))
+       (str/join " "))
+     (str "ui-" (name sanasto) "-" (name (arvo sanasto annettu-arvo)))))
   ([luokka-etuliite sanasto annettu-arvo]
    (str luokka-etuliite "-" (name (arvo sanasto annettu-arvo)))))

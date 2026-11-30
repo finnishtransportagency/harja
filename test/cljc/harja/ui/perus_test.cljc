@@ -161,6 +161,33 @@
   (is (thrown? #?(:clj AssertionError :cljs js/Error)
         (ui/ruudukko {:vali :vapaa} [:article]))))
 
+(deftest kortti-asettaa-savy-sanaston-oletuksen-ja-arvon
+  (is (= "ui-kortti ui-savy-ei"
+        (:class (attribuutit (ui/kortti {:id "kortti"})))))
+  (is (= "ui-kortti ui-savy-info"
+        (:class (attribuutit (ui/kortti {:id "kortti" :savy :info})))))
+  (is (thrown? #?(:clj AssertionError :cljs js/Error)
+        (ui/kortti {:id "kortti" :savy :tuntematon}))))
+
+(deftest kenttaryhma-ja-suodatin-asettavat-leveyden
+  (is (= "ui-kenttaryhma ui-kenttaleveys-taysi"
+        (:class (attribuutit
+                  (ui/kenttaryhma {:id "nimi" :otsikko "Nimi"} [:input])))))
+  (is (= "ui-kenttaryhma ui-kenttaleveys-pieni"
+        (:class (attribuutit
+                  (ui/kenttaryhma {:id "nimi" :otsikko "Nimi" :leveys :pieni}
+                    [:input])))))
+  (is (= "ui-suodatin ui-kenttaleveys-suuri"
+        (:class (attribuutit
+                  (ui/suodatin {:id "haku" :leveys :suuri} [:input])))))
+  (is (= "ui-suodatin ui-kenttaleveys-taysi"
+        (:class (attribuutit (ui/suodatin {:id "haku"} [:input])))))
+  (is (thrown? #?(:clj AssertionError :cljs js/Error)
+        (ui/kenttaryhma {:id "nimi" :otsikko "Nimi" :leveys :massiivinen}
+          [:input])))
+  (is (thrown? #?(:clj AssertionError :cljs js/Error)
+        (ui/suodatin {:id "haku" :leveys :vapaa} [:input]))))
+
 (deftest luokka-lisataan-juurielementille
   (is (= "ui-pino ui-vali-keski oma" (:class (attribuutit (ui/pino {:luokka "oma"})))))
   (is (= "ui-toimintoryhma" (:class (attribuutit (ui/toimintoryhma {}))))))
@@ -222,7 +249,7 @@
           (:data-cy (attribuutit hiccup))))
     (is (= "urakkatiedot-otsikko"
           (:aria-labelledby (attribuutit hiccup))))
-    (is (= "ui-kortti ui-kortti-pieni oma-kortti"
+    (is (= "ui-kortti ui-savy-ei ui-kortti-pieni oma-kortti"
           (:class (attribuutit hiccup))))
     (is (= "Urakkatiedot"
           (nth (loyda hiccup :h2 (constantly true)) 2)))

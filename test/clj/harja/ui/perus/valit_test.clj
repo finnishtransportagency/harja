@@ -85,3 +85,32 @@
       (str valitsin " ei käytä --ui-vali-custom-propertya")))
   (is (nil? (re-find #"\.ui-(?:pino|vaaka|osio|ruudukko)-vali-" (less-teksti)))
     "Komponenttikohtaisia välivariaatioluokkia ei saa enää olla"))
+
+(deftest savy-sanasto-maarittaa-pinnan-ja-tekstivarin
+  (doseq [[savy pinta teksti] [[:ei "transparent" "inherit"]
+                               [:neutraali "@gray240" "@gray25"]
+                               [:info "@blue-lighter" "@blue-darker"]
+                               [:varoitus "@lemon-light" "@lemon-dark"]
+                               [:onnistui "@green-lighter" "@green-darker"]
+                               [:virhe "@red-lighter" "@red-darker"]]
+          :let [saanto (first (saannot-valitsimelle (str ".ui-savy-" (name savy))))]]
+    (is (= pinta (get (:ilmoitukset saanto) "--ui-pinta")))
+    (is (= teksti (get (:ilmoitukset saanto) "--ui-pinta-teksti")))))
+
+(deftest kenttaleveys-sanasto-maarittaa-sallitut-leveydet
+  (doseq [[leveys arvo] [[:pieni "8rem"]
+                          [:keski "12.5rem"]
+                          [:suuri "20rem"]
+                          [:taysi "100%"]]
+          :let [saanto (first (saannot-valitsimelle
+                                (str ".ui-kenttaleveys-" (name leveys))))]]
+    (is (= arvo (get (:ilmoitukset saanto) "--ui-kenttaleveys")))))
+
+(deftest kortti-ja-kentat-kayttavat-sanastoarvoja
+  (is (some #(and (= "var(--ui-pinta)" (get (:ilmoitukset %) "background"))
+                (= "var(--ui-pinta-teksti)" (get (:ilmoitukset %) "color")))
+        (saannot-valitsimelle ".ui-kortti")))
+  (doseq [valitsin [".ui-suodatin" ".ui-kenttaryhma"]]
+    (is (some #(and (= "var(--ui-kenttaleveys)" (get (:ilmoitukset %) "width"))
+                  (= "100%" (get (:ilmoitukset %) "max-width")))
+          (saannot-valitsimelle valitsin)))))

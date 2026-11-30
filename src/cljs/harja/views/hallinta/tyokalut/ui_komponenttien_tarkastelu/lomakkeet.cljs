@@ -54,14 +54,43 @@
       [kehys/kortti komponentti
        [:p "Suodatin antaa kentälle id:n. Käyttöpaikka omistaa arvon ja muutoksen käsittelyn."]
        [ui/suodatinrivi {:data-cy (str ankkuri "-rivi")}
-        [ui/suodatin {:otsikko "Urakka" :id (str ankkuri "-haku")}
+        [ui/suodatin {:otsikko "Urakka"
+                      :id (str ankkuri "-haku")
+                      :leveys :pieni}
          (fn [{:keys [id]}]
            [kentat/tee-kentta
             {:tyyppi :string
              :elementin-id id
              :placeholder "Hae urakan nimellä..."}
             haku])]
-        [ui/suodatin {:id (str ankkuri "-puutteelliset")}
+        [ui/suodatin {:otsikko "Alue"
+                      :id (str ankkuri "-alue")
+                      :leveys :keski}
+         (fn [{:keys [id]}]
+           [kentat/tee-kentta
+            {:tyyppi :string
+             :elementin-id id
+             :placeholder "Valitse alue"}
+            haku])]
+        [ui/suodatin {:otsikko "Kuvaus"
+                      :id (str ankkuri "-kuvaus")
+                      :leveys :suuri}
+         (fn [{:keys [id]}]
+           [kentat/tee-kentta
+            {:tyyppi :string
+             :elementin-id id
+             :placeholder "Kirjoita kuvaus"}
+            haku])]
+        [ui/suodatin {:otsikko "Koko rivi"
+                      :id (str ankkuri "-koko-rivi")
+                      :leveys :taysi}
+         (fn [{:keys [id]}]
+           [kentat/tee-kentta
+            {:tyyppi :string
+             :elementin-id id
+             :placeholder "Koko käytettävissä oleva leveys"}
+            haku])]
+        [ui/suodatin {:id (str ankkuri "-puutteelliset") :leveys :pieni}
          [kentat/tee-kentta
           {:tyyppi :checkbox
            :teksti "Näytä vain puutteelliset"}
@@ -403,9 +432,9 @@
     [kehys/kortti komponentti
      [:p "Rivi rivittää suodattimet. Suodattimen kentän sisällön antaa käyttöpaikka."]
      [ui/suodatinrivi {:data-cy (str ankkuri "-rivi")}
-      [ui/suodatin {:otsikko "Alku" :id (str ankkuri "-alku")}
+      [ui/suodatin {:otsikko "Alku" :id (str ankkuri "-alku") :leveys :pieni}
        [:span "Alkukenttä"]]
-      [ui/suodatin {:otsikko "Loppu" :id (str ankkuri "-loppu")}
+      [ui/suodatin {:otsikko "Loppu" :id (str ankkuri "-loppu") :leveys :pieni}
        [:span "Loppukenttä"]]]]))
 
 (defn- toimintoryhma [komponentti]
@@ -467,6 +496,7 @@
        [:p "Sama ARIA-sopimus välitetään myös Harjan tee-kentta-kentälle."]
        [ui/kenttaryhma {:otsikko "tee-kentta"
                         :id (str ankkuri "-tee-kentta")
+                        :leveys :suuri
                         :data-cy (str ankkuri "-tee-kentta-ryhma")}
         (fn [{:keys [id] :as kentta-attribuutit}]
           [kentat/tee-kentta
@@ -474,6 +504,19 @@
                    :elementin-id id}
              (dissoc kentta-attribuutit :id))
            arvo])]
+       (into [ui/pino {:data-cy (str ankkuri "-leveydet")}]
+         (map (fn [leveys]
+               (let [id (str ankkuri "-" (name leveys))]
+                 ^{:key leveys}
+                 [ui/kenttaryhma {:otsikko (str "Leveys " (name leveys))
+                                  :id id
+                                  :leveys leveys}
+                  (fn [kentta-attribuutit]
+                    [:input (merge {:type "text"
+                                    :value @arvo
+                                    :on-change #(reset! arvo (.. % -target -value))}
+                              kentta-attribuutit)])])))
+           [:pieni :keski :suuri :taysi])
        [:p {:data-cy (str ankkuri "-arvo")}
         (str "Arvo: \"" @arvo "\"")]])))
 
@@ -518,15 +561,36 @@
                          :renderoi tietolista-simulaattorissa})
 
 (defn- kortti [komponentti]
-  (let [ankkuri (kehys/ankkuri komponentti)]
-    [kehys/kortti komponentti
-     [:p "Yhteinen korttipohja: otsake, sisältö, valinnainen toiminto ja alatunniste."]
-     [ui/kortti {:id (str ankkuri "-juuri")
-                 :otsikko "Kortin otsikko"
-                 :kuvaus "Sisältö säilyy käyttöpaikan vastuulla."
-                 :toiminto [napit/nappi "Toiminto" #(identity nil) {:luokka "nappi-toissijainen"}]
-                 :alatunniste [:span {:data-cy (str ankkuri "-alatunniste")} "Valinnainen alatunniste"]}
-      [:p {:data-cy (str ankkuri "-sisalto")} "Kortin sisältö"]]]))
+  (r/with-let [maara (r/atom 120)]
+    (let [ankkuri (kehys/ankkuri komponentti)]
+      [kehys/kortti komponentti
+       [:p "Yhteinen korttipohja: otsake, sisältö, valinnainen toiminto, sävy ja alatunniste."]
+       [ui/kortti {:id (str ankkuri "-kaytto")
+                   :otsikko "Laskun tiedot"
+                   :savy :info
+                   :data-cy (str ankkuri "-kaytto")}
+        [ui/kenttaryhma {:id (str ankkuri "-maara")
+                         :otsikko "Määrä €"
+                         :leveys :pieni}
+         (fn [{:keys [id]}]
+           [kentat/tee-kentta {:tyyppi :euro :elementin-id id} maara])]]
+       (into [ui/pino {:data-cy (str ankkuri "-savy-esimerkit")}]
+         (map (fn [savy]
+                ^{:key savy}
+                [ui/kortti {:id (str ankkuri "-savy-" (name savy))
+                            :otsikko (str "Sävy " (name savy))
+                            :savy savy
+                            :data-cy (str ankkuri "-savy-" (name savy))}
+                 [:p (str "Kortin sävy on " (name savy) ".")]])
+           [:ei :neutraali :info :varoitus :onnistui :virhe]))
+       [ui/kortti {:id (str ankkuri "-sisakka-ulompi")
+                   :otsikko "Ulkokortti"
+                   :savy :info
+                   :data-cy (str ankkuri "-sisakka-ulompi")}
+        [ui/kortti {:id (str ankkuri "-sisakka-sisempi")
+                    :otsikko "Sisäkortti ilman sävyä"
+                    :data-cy (str ankkuri "-sisakka-sisempi")}
+         [:p "Sisäkortti palautuu ui-savy-ei-oletukseen."]]]])))
 
 (defn- kortti-simulaattorissa [solmu _tila lapsi-fn]
   (let [asetukset (:asetukset solmu)]
@@ -534,7 +598,7 @@
            (merge {:id (:data-cy asetukset)
                    :data-cy "ui-simulaattori-kortti"}
              (select-keys asetukset
-               [:otsikko :otsikkotaso :kuvaus :toiminto :alatunniste :koko :data-cy :luokka]))]
+               [:otsikko :otsikkotaso :kuvaus :toiminto :alatunniste :koko :savy :data-cy :luokka]))]
       (map-indexed (fn [indeksi lapsi]
                      ^{:key indeksi}
                      [lapsi-fn lapsi])
@@ -548,7 +612,7 @@
     [ui/kenttaryhma
      (merge {:data-cy "ui-simulaattori-kenttaryhma"
              :id data-cy}
-       (select-keys asetukset [:otsikko :ohje :virhe :pakollinen? :disabled? :data-cy]))
+     (select-keys asetukset [:otsikko :ohje :virhe :pakollinen? :disabled? :leveys :data-cy]))
      (fn [kentta-attribuutit]
        [lapsi-fn (assoc (first (:lapset solmu))
                   :kentta-attribuutit kentta-attribuutit)])]))
@@ -625,7 +689,7 @@
                haku (r/atom "")]
     [ui/suodatin
      (merge {:data-cy "ui-simulaattori-suodatin"}
-            (select-keys (:asetukset solmu) [:otsikko :data-cy])
+            (select-keys (:asetukset solmu) [:otsikko :leveys :data-cy])
             {:id tunniste})
      (fn [{:keys [id]}]
        [kentat/tee-kentta {:tyyppi :string :elementin-id id} haku])]))

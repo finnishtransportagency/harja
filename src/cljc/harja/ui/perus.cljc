@@ -129,14 +129,17 @@
 (defn kortti
   "Kokoava sisältöalue otsakkeelle, sisällölle, valinnaiselle toiminnolle ja alatunnisteelle."
   [{:keys [id otsikko otsikkotaso kuvaus toiminto alatunniste data-cy luokka koko]
-    :or {koko :oletus otsikkotaso 3}} & sisalto]
+    :or {koko :oletus otsikkotaso 3} :as asetukset} & sisalto]
   {:pre [(and (string? id) (not (str/blank? id)))
          (and (integer? otsikkotaso) (<= 1 otsikkotaso 6))
          (kortti-koot koko)]}
   (let [otsikko-id (when otsikko (str id "-otsikko"))
         otsikkotagi (keyword (str "h" otsikkotaso))]
     [:article {:id id
-               :class (luokat "ui-kortti" (when (= :pieni koko) "ui-kortti-pieni") luokka)
+               :class (luokat "ui-kortti"
+                         (sanasto/luokat {:savy :savy} asetukset)
+                         (when (= :pieni koko) "ui-kortti-pieni")
+                         luokka)
                :aria-labelledby otsikko-id
                :data-cy (or data-cy id)}
      (when (or otsikko kuvaus toiminto)
@@ -192,8 +195,10 @@
   "Suodattimen label ja kenttä. Otsikko on valinnainen, esim. checkboxilla label on kentän oma.
 
   Kenttä on hiccup tai funktio, joka saa `{:id ...}`."
-  [{:keys [otsikko id data-cy luokka]} kentta]
-  [:div {:class (luokat "ui-suodatin" luokka)
+  [{:keys [otsikko id data-cy luokka] :as asetukset} kentta]
+  [:div {:class (luokat "ui-suodatin"
+                  (sanasto/luokat {:leveys :kenttaleveys} asetukset)
+                  luokka)
          :data-cy (or data-cy id)}
    (when otsikko
      [:label {:for id} otsikko])
@@ -207,7 +212,9 @@
   yhdistyvät siihen. Arvo ei kuulu callback-sopimukseen: kenttä käyttää käyttöpaikan omaa arvoa
   tai callbackia."
   [{:keys [otsikko id ohje virhe pakollinen? data-cy luokka] :as asetukset} kentta]
-  [:div {:class (luokat "ui-kenttaryhma" luokka)
+  [:div {:class (luokat "ui-kenttaryhma"
+                  (sanasto/luokat {:leveys :kenttaleveys} asetukset)
+                  luokka)
          :data-cy (or data-cy id)}
    [:label {:for id} (otsikko-ja-pakollisuus otsikko pakollinen?)]
    (kentan-sisalto kentta (kentan-attribuutit asetukset))

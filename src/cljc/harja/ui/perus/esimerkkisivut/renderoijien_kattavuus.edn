@@ -1,7 +1,18 @@
 {:id :renderoijien-kattavuus
  :nimi "Renderöijien kattavuus"
  :kuvaus "Kaikki muut simulaattorin renderöijät: lomakekentät, tietonäkymät, palautteet, grid ja portatut rakenteet."
- :puu [{:komponentti :lomake
+ :puu [{:komponentti :kortti
+        :asetukset {:data-cy "renderoijien-kattavuus-laskun-tiedot"
+                    :otsikko "Laskun tiedot"
+                    :savy :info}
+        :lapset [{:komponentti :kenttaryhma
+                  :asetukset {:data-cy "renderoijien-kattavuus-maara"
+                              :otsikko "Määrä €"
+                              :leveys :pieni}
+                  :lapset [{:komponentti :numerokentta
+                            :asetukset {:desimaalien-maara 2
+                                        :kokonaisosan-maara 6}}]}]}
+       {:komponentti :lomake
         :lapset [{:komponentti :kenttaryhma
                   :asetukset {:otsikko "Nimi"
                               :ohje "Kirjoita vähintään yksi merkki."
@@ -9,7 +20,8 @@
                               :data-cy "renderoijien-kattavuus-nimi"}
                   :lapset [{:komponentti :tekstikentta}]}
                  {:komponentti :suodatin
-                  :asetukset {:otsikko "Haku"}}
+                  :asetukset {:otsikko "Haku"
+                              :leveys :keski}}
                  {:komponentti :numerokentta
                   :asetukset {:desimaalien-maara 1
                               :kokonaisosan-maara 4}}

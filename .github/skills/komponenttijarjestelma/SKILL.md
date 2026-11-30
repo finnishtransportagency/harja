@@ -15,6 +15,7 @@ Käyttöönoton alku: käytä rajausdokumentin `Aloita tästä` -taulukkoa ensin
 | Osa | Sijainti |
 | --- | --- |
 | Shared-komponentit | `src/cljc/harja/ui/perus.cljc` |
+| Jaettujen asetusarvojen sanasto | `src/cljc/harja/ui/perus/sanasto.cljc`, `dev-resources/less/komponentit/sanasto.less` |
 | Rekisteri (data, eheystarkistus) | `src/cljc/harja/ui/perus/rekisteri.cljc` |
 | Simulaattori (EDN-puun validointi) | `src/cljc/harja/ui/perus/simulaattori.cljc` |
 | Esimerkkisivut (EDN) | `src/cljc/harja/ui/perus/esimerkkisivut/*.edn` |
@@ -42,13 +43,33 @@ Komponentit eivät omista ulkoreunojaan. Vanhempi omistaa lasten välin `gap`-om
 - Legacy-komponentit ja raa'at `<p>`-elementit tuovat omat globaalit marginaalinsa gapin päälle. Älä korjaa niitä tässä vaiheessa. Käytä esikatseluissa ja esimerkeissä `div`-elementtejä tai komponentteja ja kirjaa legacy-marginaali käyttäjälle.
 - Valvonta: `lein test :only harja.ui.perus.valit-test`. Uusi säiliökomponentti ei ole valmis ennen kuin sisarten väli on mitattu selaimessa (`getBoundingClientRect`: väli = token).
 
+## Sanastot ja komponenttien poikkeukset
+
+Jaetut visuaaliset arvot määritellään kerran CLJC:ssä ja kerran LESSissä. Käyttöpaikka antaa nimetyn arvon komponentin public API:hin; se ei valitse sanaston CSS-luokkaa tai custom propertya itse.
+
+Nykyiset sanastot:
+
+| Sanasto | Arvot | Oletus | Tyypillinen public API |
+| --- | --- | --- | --- |
+| `:vali` | `:pieni`, `:keski`, `:suuri` | `:keski` | `{:vali :pieni}` |
+| `:sivuleveys` | `:pieni`, `:keski`, `:suuri` | `:suuri` | `{:leveys :keski}` |
+| `:savy` | `:ei`, `:neutraali`, `:info`, `:varoitus`, `:onnistui`, `:virhe` | `:ei` | `{:savy :info}` |
+| `:kenttaleveys` | `:pieni`, `:keski`, `:suuri`, `:taysi` | `:taysi` | `{:leveys :pieni}` |
+
+- Komponentti kutsuu sanastoa karttakäyttöliittymän kautta, esimerkiksi `(sanasto/luokat {:savy :savy} asetukset)` tai `(sanasto/luokat {:leveys :kenttaleveys} asetukset)`.
+- Komponentti asettaa sanastoluokan aina, myös oletusarvolla. Oletusluokka katkaisee CSS custom propertyn periytymisen: sisempi kortti ilman `:savy`-asetusta ei peri ulomman `:savy :info` -pintaa.
+- Rekisterimerkintään lisätään `:sanastot`, esimerkiksi `{:savy :savy}` tai `{:leveys :kenttaleveys}`. Rekisterin asetuksen `:arvot` ja `:oletus` vastaa `sanasto.cljc`-määritelmää.
+- Käyttöpaikka ei aseta luokkia kuten `:luokka "ui-savy-info"`, `:luokka "ui-kenttaleveys-pieni"` tai `:tyyli [:savy-info]`. `:luokka` on lisäluokka käyttöpaikan muulle identiteetille, ei sanaston kiertotie.
+- Jos komponentti tarvitsee toistuvan visuaalisen poikkeuksen tai uuden nimetyn arvon, lisää se sanastoon ennen käyttöpaikkaa: arvo ja oletus CLJC-sanakirjaan, CSS custom property tai token `sanasto.less`-tiedostoon, `:sanastot` rekisteriin sekä testi ja tarkastelukortti kaikille arvoille.
+- Älä tee yhden käyttöpaikan poikkeuksesta vapaata CSS:ää, pikseliarvoa, utility-luokkaa tai komponenttikohtaista map-muotoista `:tyyli`-listaa. Hyväksytyn poikkeuksen on oltava nimetty, validoitu ja kaikkien käyttämien komponenttien jaettava.
+
 ## Komponentin kehittäminen
 
 Työjärjestys on pakollinen. Älä aloita toteutuksesta.
 
 1. **Tunnista käyttöpaikka.** Mikä näkymä, mikä on datan canonical source, mitkä ovat normaali-, lataus-, tyhjä- ja virhetilat, mitä saavutettavuusvaatimuksia on. Hae käyttöaste (`grep`) ja tarkista rekisteri (`lein komponenttirekisteri :ryhma lomakkeet`). Älä tee komponenttia pelkän abstraktion vuoksi tai ennen kuin toinen todellinen käyttöpaikka osoittaa tarpeen.
 2. **Lukitse API ja DOM-sopimus.** Argumentit ja oletukset, callbackit, roolit, fokus, `data-cy`-ankkurit, sallitut poikkeukset. Pidä API pienenä ja säilytä se ennallaan, jos komponentti on jo käytössä. Älä sido käyttöpaikkaa komponentin sisäiseen DOM-rakenteeseen tai CSS-luokkiin.
-3. **Lisää rekisterimerkintä** (`rekisteri.cljc`): `:id`, `:ryhma`, `:nimi`, `:kuvaus`, `:funktio`, `:asetukset`, `:slotit`, `:tilat`, `:sallitut-vanhemmat`, `:suositus`, `:korvaa`, `:bootstrap-tila`. Kun layout-komponentti saa uuden tyypillisen lapsen, lisää layout-komponentin id lapsen `:sallitut-vanhemmat`-joukkoon.
+3. **Lisää rekisterimerkintä** (`rekisteri.cljc`): `:id`, `:ryhma`, `:nimi`, `:kuvaus`, `:funktio`, `:asetukset`, `:slotit`, `:tilat`, `:sallitut-vanhemmat`, `:sanastot`, `:suositus`, `:korvaa`, `:bootstrap-tila`. Kun layout-komponentti saa uuden tyypillisen lapsen, lisää layout-komponentin id lapsen `:sallitut-vanhemmat`-joukkoon. Lisää `:sanastot`, kun public API käyttää jaettua arvosanastoa.
 4. **Lisää esikatselu tarkastelusivulle** ryhmän tiedostoon: `(register! :id {:esikatselu ... :renderoi ...})`. Jokainen id esiintyy `register!`-kutsussa täsmälleen kerran. Kortin pitää näyttää käyttötarkoitus, public API, normaalitila ja rajatilat, toteutustila sekä juuri- ja lapsiankkurit.
 5. **Kirjoita kapea regressiotesti ennen laajaa käyttöä** (`perus_test.cljc`): renderöinti, normaali- ja rajatilat, callbackit, saavutettavuusankkurit, vakaa `data-cy`, virheelliset tokenit (`{:pre ...}` heittää). Todenna, että testi epäonnistuu ilman muutosta.
 6. **Toteuta** komponentti ja LESS. Tyylit tulevat Väylä-tokeneista (`colors.less`, `typography.less`, `@ui-vali-*`), rem-yksiköillä.

@@ -60,7 +60,10 @@
                   :sailio {:leveys :sivuleveys
                            :sisareuna :vali}
                   :osio {:vali :vali}
-                  :ruudukko {:vali :vali}}]
+                  :ruudukko {:vali :vali}
+                  :kortti {:savy :savy}
+                  :suodatin {:leveys :kenttaleveys}
+                  :kenttaryhma {:leveys :kenttaleveys}}]
     (doseq [[komponentti-id kaytetyt-sanastot] odotetut
             :let [komponentti (rekisteri/hae komponentti-id)]]
       (is (= kaytetyt-sanastot (:sanastot komponentti)))
