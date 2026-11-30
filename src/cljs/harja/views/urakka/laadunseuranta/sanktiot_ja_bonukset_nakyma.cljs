@@ -291,6 +291,7 @@
         yllapitourakka? @tiedot-urakka/yllapitourakka?
         yllapitokohdeurakka? @tiedot-urakka/yllapitokohdeurakka?
         mhu-urakka? (= :teiden-hoito (:tyyppi @nav/valittu-urakka))
+        vhu-urakka? (= :vesivayla-hoito (:tyyppi @nav/valittu-urakka))
 
         sanktiot (->> @tiedot/haetut-sanktiot-ja-bonukset
                    tiedot/suodata-sanktiot-ja-bonukset
@@ -355,7 +356,10 @@
                          (valitse-sanktio-tai-bonus! % tiedot/valittu-sanktio))
        :rivi-jalkeen-fn #(let [yhteensa-summat (reduce + 0 (map :summa %))]
                            [{:teksti "Yht." :luokka "lihavoitu"}
-                            {:teksti (str (count %) " kpl") :sarakkeita 4 :luokka "lihavoitu"}
+                            ;; VHU urakoilta on piilotettu Tyyppi, joten sarakkeita on vähemmän
+                            {:teksti (str (count %) " kpl")
+                             :sarakkeita (if vhu-urakka? 3 4)
+                             :luokka "lihavoitu"}
                             {:teksti (str (fmt/euro-opt false yhteensa-summat)) :tasaa :oikea :luokka "lihavoitu"}])}
 
       [(if (uu-tiedot/mhu25-urakka? @nav/valittu-urakka)
