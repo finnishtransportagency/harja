@@ -606,7 +606,13 @@
                 {:otsikko "Kuvaus"
                  :arvo "Pitkä kuvaselitys rivityy tietolistan arvopalstassa myös kapealla näytöllä."}
                 {:otsikko "Tyhjä lisätieto"
-                 :arvo nil}]}]]]))
+                 :arvo nil}
+                {:otsikko "Korostettu yhteenvetorivi"
+                 :arvo "4 860 000 €"
+                 :korostettu? true}
+                {:otsikko "Sisennetty osarivi"
+                 :arvo "120 000 €"
+                 :sisennys :pieni}]}]]]))
 
 (defn- tietolista-simulaattorissa [solmu _tila _lapsi-fn]
   [ui/tietolista
@@ -618,7 +624,8 @@
                          :renderoi tietolista-simulaattorissa})
 
 (defn- kortti [komponentti]
-  (r/with-let [maara (r/atom 120)]
+  (r/with-let [maara (r/atom 120)
+               auki? (r/atom true)]
     (let [ankkuri (kehys/ankkuri komponentti)]
       [kehys/kortti komponentti
        [:p "Yhteinen korttipohja: otsake, sisältö, valinnainen toiminto, sävy ja alatunniste."]
@@ -637,6 +644,17 @@
                          :leveys :pieni}
          (fn [{:keys [id]}]
            [kentat/tee-kentta {:tyyppi :euro :elementin-id id} maara])]]
+       [ui/kortti {:id (str ankkuri "-avattava")
+                   :otsikko "Tavoitehinnan ylitys"
+                   :avattava? true
+                   :auki? @auki?
+                   :vaihda-fn #(reset! auki? %)
+                   :merkki {:teksti (if @auki? "Avoin" "Päätetty")
+                            :savy (if @auki? :neutraali :onnistui)}
+                   :data-cy (str ankkuri "-avattava")}
+        [:p "Kortin sisältö avataan ja suljetaan käyttöpaikan omistamalla tilalla."]
+        [ui/toimintoryhma {}
+         [napit/nappi "Vahvista päätös" #(identity nil)]]]
        (into [ui/pino {:data-cy (str ankkuri "-savy-esimerkit")}]
          (map (fn [savy]
                 ^{:key savy}
@@ -655,17 +673,43 @@
                     :data-cy (str ankkuri "-sisakka-sisempi")}
          [:p "Sisäkortti palautuu ui-savy-ei-oletukseen."]]]])))
 
+(defn- merkki [komponentti]
+  (let [ankkuri (kehys/ankkuri komponentti)]
+    [kehys/kortti komponentti
+     [:p "Lyhyt tila- tai päätösteksti jaetulla sävysanastolla. Merkki ei omista ulkomarginaalia."]
+     (into [ui/pino {:data-cy (str ankkuri "-savy-esimerkit")}]
+       (map (fn [savy]
+              ^{:key savy}
+              [ui/merkki {:id (str ankkuri "-" (name savy))
+                          :teksti (str "Sävy " (name savy))
+                          :savy savy}])
+         [:ei :neutraali :info :varoitus :onnistui :virhe]))]))
+
+(defn- merkki-simulaattorissa [solmu _tila _lapsi-fn]
+  (let [{:keys [data-cy] :as asetukset} (:asetukset solmu)]
+    [ui/merkki
+     (merge {:id data-cy}
+       (select-keys asetukset [:teksti :savy :data-cy :luokka]))]))
+
+(register! :merkki {:esikatselu merkki
+                    :renderoi merkki-simulaattorissa})
+
 (defn- kortti-simulaattorissa [solmu _tila lapsi-fn]
-  (let [asetukset (:asetukset solmu)]
-    (into [ui/kortti
-           (merge {:id (:data-cy asetukset)
-                   :data-cy "ui-simulaattori-kortti"}
-             (select-keys asetukset
-               [:otsikko :otsikkotaso :kuvaus :toiminto :alatunniste :koko :savy :data-cy :luokka]))]
-      (map-indexed (fn [indeksi lapsi]
-                     ^{:key indeksi}
-                     [lapsi-fn lapsi])
-        (:lapset solmu)))))
+  (r/with-let [auki? (r/atom (get-in solmu [:asetukset :auki?] false))]
+    (let [asetukset (:asetukset solmu)]
+      (into [ui/kortti
+             (merge {:id (:data-cy asetukset)
+                     :data-cy "ui-simulaattori-kortti"}
+               (select-keys asetukset
+                 [:otsikko :otsikkotaso :kuvaus :toiminto :merkki :alatunniste :koko :savy
+                  :avattava? :data-cy :luokka])
+               (when (:avattava? asetukset)
+                 {:auki? @auki?
+                  :vaihda-fn #(reset! auki? %)}))]
+        (map-indexed (fn [indeksi lapsi]
+                       ^{:key indeksi}
+                       [lapsi-fn lapsi])
+          (:lapset solmu))))))
 
 (register! :kortti {:esikatselu kortti
                     :renderoi kortti-simulaattorissa})

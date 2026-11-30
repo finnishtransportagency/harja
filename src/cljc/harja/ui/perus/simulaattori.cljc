@@ -105,19 +105,34 @@
       (str (name id) ": pakollinen asetus " avain " puuttuu"))))
 
 (defn- tietolistarivivirheet [id asetukset]
-  (keep-indexed
-    (fn [indeksi rivi]
-      (when-not (and (map? rivi)
-                     (contains? rivi :otsikko)
-                     (some? (:otsikko rivi))
-                     (contains? rivi :arvo))
-        (str (name id) ": rivi " (inc indeksi)
-             " ei ole {:otsikko ... :arvo ...}-kartta")))
-    (get asetukset :rivit)))
+  (mapcat
+    (fn [[indeksi rivi]]
+      (let [rivi-kunnossa? (and (map? rivi)
+                                (contains? rivi :otsikko)
+                                (some? (:otsikko rivi))
+                                (contains? rivi :arvo))]
+        (if-not rivi-kunnossa?
+          [(str (name id) ": rivi " (inc indeksi)
+                " ei ole {:otsikko ... :arvo ...}-kartta")]
+          (let [sisennys (:sisennys rivi)]
+            (cond-> []
+              (and sisennys
+                   (not (contains? #{:ei :pieni :keski :suuri} sisennys)))
+              (conj (str (name id) ": rivi " (inc indeksi)
+                         " :sisennys sisältää tuntemattoman arvon " (pr-str sisennys)))
+
+              (and (contains? rivi :korostettu?)
+                   (not (boolean? (:korostettu? rivi))))
+              (conj (str (name id) ": rivi " (inc indeksi)
+                         " :korostettu? pitää olla boolean")))))))
+    (map-indexed vector (get asetukset :rivit))))
 
 (defn- korttivirheet [id asetukset]
   (let [otsikkotaso (:otsikkotaso asetukset 3)
-        data-cy (:data-cy asetukset)]
+        data-cy (:data-cy asetukset)
+        avattava? (:avattava? asetukset false)
+        merkki-asetukset (:merkki asetukset)
+        {:keys [teksti savy]} merkki-asetukset]
     (concat
       (when (and (map? asetukset)
                  (contains? asetukset :data-cy)
@@ -126,7 +141,19 @@
         [(str (name id) ": :data-cy pitää olla ei-tyhjä merkkijono")])
       (when (or (not (integer? otsikkotaso))
                 (not (<= 1 otsikkotaso 6)))
-        [(str (name id) ": :otsikkotaso pitää olla kokonaisluku 1–6")]))))
+        [(str (name id) ": :otsikkotaso pitää olla kokonaisluku 1–6")])
+      (when (and avattava? (nil? (:otsikko asetukset)))
+        [(str (name id) ": avattavalla kortilla pitää olla :otsikko")])
+      (when (and avattava? (not (contains? asetukset :auki?)))
+        [(str (name id) ": avattavalla kortilla pitää olla :auki?")])
+      (when (and merkki-asetukset (not (string? teksti)))
+        [(str (name id) ": :merkki-tekstin pitää olla merkkijono")])
+      (when-let [tuntematon (first (remove #{:teksti :savy}
+                                     (keys merkki-asetukset)))]
+        [(str (name id) ": :merkki sisältää tuntemattoman asetuksen "
+              (pr-str tuntematon))])
+      (when (and savy (not (contains? (set [:ei :neutraali :info :varoitus :onnistui :virhe]) savy)))
+        [(str (name id) ": :merkki-savy sisältää tuntemattoman arvon " (pr-str savy))]))))
 
 (defn- tietolistavirheet [id asetukset]
   (when (vector? (:rivit asetukset))
@@ -222,6 +249,10 @@
           ["kenttaryhma: simulaattorissa vaaditaan :data-cy elementti-id:n muodostamiseen"])
         (when (and (= :kortti komponentti) (nil? asetukset))
           ["kortti: pakollinen asetus :data-cy puuttuu"])
+        (when (and (= :merkki komponentti)
+                   (or (nil? asetukset)
+                       (str/blank? (:data-cy asetukset))))
+          ["merkki: pakollinen asetus :data-cy puuttuu"])
         (when (and (= :tietolista komponentti) (nil? asetukset))
           ["tietolista: pakollinen asetus :rivit puuttuu"])
         (when (and (= :kortti komponentti) (map? asetukset))

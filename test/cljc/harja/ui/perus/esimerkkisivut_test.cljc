@@ -146,3 +146,36 @@
                             first)]
     (is (= ["Tallenna kulu" "Peruuta"]
            (mapv #(get-in % [:asetukset :teksti]) (:lapset toimintoryhma))))))
+
+(deftest valikatselmuksen-pilotti-mallintaa-paatoskortit-ja-yhteenvedon
+  (let [solmut (->> (esimerkkisivut/hae :pilotti-valikatselmus)
+                    :puu
+                    (tree-seq coll? seq)
+                    (filter map?)
+                    vec)
+        ruudukot (filter #(= :ruudukko (:komponentti %)) solmut)
+        paatoskortit (filter #(and (= :kortti (:komponentti %))
+                                   (true? (get-in % [:asetukset :avattava?])))
+                             solmut)
+        summarivit (->> solmut
+                        (filter #(= :tietolista (:komponentti %)))
+                        (mapcat #(get-in % [:asetukset :rivit]))
+                        vec)]
+    (is (some #(= :7-5 (get-in % [:asetukset :jako])) ruudukot))
+    (is (some #(= "Hoitovuosi" (get-in % [:asetukset :otsikko]))
+              (filter #(= :livi-pudotusvalikko (:komponentti %)) solmut)))
+    (is (some #(= :info-laatikko (:komponentti %)) solmut))
+    (is (= 3 (count paatoskortit)))
+    (is (contains? (set (map #(get-in % [:asetukset :auki?]) paatoskortit)) true))
+    (is (contains? (set (map #(get-in % [:asetukset :merkki :savy]) paatoskortit)) :onnistui))
+    (is (every? #(some (fn [lapsi]
+                         (= :toimintoryhma (:komponentti lapsi)))
+                       (:lapset %))
+                paatoskortit))
+    (is (some #(= :radio-group (:komponentti %)) solmut))
+    (is (some #(= :numerokentta (:komponentti %)) solmut))
+    (is (some :korostettu? summarivit))
+    (is (some #(contains? #{:pieni :keski :suuri} (:sisennys %)) summarivit))
+    (is (some #(and (= :nappi (:komponentti %))
+                    (= "Tallenna PDF" (get-in % [:asetukset :teksti])))
+              solmut))))

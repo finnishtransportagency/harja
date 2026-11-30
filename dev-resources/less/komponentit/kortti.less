@@ -23,6 +23,34 @@
   min-width: 0;
 }
 
+.ui-kortti-avauspainike {
+  display: inline-flex;
+  align-items: center;
+  gap: @ui-vali-pieni;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &::before {
+    content: "";
+    width: 0.45rem;
+    height: 0.45rem;
+    border-right: 0.125rem solid currentColor;
+    border-bottom: 0.125rem solid currentColor;
+    transform: rotate(-45deg);
+  }
+}
+
+.ui-kortti-auki {
+  .ui-kortti-avauspainike::before {
+    transform: rotate(45deg);
+  }
+}
+
 .ui-kortti-otsikko,
 .ui-kortti-kuvaus {
   margin: 0;

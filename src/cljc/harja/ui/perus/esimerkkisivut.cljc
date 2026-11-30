@@ -10,7 +10,7 @@
 
   Tiedostot luetaan käännösaikaisella makrolla, joten ne päätyvät sekä JVM:ään (testit) että
   selaimeen (simulaattorin valinta). Tiedoston muutos ei laukaise Figwheelin uudelleenlatausta:
-  kosketa tätä tiedostoa tai käynnistä build uudelleen. JVM-testi validoi jokaisen puun
+  tee tähän tiedostoon sisältömuutos tai käynnistä build uudelleen. JVM-testi validoi jokaisen puun
   simulaattorin säännöillä ja varmistaa renderöijien esimerkkikattavuuden
   (`lein test harja.ui.perus.esikatselu-test harja.ui.perus.esimerkkisivut-test`).
 

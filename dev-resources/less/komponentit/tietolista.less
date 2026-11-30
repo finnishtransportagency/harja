@@ -38,6 +38,24 @@
   overflow-wrap: anywhere;
 }
 
+.ui-tietolista-otsikko {
+  &.ui-tietolista-rivi-sisennys-pieni {
+    padding-left: @ui-vali-pieni;
+  }
+
+  &.ui-tietolista-rivi-sisennys-keski {
+    padding-left: @ui-vali-keski;
+  }
+
+  &.ui-tietolista-rivi-sisennys-suuri {
+    padding-left: @ui-vali-suuri;
+  }
+}
+
+.ui-tietolista-rivi-korostettu {
+  font-weight: 700;
+}
+
 .ui-tietolista-tiivis {
   .ui-tietolista-otsikko,
   .ui-tietolista-arvo {
@@ -61,6 +79,18 @@
     padding-right: 0;
     padding-bottom: 0;
     border-bottom: 0;
+
+    &.ui-tietolista-rivi-sisennys-pieni {
+      padding-left: @ui-vali-pieni;
+    }
+
+    &.ui-tietolista-rivi-sisennys-keski {
+      padding-left: @ui-vali-keski;
+    }
+
+    &.ui-tietolista-rivi-sisennys-suuri {
+      padding-left: @ui-vali-suuri;
+    }
   }
 
   .ui-tietolista-arvo {

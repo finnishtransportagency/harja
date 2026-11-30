@@ -286,7 +286,7 @@
     :korvaa []
     :slotit #{:arvo}
     :tilat #{:normaali :tyhja :estetty}
-    :sallitut-vanhemmat #{:lomake :suodatin}
+    :sallitut-vanhemmat #{:lomake :suodatin :kenttaryhma}
     :bootstrap-tila :osittain-riippuvainen
     :kuvaus "Sähköpostiosoitteen syöttökenttä selaimen omalla tyypillä. Lomake-tilassa kenttä saa Bootstrapin form-control-luokan."
     :funktio "harja.ui.kentat/tee-kentta"
@@ -404,7 +404,7 @@
     :korvaa []
     :slotit #{:arvo :vaihtoehdot}
     :tilat #{:normaali :tyhja :estetty}
-    :sallitut-vanhemmat #{:lomake :suodatin}
+    :sallitut-vanhemmat #{:lomake :suodatin :kenttaryhma}
     :bootstrap-tila :osittain-riippuvainen
     :bootstrap-luokat ["radio"]
     :kuvaus "Vaihtoehdoista yksi valitaan radiopainikkeella. Vayla-tyylissä käytetään omaa markupia, muuten Bootstrapin radio-luokkaa."
@@ -559,7 +559,7 @@
     :suositus :uuteen-ui
     :korvaa ["bootstrap/panel" "Sivukohtainen otsake- ja sisältöwrapper"]
     :slotit #{:otsake :sisalto :alatunniste}
-    :tilat #{:normaali :tyhja}
+    :tilat #{:normaali :tyhja :auki :kiinni}
     :sallitut-vanhemmat #{:sivu :sailio :pino :vaaka :osio :ruudukko}
     :bootstrap-tila :ei-riippuvuutta
     :kuvaus "Yhteen kuuluvaa sisältöä ryhmittelevä kortti. Otsake, sisältö ja alatunniste ovat erillisiä alueita; käyttöpaikka antaa sisällön, toiminnon ja tilan."
@@ -570,12 +570,36 @@
     :otsikkotaso {:tyyppi :numero :pakollinen? false :oletus 3 :kuvaus "Otsikkoelementin taso 1–6."}
                 :kuvaus {:tyyppi :hiccup :pakollinen? false :oletus nil :kuvaus "Otsikon alla näytettävä kuvaus."}
                 :toiminto {:tyyppi :hiccup :pakollinen? false :oletus nil :kuvaus "Otsakkeen oikean reunan toiminto."}
+                :merkki {:tyyppi :map :pakollinen? false :oletus nil :kuvaus "Valinnainen otsakkeen tila- tai päätösmerkki karttana {:teksti ... :savy ...}."}
                 :alatunniste {:tyyppi :hiccup :pakollinen? false :oletus nil :kuvaus "Kortin alatunniste, esimerkiksi toiminnot."}
                 :koko {:tyyppi :keyword :arvot #{:oletus :pieni} :pakollinen? false :oletus :oletus :kuvaus "Kortin tiheys: :oletus tai :pieni."}
                 :savy {:tyyppi :keyword :arvot #{:ei :neutraali :info :varoitus :onnistui :virhe} :pakollinen? false :oletus :ei :kuvaus "Kortin pintasävy; :ei säilyttää läpinäkyvän pinnan."}
+                :avattava? {:tyyppi :boolean :pakollinen? false :oletus false :kuvaus "Kun true, kortin sisältö avataan saavutettavalla kontrolloidulla painikkeella."}
+                :auki? {:tyyppi :boolean :pakollinen? false :oletus nil :kuvaus "Avattavan kortin kontrolloitu avoimuustila."}
+                :vaihda-fn {:tyyppi :funktio :pakollinen? false :oletus nil :kuvaus "Saadaan (vaihda-fn uusi-auki?-arvo), kun avauspainiketta painetaan."}
                 :data-cy {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "E2E-testien tunniste, oletuksena id."}
                 :luokka {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "Lisäluokka juurielementille."}}
     :simulaattori-asetukset {:data-cy {:tyyppi :merkkijono :pakollinen? true :oletus nil :kuvaus "Vakaa kortin id ja E2E-ankkuri simulaattorissa."}}}
+   {:id :merkki
+    :nimi "Merkki"
+    :ryhma :palautteet
+    :luonne :shared-komponentti
+    :rooli :palaute
+    :suositus :uuteen-ui
+    :korvaa ["sivukohtainen badge-merkki"]
+    :slotit #{:teksti}
+    :tilat #{:normaali}
+    :sallitut-vanhemmat #{:sivu :sailio :pino :vaaka :osio :ruudukko :kortti}
+    :bootstrap-tila :ei-riippuvuutta
+    :kuvaus "Lyhyt tila- tai päätösteksti jaetulla pintasävyllä. Syy ja teksti tulevat käyttöpaikalta."
+    :funktio "harja.ui.perus/merkki"
+    :sanastot {:savy :savy}
+    :asetukset {:id {:tyyppi :merkkijono :pakollinen? true :oletus nil :kuvaus "Vakaa merkin id."}
+                :teksti {:tyyppi :merkkijono :pakollinen? true :oletus nil :kuvaus "Merkin näytettävä teksti."}
+                :savy {:tyyppi :keyword :arvot #{:ei :neutraali :info :varoitus :onnistui :virhe} :pakollinen? false :oletus :ei :kuvaus "Merkin pintasävy."}
+                :data-cy {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "E2E-testien tunniste, oletuksena id."}
+                :luokka {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "Lisäluokka juurielementille."}}
+    :simulaattori-asetukset {:data-cy {:tyyppi :merkkijono :pakollinen? true :oletus nil :kuvaus "Vakaa merkin id ja E2E-ankkuri simulaattorissa."}}}
    {:id :suodatinrivi
     :nimi "Suodatinrivi"
     :ryhma :lomakkeet
@@ -600,7 +624,7 @@
     :korvaa []
     :slotit #{:toiminnot}
     :tilat #{:normaali}
-    :sallitut-vanhemmat #{:lomake :sivu :pino :vaaka :osio :ruudukko}
+    :sallitut-vanhemmat #{:lomake :sivu :pino :vaaka :osio :ruudukko :kortti}
     :bootstrap-tila :ei-riippuvuutta
     :kuvaus "Ryhmittelee käyttöpaikan toimintopainikkeet. Painikkeet tulevat käyttöpaikalta."
     :funktio "harja.ui.perus/toimintoryhma"
@@ -1022,7 +1046,7 @@
     :bootstrap-tila :ei-riippuvuutta
     :kuvaus "Responsiivinen semanttinen otsikko-arvo-lista. Pitkät arvot rivityvät, nil-arvot jätetään pois ja otsikkoleveys valitaan nimetyllä tokenilla."
     :funktio "harja.ui.perus/tietolista"
-    :asetukset {:rivit {:tyyppi :vektori :pakollinen? true :oletus nil :kuvaus "Rivit karttoina: [{:otsikko ... :arvo ...}]. Arvo voi olla merkkijono tai Hiccup."}
+    :asetukset {:rivit {:tyyppi :vektori :pakollinen? true :oletus nil :kuvaus "Rivit karttoina [{:otsikko ... :arvo ...}]. Rivikohtaiset valinnaiset asetukset: :sisennys (:ei, :pieni, :keski, :suuri) ja :korostettu?. Arvo voi olla merkkijono tai Hiccup."}
                 :otsikkoleveys {:tyyppi :keyword :arvot #{:pieni :keski :suuri} :pakollinen? false :oletus :keski :kuvaus "Otsikkopalstan leveys: :pieni, :keski tai :suuri."}
                 :tiivis? {:tyyppi :boolean :pakollinen? false :oletus false :kuvaus "Käyttää pienempää pystysuuntaista sisäreunaa."}
                 :viivat? {:tyyppi :boolean :pakollinen? false :oletus true :kuvaus "Piirtää rivien erottimet."}

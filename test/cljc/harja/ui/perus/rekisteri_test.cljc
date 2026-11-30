@@ -63,6 +63,7 @@
                   :ruudukko {:vali :vali
                              :jako :ruudukkojako}
                   :kortti {:savy :savy}
+                  :merkki {:savy :savy}
                   :suodatin {:leveys :kenttaleveys}
                   :kenttaryhma {:leveys :kenttaleveys}}]
     (doseq [[komponentti-id kaytetyt-sanastot] odotetut
@@ -215,3 +216,14 @@
   (let [lapset (get (rekisteri/sallitut-lapset) :kortti)]
     (doseq [lapsi [:pino :vaaka :perusgrid :muokkausgrid :tietoja :tietolista :info-laatikko]]
       (is (contains? lapset lapsi) (str lapsi " ei ole sallittu kortin lapsi")))))
+
+(deftest paatoskortin-ketjut-ovat-rekisterissa
+  (is (contains? (get (rekisteri/sallitut-lapset) :kortti) :toimintoryhma))
+  (is (contains? (get (rekisteri/sallitut-lapset) :kenttaryhma) :radio-group))
+  (let [kortti (rekisteri/hae :kortti)
+        merkki (rekisteri/hae :merkki)]
+    (is (contains? (:asetukset kortti) :avattava?))
+    (is (contains? (:asetukset kortti) :auki?))
+    (is (contains? (:asetukset kortti) :vaihda-fn))
+    (is (= :merkkijono (get-in merkki [:asetukset :teksti :tyyppi])))
+    (is (= :savy (get-in merkki [:sanastot :savy])))))

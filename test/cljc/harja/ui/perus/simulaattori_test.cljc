@@ -226,6 +226,31 @@
                          :koko :iso
                          :otsikkotaso 7}}]))))
 
+(deftest avattava-kortti-vaatii-kontrolloidun-tilan-ja-otsikon
+  (is (= ["kortti: avattavalla kortilla pitää olla :otsikko"
+          "kortti: avattavalla kortilla pitää olla :auki?"]
+         (simulaattori/virheet
+           [{:komponentti :kortti
+             :asetukset {:data-cy "paatos"
+                         :avattava? true}}]))))
+
+(deftest merkki-hylkaa-tuntemattoman-savyn
+  (is (= ["merkki: pakollinen asetus :data-cy puuttuu"
+          "merkki: asetus :savy sisältää tuntemattoman arvon :tuntematon"]
+         (simulaattori/virheet
+           [{:komponentti :merkki
+             :asetukset {:teksti "Avoin"
+                         :savy :tuntematon}}]))))
+
+(deftest kortti-hylkaa-tuntemattoman-merkin-asetuksen
+  (is (= ["kortti: :merkki sisältää tuntemattoman asetuksen :variantti"]
+         (simulaattori/virheet
+           [{:komponentti :kortti
+             :asetukset {:data-cy "paatos"
+                         :otsikko "Päätös"
+                         :merkki {:teksti "Avoin"
+                                  :variantti :pilla}}}]))))
+
 (deftest tietolista-hylkaa-virheellisen-rivin
   (is (= ["tietolista: rivi 2 ei ole {:otsikko ... :arvo ...}-kartta"]
          (simulaattori/virheet
@@ -254,6 +279,16 @@
                          :tiivis? "kyllä"
                          :viivat? 1}}]))))
 
+(deftest tietolista-hylkaa-virheelliset-summariviasetukset
+  (is (= ["tietolista: rivi 1 :sisennys sisältää tuntemattoman arvon :massive"
+          "tietolista: rivi 1 :korostettu? pitää olla boolean"]
+         (simulaattori/virheet
+           [{:komponentti :tietolista
+             :asetukset {:rivit [{:otsikko "Rivi"
+                                 :arvo "Arvo"
+                                 :sisennys :massive
+                                 :korostettu? "kyllä"}]}}]))))
+
 (deftest kenttaryhma-sallii-yhden-rekisteroidyn-kenttakomponentin
   (doseq [kentta [:tekstikentta
                   :numerokentta
@@ -267,6 +302,20 @@
                                   :data-cy (str "kenttaryhma-" (name kentta))}
                       :lapset [{:komponentti kentta}]}]}])
         (name kentta))))
+
+(deftest paatoskortin-lapsiketju-on-kelpollinen
+  (is (simulaattori/kelvollinen?
+        [{:komponentti :kortti
+          :asetukset {:data-cy "paatos"
+                      :otsikko "Kattohinnan ylitys"}
+          :lapset [{:komponentti :kenttaryhma
+                    :asetukset {:otsikko "Maksaja"
+                                :data-cy "maksaja"}
+                    :lapset [{:komponentti :radio-group
+                              :asetukset {:vaihtoehdot ["Tilaaja" "Urakoitsija"]}}]}
+                   {:komponentti :toimintoryhma
+                    :lapset [{:komponentti :nappi
+                              :asetukset {:teksti "Vahvista päätös"}}]}]}])))
 
 (deftest kenttaryhma-vaatii-tasmalleen-yhden-kenttakomponentin
   (doseq [lapset [[] [{:komponentti :tekstikentta}

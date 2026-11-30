@@ -1,6 +1,7 @@
 (ns harja.ui.perus-test
   "Shared-komponenttien sopimus hiccup-tasolla: id-yhteydet, roolit ja arvojen välitys."
-  (:require [clojure.test :refer [deftest is testing]]
+  (:require [clojure.string :as str]
+            [clojure.test :refer [deftest is testing]]
             [clojure.walk :as walk]
             [harja.ui.perus :as ui]))
 
@@ -182,6 +183,72 @@
   (is (thrown? #?(:clj AssertionError :cljs js/Error)
         (ui/kortti {:id "kortti" :savy :tuntematon}))))
 
+(deftest avattava-kortti-kayttaa-natiivipainiketta-ja-kontrolloitua-tilaa
+  (let [muutos (atom nil)
+        hiccup (ui/kortti {:id "tavoitehinnan-ylitys"
+                           :otsikko "Tavoitehinnan ylitys"
+                           :avattava? true
+                           :auki? false
+                           :vaihda-fn #(reset! muutos %)}
+                 [:p "Päätöksen sisältö"])
+        avauspainike (loyda hiccup :button
+                       #(= "tavoitehinnan-ylitys-avauspainike" (:id %)))
+        sisalto (loyda hiccup :div
+                  #(= "tavoitehinnan-ylitys-sisalto" (:id %)))]
+    (is (= {:id "tavoitehinnan-ylitys-avauspainike"
+            :type "button"
+            :aria-expanded false
+            :aria-controls "tavoitehinnan-ylitys-sisalto"
+            :data-cy "tavoitehinnan-ylitys-avauspainike"
+            :class "ui-kortti-avauspainike"}
+          (dissoc (attribuutit avauspainike) :on-click)))
+    (is (= true (:hidden (attribuutit sisalto))))
+    ((:on-click (attribuutit avauspainike)) nil)
+    (is (= true @muutos))))
+
+(deftest avattava-kortti-hylkaa-puuttuvan-tilan-ja-otsikon
+  (is (thrown? #?(:clj AssertionError :cljs js/Error)
+        (ui/kortti {:id "kortti"
+                    :avattava? true
+                    :auki? true
+                    :vaihda-fn identity})))
+  (is (thrown? #?(:clj AssertionError :cljs js/Error)
+        (ui/kortti {:id "kortti"
+                    :otsikko "Kortti"
+                    :avattava? true
+                    :vaihda-fn identity})))
+  (is (thrown? #?(:clj AssertionError :cljs js/Error)
+        (ui/kortti {:id "kortti"
+                    :otsikko "Kortti"
+                    :avattava? true
+                    :auki? true}))))
+
+(deftest merkki-renderoi-tekstin-ja-savy-sanaston
+  (let [hiccup (ui/merkki {:id "paatos-tila"
+                          :teksti "Päätetty"
+                          :savy :onnistui})]
+    (is (= :span (first hiccup)))
+    (is (= "paatos-tila" (:id (attribuutit hiccup))))
+    (is (= "paatos-tila" (:data-cy (attribuutit hiccup))))
+    (is (= "ui-merkki ui-savy-onnistui" (:class (attribuutit hiccup))))
+    (is (= "Päätetty" (nth hiccup 2)))))
+
+(deftest merkki-hylkaa-puuttuvat-tiedot-ja-tuntemattoman-savyn
+  (is (thrown? #?(:clj AssertionError :cljs js/Error)
+        (ui/merkki {:teksti "Avoin"})))
+  (is (thrown? #?(:clj AssertionError :cljs js/Error)
+        (ui/merkki {:id "paatos-tila"})))
+  (is (thrown? #?(:clj AssertionError :cljs js/Error)
+        (ui/merkki {:id "paatos-tila" :teksti 1})))
+  (is (thrown? #?(:clj AssertionError :cljs js/Error)
+        (ui/merkki {:id "paatos-tila" :teksti "Avoin" :savy :tuntematon}))))
+
+(deftest kortti-hylkaa-tuntemattoman-merkki-asetuksen
+  (is (thrown? #?(:clj AssertionError :cljs js/Error)
+        (ui/kortti {:id "kortti"
+                    :otsikko "Kortti"
+                    :merkki {:teksti "Avoin" :variantti :pilla}}))))
+
 (deftest kenttaryhma-ja-suodatin-asettavat-leveyden
   (is (= "ui-kenttaryhma ui-kenttaleveys-taysi"
         (:class (attribuutit
@@ -244,6 +311,39 @@
         (ui/tietolista {:rivit [{:otsikko nil :arvo "Arvo"}]})))
   (is (thrown? #?(:clj AssertionError :cljs js/Error)
         (ui/tietolista {:rivit [{:arvo "Arvo"}]}))))
+
+(deftest tietolista-renderoi-sisennetyt-ja-korostetut-summarivit
+  (let [hiccup (ui/tietolista
+                 {:data-cy "valikatselmuksen-yhteenveto"
+                  :viivat? false
+                  :rivit [{:otsikko "Tavoitehinnan muutokset"
+                           :arvo "120 000 €"
+                           :korostettu? true}
+                          {:otsikko "Kirjallisesti sovitut muutokset"
+                           :arvo "35 000 €"
+                           :sisennys :pieni}
+                          {:otsikko "Piilotettu rivi"
+                           :arvo nil
+                           :korostettu? true}]})
+        korostettu (loyda hiccup :dt
+                     #(str/includes? (:class %) "ui-tietolista-rivi-korostettu"))
+        sisennetty (loyda hiccup :dt
+                     #(str/includes? (:class %) "ui-tietolista-rivi-sisennys-pieni"))]
+    (is (= "Tavoitehinnan muutokset" (nth korostettu 2)))
+    (is (= "Kirjallisesti sovitut muutokset" (nth sisennetty 2)))
+    (is (empty? (filter #(and (vector? %)
+                             (= "Piilotettu rivi" (nth % 2 nil)))
+                  hiccup)))))
+
+(deftest tietolista-hylkaa-virheellisen-summariviasetuksen
+  (is (thrown? #?(:clj AssertionError :cljs js/Error)
+        (ui/tietolista {:rivit [{:otsikko "Rivi"
+                                 :arvo "Arvo"
+                                 :sisennys :massive}]})))
+  (is (thrown? #?(:clj AssertionError :cljs js/Error)
+        (ui/tietolista {:rivit [{:otsikko "Rivi"
+                                 :arvo "Arvo"
+                                 :korostettu? "kyllä"}]}))))
 
 (deftest kortti-yhdistaa-otsikon-ja-sisallot-kokonaisuudeksi
   (let [hiccup (ui/kortti {:id "urakkatiedot"

@@ -61,7 +61,9 @@
                :data-cy data-cy}]
     lapset))
 (def ^:private tietolista-otsikkoleveydet #{:pieni :keski :suuri})
+(def ^:private tietolista-sisennykset #{:ei :pieni :keski :suuri})
 (def ^:private kortti-koot #{:oletus :pieni})
+(def ^:private kortti-merkki-avaimet #{:teksti :savy})
 (def ^:private vaaka-tasaukset #{:alku :keskelle :loppu :valiin})
 (def ^:private vaaka-ristitasaukset #{:alku :keskelle :loppu :venyta})
 
@@ -128,32 +130,79 @@
                :data-cy data-cy}]
     lapset))
 
+(defn merkki
+  "Tekstimuotoinen tila- tai päätösmerkki jaetulla pintasävyllä."
+  [{:keys [id teksti data-cy luokka] :as asetukset}]
+  {:pre [(and (string? id) (not (str/blank? id)))
+         (and (string? teksti) (not (str/blank? teksti)))]}
+  [:span {:id id
+          :class (luokat "ui-merkki" (sanasto/luokat {:savy :savy} asetukset) luokka)
+          :data-cy (or data-cy id)}
+   teksti])
+
 (defn kortti
-  "Kokoava sisältöalue otsakkeelle, sisällölle, valinnaiselle toiminnolle ja alatunnisteelle."
-  [{:keys [id otsikko otsikkotaso kuvaus toiminto alatunniste data-cy luokka koko]
-    :or {koko :oletus otsikkotaso 3} :as asetukset} & sisalto]
+  "Kokoava sisältöalue otsakkeelle, sisällölle, valinnaiselle toiminnolle ja alatunnisteelle.
+
+  Avattava kortti on kontrolloitu: käyttöpaikka omistaa `:auki?`-tilan ja saa uuden arvon
+  `:vaihda-fn`-callbackilta."
+  [{:keys [id otsikko otsikkotaso kuvaus toiminto alatunniste data-cy luokka koko
+           avattava? auki? vaihda-fn]
+    merkki-asetukset :merkki
+    :or {koko :oletus otsikkotaso 3 avattava? false} :as asetukset} & sisalto]
   {:pre [(and (string? id) (not (str/blank? id)))
          (and (integer? otsikkotaso) (<= 1 otsikkotaso 6))
-         (kortti-koot koko)]}
+         (kortti-koot koko)
+         (boolean? avattava?)
+         (or (nil? merkki-asetukset)
+             (and (map? merkki-asetukset)
+                  (every? kortti-merkki-avaimet (keys merkki-asetukset))
+                  (string? (:teksti merkki-asetukset))))
+         (or (not avattava?)
+             (and (some? otsikko)
+                  (boolean? auki?)
+                  (fn? vaihda-fn)))]}
   (let [otsikko-id (when otsikko (str id "-otsikko"))
-        otsikkotagi (keyword (str "h" otsikkotaso))]
+        otsikkotagi (keyword (str "h" otsikkotaso))
+        avauspainike-id (when avattava? (str id "-avauspainike"))
+        sisalto-id (str id "-sisalto")
+        data-cy-avaus (when avattava? (str (or data-cy id) "-avauspainike"))]
     [:article {:id id
                :class (luokat "ui-kortti"
                          (sanasto/luokat {:savy :savy} asetukset)
                          (when (= :pieni koko) "ui-kortti-pieni")
+                         (when avattava? "ui-kortti-avattava")
+                         (when avattava? (if auki? "ui-kortti-auki" "ui-kortti-kiinni"))
                          luokka)
                :aria-labelledby otsikko-id
                :data-cy (or data-cy id)}
-     (when (or otsikko kuvaus toiminto)
+     (when (or otsikko kuvaus toiminto merkki-asetukset)
        [:header {:class "ui-kortti-otsake"}
         [:div {:class "ui-kortti-otsake-sisalto"}
          (when otsikko
-          [otsikkotagi {:id otsikko-id :class "ui-kortti-otsikko"} otsikko])
+           [otsikkotagi {:id otsikko-id :class "ui-kortti-otsikko"}
+            (if avattava?
+              [:button {:id avauspainike-id
+                        :type "button"
+                        :class "ui-kortti-avauspainike"
+                        :aria-expanded auki?
+                        :aria-controls sisalto-id
+                        :data-cy data-cy-avaus
+                        :on-click (fn [_] (vaihda-fn (not auki?)))}
+               otsikko]
+              otsikko)])
          (when kuvaus
            [:p {:class "ui-kortti-kuvaus"} kuvaus])]
-        (when toiminto
-          [:div {:class "ui-kortti-toiminto"} toiminto])])
-     (into [:div {:class "ui-kortti-sisalto"}] sisalto)
+        (when (or merkki-asetukset toiminto)
+          [:div {:class "ui-kortti-toiminto"}
+           (when merkki-asetukset
+             [merkki (merge {:id (str id "-merkki")
+                             :data-cy (str (or data-cy id) "-merkki")}
+                       merkki-asetukset)])
+           toiminto])])
+     (into [:div {:id sisalto-id
+                  :class "ui-kortti-sisalto"
+                  :hidden (and avattava? (not auki?))}]
+       sisalto)
      (when alatunniste
        [:footer {:class "ui-kortti-alatunniste"} alatunniste])]))
 
@@ -165,7 +214,9 @@
          (every? #(and (map? %)
                        (contains? % :otsikko)
                        (some? (:otsikko %))
-                       (contains? % :arvo))
+                       (contains? % :arvo)
+                       (tietolista-sisennykset (:sisennys % :ei))
+                       (boolean? (:korostettu? % false)))
            rivit)
          (tietolista-otsikkoleveydet otsikkoleveys)
          (boolean? tiivis?)
@@ -177,12 +228,17 @@
                        luokka)
               :data-cy data-cy}]
     (mapcat
-      (fn [indeksi {:keys [otsikko arvo]}]
+      (fn [indeksi {:keys [otsikko arvo sisennys korostettu?]
+                    :or {sisennys :ei korostettu? false}}]
         (when (some? arvo)
-          [^{:key (str "otsikko-" indeksi)}
-           [:dt {:class "ui-tietolista-otsikko"} otsikko]
-           ^{:key (str "arvo-" indeksi)}
-           [:dd {:class "ui-tietolista-arvo"} arvo]]))
+          (let [riviluokat (luokat
+                             (when (not= :ei sisennys)
+                               (str "ui-tietolista-rivi-sisennys-" (name sisennys)))
+                             (when korostettu? "ui-tietolista-rivi-korostettu"))]
+            [^{:key (str "otsikko-" indeksi)}
+             [:dt {:class (luokat "ui-tietolista-otsikko" riviluokat)} otsikko]
+             ^{:key (str "arvo-" indeksi)}
+             [:dd {:class (luokat "ui-tietolista-arvo" riviluokat)} arvo]])))
       (range)
       rivit)))
 
