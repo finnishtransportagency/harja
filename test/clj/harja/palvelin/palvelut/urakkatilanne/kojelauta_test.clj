@@ -198,6 +198,56 @@
     (is (str/includes? vastaus "Iin MHU") "Iin MHU")
     (is (= 1 (count vastaus)) "Urakoiden lukumäärä")))
 
+(deftest tieturvallisuuspeiton-erittely-haetaan-sallitulla-oikeudella
+  (let [urakka-id (hae-raahen-maanteiden-hoitourakan-2023-2028-id)
+        kayttaja-id (:id +kayttaja-jvh+)
+        parametrit {:hoitokauden-alkuvuosi 2024
+                    :urakka-idt #{urakka-id}
+                    :evk-idt #{}}
+        _ (i (format
+               "INSERT INTO tieturvallisuuden_tarkastuspeitto
+                  (urakka, jakso_alku, jakso_loppu,
+                   vaadittu_pituus, tarkka_pituus, toleroitu_pituus,
+                   tarkka_pois_suljettu_pituus, toleroitu_pois_suljettu_pituus,
+                   tarkastuksia, api_tarkastuksia, ui_tarkastuksia,
+                   puutteellisia_tarkastuksia, laskennan_tila,
+                   laskentaversio, verkko_luotu, luoja, muokkaaja)
+                VALUES
+                  (%s, TIMESTAMP '2024-10-01', TIMESTAMP '2024-10-15',
+                   1000, 800, 900, 100, 200, 2, 1, 1, 1, 'puutteellinen',
+                   1, TIMESTAMP '2024-09-30', %s, %s)"
+               urakka-id kayttaja-id kayttaja-id))
+        vastaus (kutsu-palvelua
+                  (:http-palvelin jarjestelma)
+                  :hae-tieturvallisuuspeiton-erittely
+                  +kayttaja-jvh+
+                  parametrit)
+        rivi (first vastaus)]
+    (is (= 1 (count vastaus)))
+    (is (= urakka-id (:urakka-id rivi)))
+    (is (= 80M (:tarkka-prosentti rivi)))
+    (is (= 90M (:toleroitu-prosentti rivi)))
+    (is (= 1 (:api-tarkastuksia rivi)))
+    (is (= 1 (:ui-tarkastuksia rivi)))
+    (is (= "puutteellinen" (:laskennan-tila rivi)))
+    (is (thrown-with-msg?
+          clojure.lang.ExceptionInfo
+          #"Hoitokauden alkuvuosi"
+          (kutsu-palvelua
+            (:http-palvelin jarjestelma)
+            :hae-tieturvallisuuspeiton-erittely
+            +kayttaja-jvh+
+            (assoc parametrit :hoitokauden-alkuvuosi nil))))
+    (is (thrown? Exception
+          (kutsu-palvelua
+            (:http-palvelin jarjestelma)
+            :hae-tieturvallisuuspeiton-erittely
+            +kayttaja-urakan-vastuuhenkilo+
+            parametrit)))
+    (u (str "DELETE FROM tieturvallisuuden_tarkastuspeitto
+              WHERE urakka = " urakka-id
+            " AND jakso_alku = TIMESTAMP '2024-10-01'"))))
+
 (deftest oulun-mhu-kojelautaan-aloittamatta
   (let [urakka-id (hae-urakan-id-nimella "Oulun MHU 2019-2024")
         vastaus (kutsu-palvelua (:http-palvelin jarjestelma)

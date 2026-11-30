@@ -1,14 +1,51 @@
 (ns harja.palvelin.palvelut.urakkatilanne.kojelauta
   (:require [clojure.set :as set]
+            [clojure.spec.alpha :as s]
             [com.stuartsierra.component :as component]
 
             [harja.kyselyt.kojelauta :as q]
             [harja.kyselyt.konversio :as konv]
             [harja.kyselyt.paatos-kyselyt :as paatos-kyselyt]
+            [harja.kyselyt.tieturvallisuuspeitto :as tieturvallisuuspeitto-q]
             [harja.domain.oikeudet :as oikeudet]
             [harja.palvelin.palvelut.valikatselmus.valikatselmukset :as v]
             [harja.palvelin.palvelut.budjettisuunnittelu :as budjettisuunnittelu]
             [harja.palvelin.komponentit.http-palvelin :refer [julkaise-palvelu poista-palvelut]]))
+
+(s/def ::pituus (s/nilable number?))
+(s/def ::prosentti (s/nilable number?))
+(s/def ::urakka-id pos-int?)
+(s/def ::evk-id pos-int?)
+(s/def ::urakka-nimi string?)
+(s/def ::evk-nimi string?)
+(s/def ::jakso-alku inst?)
+(s/def ::jakso-loppu inst?)
+(s/def ::vaadittu-pituus ::pituus)
+(s/def ::tarkka-pituus ::pituus)
+(s/def ::toleroitu-pituus ::pituus)
+(s/def ::tarkka-prosentti ::prosentti)
+(s/def ::toleroitu-prosentti ::prosentti)
+(s/def ::pois-suljettu-tarkka-pituus ::pituus)
+(s/def ::pois-suljettu-toleroitu-pituus ::pituus)
+(s/def ::tarkastuksia nat-int?)
+(s/def ::api-tarkastuksia nat-int?)
+(s/def ::ui-tarkastuksia nat-int?)
+(s/def ::puutteellisia-tarkastuksia nat-int?)
+(s/def ::laskennan-tila
+  #{"valmis" "puutteellinen" "ei-vaadittua-verkkoa" "ei-tarkastuksia"})
+(s/def ::laskentaversio pos-int?)
+(s/def ::verkko-luotu (s/nilable inst?))
+(s/def ::laskettu inst?)
+(s/def ::erittelyrivi
+  (s/keys :req-un [::urakka-id ::evk-id ::urakka-nimi ::evk-nimi
+                   ::jakso-alku ::jakso-loppu ::vaadittu-pituus
+                   ::tarkka-pituus ::toleroitu-pituus ::tarkka-prosentti
+                   ::toleroitu-prosentti ::pois-suljettu-tarkka-pituus
+                   ::pois-suljettu-toleroitu-pituus ::tarkastuksia
+                   ::api-tarkastuksia ::ui-tarkastuksia
+                   ::puutteellisia-tarkastuksia ::laskennan-tila
+                   ::laskentaversio ::laskettu]
+          :opt-un [::verkko-luotu]))
 
 (defn- liita-indeksikertoimet
   "Liitetään urakka- ja hoitovuosikohtaiseen riviin ko. vuoden indeksikerroin, jos saatavilla.
@@ -35,7 +72,7 @@
      :tietokanta-paatokset tietokanta-paatokset}))
 
 (defn hae-urakat-kojelautaan
-  [db kayttaja {:keys [urakkatyyppi hoitokauden-alkuvuosi urakka-idt evk-idt] :as hakuehdot}]
+  [db kayttaja {:keys [urakkatyyppi hoitokauden-alkuvuosi urakka-idt evk-idt]}]
   (oikeudet/vaadi-lukuoikeus oikeudet/urakkatilanne kayttaja)
   (let [params {:hoitokauden_alkuvuosi hoitokauden-alkuvuosi
                 :urakat_annettu (boolean (seq urakka-idt))
@@ -90,6 +127,24 @@
                  urakat)]
     urakat))
 
+(defn hae-tieturvallisuuspeiton-erittely
+  [db kayttaja {:keys [hoitokauden-alkuvuosi urakka-idt evk-idt]}]
+  (oikeudet/vaadi-lukuoikeus oikeudet/urakkatilanne kayttaja)
+  (when-not (integer? hoitokauden-alkuvuosi)
+    (throw (ex-info "Hoitokauden alkuvuosi puuttuu tai on virheellinen"
+                    {:hoitokauden-alkuvuosi hoitokauden-alkuvuosi})))
+  (let [rivit (tieturvallisuuspeitto-q/hae-erittely
+                db
+                {:hoitokauden_alkuvuosi hoitokauden-alkuvuosi
+                 :urakat_annettu (boolean (seq urakka-idt))
+                 :urakka_idt urakka-idt
+                 :evkt_annettu (boolean (seq evk-idt))
+                 :evk_idt evk-idt})]
+    (when-let [virheellinen-rivi (first (remove #(s/valid? ::erittelyrivi %) rivit))]
+      (throw (ex-info "Tieturvallisuuspeiton erittelyrivi ei vastaa odotettua muotoa"
+                      {:selitys (s/explain-data ::erittelyrivi virheellinen-rivi)})))
+    rivit))
+
 
 (defrecord KojelautaHallinta []
   component/Lifecycle
@@ -97,8 +152,14 @@
     (julkaise-palvelu http-palvelin :hae-urakat-kojelautaan
       (fn [kayttaja hakuehdot]
         (hae-urakat-kojelautaan db kayttaja hakuehdot)))
+    (julkaise-palvelu http-palvelin :hae-tieturvallisuuspeiton-erittely
+      (fn [kayttaja hakuehdot]
+        (hae-tieturvallisuuspeiton-erittely db kayttaja hakuehdot)))
     this)
 
   (stop [{:keys [http-palvelin] :as this}]
-    (poista-palvelut http-palvelin :hae-urakat-kojelautaan)
+    (poista-palvelut
+      http-palvelin
+      :hae-urakat-kojelautaan
+      :hae-tieturvallisuuspeiton-erittely)
     this))
