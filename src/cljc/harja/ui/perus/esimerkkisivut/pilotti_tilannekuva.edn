@@ -54,4 +54,6 @@
                                                                                 :variantti :toissijainen}}
                                                                    {:komponentti :nappi
                                                                     :asetukset {:teksti "Keskitä kartta"
-                                                                                :variantti :ensisijainen}}]}]}]}]}]}]}]}]}
+                                                                                :variantti :ensisijainen}}]}]}]}]}
+                           {:komponentti :vihje
+                            :asetukset {:teksti "Yhtään aluetta ei ole valittu."}}]}]}]}

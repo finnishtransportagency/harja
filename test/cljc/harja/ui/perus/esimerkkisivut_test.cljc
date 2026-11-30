@@ -72,3 +72,27 @@
     (is (= #{:listaus :lomake :yhteenveto :kartta-paneeli :laaja-lomake :asiakirja :mittari :detail :raportti}
            (set (map (comp :tyyppi :pilottisivu) pilottisivut)))
         "tuotantosivujen skenaariokategoriat puuttuvat")))
+
+(deftest pilottien-auditoidut-rajatilat-ovat-esimerkeissa
+  (let [komponentit (fn [id komponentti]
+                      (->> (esimerkkisivut/hae id)
+                           :puu
+                           (tree-seq coll? seq)
+                           (filter #(and (map? %) (= komponentti (:komponentti %))))
+                           count))]
+    (doseq [id [:pilotti-urakoiden-tilanne
+                :pilotti-kustannussuunnitelma
+                :pilotti-tyomaapaivakirja]]
+      (is (pos? (komponentit id :linkki)) (str id " ei sisällä tuotannon linkkiä")))
+
+    (doseq [id [:pilotti-urakoiden-tilanne
+                :pilotti-raportti
+                :pilotti-paallystysilmoitus
+                :pilotti-ilmoitukset
+                :pilotti-tilannekuva]]
+      (is (pos? (komponentit id :vihje)) (str id " ei sisällä tuotannon vihjettä")))
+
+    (doseq [id [:pilotti-tarjoushinnat
+                :pilotti-kustannussuunnitelma
+                :pilotti-paallystysilmoitus]]
+      (is (pos? (komponentit id :muokkausgrid)) (str id " ei sisällä tuotannon muokkausgridiä")))))

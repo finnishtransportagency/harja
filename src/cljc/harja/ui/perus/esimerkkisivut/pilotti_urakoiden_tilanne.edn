@@ -13,7 +13,9 @@
                               :otsikkotaso 1
                               :vali :pieni
                               :data-cy "pilotti-urakoiden-tilanne-otsikko"}
-                  :lapset [{:komponentti :suodatinrivi
+                  :lapset [{:komponentti :vihje
+                            :asetukset {:teksti "Tämä osio parantaa Harjan sisäistä läpinäkyvyyttä. Havaituista puutteista voi lähettää palautteen kehitystiimille."}}
+                           {:komponentti :suodatinrivi
                             :asetukset {:data-cy "pilotti-urakoiden-tilanne-suodattimet"}
                             :lapset [{:komponentti :livi-pudotusvalikko
                                       :asetukset {:otsikko "Urakkatyyppi"
@@ -72,4 +74,6 @@
                                                  :kustannussuunnitelma ""
                                                  :valikatselmus ""
                                                  :lupaukset ""
-                                                 :poikkeamat "3 avointa"}]}}]}]}]}
+                                                 :poikkeamat "3 avointa"}]}}
+                           {:komponentti :linkki
+                            :asetukset {:otsikko "Avaa kustannussuunnitelma valitussa urakassa"}}]}]}]}

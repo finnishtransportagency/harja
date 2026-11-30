@@ -17,6 +17,8 @@
                             :asetukset {:tyyppi :varoitus
                                         :ensisijainen-viesti "Havaittu vaaratilanne"
                                         :toissijainen-viesti "Este katkaisee ajoradan ja aiheuttaa liikennettä pysäyttävän tilanteen."}}
+                           {:komponentti :vihje
+                            :asetukset {:teksti "Liidosta tuoduille ilmoituksille ei voi tehdä uusia kuittauksia."}}
                            {:komponentti :kortti
                             :asetukset {:data-cy "pilotti-ilmoitukset-tiedot-kortti"
                                         :otsikko "Ilmoituksen tiedot"

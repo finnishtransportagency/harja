@@ -908,7 +908,7 @@
     :korvaa []
     :slotit #{:teksti}
     :tilat #{:normaali}
-    :sallitut-vanhemmat #{:sivu :lomake}
+    :sallitut-vanhemmat #{:sivu :lomake :osio :kortti}
     :bootstrap-tila :ei-riippuvuutta
     :kuvaus "Kevyt ohjeteksti kuvakkeella. Käytetään kenttien ja otsikoiden yhteydessä."
     :funktio "harja.ui.yleiset/vihje"

@@ -44,6 +44,8 @@
                                                {:komponentti :nappi
                                                 :asetukset {:teksti "Muodosta raportti"
                                                             :variantti :ensisijainen}}]}]}
+                           {:komponentti :vihje
+                            :asetukset {:teksti "Raportin pisin sallittu aikaväli on 5 vuotta."}}
                            {:komponentti :info-laatikko
                             :asetukset {:tyyppi :neutraali
                                         :ensisijainen-viesti "Raportti sisältää 126 kustannusriviä."

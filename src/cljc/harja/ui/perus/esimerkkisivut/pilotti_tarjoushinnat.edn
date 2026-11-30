@@ -42,4 +42,17 @@
                                                  :urakka "Etelä-Savon hoito 2019–2024"
                                                  :hoitokausi "2023–2024"
                                                  :tarjoushinta "2 980 000 €"
-                                                 :tila "Täytetty"}]}}]}]}]}
+                                                 :tila "Täytetty"}]}}
+                           {:komponentti :muokkausgrid
+                            :asetukset {:otsikko "Tarjoushintojen muokkaus"
+                                        :tyhja "Ei muokattavia tarjoushintoja."
+                                        :voi-muokata? true
+                                        :voi-lisata? false
+                                        :sarakkeet [{:otsikko "Urakka" :nimi :urakka :leveys 8 :tyyppi :string}
+                                                    {:otsikko "Tarjoushinta" :nimi :tarjoushinta :leveys 4 :tyyppi :string}]
+                                        :rivit [{:id 1
+                                                 :urakka "Pohjois-Suomen hoito 2021–2026"
+                                                 :tarjoushinta "3 450 000 €"}
+                                                {:id 2
+                                                 :urakka "Etelä-Savon hoito 2019–2024"
+                                                 :tarjoushinta "2 980 000 €"}]}}]}]}]}

@@ -56,7 +56,13 @@
                                                   :toissijainen-viesti "25.11. klo 16.40: kommentti lisätty. 26.11. klo 06.15: sää- ja työtiedot päivitetty."}}]}
                            {:komponentti :toimintoryhma
                             :asetukset {:data-cy "pilotti-tyomaapaivakirja-toiminnot"}
-                            :lapset [{:komponentti :nappi
+                            :lapset [{:komponentti :linkki
+                                      :asetukset {:otsikko "Näytä muutoshistoria"}}
+                                     {:komponentti :linkki
+                                      :asetukset {:otsikko "Siirry kommentteihin"}}
+                                     {:komponentti :linkki
+                                      :asetukset {:otsikko "Lisää kommentti"}}
+                                     {:komponentti :nappi
                                       :asetukset {:teksti "Sulje"
                                                   :variantti :toissijainen}}
                                      {:komponentti :nappi

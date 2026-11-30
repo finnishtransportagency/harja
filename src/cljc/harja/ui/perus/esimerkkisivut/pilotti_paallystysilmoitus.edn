@@ -17,6 +17,8 @@
                             :asetukset {:tyyppi :varoitus
                                         :ensisijainen-viesti "Kaksi kohdetta odottaa hyväksyntää."
                                         :toissijainen-viesti "Riveillä näkyy viimeisin tallennettu tieto; leveä taulukko vierittyy vain tarvittaessa."}}
+                           {:komponentti :vihje
+                            :asetukset {:teksti "Aloita rivin lisääminen painamalla Lisää toimenpide -painiketta."}}
                            {:komponentti :ruudukko
                             :asetukset {:palstoja 3
                                         :vali :pieni
@@ -56,7 +58,17 @@
                                                   :rivit [{:id 1 :tie 4 :aosa 10 :aet 0 :losa 10 :let-val 850 :massa "AB 16/110" :maara "840 t" :tila "valmis"}
                                                           {:id 2 :tie 4 :aosa 10 :aet 850 :losa 11 :let-val 250 :massa "SMA 11" :maara "410 t" :tila "kesken"}
                                                           {:id 3 :tie 4 :aosa 11 :aet 250 :losa 12 :let-val 0 :massa "AB 11" :maara "760 t" :tila "valmis"}
-                                                          {:id 4 :tie 4 :aosa 12 :aet 0 :losa 12 :let-val 900 :massa "AB 16/110" :maara "920 t" :tila "kesken"}]}}]}
+                                                          {:id 4 :tie 4 :aosa 12 :aet 0 :losa 12 :let-val 900 :massa "AB 16/110" :maara "920 t" :tila "kesken"}]}}
+                                     {:komponentti :muokkausgrid
+                                      :asetukset {:otsikko "Kohteiden muokkaus"
+                                                  :tyhja "Ei muokattavia kohteita."
+                                                  :voi-muokata? true
+                                                  :voi-lisata? true
+                                                  :sarakkeet [{:otsikko "Tie" :nimi :tie :leveys 2 :tyyppi :numero}
+                                                              {:otsikko "Massatyyppi" :nimi :massa :leveys 6 :tyyppi :string}
+                                                              {:otsikko "Määrä" :nimi :maara :leveys 4 :tyyppi :string}]
+                                                  :rivit [{:id 1 :tie 4 :massa "AB 16/110" :maara "840 t"}
+                                                          {:id 2 :tie 4 :massa "SMA 11" :maara "410 t"}]}}]}
                            {:komponentti :toimintoryhma
                             :asetukset {:data-cy "pilotti-paallystysilmoitus-toiminnot"}
                             :lapset [{:komponentti :nappi
