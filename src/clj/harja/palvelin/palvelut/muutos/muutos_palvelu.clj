@@ -914,22 +914,30 @@
                       muutokset-yhteensa-ilman-valittua]} (hae-laskutusrajan-konteksti conn urakka-id tarkistettava-alkuvuosi (when paivitetaan? (:id muutos)))
 
               aiempi-muutos (- muutokset-yhteensa-kaikki muutokset-yhteensa-ilman-valittua)
-              summa (:summa (first kustannusvaikutukset))
+
+              ;; Kustannusvaikutukset
+              tarkistettavan-alkuvuoden-kv (some #(when (= tarkistettava-alkuvuosi
+                                                          (:hoitokauden_alkuvuosi %))
+                                                    %)
+                                             kustannusvaikutukset)
+
+              ;; Kirjattu voimassa_alkaen kohdistuvan hoitovuoden summa
+              tarkistettavan-alkuvuoden-summa (or (:summa tarkistettavan-alkuvuoden-kv) 0)
 
               muutosten-prosenttiosuus-tavoitehinnasta-uutta-luotaessa (when (and
                                                                                hoitovuoden-tavoitehinta
-                                                                               summa
+                                                                               tarkistettavan-alkuvuoden-summa
                                                                                (pos? hoitovuoden-tavoitehinta))
                                                                          (tyokalut/pyorista-kahteen-decimaaliin
-                                                                           (* 100.00 (/ (+ muutokset-yhteensa-kaikki summa) (double hoitovuoden-tavoitehinta)))))
+                                                                           (* 100.00 (/ (+ muutokset-yhteensa-kaikki tarkistettavan-alkuvuoden-summa) (double hoitovuoden-tavoitehinta)))))
 
               muutosten-prosenttiosuus-tavoitehinnasta-muokattaessa (when
                                                                       (and
                                                                         hoitovuoden-tavoitehinta
-                                                                        summa
+                                                                        tarkistettavan-alkuvuoden-summa
                                                                         (pos? hoitovuoden-tavoitehinta))
                                                                       (tyokalut/pyorista-kahteen-decimaaliin
-                                                                        (* 100.00 (/ (+ muutokset-yhteensa-ilman-valittua summa) (double hoitovuoden-tavoitehinta)))))]
+                                                                        (* 100.00 (/ (+ muutokset-yhteensa-ilman-valittua tarkistettavan-alkuvuoden-summa) (double hoitovuoden-tavoitehinta)))))]
 
           ;; Tallenna liitteet
           (tallenna-muutoksen-liitteet conn aiti-muutos-id-ja-versio liitteet)
@@ -967,7 +975,7 @@
                                          muutosten-prosenttiosuus-tavoitehinnasta-uutta-luotaessa
                                          muutosten-prosenttiosuus-tavoitehinnasta-muokattaessa laskutusrajaa_nostettu?
                                          laskutusraja laskutusraja_alkuperainen
-                                         hoitovuoden-tavoitehinta summa muutokset-yhteensa-kaikki
+                                         hoitovuoden-tavoitehinta tarkistettavan-alkuvuoden-summa muutokset-yhteensa-kaikki
                                          muutokset-yhteensa-ilman-valittua aiempi-muutos)]
             (kulu-kyselyt/paivita-urakan-laskutusraja! conn
               {:urakka-id urakka-id
