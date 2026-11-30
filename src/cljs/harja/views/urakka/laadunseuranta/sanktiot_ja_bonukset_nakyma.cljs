@@ -94,7 +94,11 @@
               arvonvahennys-syotto? (= :arvonvahennys (:lomake @tila))
               mhu25? (and (= :teiden-hoito (:tyyppi @nav/valittu-urakka))
                        (>= (pvm/vuosi urakan-alkupvm) 2025))
-              arvonvahennyslomake-kaytossa? (sanktio-domain/arvonvahennykset-vaikuttaa-tavoitehintaan? @nav/valittu-urakka @tiedot-urakka/valittu-hoitokausi)
+              ;; Arvonvähennyslomake näytetään MHU, jos arvonvähennys vaikuttaa tavoitehintaan eli -25 vuoden jälkeen
+              ;; Mutta VHU urakoilla niitä ei ole käytössä
+              arvonvahennyslomake-kaytossa? (if (= :teiden-hoito (:tyyppi @nav/valittu-urakka))
+                                             (sanktio-domain/arvonvahennykset-vaikuttaa-tavoitehintaan? @nav/valittu-urakka @tiedot-urakka/valittu-hoitokausi)
+                                             false)
               sanktion-hoitovuosi (some-> @tiedot-urakka/valittu-hoitokausi first pvm/vuosi)
               vertailupaivamaara (pvm/->pvm (str "1.10." sanktion-hoitovuosi))
               arvonvahennys-paatoksella-lukittu? (and arvonvahennyslomake-kaytossa?
