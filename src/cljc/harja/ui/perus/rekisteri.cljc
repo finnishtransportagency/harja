@@ -465,6 +465,7 @@
     :bootstrap-tila :ei-riippuvuutta
     :kuvaus "Pystysuuntainen asettelu, joka omistaa lasten väliset välit."
     :funktio "harja.ui.perus/pino"
+    :sanastot {:vali :vali}
     :asetukset {:vali {:tyyppi :keyword :arvot #{:pieni :keski :suuri} :pakollinen? false :oletus :keski :kuvaus "Lasten väli: :pieni, :keski tai :suuri."}
                 :data-cy {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "E2E-testien tunniste."}
                 :luokka {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "Lisäluokka."}}}
@@ -481,6 +482,7 @@
     :bootstrap-tila :ei-riippuvuutta
     :kuvaus "Vaakasuuntainen flex-asettelu, joka omistaa lasten välit, rivityksen ja tasaukset."
     :funktio "harja.ui.perus/vaaka"
+    :sanastot {:vali :vali}
     :asetukset {:vali {:tyyppi :keyword :arvot #{:pieni :keski :suuri} :pakollinen? false :oletus :keski :kuvaus "Lasten väli: :pieni, :keski tai :suuri."}
                 :rivita? {:tyyppi :boolean :pakollinen? false :oletus false :kuvaus "Rivittää lapset seuraavalle riville tilan loppuessa."}
                 :tasaus {:tyyppi :keyword :arvot #{:alku :keskelle :loppu :valiin} :pakollinen? false :oletus :alku :kuvaus "Päätasaus: :alku, :keskelle, :loppu tai :valiin."}
@@ -500,6 +502,7 @@
     :bootstrap-tila :ei-riippuvuutta
     :kuvaus "Rajoittaa sivusisällön leveyden ja vaakasuuntaisen sisäreunan nimettyjen tokenien avulla. Oletuksena ei aseta ulkomarginaaleja. Valinnainen keskitys vaakasuunnassa."
     :funktio "harja.ui.perus/sailio"
+    :sanastot {:leveys :sivuleveys :sisareuna :vali}
     :asetukset {:leveys {:tyyppi :keyword :arvot #{:pieni :keski :suuri} :pakollinen? false :oletus :suuri :kuvaus "Sisällön enimmäisleveys: :pieni, :keski tai :suuri."}
                 :sisareuna {:tyyppi :keyword :arvot #{:pieni :keski :suuri} :pakollinen? false :oletus :keski :kuvaus "Vaakasuuntainen sisäreuna: :pieni, :keski tai :suuri."}
                 :keskita? {:tyyppi :boolean :pakollinen? false :oletus false :kuvaus "Keskittää säiliön vaakasuunnassa, kun sisältö on rajattua leveyttä kapeampi."}
@@ -518,6 +521,7 @@
     :bootstrap-tila :ei-riippuvuutta
     :kuvaus "Semanttinen, otsikollinen sisältöalue. Käyttöpaikan antama id yhdistää osion ja otsikon."
     :funktio "harja.ui.perus/osio"
+    :sanastot {:vali :vali}
     :asetukset {:id {:tyyppi :merkkijono :pakollinen? true :oletus nil :kuvaus "Vakaa osion id ja saavutettavuusyhteyden perusta."}
                 :otsikko {:tyyppi :hiccup :pakollinen? true :oletus nil :kuvaus "Osion otsikko."}
                 :otsikkotaso {:tyyppi :numero :pakollinen? false :oletus 2 :kuvaus "Otsikkoelementin taso 1–6."}
@@ -538,6 +542,7 @@
     :bootstrap-tila :ei-riippuvuutta
     :kuvaus "Rajattu 1–4-palstainen grid, joka käyttää yhtä palstaa kapealla näytöllä."
     :funktio "harja.ui.perus/ruudukko"
+    :sanastot {:vali :vali}
     :asetukset {:palstoja {:tyyppi :numero :arvot #{1 2 3 4} :pakollinen? false :oletus 2 :kuvaus "Palstojen määrä 1–4."}
                 :vali {:tyyppi :keyword :arvot #{:pieni :keski :suuri} :pakollinen? false :oletus :keski :kuvaus "Lasten väli: :pieni, :keski tai :suuri."}
                 :data-cy {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "E2E-testien tunniste."}

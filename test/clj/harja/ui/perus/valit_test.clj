@@ -9,6 +9,8 @@
 (def ^:private perus-tiedosto "src/cljc/harja/ui/perus.cljc")
 (def ^:private valit [:pieni :keski :suuri])
 (def ^:private sisalto-wrapperit ["ui-osio-sisalto" "ui-kortti-sisalto"])
+(def ^:private vali-gap-valitsimet [".ui-pino" ".ui-vaaka" ".ui-osio"
+                                    ".ui-osio-sisalto" ".ui-ruudukko"])
 
 (defn- less-teksti []
   (->> (file-seq (io/file less-hakemisto))
@@ -68,14 +70,18 @@
         (is (= "column" (get ilmoitukset "flex-direction")))
         (is (contains? ilmoitukset "gap"))))))
 
-(deftest osion-vali-token-ohjaa-sisallon-lasten-valia
+(deftest sanasto-asettaa-jaetun-vali-tokenin
   (doseq [vali valit
-          :let [valitsin (str ".ui-osio-vali-" (name vali) " > .ui-osio-sisalto")]]
-    (is (some #(contains? (:ilmoitukset %) "gap") (saannot-valitsimelle valitsin))
-      (str valitsin " puuttuu"))))
+          :let [valitsin (str ".ui-vali-" (name vali))]]
+    (is (some #(= (str "@ui-vali-" (name vali))
+                (get (:ilmoitukset %) "--ui-vali"))
+          (saannot-valitsimelle valitsin))
+      (str valitsin " ei aseta --ui-vali-custom-propertya"))))
 
-(deftest pinon-vali-token-asettaa-gapin
-  (doseq [vali valit
-          :let [valitsin (str ".ui-pino-vali-" (name vali))]]
-    (is (some #(contains? (:ilmoitukset %) "gap") (saannot-valitsimelle valitsin))
-      (str valitsin " puuttuu"))))
+(deftest jaettu-vali-maarittaa-layout-komponenttien-gapin
+  (doseq [valitsin vali-gap-valitsimet]
+    (is (some #(= "var(--ui-vali)" (get (:ilmoitukset %) "gap"))
+          (saannot-valitsimelle valitsin))
+      (str valitsin " ei käytä --ui-vali-custom-propertya")))
+  (is (nil? (re-find #"\.ui-(?:pino|vaaka|osio|ruudukko)-vali-" (less-teksti)))
+    "Komponenttikohtaisia välivariaatioluokkia ei saa enää olla"))

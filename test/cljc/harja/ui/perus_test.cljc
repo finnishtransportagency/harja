@@ -80,7 +80,7 @@
                            :ristitasaus :loppu}
                  [:button "Tallenna"]
                  [:button "Peruuta"])]
-    (is (= "ui-vaaka ui-vaaka-vali-suuri ui-vaaka-rivita ui-vaaka-tasaus-valiin ui-vaaka-ristitasaus-loppu"
+    (is (= "ui-vaaka ui-vali-suuri ui-vaaka-rivita ui-vaaka-tasaus-valiin ui-vaaka-ristitasaus-loppu"
           (:class (attribuutit hiccup))))
     (is (= "toiminnot" (:data-cy (attribuutit hiccup))))
     (is (= [[:button "Tallenna"] [:button "Peruuta"]]
@@ -127,7 +127,7 @@
                  [:p "Sisältö"])]
     (is (= "urakkakatsaus-otsikko" (:aria-labelledby (attribuutit hiccup))))
     (is (= "urakkakatsaus" (:data-cy (attribuutit hiccup))))
-    (is (= "ui-osio ui-osio-vali-pieni" (:class (attribuutit hiccup))))
+    (is (= "ui-osio ui-vali-pieni" (:class (attribuutit hiccup))))
     (is (= "urakkakatsaus-otsikko"
           (:id (attribuutit (loyda hiccup :h3 (constantly true))))))
     (is (= [:p "Sisältö"]
@@ -148,7 +148,7 @@
                  [:article "A"]
                  [:article "B"]
                  [:article "C"])]
-    (is (= "ui-ruudukko ui-ruudukko-palstoja-3 ui-ruudukko-vali-suuri"
+    (is (= "ui-ruudukko ui-ruudukko-palstoja-3 ui-vali-suuri"
           (:class (attribuutit hiccup))))
     (is (= "yhteenvedot" (:data-cy (attribuutit hiccup))))
     (is (= 3 (count (subvec hiccup 2))))))
@@ -162,11 +162,11 @@
         (ui/ruudukko {:vali :vapaa} [:article]))))
 
 (deftest luokka-lisataan-juurielementille
-  (is (= "ui-pino ui-pino-vali-keski oma" (:class (attribuutit (ui/pino {:luokka "oma"})))))
+  (is (= "ui-pino ui-vali-keski oma" (:class (attribuutit (ui/pino {:luokka "oma"})))))
   (is (= "ui-toimintoryhma" (:class (attribuutit (ui/toimintoryhma {}))))))
 
 (deftest pino-valitsee-valin-nimetyn-tokenin-mukaan
-  (is (= "ui-pino ui-pino-vali-pieni" (:class (attribuutit (ui/pino {:vali :pieni})))))
+  (is (= "ui-pino ui-vali-pieni" (:class (attribuutit (ui/pino {:vali :pieni})))))
   (is (thrown? #?(:clj AssertionError :cljs js/Error)
         (ui/pino {:vali :vapaa}))))
 

@@ -2,10 +2,11 @@
 
 .ui-ruudukko {
   display: grid;
+  gap: var(--ui-vali);
+}
 
-  > * {
-    min-width: 0;
-  }
+.ui-ruudukko > * {
+  min-width: 0;
 }
 
 .ui-ruudukko-palstoja-1 {
@@ -22,18 +23,6 @@
 
 .ui-ruudukko-palstoja-4 {
   grid-template-columns: repeat(4, minmax(0, 1fr));
-}
-
-.ui-ruudukko-vali-pieni {
-  gap: @ui-vali-pieni;
-}
-
-.ui-ruudukko-vali-keski {
-  gap: @ui-vali-keski;
-}
-
-.ui-ruudukko-vali-suuri {
-  gap: @ui-vali-suuri;
 }
 
 @media (max-width: 48rem) {

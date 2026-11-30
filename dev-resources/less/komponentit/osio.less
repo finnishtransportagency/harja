@@ -3,37 +3,14 @@
 .ui-osio {
   display: flex;
   flex-direction: column;
+  gap: var(--ui-vali);
 }
 
 // Sisältö-wrapper omistaa lasten välin, joten sama token ohjaa otsikon ja sisällön lasten väliä.
 .ui-osio-sisalto {
   display: flex;
   flex-direction: column;
-  gap: @ui-vali-keski;
-}
-
-.ui-osio-vali-pieni {
-  gap: @ui-vali-pieni;
-}
-
-.ui-osio-vali-keski {
-  gap: @ui-vali-keski;
-}
-
-.ui-osio-vali-suuri {
-  gap: @ui-vali-suuri;
-}
-
-.ui-osio-vali-pieni > .ui-osio-sisalto {
-  gap: @ui-vali-pieni;
-}
-
-.ui-osio-vali-keski > .ui-osio-sisalto {
-  gap: @ui-vali-keski;
-}
-
-.ui-osio-vali-suuri > .ui-osio-sisalto {
-  gap: @ui-vali-suuri;
+  gap: var(--ui-vali);
 }
 
 .ui-osio-otsikko {

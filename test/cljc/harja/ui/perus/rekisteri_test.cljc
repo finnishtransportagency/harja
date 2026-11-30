@@ -3,6 +3,7 @@
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
             [harja.ui.primitiivit.viesti :as viesti-primitiivi]
+            [harja.ui.perus.sanasto :as sanasto]
             [harja.ui.perus.rekisteri :as rekisteri]))
 
 (deftest rekisteri-on-ehja
@@ -52,6 +53,23 @@
 (deftest hae-palauttaa-nil-tuntemattomalle-idlle
   (is (= :nappi (:id (rekisteri/hae :nappi))))
   (is (nil? (rekisteri/hae :ei-ole))))
+
+(deftest rekisterin-sanastot-vastaavat-yhteisia-sanastoja
+  (let [odotetut {:pino {:vali :vali}
+                  :vaaka {:vali :vali}
+                  :sailio {:leveys :sivuleveys
+                           :sisareuna :vali}
+                  :osio {:vali :vali}
+                  :ruudukko {:vali :vali}}]
+    (doseq [[komponentti-id kaytetyt-sanastot] odotetut
+            :let [komponentti (rekisteri/hae komponentti-id)]]
+      (is (= kaytetyt-sanastot (:sanastot komponentti)))
+      (doseq [[asetus sanasto-id] kaytetyt-sanastot
+              :let [{:keys [arvot oletus]} (get sanasto/sanastot sanasto-id)]]
+        (is (= arvot (get-in komponentti [:asetukset asetus :arvot])))
+        (is (= oletus (get-in komponentti [:asetukset asetus :oletus])))
+        (is (= (str "ui-" (name sanasto-id) "-" (name oletus))
+               (sanasto/luokat sanasto-id)))))))
 
 (deftest ankkuri-johdetaan-id-sta
   (is (= "ui-komponenttien-tarkastelu-nappi" (rekisteri/ankkuri {:id :nappi}))))

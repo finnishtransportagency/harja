@@ -14,7 +14,8 @@
     Kiinni olevat lapset korjataan vanhemman gapilla, ei marginaalilla.
 
   Komponenttien tarkastelusivu ja rekisteri: harja.views.hallinta.tyokalut.ui-komponenttien-tarkastelu-nakyma"
-  (:require [clojure.string :as str]))
+  (:require [clojure.string :as str]
+            [harja.ui.perus.sanasto :as sanasto]))
 
 (def tilaviestin-roolit
   "Tilaviestin tila -> ARIA-rooli. Vain virhe keskeyttää ruudunlukijan (alert)."
@@ -50,16 +51,13 @@
    (when pakollinen?
      [:span.ui-pakollinen {:aria-hidden true} " *"])])
 
-(def ^:private layout-valit #{:pieni :keski :suuri})
-
 (defn pino
   "Pystysuuntainen asettelu, joka omistaa lasten väliset välit.
 
   Väli on nimetty tokeni `:pieni`, `:keski` tai `:suuri`."
   [{:keys [data-cy luokka vali]
     :or {vali :keski}} & lapset]
-  {:pre [(layout-valit vali)]}
-  (into [:div {:class (luokat "ui-pino" (str "ui-pino-vali-" (name vali)) luokka)
+  (into [:div {:class (luokat "ui-pino" (sanasto/luokat :vali vali) luokka)
                :data-cy data-cy}]
     lapset))
 (def ^:private tietolista-otsikkoleveydet #{:pieni :keski :suuri})
@@ -73,12 +71,11 @@
   Väli on nimetty tokeni `:pieni`, `:keski` tai `:suuri`."
   [{:keys [data-cy luokka vali rivita? tasaus ristitasaus]
     :or {vali :keski rivita? false tasaus :alku ristitasaus :keskelle}} & lapset]
-  {:pre [(layout-valit vali)
-         (boolean? rivita?)
+  {:pre [(boolean? rivita?)
          (vaaka-tasaukset tasaus)
          (vaaka-ristitasaukset ristitasaus)]}
   (into [:div {:class (luokat "ui-vaaka"
-                         (str "ui-vaaka-vali-" (name vali))
+                         (sanasto/luokat :vali vali)
                          (when rivita? "ui-vaaka-rivita")
                          (str "ui-vaaka-tasaus-" (name tasaus))
                          (str "ui-vaaka-ristitasaus-" (name ristitasaus))
@@ -92,12 +89,10 @@
   Kun `keskita?` on tosi, säiliö keskitetään vaakasuunnassa. Oletuksena se ei aseta marginaaleja."
   [{:keys [data-cy luokka leveys sisareuna keskita?]
     :or {leveys :suuri sisareuna :keski keskita? false}} & sisalto]
-  {:pre [(layout-valit leveys)
-         (layout-valit sisareuna)
-         (boolean? keskita?)]}
+  {:pre [(boolean? keskita?)]}
   (into [:div {:class (luokat "ui-sailio"
-                         (str "ui-sailio-leveys-" (name leveys))
-                         (str "ui-sailio-sisareuna-" (name sisareuna))
+                         (sanasto/luokat "ui-sailio-leveys" :sivuleveys leveys)
+                         (sanasto/luokat "ui-sailio-sisareuna" :vali sisareuna)
                          (when keskita? "ui-sailio-keskita")
                          luokka)
                :data-cy data-cy}]
@@ -109,12 +104,11 @@
     :or {otsikkotaso 2 vali :keski}} & sisalto]
   {:pre [(and (string? id) (not (str/blank? id)))
          (some? otsikko)
-         (and (integer? otsikkotaso) (<= 1 otsikkotaso 6))
-         (layout-valit vali)]}
+         (and (integer? otsikkotaso) (<= 1 otsikkotaso 6))]}
   (let [otsikko-id (str id "-otsikko")
         otsikkotagi (keyword (str "h" otsikkotaso))]
     [:section {:id id
-               :class (luokat "ui-osio" (str "ui-osio-vali-" (name vali)) luokka)
+               :class (luokat "ui-osio" (sanasto/luokat :vali vali) luokka)
                :aria-labelledby otsikko-id
                :data-cy (or data-cy id)}
      [otsikkotagi {:id otsikko-id :class "ui-osio-otsikko"} otsikko]
@@ -124,11 +118,10 @@
   "Responsiivinen 1–4-palstainen grid, joka pienenee yhdelle palstalle kapealla näytöllä."
   [{:keys [data-cy luokka palstoja vali]
     :or {palstoja 2 vali :keski}} & lapset]
-  {:pre [(and (integer? palstoja) (<= 1 palstoja 4))
-         (layout-valit vali)]}
+  {:pre [(and (integer? palstoja) (<= 1 palstoja 4))]}
   (into [:div {:class (luokat "ui-ruudukko"
                          (str "ui-ruudukko-palstoja-" palstoja)
-                         (str "ui-ruudukko-vali-" (name vali))
+                         (sanasto/luokat :vali vali)
                          luokka)
                :data-cy data-cy}]
     lapset))
