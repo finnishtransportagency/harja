@@ -34,3 +34,123 @@ SET vaadittu_pituus = EXCLUDED.vaadittu_pituus,
     muokkaaja = EXCLUDED.muokkaaja,
     muokattu = CURRENT_TIMESTAMP;
 
+-- Kajaanin MHU:n pysyvä yöajotesti:
+-- API-reitti on 50 m sivussa 22-tien osuudesta, ja UI-reitti osuu sekä
+-- vaadittuun tieverkkoon että 20000-sarjan verkkoon.
+WITH testiurakka AS (
+    SELECT id, alue
+    FROM urakka
+    WHERE nimi = 'POP MHU Kajaani 2025-2030'
+),
+api_reitti AS (
+    SELECT ST_Intersection(tv.geometria, u.alue) AS reitti
+    FROM tieturvallisuusverkko tv
+    CROSS JOIN testiurakka u
+    WHERE tv.tie = 22
+      AND tv.aosa = 25
+    LIMIT 1
+),
+integraatio AS (
+    SELECT id
+    FROM kayttaja
+    WHERE kayttajanimi = 'Integraatio'
+)
+INSERT INTO tarkastus (
+    urakka,
+    aika,
+    tyyppi,
+    lahde,
+    sijainti,
+    alkuperainen_sijainti,
+    havainnot,
+    poistettu,
+    laadunalitus,
+    nayta_urakoitsijalle,
+    luoja,
+    luotu
+)
+SELECT
+    u.id,
+    TIMESTAMP '2025-10-14 12:00:00',
+    'tieturvallisuus'::tarkastustyyppi,
+    'harja-api'::lahde,
+    r.reitti,
+    ST_Translate(r.reitti, 0, 50),
+    'HARJA-2637: Kajaanin pysyvä API-tieturvallisuusreitti',
+    FALSE,
+    FALSE,
+    FALSE,
+    i.id,
+    CURRENT_TIMESTAMP
+FROM testiurakka u
+CROSS JOIN api_reitti r
+CROSS JOIN integraatio i
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM tarkastus t
+    WHERE t.havainnot = 'HARJA-2637: Kajaanin pysyvä API-tieturvallisuusreitti'
+      AND t.urakka = u.id
+);
+
+WITH testiurakka AS (
+    SELECT id, alue
+    FROM urakka
+    WHERE nimi = 'POP MHU Kajaani 2025-2030'
+),
+vaadittu_reitti AS (
+    SELECT ST_Intersection(tv.geometria, u.alue) AS reitti
+    FROM tieturvallisuusverkko tv
+    CROSS JOIN testiurakka u
+    WHERE tv.tie = 5
+      AND tv.aosa = 232
+    LIMIT 1
+),
+pois_suljettu_reitti AS (
+    SELECT ST_Intersection(tv.geometria, u.alue) AS reitti
+    FROM tieturvallisuusverkko tv
+    CROSS JOIN testiurakka u
+    WHERE tv.tie = 29404
+      AND tv.aosa = 12
+    LIMIT 1
+),
+integraatio AS (
+    SELECT id
+    FROM kayttaja
+    WHERE kayttajanimi = 'Integraatio'
+)
+INSERT INTO tarkastus (
+    urakka,
+    aika,
+    tyyppi,
+    lahde,
+    sijainti,
+    havainnot,
+    poistettu,
+    laadunalitus,
+    nayta_urakoitsijalle,
+    luoja,
+    luotu
+)
+SELECT
+    u.id,
+    TIMESTAMP '2025-10-15 12:00:00',
+    'tieturvallisuus'::tarkastustyyppi,
+    'harja-ui'::lahde,
+    ST_Union(v.reitti, p.reitti),
+    'HARJA-2637: Kajaanin pysyvä UI- ja 20000-sarjan reitti',
+    FALSE,
+    FALSE,
+    FALSE,
+    i.id,
+    CURRENT_TIMESTAMP
+FROM testiurakka u
+CROSS JOIN vaadittu_reitti v
+CROSS JOIN pois_suljettu_reitti p
+CROSS JOIN integraatio i
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM tarkastus t
+    WHERE t.havainnot = 'HARJA-2637: Kajaanin pysyvä UI- ja 20000-sarjan reitti'
+      AND t.urakka = u.id
+);
+

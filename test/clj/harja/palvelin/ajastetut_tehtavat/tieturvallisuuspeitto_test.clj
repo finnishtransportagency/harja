@@ -3,8 +3,10 @@
             [com.stuartsierra.component :as component]
             [harja.palvelin.ajastetut-tehtavat.tieturvallisuuspeitto :as tieturvallisuuspeitto]
             [harja.palvelin.komponentit.tietokanta :as tietokanta]
+            [harja.kyselyt.tieturvallisuuspeitto :as q]
             [harja.testi :refer [hae-kayttajan-id-kayttajanimella
                                  hae-raahen-maanteiden-hoitourakan-2023-2028-id
+                                 hae-urakan-id-nimella
                                  jarjestelma
                                  pudota-ja-luo-testitietokanta-templatesta
                                  q
@@ -87,3 +89,23 @@
         (tieturvallisuuspeitto/laske-puuttuvat-jaksot
           (:db jarjestelma)
           "2023-10-16"))))
+
+(deftest pysyva-kajaani-fixtuuri-tuottaa-laskettavan-jakson
+  (let [urakka-id (hae-urakan-id-nimella "POP MHU Kajaani 2025-2030")
+        tulos (first
+                (q/laske-urakan-jakso
+                  (:db jarjestelma)
+                  {:urakka_id urakka-id
+                   :jakso_alku #inst "2025-10-01T00:00:00.000-00:00"
+                   :jakso_loppu #inst "2025-10-15T00:00:00.000-00:00"}))]
+    (is (pos? (:vaadittu_pituus tulos)))
+    (is (pos? (:tarkka_pituus tulos)))
+    (is (pos? (:toleroitu_pituus tulos)))
+    (is (>= (:vaadittu_pituus tulos) (:toleroitu_pituus tulos)))
+    (is (>= (:toleroitu_pituus tulos) (:tarkka_pituus tulos)))
+    (is (= 2 (:tarkastuksia tulos)))
+    (is (= 1 (:api_tarkastuksia tulos)))
+    (is (= 1 (:ui_tarkastuksia tulos)))
+    (is (zero? (:puutteellisia_tarkastuksia tulos)))
+    (is (pos? (:tarkka_pois_suljettu_pituus tulos)))
+    (is (= "valmis" (:laskennan_tila tulos)))))
