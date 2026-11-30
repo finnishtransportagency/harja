@@ -142,24 +142,37 @@
         (ui/osio {:id "osio" :otsikko "Otsikko" :otsikkotaso 7} [:p "Sisältö"]))))
 
 (deftest ruudukko-renderoi-rajatun-palstamaaran-ja-valin
-  (let [hiccup (ui/ruudukko {:data-cy "yhteenvedot"
-                              :palstoja 3
+  (doseq [palstoja [1 2 3 4 5 6]]
+    (let [hiccup (ui/ruudukko {:data-cy "yhteenvedot"
+                              :palstoja palstoja
                               :vali :suuri}
-                 [:article "A"]
-                 [:article "B"]
-                 [:article "C"])]
-    (is (= "ui-ruudukko ui-ruudukko-palstoja-3 ui-vali-suuri"
-          (:class (attribuutit hiccup))))
-    (is (= "yhteenvedot" (:data-cy (attribuutit hiccup))))
-    (is (= 3 (count (subvec hiccup 2))))))
+                 [:article "A"])]
+      (is (= (str "ui-ruudukko ui-ruudukko-palstoja-" palstoja
+               " ui-ruudukkojako-tasainen ui-vali-suuri")
+            (:class (attribuutit hiccup))))
+      (is (= "yhteenvedot" (:data-cy (attribuutit hiccup))))
+      (is (= 1 (count (subvec hiccup 2)))))))
+
+(deftest ruudukko-renderoi-epasymmetrisen-jaon
+  (doseq [jako [:7-5 :5-7]]
+    (let [hiccup (ui/ruudukko {:jako jako}
+                  [:article "Ensimmäinen"]
+                  [:article "Toinen"])]
+      (is (= (str "ui-ruudukko ui-ruudukko-palstoja-2 ui-ruudukkojako-"
+               (name jako) " ui-vali-keski")
+            (:class (attribuutit hiccup)))))))
 
 (deftest ruudukko-hylkaa-tuettamattoman-palstamaaran
   (is (thrown? #?(:clj AssertionError :cljs js/Error)
         (ui/ruudukko {:palstoja 0} [:article])))
   (is (thrown? #?(:clj AssertionError :cljs js/Error)
-        (ui/ruudukko {:palstoja 5} [:article])))
+        (ui/ruudukko {:palstoja 7} [:article])))
   (is (thrown? #?(:clj AssertionError :cljs js/Error)
         (ui/ruudukko {:vali :vapaa} [:article]))))
+
+(deftest ruudukko-hylkaa-tuettamattoman-jaon
+  (is (thrown? #?(:clj AssertionError :cljs js/Error)
+        (ui/ruudukko {:jako :vapaa} [:article]))))
 
 (deftest kortti-asettaa-savy-sanaston-oletuksen-ja-arvon
   (is (= "ui-kortti ui-savy-ei"

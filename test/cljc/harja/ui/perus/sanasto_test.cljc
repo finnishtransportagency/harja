@@ -29,7 +29,10 @@
         (:savy sanasto/sanastot)))
   (is (= {:arvot #{:pieni :keski :suuri :taysi}
           :oletus :taysi}
-        (:kenttaleveys sanasto/sanastot))))
+        (:kenttaleveys sanasto/sanastot)))
+  (is (= {:arvot #{:tasainen :7-5 :5-7}
+          :oletus :tasainen}
+        (:ruudukkojako sanasto/sanastot))))
 
 (deftest sanastovariaatio-ohjaimet-ovat-vakaita
   (is (= [{:asetus :leveys

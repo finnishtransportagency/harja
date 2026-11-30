@@ -449,7 +449,7 @@
 (defn- ruudukko [komponentti]
   (let [ankkuri (kehys/ankkuri komponentti)]
     [kehys/kortti komponentti
-     [:p "Ruudukko tukee 1–4 palstaa. Alle 48 rem:n levyinen näkymä käyttää aina yhtä palstaa."]
+     [:p "Ruudukko tukee 1–6 tasapalstaa sekä nimetyt 7/5- ja 5/7-jaot. Alle 48 rem:n levyinen näkymä käyttää aina yhtä palstaa."]
      [kehys/sanastovariaatiot komponentti
       (fn [asetukset]
         [ui/ruudukko (merge {:data-cy (str ankkuri "-ruudukko-variaatio")
@@ -457,12 +457,18 @@
                        asetukset)
          [:div "Ensimmäinen ruutu"]
          [:div "Toinen ruutu"]])]
-     [ui/ruudukko {:data-cy (str ankkuri "-ruudukko")
-                   :palstoja 3
-                   :vali :keski}
-      [:div {:data-cy (str ankkuri "-solu-a")} "Ensimmäinen yhteenveto"]
-      [:div {:data-cy (str ankkuri "-solu-b")} "Toinen yhteenveto"]
-      [:div {:data-cy (str ankkuri "-solu-c")} "Pitkä teksti ei laajenna palstan ulkopuolelle"]]
+     (into [ui/pino {:data-cy (str ankkuri "-tasapalstat")}]
+       (for [palstoja (range 1 7)]
+         ^{:key palstoja}
+         [:div
+          [:p (str palstoja " palstaa")]
+          (into [ui/ruudukko {:data-cy (str ankkuri "-palstoja-" palstoja)
+                              :palstoja palstoja
+                              :vali :keski}]
+            (for [indeksi (range palstoja)]
+              ^{:key indeksi}
+              [:div {:data-cy (str ankkuri "-palstoja-" palstoja "-" indeksi)}
+               (str "Solu " (inc indeksi))]))]))
      [ui/ruudukko {:data-cy (str ankkuri "-tyhja")
                    :palstoja 2}]]))
 

@@ -3,6 +3,7 @@
 .ui-ruudukko {
   display: grid;
   gap: var(--ui-vali);
+  grid-template-columns: var(--ui-ruudukko-palstat);
 }
 
 .ui-ruudukko > * {
@@ -10,19 +11,27 @@
 }
 
 .ui-ruudukko-palstoja-1 {
-  grid-template-columns: minmax(0, 1fr);
+  --ui-ruudukko-palstat-tasainen: minmax(0, 1fr);
 }
 
 .ui-ruudukko-palstoja-2 {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  --ui-ruudukko-palstat-tasainen: repeat(2, minmax(0, 1fr));
 }
 
 .ui-ruudukko-palstoja-3 {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  --ui-ruudukko-palstat-tasainen: repeat(3, minmax(0, 1fr));
 }
 
 .ui-ruudukko-palstoja-4 {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  --ui-ruudukko-palstat-tasainen: repeat(4, minmax(0, 1fr));
+}
+
+.ui-ruudukko-palstoja-5 {
+  --ui-ruudukko-palstat-tasainen: repeat(5, minmax(0, 1fr));
+}
+
+.ui-ruudukko-palstoja-6 {
+  --ui-ruudukko-palstat-tasainen: repeat(6, minmax(0, 1fr));
 }
 
 @media (max-width: 48rem) {

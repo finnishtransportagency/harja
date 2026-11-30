@@ -542,10 +542,12 @@
     :tilat #{:normaali}
     :sallitut-vanhemmat #{:lomake :sivu :pino :vaaka :panel :kortti :sailio :osio}
     :bootstrap-tila :ei-riippuvuutta
-    :kuvaus "Rajattu 1–4-palstainen grid, joka käyttää yhtä palstaa kapealla näytöllä."
+    :kuvaus "Rajattu 1–6-palstainen grid, joka tukee nimettyjä epäsymmetrisiä jakoja ja käyttää yhtä palstaa kapealla näytöllä."
     :funktio "harja.ui.perus/ruudukko"
-    :sanastot {:vali :vali}
-    :asetukset {:palstoja {:tyyppi :numero :arvot #{1 2 3 4} :pakollinen? false :oletus 2 :kuvaus "Palstojen määrä 1–4."}
+    :sanastot {:vali :vali
+               :jako :ruudukkojako}
+    :asetukset {:palstoja {:tyyppi :numero :arvot #{1 2 3 4 5 6} :pakollinen? false :oletus 2 :kuvaus "Tasapalstaisen ruudukon palstojen määrä 1–6."}
+                :jako {:tyyppi :keyword :arvot #{:tasainen :5-7 :7-5} :pakollinen? false :oletus :tasainen :kuvaus "Ruudukon palstajako: tasainen, 5/7 tai 7/5. Epäsymmetrinen jako ohittaa palstojen määrän."}
                 :vali {:tyyppi :keyword :arvot #{:pieni :keski :suuri} :pakollinen? false :oletus :keski :kuvaus "Lasten väli: :pieni, :keski tai :suuri."}
                 :data-cy {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "E2E-testien tunniste."}
                 :luokka {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "Lisäluokka."}}}

@@ -115,12 +115,14 @@
      (into [:div {:class "ui-osio-sisalto"}] sisalto)]))
 
 (defn ruudukko
-  "Responsiivinen 1–4-palstainen grid, joka pienenee yhdelle palstalle kapealla näytöllä."
+  "Responsiivinen 1–6-palstainen grid, joka tukee nimettyjä epäsymmetrisiä jakoja."
   [{:keys [data-cy luokka palstoja vali]
-    :or {palstoja 2 vali :keski}} & lapset]
-  {:pre [(and (integer? palstoja) (<= 1 palstoja 4))]}
+    :or {palstoja 2 vali :keski}
+    :as asetukset} & lapset]
+  {:pre [(and (integer? palstoja) (<= 1 palstoja 6))]}
   (into [:div {:class (luokat "ui-ruudukko"
                          (str "ui-ruudukko-palstoja-" palstoja)
+                         (sanasto/luokat {:jako :ruudukkojako} asetukset)
                          (sanasto/luokat :vali vali)
                          luokka)
                :data-cy data-cy}]

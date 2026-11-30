@@ -60,7 +60,8 @@
                   :sailio {:leveys :sivuleveys
                            :sisareuna :vali}
                   :osio {:vali :vali}
-                  :ruudukko {:vali :vali}
+                  :ruudukko {:vali :vali
+                             :jako :ruudukkojako}
                   :kortti {:savy :savy}
                   :suodatin {:leveys :kenttaleveys}
                   :kenttaryhma {:leveys :kenttaleveys}}]

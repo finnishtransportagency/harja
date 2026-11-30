@@ -10,7 +10,9 @@
    :savy {:arvot #{:ei :neutraali :info :varoitus :onnistui :virhe}
           :oletus :ei}
    :kenttaleveys {:arvot #{:pieni :keski :suuri :taysi}
-                  :oletus :taysi}})
+                  :oletus :taysi}
+   :ruudukkojako {:arvot #{:tasainen :5-7 :7-5}
+                  :oletus :tasainen}})
 
 (defn variaatiot
   "Palauttaa sanastokartasta vakaassa järjestyksessä tarkastelun variaatio-ohjaimet."

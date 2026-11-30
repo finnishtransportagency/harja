@@ -26,6 +26,21 @@
   (is (= ["livi-pudotusvalikko: tuntematon asetus :ei-ole"]
          (simulaattori/virheet (livi-asetuksilla {:ei-ole "x"})))))
 
+(deftest ruudukon-palstajako-validoidaan
+  (let [ruudukko-asetuksilla
+        (fn [asetukset]
+          [{:komponentti :sailio
+            :lapset [{:komponentti :ruudukko
+                      :asetukset asetukset}]}])]
+    (doseq [asetukset [{:palstoja 5}
+                       {:palstoja 6}
+                       {:jako :7-5}
+                       {:jako :5-7}]]
+      (is (simulaattori/kelvollinen? (ruudukko-asetuksilla asetukset))))
+    (doseq [asetukset [{:palstoja 7}
+                       {:jako :vapaa}]]
+      (is (seq (simulaattori/virheet (ruudukko-asetuksilla asetukset)))))))
+
 (deftest suojattu-asetus-hylataan
   (testing "komponentin omistamia avaimia ei voi ylikirjoittaa"
     (doseq [avain [:id :arvo :vaihda-fn]]
