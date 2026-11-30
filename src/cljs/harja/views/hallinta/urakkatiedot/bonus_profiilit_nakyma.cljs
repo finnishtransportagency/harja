@@ -61,7 +61,10 @@
              "-")}
     {:nimi :summamaaritys :otsikko "Euromäärä" :leveys 2.2 :muokattava? (constantly false)
      :hae identity
-     :fmt #(summamaaritys-teksti (:summamaaritys %))}]
+     :fmt #(summamaaritys-teksti (:summamaaritys %))}
+    {:nimi :kirjausten-maksimimaara-hoitovuodessa :otsikko "Kirjausraja / hoitovuosi"
+     :leveys 1.2 :muokattava? (constantly false)
+     :fmt #(or % "Rajoittamaton")}]
    rivit])
 
 (defn- lajit-grid [lajit]

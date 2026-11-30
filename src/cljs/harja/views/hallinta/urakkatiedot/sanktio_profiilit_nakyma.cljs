@@ -63,6 +63,9 @@
      :fmt #(get % :koodi)}
     {:nimi :voi-puolittaa-omailmoituksella :otsikko "50 %" :leveys 0.7 :muokattava? (constantly false)
      :fmt #(if % "Kyllä" "Ei")}
+    {:nimi :kirjausten-maksimimaara-hoitovuodessa :otsikko "Kirjausraja / hoitovuosi"
+     :leveys 1.2 :muokattava? (constantly false)
+     :fmt #(or % "Rajoittamaton")}
     {:nimi :summamaaritykset :otsikko "Summamääritykset" :leveys 1.8 :muokattava? (constantly false)
      :fmt #(if (seq %)
              (str/join "; "
