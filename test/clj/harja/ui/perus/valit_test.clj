@@ -1,13 +1,22 @@
 (ns harja.ui.perus.valit-test
   "Välisääntö: shared-komponentit eivät aseta ulkomarginaaleja, vaan lasten välin omistaa vanhempi
-  `gap`illa. Sääntö on kirjattu `komponentit.less`-tiedoston alkuun."
-  (:require [clojure.string :as str]
+  `gap`illa. Sääntö on kirjattu komponenttijärjestelmän ohjeisiin."
+  (:require [clojure.java.io :as io]
+            [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]))
 
-(def ^:private less-tiedosto "dev-resources/less/komponentit.less")
+(def ^:private less-hakemisto "dev-resources/less/komponentit")
 (def ^:private perus-tiedosto "src/cljc/harja/ui/perus.cljc")
 (def ^:private valit [:pieni :keski :suuri])
 (def ^:private sisalto-wrapperit ["ui-osio-sisalto" "ui-kortti-sisalto"])
+
+(defn- less-teksti []
+  (->> (file-seq (io/file less-hakemisto))
+    (filter #(.isFile %))
+    (filter #(str/ends-with? (.getName %) ".less"))
+    (sort-by #(.getPath %))
+    (map slurp)
+    (str/join "\n")))
 
 (defn- ilman-kommentteja [teksti]
   (-> teksti
@@ -18,7 +27,7 @@
   "Yksinkertaiset `valitsin { ilmoitukset }` -lohkot. Sisäkkäisistä lohkoista tunnistetaan vain
   sisimmät, joten komponenttien juurivalitsimet kirjoitetaan litteinä."
   []
-  (for [[_ valitsin runko] (re-seq #"([^{};]+)\{([^{}]*)\}" (ilman-kommentteja (slurp less-tiedosto)))]
+  (for [[_ valitsin runko] (re-seq #"([^{};]+)\{([^{}]*)\}" (ilman-kommentteja (less-teksti)))]
     {:valitsimet (map str/trim (str/split valitsin #","))
      :ilmoitukset (into {}
                     (keep (fn [rivi]

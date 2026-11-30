@@ -1,6 +1,6 @@
 ---
 name: komponenttijarjestelma
-description: Harjan komponenttijärjestelmän (harja.ui.perus, komponenttirekisteri, UI-komponenttien tarkastelusivu, Sivusimulaattori ja esimerkkisivut) kehittäminen ja oikea käyttö. Käytä aina kun lisäät tai muutat shared-komponenttia, rekisterimerkintää, esimerkkisivua (.edn), komponentit.less-tiedostoa tai rakennat uutta näkymää shared-komponenteilla. Sisältää välisäännön (gap, ei ulkomarginaaleja), API- ja DOM-sopimuksen, työjärjestyksen ja validoinnin.
+description: Harjan komponenttijärjestelmän (harja.ui.perus, komponenttirekisteri, UI-komponenttien tarkastelusivu, Sivusimulaattori ja esimerkkisivut) kehittäminen ja oikea käyttö. Käytä aina kun lisäät tai muutat shared-komponenttia, rekisterimerkintää, esimerkkisivua (.edn), komponentin LESS-tiedostoa tai rakennat uutta näkymää shared-komponenteilla. Sisältää välisäännön (gap, ei ulkomarginaaleja), API- ja DOM-sopimuksen, työjärjestyksen ja validoinnin.
 ---
 
 # Komponenttijärjestelmä
@@ -19,7 +19,7 @@ Käyttöönoton alku: käytä rajausdokumentin `Aloita tästä` -taulukkoa ensin
 | Simulaattori (EDN-puun validointi) | `src/cljc/harja/ui/perus/simulaattori.cljc` |
 | Esimerkkisivut (EDN) | `src/cljc/harja/ui/perus/esimerkkisivut/*.edn` |
 | Tarkastelusivu ja esikatselut | `src/cljs/harja/views/hallinta/tyokalut/ui_komponenttien_tarkastelu/*.cljs` |
-| Tyylit | `dev-resources/less/komponentit.less` |
+| Tyylit | `dev-resources/less/komponentit/` |
 | Testit | `test/cljc/harja/ui/perus_test.cljc`, `test/cljc/harja/ui/perus/*_test.cljc`, `test/clj/harja/ui/perus/*_test.clj` |
 
 ## Rajaus

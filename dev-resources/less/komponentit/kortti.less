@@ -1,0 +1,67 @@
+@import (reference) "muuttujat";
+
+.ui-kortti {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: @white-default;
+  border: 1px solid @gray220;
+  border-radius: 0.5rem;
+  box-shadow: 0 0.25rem 1rem fade(@black-default, 8%);
+}
+
+.ui-kortti-otsake {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: @ui-vali-keski;
+  padding: @ui-vali-keski @ui-vali-keski 0;
+}
+
+.ui-kortti-otsake-sisalto {
+  min-width: 0;
+}
+
+.ui-kortti-otsikko,
+.ui-kortti-kuvaus {
+  margin: 0;
+}
+
+.ui-kortti-kuvaus {
+  margin-top: 0.25rem;
+  color: @gray100;
+}
+
+.ui-kortti-toiminto {
+  flex: 0 0 auto;
+}
+
+.ui-kortti-sisalto,
+.ui-kortti-alatunniste {
+  padding: @ui-vali-keski;
+}
+
+.ui-kortti-sisalto {
+  display: flex;
+  flex-direction: column;
+  gap: @ui-vali-keski;
+}
+
+.ui-kortti-alatunniste {
+  border-top: 1px solid @gray220;
+}
+
+.ui-kortti-pieni {
+  .ui-kortti-otsake {
+    padding: @ui-vali-pieni @ui-vali-pieni 0;
+  }
+
+  .ui-kortti-sisalto,
+  .ui-kortti-alatunniste {
+    padding: @ui-vali-pieni;
+  }
+
+  .ui-kortti-sisalto {
+    gap: @ui-vali-pieni;
+  }
+}

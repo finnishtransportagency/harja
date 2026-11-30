@@ -1,0 +1,43 @@
+@import (reference) "muuttujat";
+
+.ui-ruudukko {
+  display: grid;
+
+  > * {
+    min-width: 0;
+  }
+}
+
+.ui-ruudukko-palstoja-1 {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.ui-ruudukko-palstoja-2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.ui-ruudukko-palstoja-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.ui-ruudukko-palstoja-4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.ui-ruudukko-vali-pieni {
+  gap: @ui-vali-pieni;
+}
+
+.ui-ruudukko-vali-keski {
+  gap: @ui-vali-keski;
+}
+
+.ui-ruudukko-vali-suuri {
+  gap: @ui-vali-suuri;
+}
+
+@media (max-width: 48rem) {
+  .ui-ruudukko {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -54,7 +54,7 @@ näkymäkohtaisella CSS:llä.
 | Esikatselujen rekisteröinti | `tyokalut/ui_komponenttien_tarkastelu/rekisterointi.cljs` |
 | Esimerkkisivut (EDN, simulaattorin valinta, ks. alla) | `src/cljc/harja/ui/perus/esimerkkisivut/*.edn`, lataus `src/cljc/harja/ui/perus/esimerkkisivut.cljc` |
 | Sopimus- ja rekisteritestit (`lein test`) | `test/cljc/harja/ui/perus_test.cljc`, `test/cljc/harja/ui/perus/rekisteri_test.cljc`, `test/clj/harja/ui/perus/esikatselu_test.clj`, `test/clj/harja/ui/perus/bootstrap_luokat_test.clj`, `test/clj/harja/ui/perus/valit_test.clj` |
-| Tyylit | `dev-resources/less/komponentit.less`, `dev-resources/less/pages/ui_komponenttien_tarkastelu.less` |
+| Tyylit | `dev-resources/less/komponentit/`, `dev-resources/less/pages/ui_komponenttien_tarkastelu.less` |
 
 Uuden komponentin lisääminen:
 
