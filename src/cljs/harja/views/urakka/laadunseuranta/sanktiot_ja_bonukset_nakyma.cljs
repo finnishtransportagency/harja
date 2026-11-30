@@ -222,7 +222,7 @@
               (:tpi_id (first mahdolliset-kulun-kohdistukset)))]
     [:div.flex-row
         [:div
-         [valinnat/urakkavalinnat {:urakka @nav/valittu-urakka}
+         [valinnat/taustattomat-urakkavalinnat {:urakka @nav/valittu-urakka}
           ^{:key "urakkavalinnat"}
           [urakka-valinnat/urakan-hoitokausi @nav/valittu-urakka]]]
 
@@ -290,6 +290,7 @@
         ;;       Jos yllapitourakka? on OK, niin "yllapitokohdeurakka?" voi poistaa ja korvata viittaukset siihen "yllapitourakka?"-symbolilla.
         yllapitourakka? @tiedot-urakka/yllapitourakka?
         yllapitokohdeurakka? @tiedot-urakka/yllapitokohdeurakka?
+        mhu-urakka? (= :teiden-hoito (:tyyppi @nav/valittu-urakka))
 
         sanktiot (->> @tiedot/haetut-sanktiot-ja-bonukset
                    tiedot/suodata-sanktiot-ja-bonukset
@@ -371,9 +372,13 @@
                    (yllapitokohde-domain/yllapitokohde-tekstina {:kohdenumero (get-in rivi [:yllapitokohde :numero])
                                                                  :nimi (get-in rivi [:yllapitokohde :nimi])})
                    "Ei liity kohteeseen"))})
-       (if yllapitourakka?
+       (cond
+         ;; Näytetään vain ylläpitourakalle
+         yllapitourakka?
          {:otsikko "Kuvaus" :nimi :vakiofraasi
           :hae #(sanktio-domain/yllapidon-sanktiofraasin-nimi (:vakiofraasi %)) :leveys 3}
+         ;; Näytetään vain mhu-urakalle
+         mhu-urakka?
          {:otsikko "Tyyppi" :nimi :sanktiotyyppi
           :hae (fn [rivi]
                  (sanktiotyyppi-domain/sanktiotyypin-nimi

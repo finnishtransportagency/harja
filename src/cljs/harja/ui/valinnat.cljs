@@ -613,6 +613,12 @@
    (for* [item sisalto]
      item)])
 
+(defn taustattomat-urakkavalinnat [{:keys [urakka]} & sisalto]
+  [:div.urakkavalinnat.flex-row {:style {:justify-content "flex-start"}
+                                 :class "urakkavalinnat-tyyliton"}
+   (for* [item sisalto]
+     item)])
+
 (defn urakkatoiminnot [{:keys [sticky? urakka] :as optiot} & sisalto]
   (let [naulattu? (atom false)
         elementin-etaisyys-ylareunaan (atom nil)
