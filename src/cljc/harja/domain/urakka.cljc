@@ -121,6 +121,11 @@
   [urakan-tyyppi]
   (boolean (some #{urakan-tyyppi} #{:paallystys :paikkaus :tiemerkinta :valaistus})))
 
+(defn vhu-urakka?
+  "Onko urakka tyyppiä ::vesivayla-hoito urakka"
+  [urakan-tyyppi]
+  (boolean (some #{urakan-tyyppi} #{:vesivayla-hoito})))
+
 (defn paallystysurakka?
   [urakka]
   (= (:tyyppi urakka) :paallystys))
