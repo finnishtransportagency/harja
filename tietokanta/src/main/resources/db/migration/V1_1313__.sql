@@ -1,0 +1,51 @@
+CREATE TABLE tieturvallisuuden_tarkastuspeitto
+(
+    id                            SERIAL PRIMARY KEY,
+    urakka                        INTEGER   NOT NULL REFERENCES urakka (id),
+    jakso_alku                    TIMESTAMP NOT NULL,
+    jakso_loppu                   TIMESTAMP NOT NULL,
+    vaadittu_pituus               NUMERIC   NOT NULL,
+    tarkka_pituus                 NUMERIC   NOT NULL,
+    toleroitu_pituus              NUMERIC   NOT NULL,
+    tarkka_pois_suljettu_pituus   NUMERIC   NOT NULL,
+    toleroitu_pois_suljettu_pituus NUMERIC  NOT NULL,
+    tarkastuksia                   INTEGER   NOT NULL,
+    api_tarkastuksia               INTEGER   NOT NULL,
+    ui_tarkastuksia                INTEGER   NOT NULL,
+    puutteellisia_tarkastuksia     INTEGER   NOT NULL,
+    laskennan_tila                 TEXT      NOT NULL,
+    laskentaversio                 INTEGER   NOT NULL,
+    verkko_luotu                   TIMESTAMP,
+    luotu                          TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    luoja                          INTEGER   NOT NULL REFERENCES kayttaja (id),
+    muokattu                       TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    muokkaaja                      INTEGER   NOT NULL REFERENCES kayttaja (id),
+    UNIQUE (urakka, jakso_alku, laskentaversio),
+    CHECK (jakso_loppu > jakso_alku),
+    CHECK (vaadittu_pituus >= 0),
+    CHECK (tarkka_pituus >= 0),
+    CHECK (toleroitu_pituus >= 0),
+    CHECK (tarkka_pois_suljettu_pituus >= 0),
+    CHECK (toleroitu_pois_suljettu_pituus >= 0),
+    CHECK (tarkastuksia >= 0),
+    CHECK (api_tarkastuksia >= 0),
+    CHECK (ui_tarkastuksia >= 0),
+    CHECK (puutteellisia_tarkastuksia >= 0),
+    CHECK (api_tarkastuksia + ui_tarkastuksia <= tarkastuksia),
+    CHECK (puutteellisia_tarkastuksia <= tarkastuksia),
+    CHECK (tarkka_pituus <= vaadittu_pituus),
+    CHECK (toleroitu_pituus <= vaadittu_pituus),
+    CHECK (tarkka_pituus <= toleroitu_pituus),
+    CHECK (laskentaversio > 0),
+    CHECK (laskennan_tila IN ('valmis', 'puutteellinen', 'ei-vaadittua-verkkoa', 'ei-tarkastuksia'))
+);
+
+CREATE INDEX tieturvallisuuden_tarkastuspeitto_urakka_jakso_idx
+    ON tieturvallisuuden_tarkastuspeitto (urakka, jakso_alku);
+
+CREATE INDEX IF NOT EXISTS tieturvallisuusverkko_geometria_idx
+    ON tieturvallisuusverkko USING GIST (geometria);
+
+COMMENT ON TABLE tieturvallisuuden_tarkastuspeitto IS
+    'Versioitu, ajastetusti laskettu tieturvallisuustarkastusten verkkopeitto urakkaa ja 14 vuorokauden jaksoa kohti.';
+

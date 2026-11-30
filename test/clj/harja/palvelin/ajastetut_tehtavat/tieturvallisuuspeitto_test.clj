@@ -1,0 +1,89 @@
+(ns harja.palvelin.ajastetut-tehtavat.tieturvallisuuspeitto-test
+  (:require [clojure.test :refer [deftest is use-fixtures]]
+            [com.stuartsierra.component :as component]
+            [harja.palvelin.ajastetut-tehtavat.tieturvallisuuspeitto :as tieturvallisuuspeitto]
+            [harja.palvelin.komponentit.tietokanta :as tietokanta]
+            [harja.testi :refer [hae-kayttajan-id-kayttajanimella
+                                 hae-raahen-maanteiden-hoitourakan-2023-2028-id
+                                 jarjestelma
+                                 pudota-ja-luo-testitietokanta-templatesta
+                                 q
+                                 q-map
+                                 testitietokanta
+                                 u]]))
+
+(defn jarjestelma-fixture [testit]
+  (pudota-ja-luo-testitietokanta-templatesta)
+  (alter-var-root
+    #'jarjestelma
+    (fn [_]
+      (component/start
+        (component/system-map
+          :db (tietokanta/luo-tietokanta testitietokanta)))))
+  (testit)
+  (alter-var-root #'jarjestelma component/stop))
+
+(use-fixtures :once jarjestelma-fixture)
+
+(deftest suljetun-jakson-peitto-tallennetaan-kerran
+  (let [db (:db jarjestelma)
+        urakka-id (hae-raahen-maanteiden-hoitourakan-2023-2028-id)
+        integraatiokayttaja (hae-kayttajan-id-kayttajanimella "Integraatio")
+        alkuperainen-alue (ffirst (q (str "SELECT ST_AsText(alue) FROM urakka WHERE id = " urakka-id)))
+        laskenta-aika #inst "2023-10-16T00:00:00.000-00:00"]
+    (try
+      (u (str "UPDATE urakka
+               SET alue = ST_MakeEnvelope(-200, -200, 1200, 200)
+               WHERE id = " urakka-id))
+      (u "INSERT INTO tieturvallisuusverkko
+           (aosa, tie, let, losa, aet, geometria, pituus, luotu)
+           VALUES (1, 4, 1000, 1, 0,
+                   ST_GeomFromText('LINESTRING(0 0, 1000 0)'), 1000, NOW())")
+      (u (str "INSERT INTO tarkastus
+                (urakka, aika, tyyppi, lahde, sijainti, alkuperainen_sijainti,
+                 poistettu, laadunalitus, nayta_urakoitsijalle, luoja, luotu)
+               VALUES
+                (" urakka-id ", TIMESTAMP '2023-10-14 12:00:00', 'tieturvallisuus',
+                 'harja-api', ST_GeomFromText('LINESTRING(0 0, 1000 0)'),
+                 ST_GeomFromText('LINESTRING(0 50, 1000 50)'), FALSE, FALSE, FALSE, "
+                integraatiokayttaja ", NOW()),
+                (" urakka-id ", TIMESTAMP '2023-10-16 00:00:00', 'tieturvallisuus',
+                 'harja-ui', ST_GeomFromText('LINESTRING(0 0, 1000 0)'),
+                 NULL, FALSE, FALSE, FALSE, " integraatiokayttaja ", NOW()),
+                (" urakka-id ", TIMESTAMP '2023-10-14 18:00:00', 'tieturvallisuus',
+                 'harja-api', ST_GeomFromText('LINESTRING(0 50, 1000 50)'),
+                 NULL, FALSE, FALSE, FALSE, " integraatiokayttaja ", NOW())"))
+
+      (tieturvallisuuspeitto/laske-puuttuvat-jaksot db laskenta-aika)
+      (tieturvallisuuspeitto/laske-puuttuvat-jaksot db laskenta-aika)
+
+      (let [tulos (first (q-map
+                           (str "SELECT vaadittu_pituus, tarkka_pituus, toleroitu_pituus,
+                                        puutteellisia_tarkastuksia, laskennan_tila
+                                   FROM tieturvallisuuden_tarkastuspeitto
+                                  WHERE urakka = " urakka-id
+                               " AND jakso_alku = DATE '2023-10-01'")))]
+        (is (= 1000M (:vaadittu_pituus tulos)))
+        (is (= 0M (:tarkka_pituus tulos)))
+        (is (= 1000M (:toleroitu_pituus tulos)))
+        (is (= 1 (:puutteellisia_tarkastuksia tulos)))
+        (is (= "puutteellinen" (:laskennan_tila tulos)))
+        (is (= 1 (ffirst
+                   (q (str "SELECT COUNT(*) FROM tieturvallisuuden_tarkastuspeitto
+                            WHERE urakka = " urakka-id
+                       " AND jakso_alku = DATE '2023-10-01'"))))))
+      (finally
+        (u (str "DELETE FROM tieturvallisuuden_tarkastuspeitto WHERE urakka = " urakka-id))
+        (u (str "DELETE FROM tarkastus WHERE urakka = " urakka-id
+                " AND aika BETWEEN TIMESTAMP '2023-10-14' AND TIMESTAMP '2023-10-16'"))
+        (u "DELETE FROM tieturvallisuusverkko
+              WHERE tie = 4 AND aosa = 1 AND ST_Equals(geometria, ST_GeomFromText('LINESTRING(0 0, 1000 0)'))")
+        (u (str "UPDATE urakka SET alue = ST_GeomFromText('" alkuperainen-alue "') WHERE id = " urakka-id))))))
+
+(deftest laskenta-aika-on-validoitava
+  (is (thrown-with-msg?
+        clojure.lang.ExceptionInfo
+        #"Laskenta-aika ei ole päivämäärä"
+        (tieturvallisuuspeitto/laske-puuttuvat-jaksot
+          (:db jarjestelma)
+          "2023-10-16"))))
