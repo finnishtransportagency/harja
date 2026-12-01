@@ -110,7 +110,8 @@
       [:span
        [napit/yleinen-ensisijainen "Tallenna"
         #(nayta-tallennusvalinta! e! app yksikkohintaiset-tyot)
-        {:disabled (or tallennus-kesken? false)}]]
+        {:data-attributes {:data-cy "yksikkohinnat-tallenna"}
+         :disabled (or tallennus-kesken? false)}]]
       [:span
        [napit/yleinen-toissijainen "Peruuta"
         #(e! (tiedot/->PeruutaTallennus))
@@ -218,15 +219,14 @@
                    {:otsikko "Tehtävä"
                     :leveys "63%"
                     :nimi :tehtavan_nimi
-                    :tyyppi :komponentti
+                    :hae identity
                     :solun-luokka solun-luokka-fn
-                    :komponentti
-                    (fn [rivi]
-                      (if (:valiotsikko rivi)
-                        [:div.body-text.strong
-                         (:valiotsikko rivi)]
-                        [:span
-                         (:tehtavan_nimi rivi)]))
+                    :fmt (fn [rivi]
+                           (if (:valiotsikko rivi)
+                             [:div.body-text.semibold (:valiotsikko rivi)]
+                             [:span
+                              {:data-cy (str "yksikkohinta-tehtava-" (:tehtava rivi))}
+                              (:tehtavan_nimi rivi)]))
                     :muokattava? (constantly false)}
                    {:otsikko "Indeksi"
                     :leveys "15%"
