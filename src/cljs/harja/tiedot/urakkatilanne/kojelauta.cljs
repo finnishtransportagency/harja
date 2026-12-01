@@ -167,17 +167,22 @@
 (defrecord HaeUrakat [])
 (defrecord HaeUrakatOnnistui [vastaus])
 (defrecord HaeUrakatEpaonnistui [vastaus])
-(defrecord LataaTieturvallisuusErittely [])
+(defrecord LataaTieturvallisuusErittely [urakka-id])
 (defrecord LataaTieturvallisuusErittelyOnnistui [vastaus])
 (defrecord LataaTieturvallisuusErittelyEpaonnistui [vastaus])
 
-(defn- erittelyparametrit [app]
+(defn- erittelyparametrit
+  ([app]
+   (erittelyparametrit app nil))
+  ([app urakka-id]
   (let [valitut-evkt (get-in app [:valinnat :evkt])]
     {:hoitokauden-alkuvuosi (get-in app [:valinnat :urakkavuosi])
-     :urakka-idt (into #{} (map :id (get-in app [:valinnat :urakat])))
+     :urakka-idt (if urakka-id
+                   #{urakka-id}
+                   (into #{} (map :id (get-in app [:valinnat :urakat]))))
      :evk-idt (if-let [evk-id @nav/valittu-hallintayksikko-id]
                 #{evk-id}
-                (into #{} (map :id valitut-evkt)))}))
+                (into #{} (map :id valitut-evkt)))})))
 
 (def +erittely-kentat+
   [["Elinvoimakeskus" :evk-nimi]
@@ -238,7 +243,10 @@
         :urakkatyyppi (or (get-in app [:valinnat :urakkatyyppi :arvo]) :hoito))
       {:onnistui ->HaeUrakatOnnistui
        :epaonnistui ->HaeUrakatEpaonnistui})
-    (assoc app :haku-kaynnissa? true))
+    (assoc app
+      :haku-kaynnissa? true
+      :urakat []
+      :urakkahaku nil))
 
   HaeUrakatOnnistui
   (process-event [{:keys [vastaus]} app]
@@ -255,9 +263,9 @@
       :haku-kaynnissa? false))
 
   LataaTieturvallisuusErittely
-  (process-event [_ app]
+  (process-event [{:keys [urakka-id]} app]
     (tuck-apurit/post! :hae-tieturvallisuuspeiton-erittely
-      (erittelyparametrit app)
+      (erittelyparametrit app urakka-id)
       {:onnistui ->LataaTieturvallisuusErittelyOnnistui
        :epaonnistui ->LataaTieturvallisuusErittelyEpaonnistui})
     (assoc app :tieturvallisuus-erittely-haku? true))

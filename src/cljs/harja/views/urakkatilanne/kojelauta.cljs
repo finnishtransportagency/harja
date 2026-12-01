@@ -138,7 +138,7 @@
     [:div.kojelauta-hae-nappi
      [napit/lataa
       "Lataa tieturvallisuuspeiton CSV"
-      #(e! (tiedot/->LataaTieturvallisuusErittely))
+      #(e! (tiedot/->LataaTieturvallisuusErittely nil))
       {:disabled tieturvallisuus-erittely-haku?
        :tallennus-kaynnissa? tieturvallisuus-erittely-haku?
        :vayla-tyyli? true

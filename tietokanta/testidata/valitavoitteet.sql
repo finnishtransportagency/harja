@@ -539,6 +539,56 @@ VALUES ((SELECT id
          4,
          false);
 
+-- HARJA-2637: Urakoiden tilanne -näkymän pysyvä välitavoitekooste.
+WITH kittila AS (
+    SELECT id
+    FROM urakka
+    WHERE nimi = 'Kittilän MHU 2025-2030'
+),
+valtakunnallinen AS (
+    SELECT id
+    FROM valitavoite
+    WHERE urakka IS NULL
+      AND takaraja IS NOT NULL
+    ORDER BY id
+    LIMIT 1
+),
+integraatio AS (
+    SELECT id
+    FROM kayttaja
+    WHERE kayttajanimi = 'Integraatio'
+)
+INSERT INTO valitavoite (
+    urakka, nimi, takaraja, valmis_pvm,
+    valtakunnallinen_valitavoite, poistettu, luotu, luoja
+)
+SELECT
+    data.urakka,
+    data.nimi,
+    data.takaraja,
+    data.valmis_pvm,
+    valtakunnallinen.id,
+    false,
+    CURRENT_TIMESTAMP,
+    integraatio.id
+FROM (
+    VALUES
+        ((SELECT id FROM kittila), 'HARJA-2637: Kittilän välitavoite ajoissa',
+         DATE '2026-02-15', DATE '2026-02-15'),
+        ((SELECT id FROM kittila), 'HARJA-2637: Kittilän välitavoite myöhässä',
+         DATE '2026-04-01', DATE '2026-04-02'),
+        ((SELECT id FROM kittila), 'HARJA-2637: Kittilän välitavoite kesken',
+         DATE '2026-06-01', NULL::DATE)
+) AS data(urakka, nimi, takaraja, valmis_pvm)
+CROSS JOIN valtakunnallinen
+CROSS JOIN integraatio
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM valitavoite nykyinen
+    WHERE nykyinen.urakka = data.urakka
+      AND nykyinen.nimi = data.nimi
+);
+
 -- ================================================================
 -- PÄÄLLYSTYSURAKOIDEN VÄLITAVOITTEET
 -- ================================================================
