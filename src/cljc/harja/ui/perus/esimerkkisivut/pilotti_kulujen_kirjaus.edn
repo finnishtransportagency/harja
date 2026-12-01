@@ -14,6 +14,8 @@
                               :vali :keski
                               :data-cy "pilotti-kulujen-kirjaus-otsikko"}
                   :lapset [{:komponentti :lomake
+                            :asetukset {:data-cy "pilotti-kulujen-kirjaus-lomake"
+                                        :otsikko "Kirjaa uusi kulu"}
                             :lapset [{:komponentti :pino
                                       :asetukset {:vali :keski
                                                   :data-cy "pilotti-kulujen-kirjaus-kohdistukset"}
@@ -100,7 +102,7 @@
                                                {:komponentti :nappi
                                                 :asetukset {:teksti "Lisää kohdistus"
                                                             :variantti :toissijainen
-                                                            :data-cy "pilotti-kulujen-kirjaus-lisaa-kohdistus"}}]}
+                                                            :data-cy "pilotti-kulujen-kirjaus-lisaa-kohdistus"}}
                                      {:komponentti :info-laatikko
                                       :asetukset {:tyyppi :vahva-ilmoitus
                                                   :ensisijainen-viesti "Hoitovuoden kulujen kirjauksen määräpäivä on 30.11."
@@ -161,4 +163,4 @@
                                                {:komponentti :nappi
                                                 :asetukset {:teksti "Peruuta"
                                                             :variantti :toissijainen
-                                                            :data-cy "pilotti-kulujen-kirjaus-peruuta"}}]}]}]}]}]}
+                                                            :data-cy "pilotti-kulujen-kirjaus-peruuta"}}]}]}]}]}]}]}]}

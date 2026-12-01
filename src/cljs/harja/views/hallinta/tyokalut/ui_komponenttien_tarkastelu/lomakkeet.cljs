@@ -135,7 +135,11 @@
                         (reset! virhe nil)))]
       [kehys/kortti komponentti
        [:p "Näkymä omistaa arvot ja tallennuksen ehdot. Rakenteet omistavat id-yhteydet ja roolit."]
-       [ui/pino {:data-cy (str ankkuri "-pino")}
+       [ui/lomake {:id (str ankkuri "-form")
+                   :otsikko "Muokkaa nimeä"
+                   :submit-fn tallenna!
+                   :vali :keski
+                   :data-cy (str ankkuri "-lomake")}
         [ui/kenttaryhma
          {:otsikko "Nimi"
           :id (str ankkuri "-nimi")
@@ -149,9 +153,11 @@
              :disabled? (or disabled? @lataus?)
              :placeholder "Esimerkiksi Harja"}
             nimi])]
-        [:div
-         [yleiset/pudotusvalikko
-          "Tyyppi"
+        [ui/kenttaryhma
+         {:otsikko "Tyyppi"
+          :id (str ankkuri "-tyyppi")
+          :ohje "Valitse lomakkeen käyttötarkoitus."}
+         [yleiset/livi-pudotusvalikko
           {:data-cy (str ankkuri "-tyyppi")
            :elementin-id (str ankkuri "-tyyppi")
            :valinta @tyyppi
@@ -159,13 +165,14 @@
            :format-fn urakkatyypin-nimi
            :vayla-tyyli? true
            :disabled @lataus?}
-          urakkatyypit]
-         [:p.ui-ohje "Valitse lomakkeen käyttötarkoitus."]]
+          urakkatyypit]]
         [ui/toimintoryhma {:data-cy (str ankkuri "-toiminnot")}
-         [napit/nappi "Tallenna" tallenna!
+         [napit/nappi "Tallenna" (constantly nil)
           {:data-cy (str ankkuri "-tallenna")
            :disabled @lataus?
-           :tallennus-kaynnissa? @lataus?}]
+           :tallennus-kaynnissa? @lataus?
+           :type "submit"
+           :esta-prevent-default? true}]
          [napit/nappi "Tyhjennä" tyhjenna!
           {:data-cy (str ankkuri "-tyhjenna")
            :disabled @lataus?
@@ -805,11 +812,16 @@
                       :renderoi (sisalto-renderoijana suodatin-simulaattorissa-sisalto)})
 
 (defn- lomake-simulaattorissa [solmu _tila lapsi-fn]
-  [ui/pino {:data-cy "ui-simulaattori-lomake"}
-   (map-indexed (fn [indeksi lapsi]
-                  ^{:key indeksi}
-                  [lapsi-fn lapsi])
-                (:lapset solmu))])
+  (let [{:keys [data-cy] :as asetukset} (:asetukset solmu)]
+    (into [ui/lomake
+           (merge {:id data-cy
+                   :data-cy "ui-simulaattori-lomake"
+                   :submit-fn identity}
+             (select-keys asetukset [:otsikko :vali :data-cy :luokka]))]
+      (map-indexed (fn [indeksi lapsi]
+                     ^{:key indeksi}
+                     [lapsi-fn lapsi])
+        (:lapset solmu)))))
 
 (register! :lomake {:esikatselu lomake
                     :renderoi lomake-simulaattorissa})

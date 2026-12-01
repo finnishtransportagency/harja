@@ -11,16 +11,19 @@
                            {:komponentti :linkki :asetukset {:otsikko "Linkki"}}
                            {:komponentti :ikoni-ja-teksti :asetukset {:teksti "Ikoni ja teksti"}}]}
                  {:komponentti :lomake
-                  :lapset [{:komponentti :tekstikentta :asetukset {:placeholder "Teksti"}}
-                           {:komponentti :valintaruutu :asetukset {:teksti "Valintaruutu"}}
-                           {:komponentti :livi-pudotusvalikko
-                            :asetukset {:otsikko "Urakkatyyppi"
-                                        :valinnat [{:arvo :hoito :nimi "Hoito"}
-                                                   {:arvo :paallyste :nimi "Päällyste"}]
-                                        :optiot {:data-cy "ui-simulaattori-nappi-valinta-tyyppi"}}}
-                           {:komponentti :livi-pudotusvalikko
-                            :asetukset {:otsikko "Toinen valinta"
-                                        :valinnat [{:arvo :a :nimi "A"} {:arvo :b :nimi "B"}]
-                                        :optiot {:data-cy "ui-simulaattori-nappi-valinta-toinen"}}}]}
+                  :asetukset {:data-cy "ui-simulaattori-napit-ja-kentat-lomake"}
+                  :lapset [{:komponentti :pino
+                            :asetukset {:data-cy "ui-simulaattori-napit-ja-kentat-kentat"}
+                            :lapset [{:komponentti :tekstikentta :asetukset {:placeholder "Teksti"}}
+                                     {:komponentti :valintaruutu :asetukset {:teksti "Valintaruutu"}}
+                                     {:komponentti :livi-pudotusvalikko
+                                      :asetukset {:otsikko "Urakkatyyppi"
+                                                  :valinnat [{:arvo :hoito :nimi "Hoito"}
+                                                             {:arvo :paallyste :nimi "Päällyste"}]
+                                                  :optiot {:data-cy "ui-simulaattori-nappi-valinta-tyyppi"}}}
+                                     {:komponentti :livi-pudotusvalikko
+                                      :asetukset {:otsikko "Toinen valinta"
+                                                  :valinnat [{:arvo :a :nimi "A"} {:arvo :b :nimi "B"}]
+                                                  :optiot {:data-cy "ui-simulaattori-nappi-valinta-toinen"}}}]}]}
                  {:komponentti :info-laatikko
                   :asetukset {:tyyppi :neutraali :ensisijainen-viesti "Info" :toissijainen-viesti "Lisätietoa"}}]}]}

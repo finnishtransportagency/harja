@@ -6,7 +6,9 @@
 (deftest kelvollinen-puu-hyvaksytaan
   (is (simulaattori/kelvollinen?
         [{:komponentti :lomake
-          :lapset [{:komponentti :livi-pudotusvalikko}]}])))
+          :asetukset {:data-cy "kelvollinen-lomake"}
+          :lapset [{:komponentti :pino
+                    :lapset [{:komponentti :livi-pudotusvalikko}]}]}])))
 
 (deftest tuntematon-komponentti-hylataan
   (is (= ["Tuntematon komponentti: :ei-ole"]
@@ -17,10 +19,31 @@
     (is (= [":nappi: vanhempi=:sivu ei ole sallittu"]
            (simulaattori/virheet [{:komponentti :nappi}])))))
 
+(deftest lomake-hyvaksyy-vain-rakenteelliset-lapset
+  (is (simulaattori/kelvollinen?
+        [{:komponentti :lomake
+          :asetukset {:data-cy "lomake"}
+          :lapset [{:komponentti :kenttaryhma
+                    :asetukset {:otsikko "Nimi" :data-cy "nimi"}
+                    :lapset [{:komponentti :tekstikentta}]}
+                   {:komponentti :pino}
+                   {:komponentti :toimintoryhma}
+                   {:komponentti :tilaviesti
+                    :asetukset {:tila :onnistui}}]}]))
+  (is (= [":nappi: vanhempi=:lomake ei ole sallittu"]
+         (simulaattori/virheet
+           [{:komponentti :lomake
+             :asetukset {:data-cy "lomake"}
+             :lapset [{:komponentti :nappi}]}]))))
+
 (defn- livi-asetuksilla [asetukset]
   [{:komponentti :lomake
-    :lapset [{:komponentti :livi-pudotusvalikko
-              :asetukset asetukset}]}])
+    :asetukset {:data-cy "livi-lomake"}
+    :lapset [{:komponentti :kenttaryhma
+              :asetukset {:otsikko "Urakkatyyppi"
+                          :data-cy "urakkatyyppi"}
+              :lapset [{:komponentti :livi-pudotusvalikko
+                        :asetukset asetukset}]}]}])
 
 (deftest tuntematon-asetus-hylataan
   (is (= ["livi-pudotusvalikko: tuntematon asetus :ei-ole"]
@@ -162,8 +185,10 @@
   (testing "checkbox-pudotusvalikko on sallittu suodatinrivin lapsena rekisterin mukaan"
     (is (simulaattori/kelvollinen?
           [{:komponentti :lomake
-            :lapset [{:komponentti :suodatinrivi
-                      :lapset [{:komponentti :checkbox-pudotusvalikko}]}]}]))))
+            :asetukset {:data-cy "checkbox-lomake"}
+            :lapset [{:komponentti :pino
+                      :lapset [{:komponentti :suodatinrivi
+                                :lapset [{:komponentti :checkbox-pudotusvalikko}]}]}]}]))))
 
 (deftest suodatinrivi-sallii-yksittaisen-checkboxin-lapsena
   (testing "plain checkbox on sallittu suodatinrivin lapsena"
@@ -179,13 +204,17 @@
 (deftest liitteet-sallitaan-lomakkeen-lapsena-ja-hylataan-osion-alla
   (is (simulaattori/kelvollinen?
         [{:komponentti :lomake
-          :lapset [{:komponentti :liitteet}]}]))
+          :asetukset {:data-cy "liite-lomake"}
+          :lapset [{:komponentti :pino
+                    :lapset [{:komponentti :liitteet}]}]}]))
   (is (= [":liitteet: vanhempi=:osio ei ole sallittu"]
          (simulaattori/virheet
            [{:komponentti :lomake
-             :lapset [{:komponentti :osio
-                       :asetukset {:data-cy "liite-osio"}
-                       :lapset [{:komponentti :liitteet}]}]}]))))
+             :asetukset {:data-cy "liite-lomake"}
+             :lapset [{:komponentti :pino
+                       :lapset [{:komponentti :osio
+                                 :asetukset {:data-cy "liite-osio"}
+                                 :lapset [{:komponentti :liitteet}]}]}]}]))))
 
 (deftest sailio-sallitaan-vain-sivun-juuressa
   (is (simulaattori/kelvollinen? [{:komponentti :sailio}]))
@@ -197,8 +226,10 @@
 (deftest suodatinrivi-sallii-tekstikentan-lapsena
   (is (simulaattori/kelvollinen?
         [{:komponentti :lomake
-          :lapset [{:komponentti :suodatinrivi
-                    :lapset [{:komponentti :tekstikentta}]}]}])))
+          :asetukset {:data-cy "suodatin-lomake"}
+          :lapset [{:komponentti :pino
+                    :lapset [{:komponentti :suodatinrivi
+                              :lapset [{:komponentti :tekstikentta}]}]}]}])))
 
 (deftest pakollinen-simulaattoriasetus-hylataan
   (is (= ["perusgrid: pakollinen asetus :sarakkeet puuttuu"]
@@ -297,6 +328,7 @@
                   :tekstialue]]
     (is (simulaattori/kelvollinen?
           [{:komponentti :lomake
+            :asetukset {:data-cy (str "kenttaryhma-lomake-" (name kentta))}
             :lapset [{:komponentti :kenttaryhma
                       :asetukset {:otsikko "Kenttä"
                                   :data-cy (str "kenttaryhma-" (name kentta))}

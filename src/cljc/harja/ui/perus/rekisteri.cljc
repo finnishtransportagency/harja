@@ -49,7 +49,7 @@
     :korvaa ["perus/valintaryhma" "kentat/tee-kentta :valinta"]
     :slotit #{:arvo :vaihtoehdot}
     :tilat #{:normaali :tyhja :virhe :estetty}
-    :sallitut-vanhemmat #{:lomake :kenttaryhma :suodatinrivi :pino :vaaka :osio :ruudukko}
+    :sallitut-vanhemmat #{:kenttaryhma :suodatinrivi :pino :vaaka :osio :ruudukko}
     :bootstrap-tila :riippuvainen
     :kuvaus "Uuden UI:n suositeltu yksivalinta. Nykyinen toteutus on Bootstrap-riippuvainen; saavutettavuussopimus toteutetaan erillisessä porttausviipaleessa."
     :funktio "harja.ui.yleiset/pudotusvalikko"
@@ -66,7 +66,7 @@
     :korvaa []
     :slotit #{:arvo :vaihtoehdot}
     :tilat #{:normaali :tyhja :estetty}
-    :sallitut-vanhemmat #{:lomake :suodatin :suodatinrivi}
+    :sallitut-vanhemmat #{:pino :suodatin :suodatinrivi}
     :bootstrap-tila :riippuvainen
     :kuvaus "Pudotusvalikko, jossa on monivalinta-checkboxit. Rakentuu livi-pudotusvalikon päälle, joten käyttää .dropdown- ja .dropdown-menu-rakennetta."
     :funktio "harja.ui.valinnat/checkbox-pudotusvalikko"
@@ -83,7 +83,7 @@
     :korvaa []
     :slotit #{:arvo}
     :tilat #{:normaali :estetty}
-    :sallitut-vanhemmat #{:lomake :suodatin :suodatinrivi}
+    :sallitut-vanhemmat #{:pino :suodatin :suodatinrivi}
     :bootstrap-tila :riippuvainen
     :kuvaus "Yksittäinen valintaruutu tekstillä, esim. suodattimen 'Näytä vain puutteelliset'. Käyttää kenttäkirjaston checkbox-tyyppiä."
     :funktio "harja.ui.kentat/tee-kentta"
@@ -100,7 +100,7 @@
     :korvaa []
     :slotit #{:arvo :vaihtoehdot}
     :tilat #{:normaali :tyhja :estetty}
-    :sallitut-vanhemmat #{:lomake :suodatin :suodatinrivi}
+    :sallitut-vanhemmat #{:pino :suodatin :suodatinrivi}
     :bootstrap-tila :riippuvainen
     :kuvaus "Hoitokauden valinta pudotusvalikosta. Rakentuu livi-pudotusvalikon päälle. Ei lue urakkaa itse, vaan saa hoitokaudet parametrina. Urakkakohtainen otsikko ja tuck-variantti eivät ole tässä."
     :funktio "harja.ui.valinnat/hoitokausi"
@@ -117,7 +117,7 @@
     :korvaa []
     :slotit #{:ikoni :teksti}
     :tilat #{:normaali}
-    :sallitut-vanhemmat #{:sivu :lomake :pino :toimintoryhma :vaaka :osio :ruudukko}
+    :sallitut-vanhemmat #{:sivu :pino :toimintoryhma :vaaka :osio :ruudukko}
     :bootstrap-tila :ei-riippuvuutta
     :kuvaus "Ikoni ja teksti vierekkäin. Ikonin ja tekstin väli tulee Harjan omasta luokasta."
     :funktio "harja.ui.ikonit/ikoni-ja-teksti"
@@ -132,7 +132,7 @@
     :korvaa []
     :slotit #{:toiminto}
     :tilat #{:normaali :estetty :lataus}
-    :sallitut-vanhemmat #{:lomake :pino :suodatinrivi :toimintoryhma :vaaka :osio :ruudukko}
+    :sallitut-vanhemmat #{:pino :suodatinrivi :toimintoryhma :vaaka :osio :ruudukko}
     :bootstrap-tila :osittain-riippuvainen
     :funktio "harja.ui.napit/nappi"
     :asetukset {:teksti {:tyyppi :merkkijono :pakollinen? true :oletus nil :kuvaus "Napin teksti."}
@@ -168,7 +168,7 @@
     :korvaa []
     :slotit #{:teksti :toiminto}
     :tilat #{:normaali :disabloitu}
-    :sallitut-vanhemmat #{:sivu :lomake :pino :toimintoryhma :vaaka :osio :ruudukko}
+    :sallitut-vanhemmat #{:sivu :pino :toimintoryhma :vaaka :osio :ruudukko}
     :bootstrap-tila :ei-riippuvuutta
     :funktio "harja.ui.yleiset/linkki"
     :kuvaus "Toimintolinkki, joka kutsuu käyttöpaikan funktiota. Disabloituna näkyy tekstinä ilman href-linkkiä."
@@ -189,7 +189,7 @@
     :korvaa []
     :slotit #{:kentta}
     :tilat #{:normaali :tyhja :virhe}
-    :sallitut-vanhemmat #{:lomake :suodatinrivi :pino :vaaka :osio :ruudukko}
+    :sallitut-vanhemmat #{:suodatinrivi :pino :vaaka :osio :ruudukko}
     :bootstrap-tila :ei-riippuvuutta
     :kuvaus "Suodattimen label ja kenttä. Käytössä tarjoushintojen näkymässä."
     :funktio "harja.ui.perus/suodatin"
@@ -208,7 +208,7 @@
     :korvaa []
     :slotit #{:arvo}
     :tilat #{:normaali :tyhja :estetty}
-    :sallitut-vanhemmat #{:lomake :kenttaryhma :suodatin :suodatinrivi}
+    :sallitut-vanhemmat #{:pino :kenttaryhma :suodatin :suodatinrivi}
     :bootstrap-tila :osittain-riippuvainen
     :kuvaus "Yksirivinen tekstikenttä. Arvo ja muutoksen käsittely omistaa käyttöpaikka. Lomake-tilassa kenttä saa Bootstrapin form-control-luokan."
     :funktio "harja.ui.kentat/tee-kentta"
@@ -227,7 +227,7 @@
     :korvaa []
     :slotit #{:arvo}
     :tilat #{:normaali :tyhja :estetty}
-    :sallitut-vanhemmat #{:lomake :kenttaryhma :suodatin}
+    :sallitut-vanhemmat #{:pino :kenttaryhma :suodatin}
     :bootstrap-tila :osittain-riippuvainen
     :kuvaus "Numerokenttä muotoilee arvon ja hyväksyy vain sallitut luvut. Lomake-tilassa kenttä saa Bootstrapin form-control-luokan."
     :funktio "harja.ui.kentat/tee-kentta"
@@ -248,7 +248,7 @@
     :korvaa []
     :slotit #{:arvo}
     :tilat #{:normaali :tyhja :estetty}
-    :sallitut-vanhemmat #{:lomake :kenttaryhma}
+    :sallitut-vanhemmat #{:pino :kenttaryhma}
     :bootstrap-tila :osittain-riippuvainen
     :kuvaus "Päivämääräkenttä valintakalenterilla. Arvon ja validoinnin omistaa käyttöpaikka."
     :funktio "harja.ui.kentat/tee-kentta"
@@ -267,7 +267,7 @@
     :korvaa []
     :slotit #{:arvo}
     :tilat #{:normaali :tyhja :estetty}
-    :sallitut-vanhemmat #{:lomake :kenttaryhma}
+    :sallitut-vanhemmat #{:pino :kenttaryhma}
     :bootstrap-tila :osittain-riippuvainen
     :kuvaus "Monirivinen tekstikenttä. Arvo ja muutoksen käsittely omistaa käyttöpaikka."
     :funktio "harja.ui.kentat/tee-kentta"
@@ -286,7 +286,7 @@
     :korvaa []
     :slotit #{:arvo}
     :tilat #{:normaali :tyhja :estetty}
-    :sallitut-vanhemmat #{:lomake :suodatin :kenttaryhma}
+    :sallitut-vanhemmat #{:pino :suodatin :kenttaryhma}
     :bootstrap-tila :osittain-riippuvainen
     :kuvaus "Sähköpostiosoitteen syöttökenttä selaimen omalla tyypillä. Lomake-tilassa kenttä saa Bootstrapin form-control-luokan."
     :funktio "harja.ui.kentat/tee-kentta"
@@ -306,7 +306,7 @@
     :korvaa []
     :slotit #{:arvo}
     :tilat #{:normaali :tyhja :estetty}
-    :sallitut-vanhemmat #{:lomake :suodatin}
+    :sallitut-vanhemmat #{:pino :suodatin}
     :bootstrap-tila :osittain-riippuvainen
     :kuvaus "Puhelinnumeron syöttökenttä. Lomake-tilassa kenttä saa Bootstrapin form-control-luokan, ellei vayla-tyyli? ole päällä."
     :funktio "harja.ui.kentat/tee-kentta"
@@ -326,7 +326,7 @@
     :korvaa []
     :slotit #{:arvo}
     :tilat #{:normaali :tyhja :estetty}
-    :sallitut-vanhemmat #{:lomake :suodatin}
+    :sallitut-vanhemmat #{:pino :suodatin}
     :bootstrap-tila :ei-riippuvuutta
     :kuvaus "Yksittäinen valintaruutu, jonka tila on boolean-atomi tai atomi, jonka arvo on true, false tai ::indeterminate."
     :funktio "harja.ui.kentat/tee-kentta"
@@ -345,7 +345,7 @@
     :korvaa []
     :slotit #{:arvo :komponentti :info}
     :tilat #{:normaali :tyhja :estetty}
-    :sallitut-vanhemmat #{:lomake :suodatin :sivu}
+    :sallitut-vanhemmat #{:pino :suodatin :sivu}
     :bootstrap-tila :riippuvainen
     :kuvaus "Valintaruutu teksti- ja infoalueella. Käärii valintaruudun span.raksiboksi-elementtiin ja input-group-rakenteeseen, joten Bootstrap-luokat tulevat mukaan."
     :funktio "harja.ui.kentat/raksiboksi"
@@ -365,7 +365,7 @@
     :korvaa []
     :slotit #{:arvo :valinnat}
     :tilat #{:normaali :tyhja :estetty}
-    :sallitut-vanhemmat #{:lomake :suodatin}
+    :sallitut-vanhemmat #{:pino :suodatin}
     :bootstrap-tila :ei-riippuvuutta
     :kuvaus "Vaihtoehdoista yksi valitaan radiopainikkeella. Arvo on atomi."
     :funktio "harja.ui.kentat/tee-kentta"
@@ -384,7 +384,7 @@
     :korvaa []
     :slotit #{:arvo :vaihtoehdot}
     :tilat #{:normaali :tyhja :estetty}
-    :sallitut-vanhemmat #{:lomake :suodatin}
+    :sallitut-vanhemmat #{:pino :suodatin}
     :bootstrap-tila :osittain-riippuvainen
     :bootstrap-luokat ["col-sm-"]
     :kuvaus "Monivalinta, jossa arvo on joukko. Yksi palsta ei käytä Bootstrap-luokkia, useampi palsta käyttää col-sm-*-luokkia."
@@ -404,7 +404,7 @@
     :korvaa []
     :slotit #{:arvo :vaihtoehdot}
     :tilat #{:normaali :tyhja :estetty}
-    :sallitut-vanhemmat #{:lomake :suodatin :kenttaryhma}
+    :sallitut-vanhemmat #{:pino :suodatin :kenttaryhma}
     :bootstrap-tila :osittain-riippuvainen
     :bootstrap-luokat ["radio"]
     :kuvaus "Vaihtoehdoista yksi valitaan radiopainikkeella. Vayla-tyylissä käytetään omaa markupia, muuten Bootstrapin radio-luokkaa."
@@ -426,7 +426,7 @@
     :korvaa []
     :slotit #{:arvo :vaihtoehdot}
     :tilat #{:normaali :tyhja :virhe :estetty}
-    :sallitut-vanhemmat #{:lomake}
+    :sallitut-vanhemmat #{:pino :kenttaryhma}
     :bootstrap-tila :riippuvainen
     :kuvaus "Pudotusvalikko tee-kentän kautta. Renderöi livi-pudotusvalikon, joka käyttää Bootstrapin dropdown-luokkaa. Uuteen UI:hin suositellaan livi-pudotusvalikkoa."
     :funktio "harja.ui.kentat/tee-kentta"
@@ -447,7 +447,7 @@
     :korvaa []
     :slotit #{:otsikko :kohteet}
     :tilat #{:normaali}
-    :sallitut-vanhemmat #{:lomake :sivu :pino :toimintoryhma}
+    :sallitut-vanhemmat #{:sivu :pino :toimintoryhma}
     :bootstrap-tila :riippuvainen
     :bootstrap-luokat ["dropdown-toggle" "dropdown-menu"]
     :kuvaus "Otsikko ja vaihtoehtolista. Ei lomakekenttä. Avautumisen tila ei kuulu komponenttiin, joten esikatselu näyttää vain otsikon."
@@ -480,7 +480,7 @@
     :korvaa ["Rajauston sisäinen flex-rivi"]
     :slotit #{:lapset}
     :tilat #{:normaali}
-    :sallitut-vanhemmat #{:lomake :sivu :pino :vaaka :panel :kortti :toimintoryhma :suodatinrivi :sailio :osio :ruudukko}
+    :sallitut-vanhemmat #{:sivu :pino :vaaka :panel :kortti :toimintoryhma :suodatinrivi :sailio :osio :ruudukko}
     :bootstrap-tila :ei-riippuvuutta
     :kuvaus "Vaakasuuntainen flex-asettelu, joka omistaa lasten välit, rivityksen ja tasaukset."
     :funktio "harja.ui.perus/vaaka"
@@ -519,7 +519,7 @@
     :korvaa ["Sivukohtainen otsikollinen wrapper-rakenne"]
     :slotit #{:lapset}
     :tilat #{:normaali}
-    :sallitut-vanhemmat #{:lomake :sivu :pino :vaaka :panel :kortti :sailio :osio :ruudukko}
+    :sallitut-vanhemmat #{:sivu :pino :vaaka :panel :kortti :sailio :osio :ruudukko}
     :bootstrap-tila :ei-riippuvuutta
     :kuvaus "Semanttinen, otsikollinen sisältöalue. Käyttöpaikan antama id yhdistää osion ja otsikon."
     :funktio "harja.ui.perus/osio"
@@ -540,7 +540,7 @@
     :korvaa ["Sivukohtainen CSS-grid ja Bootstrapin row/col-*"]
     :slotit #{:lapset}
     :tilat #{:normaali}
-    :sallitut-vanhemmat #{:lomake :sivu :pino :vaaka :panel :kortti :sailio :osio}
+    :sallitut-vanhemmat #{:sivu :pino :vaaka :panel :kortti :sailio :osio}
     :bootstrap-tila :ei-riippuvuutta
     :kuvaus "Rajattu 1–6-palstainen grid, joka tukee nimettyjä epäsymmetrisiä jakoja ja käyttää yhtä palstaa kapealla näytöllä."
     :funktio "harja.ui.perus/ruudukko"
@@ -609,7 +609,7 @@
     :korvaa []
     :slotit #{:suodattimet}
     :tilat #{:normaali}
-    :sallitut-vanhemmat #{:lomake :sivu :pino :vaaka :osio :ruudukko}
+    :sallitut-vanhemmat #{:sivu :pino :vaaka :osio :ruudukko}
     :bootstrap-tila :ei-riippuvuutta
     :kuvaus "Rivittyvä rivi suodattimille. Suodattimia ei ole vielä simulaattorissa."
     :funktio "harja.ui.perus/suodatinrivi"
@@ -678,15 +678,22 @@
     :ryhma :lomakkeet
     :luonne :shared-rakenne
     :rooli :lomake
-    :suositus :ei-suositusta
+    :suositus :uuteen-ui
     :korvaa []
     :slotit #{:kentat :toiminnot :tila}
     :tilat #{:normaali :lataus :virhe :onnistui}
     :sallitut-vanhemmat #{:sivu :pino :vaaka :osio :ruudukko :panel :kortti}
-    :bootstrap-tila :riippuvainen
-    :kuvaus "Pieni lomakekokonaisuus, jossa näkymä omistaa arvon ja tallennuksen ehdot."
-    :funktio "harja.ui.perus"
-    :asetukset {:lapset {:tyyppi :vektori :pakollinen? true :oletus nil :kuvaus "Lomakkeen sisältö: pino, kenttaryhma, livi-pudotusvalikko, toimintoryhma tai tilaviesti."}}}
+    :bootstrap-tila :ei-riippuvuutta
+    :kuvaus "Kokoaa kenttä-, pino-, toiminto- ja tilaviestirakenteet form-elementiksi. Käyttöpaikka omistaa arvot, tallennusehdon ja submit-callbackin; lomake estää selaimen oletuslähetyksen."
+    :funktio "harja.ui.perus/lomake"
+    :sanastot {:vali :vali}
+    :asetukset {:id {:tyyppi :merkkijono :pakollinen? true :oletus nil :kuvaus "Vakaa lomakkeen id."}
+                :otsikko {:tyyppi :hiccup :pakollinen? false :oletus nil :kuvaus "Valinnainen lomakkeen otsikko. Lomake yhdistää sen formiin aria-labelledby-suhteella."}
+                :submit-fn {:tyyppi :funktio :pakollinen? true :oletus nil :kuvaus "Käyttöpaikan callback natiivin submit-tapahtuman jälkeen."}
+                :vali {:tyyppi :keyword :arvot #{:pieni :keski :suuri} :pakollinen? false :oletus :keski :kuvaus "Lasten väli: :pieni, :keski tai :suuri."}
+                :data-cy {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "E2E-testien tunniste, oletuksena id."}
+                :luokka {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "Lisäluokka juurielementille."}}
+    :simulaattori-asetukset {:data-cy {:tyyppi :merkkijono :pakollinen? true :oletus nil :kuvaus "Vakaa id ja E2E-ankkuri simulaattorissa."}}}
    {:id :rivi
     :nimi "Rivi"
     :ryhma :lomakkeet
@@ -696,7 +703,7 @@
     :korvaa []
     :slotit #{:sarake}
     :tilat #{:normaali}
-    :sallitut-vanhemmat #{:lomake :sivu}
+    :sallitut-vanhemmat #{:pino :sivu}
     :bootstrap-tila :riippuvainen
     :bootstrap-luokat ["row"]
     :kuvaus "Asettelurivi, jossa sarakkeet jakavat tilan tasan koon mukaan. Sarakkeiden koon ja rivin luokan välittää käyttöpaikka."
@@ -829,7 +836,7 @@
     :korvaa []
     :slotit #{:sisalto}
     :tilat #{:avoin :suljettu}
-    :sallitut-vanhemmat #{:sivu :lomake}
+    :sallitut-vanhemmat #{:pino :sivu}
     :bootstrap-tila :ei-riippuvuutta
     :funktio "harja.ui.sivupalkki/oikea"
     :kuvaus "Oikealle avautuva sivupalkki sisällölle. Avaamisen ja sulkemisen päättää käyttöpaikka. Komponentti siirtää fokuksen sisältöön ja palauttaa sen avautumista edeltäneeseen elementtiin. Ulkoasu tulee luokasta overlay-oikealla."
@@ -847,7 +854,7 @@
     :korvaa []
     :slotit #{:liite}
     :tilat #{:normaali :kuva :linkki}
-    :sallitut-vanhemmat #{:sivu :lomake}
+    :sallitut-vanhemmat #{:pino :sivu}
     :bootstrap-tila :osittain-riippuvainen
     :funktio "harja.ui.liitteet/liitteet-ja-lisays"
     :kuvaus "Tallennettujen liitteiden listaus ja uuden liitteen lisäys urakkaan. Oikeustarkistus tehdään komponentin sisällä. Kuvaliitteet avautuvat modal-ikkunassa, joten komponentti on osittain Bootstrap-riippuvainen. Pelkän liitetiedoston (liitetiedosto) näyttäminen ei vaadi urakka-id:tä."
@@ -929,7 +936,7 @@
     :korvaa []
     :slotit #{:viesti}
     :tilat #{:lataus}
-    :sallitut-vanhemmat #{:sivu :lomake}
+    :sallitut-vanhemmat #{:pino :sivu}
     :bootstrap-tila :ei-riippuvuutta
     :kuvaus "Latauskuva ja optionaalinen viesti. Näkyy, kun sisältö on hakuvaiheessa."
     :funktio "harja.ui.yleiset/ajax-loader"
@@ -945,7 +952,7 @@
     :korvaa []
     :slotit #{:teksti}
     :tilat #{:normaali}
-    :sallitut-vanhemmat #{:sivu :lomake :osio :kortti}
+    :sallitut-vanhemmat #{:pino :sivu :osio :kortti}
     :bootstrap-tila :ei-riippuvuutta
     :kuvaus "Kevyt ohjeteksti kuvakkeella. Käytetään kenttien ja otsikoiden yhteydessä."
     :funktio "harja.ui.yleiset/vihje"
@@ -961,7 +968,7 @@
     :korvaa []
     :slotit #{:komponentti :sisalto}
     :tilat #{:normaali :tooltip-disabloitu}
-    :sallitut-vanhemmat #{:sivu :lomake}
+    :sallitut-vanhemmat #{:pino :sivu}
     :bootstrap-tila :riippuvainen
     :bootstrap-luokat ["tooltip" "tooltip-inner" "tooltip-arrow"]
     :kuvaus "Kietoo olemassa olevan komponentin ja näyttää sisällön hoverilla tai fokuksella. Eroaa vihjeestä, joka näkyy aina. Sijainti lasketaan komponentin mukaan, paitsi piilotetuissa elementeissä, joissa käytetään wrapperin-kokoa."
@@ -982,7 +989,7 @@
     :korvaa []
     :slotit #{:teksti}
     :tilat #{:normaali}
-    :sallitut-vanhemmat #{:sivu :lomake}
+    :sallitut-vanhemmat #{:pino :sivu}
     :bootstrap-tila :ei-riippuvuutta
     :kuvaus "Pieni inline-ilmoitus ikonilla. Luokka \"varoitus\" vaihtaa ikonin ja värin. Eroaa flash-viestistä (viesti), joka näytetään ruudun reunassa."
     :funktio "harja.ui.yleiset/toast-viesti"
@@ -997,7 +1004,7 @@
     :korvaa []
     :slotit #{:otsikko :sisalto :toiminnot}
     :tilat #{:normaali}
-    :sallitut-vanhemmat #{:sivu :lomake}
+    :sallitut-vanhemmat #{:pino :sivu}
     :bootstrap-tila :riippuvainen
     :bootstrap-luokat ["pull-left" "pull-right"]
     :kuvaus "Sisällön päälle absoluuttisesti sijoitettava paneeli. Avautuu ylös tai alas tilan mukaan. Sulkeutuu ruksilla tai ESC-näppäimellä. Toimintonapit ovat napit-komponentin nappeja. Vihjeleijukkeet rakentuvat tämän päälle, mutta niitä ei ole rekisteröity erikseen."
@@ -1019,7 +1026,7 @@
     :korvaa []
     :slotit #{:otsikot-ja-arvot}
     :tilat #{:normaali}
-    :sallitut-vanhemmat #{:sivu :lomake :pino :vaaka :osio :ruudukko :panel :kortti}
+    :sallitut-vanhemmat #{:sivu :pino :vaaka :osio :ruudukko :panel :kortti}
     :bootstrap-tila :ei-riippuvuutta
     :kuvaus "Geneerinen otsikko-arvo-rivinäkymä. Rivit, joiden arvo on tyhjä, jätetään pois."
     :funktio "harja.ui.yleiset/tietoja"
@@ -1061,7 +1068,7 @@
     :korvaa []
     :slotit #{:otsikot-ja-arvot}
     :tilat #{:normaali}
-    :sallitut-vanhemmat #{:sivu :lomake :pino :panel :kortti}
+    :sallitut-vanhemmat #{:sivu :pino :panel :kortti}
     :bootstrap-tila :riippuvainen
     :bootstrap-luokat ["container" "row" "col-md-4" "col-md-8"]
     :kuvaus "Vanha kaksipalstainen otsikko-arvo-rivinäkymä Bootstrapin grid-luokilla. Käytössä vain käyttäjän tietojen näkymässä (haku). Uuteen käyttöön tulee :tietoja."
@@ -1077,7 +1084,7 @@
     :korvaa []
     :slotit #{:otsikot-ja-arvot}
     :tilat #{:normaali}
-    :sallitut-vanhemmat #{:sivu :lomake :pino :vaaka :osio :ruudukko :panel :kortti}
+    :sallitut-vanhemmat #{:sivu :pino :vaaka :osio :ruudukko :panel :kortti}
     :bootstrap-tila :ei-riippuvuutta
     :kuvaus "Otsikko-arvo-rivit taulukkona. Rivit, joiden arvo on tyhjä, jätetään pois."
     :funktio "harja.ui.yleiset/taulukkotietonakyma"
@@ -1093,7 +1100,7 @@
     :korvaa []
     :slotit #{:teksti}
     :tilat #{:normaali}
-    :sallitut-vanhemmat #{:sivu :lomake :perusgrid :muokkausgrid}
+    :sallitut-vanhemmat #{:pino :sivu :perusgrid :muokkausgrid}
     :bootstrap-tila :osittain-riippuvainen
     :bootstrap-luokat ["caption"]
     :funktio "harja.ui.yleiset/tila-indikaattori"
@@ -1114,7 +1121,7 @@
     :tilat #{:normaali}
     :variantit #{:varoitus :onnistunut :neutraali :vahva-ilmoitus :huolto}
     :yhteiset-variantit {:onnistui :onnistunut :info :neutraali :varoitus :varoitus}
-    :sallitut-vanhemmat #{:sivu :lomake :pino :vaaka :osio :ruudukko :panel :kortti}
+    :sallitut-vanhemmat #{:sivu :pino :vaaka :osio :ruudukko :panel :kortti}
     :bootstrap-tila :ei-riippuvuutta
     :kuvaus "Tyypitelty ilmoitus ensisijaisella ja toissijaisella viestillä. Sulkeminen on valinnainen."
     :funktio "harja.ui.yleiset/info-laatikko"

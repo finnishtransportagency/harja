@@ -13,60 +13,63 @@
                             :asetukset {:desimaalien-maara 2
                                         :kokonaisosan-maara 6}}]}]}
        {:komponentti :lomake
-        :lapset [{:komponentti :kenttaryhma
-                  :asetukset {:otsikko "Nimi"
-                              :ohje "Kirjoita vähintään yksi merkki."
-                              :pakollinen? true
-                              :data-cy "renderoijien-kattavuus-nimi"}
-                  :lapset [{:komponentti :tekstikentta}]}
-                 {:komponentti :suodatin
-                  :asetukset {:otsikko "Haku"
-                              :leveys :keski}}
-                 {:komponentti :numerokentta
-                  :asetukset {:desimaalien-maara 1
-                              :kokonaisosan-maara 4}}
-                 {:komponentti :sahkopostikentta
-                  :asetukset {:placeholder "nimi@esimerkki.fi"}}
-                 {:komponentti :puhelinkentta
-                  :asetukset {:placeholder "040 1234567"}}
-                 {:komponentti :raksiboksi
-                  :asetukset {:teksti "Näytä aktiiviset"}}
-                 {:komponentti :radiokentta
-                  :asetukset {:valinnat ["Matala" "Korkea"]}}
-                 {:komponentti :checkbox-ryhma
-                  :asetukset {:vaihtoehdot ["Talvihoito" "Paikkaus" "Jätehuolto"]
-                              :palstoja 2}}
-                 {:komponentti :radio-group
-                  :asetukset {:vaihtoehdot ["Urakka" "Raportti"]
-                              :nayta-rivina? true
-                              :vayla-tyyli? true}}
-                 {:komponentti :valinta
-                  :asetukset {:valinnat ["Ensimmäinen" "Toinen"]
-                              :data-cy "renderoijien-kattavuus-valinta"}}
-                 {:komponentti :checkbox-pudotusvalikko
-                  :asetukset {:valinnat [{:nimi "Urakka A" :valittu? true}
-                                         {:nimi "Urakka B" :valittu? false}]
-                              :teksti [" urakka" " urakkaa"]}}
-                 {:komponentti :ajax-loader
-                  :asetukset {:viesti "Haetaan tietoja"
-                              :sama-rivi? true}}
-                 {:komponentti :vihje
-                  :asetukset {:teksti "Valinta tallentuu automaattisesti."}}
-                 {:komponentti :tooltip
-                  :asetukset {:sisalto "Lisätietoa"
-                              :suunta :oikea}}
-                 {:komponentti :tila-indikaattori
-                  :asetukset {:tila "valmis"}}
-                 {:komponentti :tietoja
-                  :asetukset {:rivit [["Urakka" "Oulun alueurakka"]
-                                      ["Tila" "Hyväksytty"]]
-                              :kavenna? true}}
-                 {:komponentti :kaksi-palstaa-otsikkoja-ja-arvoja
-                  :asetukset {:rivit [["Käyttäjä" "Testi Käyttäjä"]
-                                      ["Rooli" "Järjestelmänvalvoja"]]}}
-                 {:komponentti :taulukkotietonakyma
-                  :asetukset {:rivit [["Nimi" "Simulaattori"]
-                                      ["Versio" "1"]]}}]}
+        :asetukset {:data-cy "renderoijien-kattavuus-lomake"}
+        :lapset [{:komponentti :pino
+                  :asetukset {:data-cy "renderoijien-kattavuus-lomake-sisalto"}
+                  :lapset [{:komponentti :kenttaryhma
+                            :asetukset {:otsikko "Nimi"
+                                        :ohje "Kirjoita vähintään yksi merkki."
+                                        :pakollinen? true
+                                        :data-cy "renderoijien-kattavuus-nimi"}
+                            :lapset [{:komponentti :tekstikentta}]}
+                           {:komponentti :suodatin
+                            :asetukset {:otsikko "Haku"
+                                        :leveys :keski}}
+                           {:komponentti :numerokentta
+                            :asetukset {:desimaalien-maara 1
+                                        :kokonaisosan-maara 4}}
+                           {:komponentti :sahkopostikentta
+                            :asetukset {:placeholder "nimi@esimerkki.fi"}}
+                           {:komponentti :puhelinkentta
+                            :asetukset {:placeholder "040 1234567"}}
+                           {:komponentti :raksiboksi
+                            :asetukset {:teksti "Näytä aktiiviset"}}
+                           {:komponentti :radiokentta
+                            :asetukset {:valinnat ["Matala" "Korkea"]}}
+                           {:komponentti :checkbox-ryhma
+                            :asetukset {:vaihtoehdot ["Talvihoito" "Paikkaus" "Jätehuolto"]
+                                        :palstoja 2}}
+                           {:komponentti :radio-group
+                            :asetukset {:vaihtoehdot ["Urakka" "Raportti"]
+                                        :nayta-rivina? true
+                                        :vayla-tyyli? true}}
+                           {:komponentti :valinta
+                            :asetukset {:valinnat ["Ensimmäinen" "Toinen"]
+                                        :data-cy "renderoijien-kattavuus-valinta"}}
+                           {:komponentti :checkbox-pudotusvalikko
+                            :asetukset {:valinnat [{:nimi "Urakka A" :valittu? true}
+                                                   {:nimi "Urakka B" :valittu? false}]
+                                        :teksti [" urakka" " urakkaa"]}}
+                           {:komponentti :ajax-loader
+                            :asetukset {:viesti "Haetaan tietoja"
+                                        :sama-rivi? true}}
+                           {:komponentti :vihje
+                            :asetukset {:teksti "Valinta tallentuu automaattisesti."}}
+                           {:komponentti :tooltip
+                            :asetukset {:sisalto "Lisätietoa"
+                                        :suunta :oikea}}
+                           {:komponentti :tila-indikaattori
+                            :asetukset {:tila "valmis"}}
+                           {:komponentti :tietoja
+                            :asetukset {:rivit [["Urakka" "Oulun alueurakka"]
+                                                ["Tila" "Hyväksytty"]]
+                                        :kavenna? true}}
+                           {:komponentti :kaksi-palstaa-otsikkoja-ja-arvoja
+                            :asetukset {:rivit [["Käyttäjä" "Testi Käyttäjä"]
+                                                ["Rooli" "Järjestelmänvalvoja"]]}}
+                           {:komponentti :taulukkotietonakyma
+                            :asetukset {:rivit [["Nimi" "Simulaattori"]
+                                                ["Versio" "1"]]}}]}]}
        {:komponentti :muokkausgrid
         :asetukset {:otsikko "Muokattava taulukko"
                     :tyhja "Ei rivejä."

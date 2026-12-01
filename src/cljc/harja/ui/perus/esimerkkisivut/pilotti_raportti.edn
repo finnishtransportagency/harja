@@ -14,7 +14,10 @@
                               :vali :pieni
                               :data-cy "pilotti-raportti-otsikko"}
                   :lapset [{:komponentti :lomake
-                            :lapset [{:komponentti :ruudukko
+                            :asetukset {:data-cy "pilotti-raportti-lomake"}
+                            :lapset [{:komponentti :pino
+                                      :asetukset {:data-cy "pilotti-raportti-lomake-sisalto"}
+                                      :lapset [{:komponentti :ruudukko
                                       :asetukset {:palstoja 3
                                                   :vali :pieni
                                                   :data-cy "pilotti-raportti-parametrit"}
@@ -43,7 +46,7 @@
                                                             :variantti :toissijainen}}
                                                {:komponentti :nappi
                                                 :asetukset {:teksti "Muodosta raportti"
-                                                            :variantti :ensisijainen}}]}]}
+                                                            :variantti :ensisijainen}}]}]}]}
                            {:komponentti :vihje
                             :asetukset {:teksti "Raportin pisin sallittu aikaväli on 5 vuotta."}}
                            {:komponentti :info-laatikko

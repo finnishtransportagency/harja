@@ -60,6 +60,28 @@
   (into [:div {:class (luokat "ui-pino" (sanasto/luokat :vali vali) luokka)
                :data-cy data-cy}]
     lapset))
+
+(defn lomake
+  "Kokoaa rekisteröidyt lomakelapset lomakkeeksi ja delegoi submitin käyttöpaikalle."
+  [{:keys [id otsikko submit-fn data-cy luokka vali]
+    :or {vali :keski}} & lapset]
+  {:pre [(and (string? id) (not (str/blank? id)))
+         (fn? submit-fn)]}
+  (let [otsikko-id (when otsikko (str id "-otsikko"))
+        alku [:form {:id id
+                     :class (luokat "ui-lomake" (sanasto/luokat :vali vali) luokka)
+                     :data-cy (or data-cy id)
+                     :aria-labelledby otsikko-id
+                     :on-submit (fn [tapahtuma]
+                                  #?(:clj ((:preventDefault tapahtuma))
+                                     :cljs (.preventDefault tapahtuma))
+                                  (submit-fn))}]]
+    (into (cond-> alku
+            otsikko (conj [:h2 {:id otsikko-id
+                                :class "ui-lomake-otsikko"}
+                           otsikko]))
+      lapset)))
+
 (def ^:private tietolista-otsikkoleveydet #{:pieni :keski :suuri})
 (def ^:private tietolista-sisennykset #{:ei :pieni :keski :suuri})
 (def ^:private kortti-koot #{:oletus :pieni})

@@ -24,6 +24,40 @@
 (defn- attribuutit [elementti]
   (when (map? (second elementti)) (second elementti)))
 
+(deftest lomake-omistaa-formin-submit-rakenteen
+  (let [oletus-ehkaisty? (atom false)
+        submit-kutsuja (atom 0)
+        lomake (ui/lomake
+                 {:id "urakan-lisays"
+                  :otsikko "Lisää urakka"
+                  :submit-fn #(swap! submit-kutsuja inc)
+                  :vali :pieni
+                  :data-cy "urakan-lisays-lomake"}
+                 [:div {:data-cy "urakan-lisays-kentat"}])]
+    (is (= :form (first lomake)))
+    (is (= {:id "urakan-lisays"
+            :class "ui-lomake ui-vali-pieni"
+            :data-cy "urakan-lisays-lomake"
+            :aria-labelledby "urakan-lisays-otsikko"}
+           (dissoc (attribuutit lomake) :on-submit)))
+    (is (fn? (:on-submit (attribuutit lomake))))
+    (is (= "urakan-lisays-otsikko"
+           (:id (attribuutit
+                  (loyda lomake :h2 (constantly true))))))
+    (is (some? (loyda lomake :div
+                 #(= "urakan-lisays-kentat" (:data-cy %)))))
+    ((:on-submit (attribuutit lomake))
+     #?(:clj {:preventDefault #(reset! oletus-ehkaisty? true)}
+        :cljs #js {:preventDefault #(reset! oletus-ehkaisty? true)}))
+    (is @oletus-ehkaisty?)
+    (is (= 1 @submit-kutsuja))))
+
+(deftest lomake-vaatii-id-n-ja-submit-callbackin
+  (is (thrown? #?(:clj AssertionError :cljs js/Error)
+        (ui/lomake {:submit-fn identity})))
+  (is (thrown? #?(:clj AssertionError :cljs js/Error)
+        (ui/lomake {:id "urakan-lisays"}))))
+
 (deftest kenttaryhma-yhdistaa-labelin-ohjeen-ja-virheen-kenttaan
   (let [saatu (atom nil)
         hiccup (ui/kenttaryhma
