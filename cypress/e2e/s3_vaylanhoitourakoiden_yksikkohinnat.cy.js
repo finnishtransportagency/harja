@@ -87,7 +87,7 @@ describe('Vesiväyläurakan yksikköhinnat', () => {
         valitseToinenUrakkavuosi();
     });
 
-    it('avaa yksikköhintojen näkymän', () => {
+    it('avaa yksikköhintojen näkymän, näyttää tehtävät ja mahdollistaa yksikköhinnan muokkaamisen', () => {
         cy.contains('h1', 'Yksikköhinnat')
             .should('be.visible');
 
@@ -95,16 +95,12 @@ describe('Vesiväyläurakan yksikköhinnat', () => {
             .should('be.visible')
             .contains('th', 'Tehtävä')
             .should('be.visible');
-    });
 
-    it('näyttää tehtävän data-cy-tunnisteella', () => {
         cy.get('[data-cy^="yksikkohinta-tehtava-"]')
             .should('exist')
             .first()
             .should('be.visible');
-    });
 
-    it('mahdollistaa yksikköhinnan muokkaamisen', () => {
         cy.get('[data-cy="btn-muokkaa-oletushintoja"]')
             .click();
 
@@ -214,7 +210,7 @@ describe('Vesiväyläurakan yksikköhinnat', () => {
             });
     });
 
-    it('kopioi ensimmäisen tehtävän yksikköhinnan tuleville vuosille', () => {
+    it('kopioi yksikköhinnan tuleville vuosille', () => {
         cy.get('[data-cy="btn-muokkaa-oletushintoja"]')
             .click();
 
@@ -233,11 +229,6 @@ describe('Vesiväyläurakan yksikköhinnat', () => {
         )
             .should('be.visible')
             .click();
-
-        // Rentoselän urakalla tulevilla vuosilla on todennäköisesti jo tietoja.
-        //cy.contains('button', 'Ylikirjoita')
-            //.should('be.visible')
-            //.click();
 
         cy.wait('@tallennaYksikkohinnat')
             .its('response.statusCode')
