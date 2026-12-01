@@ -100,11 +100,18 @@
 (deftest kenttaleveys-sanasto-maarittaa-sallitut-leveydet
   (doseq [[leveys arvo] [[:pieni "8rem"]
                           [:keski "12.5rem"]
+                          [:sisalto "fit-content"]
                           [:suuri "20rem"]
                           [:taysi "100%"]]
           :let [saanto (first (saannot-valitsimelle
                                 (str ".ui-kenttaleveys-" (name leveys))))]]
     (is (= arvo (get (:ilmoitukset saanto) "--ui-kenttaleveys")))))
+
+(deftest otsikoton-suodatin-kohdistaa-kontrollin-syoteriville
+  (let [saanto (first (saannot-valitsimelle ".ui-suodatin-ilman-otsikkoa > *"))]
+    (is (= "flex" (get (:ilmoitukset saanto) "display")))
+    (is (= "center" (get (:ilmoitukset saanto) "align-items")))
+    (is (= "2.25rem" (get (:ilmoitukset saanto) "min-height")))))
 
 (deftest kortti-ja-kentat-kayttavat-sanastoarvoja
   (is (some #(and (= "var(--ui-pinta)" (get (:ilmoitukset %) "background"))

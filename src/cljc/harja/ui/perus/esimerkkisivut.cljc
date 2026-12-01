@@ -34,7 +34,8 @@
 
 #?(:clj
    (defmacro lataa-esimerkkisivut
-     "Lukee esimerkkisivut käännösaikaan datana. Data lainataan, jotta sitä ei evaluoida koodina."
+     "Lukee esimerkkisivut käännösaikaan datana ilman koodin evaluointia.
+      Loaderin version on muutettava käännösaikaisen EDN-datan uudelleenlukemiseksi."
      []
      (list 'quote (lue-esimerkkisivut))))
 

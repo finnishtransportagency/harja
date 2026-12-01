@@ -38,8 +38,8 @@
   (if (or (keyword? vaihtoehto) (string? vaihtoehto)) vaihtoehto (str vaihtoehto)))
 
 (defn- sisalto-renderoijana [sisalto]
-  (fn [solmu _tila _lapsi-fn]
-    [sisalto solmu]))
+  (fn [solmu tila _lapsi-fn]
+    [sisalto (assoc solmu :simulaattori-tila tila)]))
 
 (defn- rivit-argumentit
   "Muuntaa `[otsikko arvo]`-parit yleiset-komponentin muotoon. Tyhjä arvo jää nil:ksi."
@@ -630,6 +630,21 @@
 (register! :tietolista {:esikatselu tietolista
                          :renderoi tietolista-simulaattorissa})
 
+(defn- teksti [komponentti]
+  (let [ankkuri (kehys/ankkuri komponentti)]
+    [kehys/kortti komponentti
+     [:p "Kappaleteksti annetaan merkkijonona. HTML:ää ei tulkita ja komponentti ei aseta ulkomarginaalia."]
+     [ui/teksti {:teksti "Tarjouksen mukaisten tavoitehintojen syöttö."
+                 :data-cy ankkuri}]]))
+
+(defn- teksti-simulaattorissa [solmu _tila _lapsi-fn]
+  [ui/teksti
+   (merge {:data-cy "ui-simulaattori-teksti"}
+     (select-keys (:asetukset solmu) [:teksti :data-cy :luokka]))])
+
+(register! :teksti {:esikatselu teksti
+                    :renderoi teksti-simulaattorissa})
+
 (defn- kortti [komponentti]
   (r/with-let [maara (r/atom 120)
                auki? (r/atom true)]
@@ -828,8 +843,14 @@
 (register! :lomake {:esikatselu lomake
                     :renderoi lomake-simulaattorissa})
 (register! :rivi {:esikatselu rivi})
+
+(defn- simulaattorin-atomi [solmu oletus]
+  (if-let [tila-avain (get-in solmu [:asetukset :tila-avain])]
+    (r/cursor (get-in solmu [:simulaattori-tila :arvot]) [tila-avain])
+    (r/atom oletus)))
+
 (defn- tekstikentta-simulaattorissa-sisalto [solmu]
-  (r/with-let [arvo (r/atom "")]
+  (r/with-let [arvo (simulaattorin-atomi solmu "")]
     [:div {:data-cy "ui-simulaattori-tekstikentta"}
      [kentat/tee-kentta
       (merge {:tyyppi :string
@@ -898,7 +919,7 @@
       arvo]]))
 
 (defn- valintaruutu-simulaattorissa-sisalto [solmu]
-  (r/with-let [valittu? (r/atom false)
+  (r/with-let [valittu? (simulaattorin-atomi solmu false)
                input-id (str (gensym "ui-simulaattori-valintaruutu-"))]
     [:div {:data-cy (or (get-in solmu [:asetukset :data-cy]) "ui-simulaattori-valintaruutu")}
      [kentat/tee-kentta

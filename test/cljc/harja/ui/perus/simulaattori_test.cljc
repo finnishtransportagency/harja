@@ -409,6 +409,27 @@
                               :vetolaatikko :rivin-tiedot
                               :rivit []}}]))))
 
+(deftest vetolaatikko-muokkausgrid-sallitaan-datana
+  (is (empty?
+        (simulaattori/virheet
+          [{:komponentti :perusgrid
+            :asetukset {:sarakkeet [{:nimi :tiedot :tyyppi :vetolaatikon-tila}]
+                        :vetolaatikko {:tyyppi :muokkausgrid
+                                      :rivit-avain :tarjoushinnat
+                                      :sarakkeet [{:otsikko "Hoitokausi"
+                                                   :nimi :hoitokausi
+                                                   :leveys 4
+                                                   :tyyppi :numero
+                                                   :muokattava? false}
+                                                  {:otsikko "Tarjoushinta"
+                                                   :nimi :tarjous-tavoitehinta
+                                                   :leveys 4
+                                                   :tyyppi :euro}]}
+                        :rivit [{:id 1
+                                 :tarjoushinnat [{:id 1
+                                                  :hoitokausi 2023
+                                                  :tarjous-tavoitehinta 3450000}]}]}}]))))
+
 (deftest tuntematon-vetolaatikko-hylataan
   (is (= ["perusgrid: tuntematon vetolaatikko :ei-ole"]
          (simulaattori/virheet

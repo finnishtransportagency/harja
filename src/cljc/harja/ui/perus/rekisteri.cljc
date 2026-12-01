@@ -90,7 +90,8 @@
     :asetukset {:teksti {:tyyppi :muu :pakollinen? true :oletus nil :kuvaus "Valintaruudun näytettävä teksti."}
                 :arvo {:tyyppi :boolean :pakollinen? true :oletus nil :kuvaus "Valintaruudun tila."}
                 :vaihda-fn {:tyyppi :funktio :pakollinen? true :oletus nil :kuvaus "Kutsutaan uudella arvolla (fn [valittu?])."}
-                :data-cy {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "E2E-testien tunniste."}}}
+                :data-cy {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "E2E-testien tunniste."}}
+    :simulaattori-asetukset {:tila-avain {:tyyppi :keyword :pakollinen? false :oletus nil :kuvaus "Simulaattorin jaetun datatilan avain."}}}
    {:id :hoitokausi
     :nimi "Hoitokausi"
     :ryhma :alasvedot
@@ -195,9 +196,9 @@
     :kuvaus "Suodattimen label ja kenttä. Käytössä tarjoushintojen näkymässä. Simulaattorissa suodatin renderöi lapsenaan yhden rekisteröidyn kentän ja välittää sille id:n; ilman lasta se renderöi tekstikentän."
     :funktio "harja.ui.perus/suodatin"
     :sanastot {:leveys :kenttaleveys}
-    :asetukset {:otsikko {:tyyppi :merkkijono :pakollinen? true :oletus nil :kuvaus "Suodattimen otsikko."}
+    :asetukset {:otsikko {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "Suodattimen valinnainen otsikko. Ilman otsikkoa lapsi käyttää syötealueen korkeutta."}
                 :id {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "Suodattimen id."}
-                :leveys {:tyyppi :keyword :arvot #{:pieni :keski :suuri :taysi} :pakollinen? false :oletus :taysi :kuvaus "Suodattimen enimmäisleveys: :pieni, :keski, :suuri tai :taysi."}
+                :leveys {:tyyppi :keyword :arvot #{:pieni :keski :suuri :sisalto :taysi} :pakollinen? false :oletus :taysi :kuvaus "Suodattimen leveys: :pieni, :keski, :suuri, :sisalto (sisällön mitan mukaan) tai :taysi."}
                 :data-cy {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "E2E-testien tunniste."}
                 :kentta {:tyyppi :hiccup :pakollinen? true :oletus nil :kuvaus "Kenttä hiccupina tai funktiona."}}
     :simulaattori-slotit {:kentta {:max 1}}}
@@ -219,7 +220,8 @@
                 :placeholder {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "Paikkamerkkiteksti."}
                 :elementin-id {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "Input-elementin id."}
                 :disabled? {:tyyppi :boolean :pakollinen? false :oletus nil :kuvaus "Jos true, kenttä on disabloitu."}
-                :lomake? {:tyyppi :boolean :pakollinen? false :oletus nil :kuvaus "Jos true, kenttä on lomakkeen osa."}}}
+                :lomake? {:tyyppi :boolean :pakollinen? false :oletus nil :kuvaus "Jos true, kenttä on lomakkeen osa."}}
+    :simulaattori-asetukset {:tila-avain {:tyyppi :keyword :pakollinen? false :oletus nil :kuvaus "Simulaattorin jaetun datatilan avain."}}}
    {:id :numerokentta
     :nimi "Numerokenttä"
     :ryhma :lomakkeet
@@ -512,6 +514,22 @@
                 :keskita? {:tyyppi :boolean :pakollinen? false :oletus false :kuvaus "Keskittää säiliön vaakasuunnassa, kun sisältö on rajattua leveyttä kapeampi."}
                 :data-cy {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "E2E-testien tunniste."}
                 :luokka {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "Lisäluokka."}}}
+   {:id :teksti
+    :nimi "Teksti"
+    :ryhma :lomakkeet
+    :luonne :shared-komponentti
+    :rooli :sisalto
+    :suositus :uuteen-ui
+    :korvaa ["Sivukohtainen kappale-markup"]
+    :slotit #{:teksti}
+    :tilat #{:normaali}
+    :sallitut-vanhemmat #{:sivu :sailio :pino :vaaka :lomake :osio :ruudukko :kortti :panel}
+    :bootstrap-tila :ei-riippuvuutta
+    :kuvaus "Turvallinen datavetoinen kappaleteksti. Komponentti ei tulkitse HTML:ää eikä omista ulkomarginaalia."
+    :funktio "harja.ui.perus/teksti"
+    :asetukset {:teksti {:tyyppi :merkkijono :pakollinen? true :oletus nil :kuvaus "Näytettävä kappaleteksti."}
+                :data-cy {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "E2E-testien tunniste."}
+                :luokka {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "Lisäluokka juurielementille."}}}
    {:id :osio
     :nimi "Osio"
     :ryhma :lomakkeet
@@ -666,7 +684,7 @@
     :sanastot {:leveys :kenttaleveys}
     :asetukset {:otsikko {:tyyppi :merkkijono :pakollinen? true :oletus nil :kuvaus "Labelin teksti."}
                 :id {:tyyppi :merkkijono :pakollinen? true :oletus nil :kuvaus "Kentän id, johon label ja ohje yhdistyvät."}
-                :leveys {:tyyppi :keyword :arvot #{:pieni :keski :suuri :taysi} :pakollinen? false :oletus :taysi :kuvaus "Kenttäryhmän enimmäisleveys: :pieni, :keski, :suuri tai :taysi."}
+                :leveys {:tyyppi :keyword :arvot #{:pieni :keski :suuri :sisalto :taysi} :pakollinen? false :oletus :taysi :kuvaus "Kenttäryhmän leveys: :pieni, :keski, :suuri, :sisalto (sisällön mitan mukaan) tai :taysi."}
                 :ohje {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "Ohjeteksti kentän alla."}
                 :virhe {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "Virheteksti. Näkyy, kun arvo on annettu."}
                 :pakollinen? {:tyyppi :boolean :pakollinen? false :oletus false :kuvaus "Merkitsee labelin pakolliseksi."}
@@ -746,10 +764,11 @@
     :asetukset {:otsikko {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "Taulukon otsikko."}
                 :tyhja {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "Teksti, joka näytetään kun rivejä ei ole."}
                 :tunniste {:tyyppi :keyword :pakollinen? false :oletus nil :kuvaus "Taulukon tunniste."}
-                :vetolaatikko {:tyyppi :keyword :pakollinen? false :oletus nil :kuvaus "Rivin alle avattava sisältö rekisteriavaimella. Tuettu arvo: :rivin-tiedot. Vaatii :vetolaatikon-tila-sarakkeen."}
+                :vetolaatikko {:tyyppi :muu :pakollinen? false :oletus nil :kuvaus "Rivin alle avattava sisältö. :rivin-tiedot piirtää rivin tiedot. {:tyyppi :muokkausgrid :rivit-avain ... :sarakkeet [...]} piirtää rivin nimeämän muokattavan datan. Vaatii :vetolaatikon-tila-sarakkeen."}
                 :sivuta {:tyyppi :muu :pakollinen? false :oletus nil :kuvaus "Rivejä sivulla. Arvon pitää olla positiivinen kokonaisluku. Tuottaa ylä- ja tarvittaessa alareunan sivutuskontrollit."}
                 :sarakkeet {:tyyppi :vektori :pakollinen? true :oletus nil :kuvaus "Sarakkeiden määrittelyt."}
-                :rivit {:tyyppi :vektori :pakollinen? true :oletus nil :kuvaus "Datarivit sekä nimetyt erikoisrivit. Ryhmäotsikko annetaan muodossa {:rivityyppi :otsikko :teksti \"Otsikko\"}. Yhteenvetorivi on {:rivityyppi :yhteenveto ...} ja käyttää sarakkeiden nimiä. Tyhjä ja vetolaatikko ovat komponentin tuottamia vakiorivityyppejä."}}}
+                :rivit {:tyyppi :vektori :pakollinen? true :oletus nil :kuvaus "Datarivit sekä nimetyt erikoisrivit. Ryhmäotsikko annetaan muodossa {:rivityyppi :otsikko :teksti \"Otsikko\"}. Yhteenvetorivi on {:rivityyppi :yhteenveto ...} ja käyttää sarakkeiden nimiä. Tyhjä ja vetolaatikko ovat komponentin tuottamia vakiorivityyppejä."}}
+    :simulaattori-asetukset {:suodattimet {:tyyppi :vektori :pakollinen? false :oletus [] :kuvaus "Datavetoiset simulaattorisuodattimet, joiden tila luetaan jaetusta tila-avaimesta."}}}
    {:id :muokkausgrid
     :nimi "Muokkausgrid"
     :ryhma :gridit

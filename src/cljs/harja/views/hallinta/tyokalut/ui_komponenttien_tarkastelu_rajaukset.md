@@ -81,6 +81,7 @@ oletusarvot rekisteristä sekä välittää renderöijälle komponentin asetusma
 5. Kun komponentilla on `:simulaattori-asetukset`, käytä sitä EDN-muodossa. `:asetukset` kuvaa tuotanto-API:a.
 6. Aja `lein test :only harja.ui.perus.esimerkkisivut-test` ja tarvittaessa `lein test :only harja.ui.perus.simulaattori-test`.
 7. Tarkista uusi puu Sivusimulaattorissa normaali-, tyhjä-, lataus-, virhe- ja kapea tila käyttäen yhteistä sivuntilavalitsinta.
+8. Jos esimerkkisivu replikoituu tuotantonäkymästä, mittaa tuotanto ja pilotti samassa viewportissa. Tarkista vakaiden `data-cy`-ankkureiden `getBoundingClientRect` sekä kontrollien näkyvät syöte-elementit. Samalla rivillä olleiden kontrollien pystysuuntaisten keskipisteiden ero saa olla korkeintaan 4 px. `scrollWidth === viewport` ei yksin hyväksy leveyttä tai rivitystä.
 
 Esimerkit ladataan käännösaikaisella makrolla, joten EDN-muutos ei laukaise automaattista reloadia. Poikkeus on perusteltu, koska esimerkkien on pysyttävä samana JVM-testidatana ja selainbundlessa. Kehityksessä aja Figwheel-build uudelleen tai kosketa `esimerkkisivut.cljc`-tiedostoa.
 
@@ -92,6 +93,7 @@ Esimerkit ladataan käännösaikaisella makrolla, joten EDN-muutos ei laukaise a
 - Pudotusvalikon valinta välitetään `:valitse-fn`:lle täsmälleen samassa muodossa kuin vaihtoehto annettiin.
 - **Välisääntö:** komponentit eivät aseta ulkomarginaaleja. Lasten välin omistaa aina vanhempi `gap`-ominaisuudella ja nimetyllä tokenilla (`:pieni`, `:keski`, `:suuri`): `pino`, `vaaka`, `ruudukko`, `osio` ja `kortti` sekä niiden sisältö-wrapperit (`.ui-osio-sisalto`, `.ui-kortti-sisalto`). Jos lapset ovat kiinni toisissaan, korjaa vanhemman gap. Älä lisää lapselle marginaalia, spacer-CSS:ää, `* + *`-valitsinta tai `:margin`-asetusta API:in. Sivun ylä- ja alareunan tila on vanhemman paddingia. Valinnaisen sisällön ympärille ei tehdä tyhjää wrapperia. `harja.ui.perus.valit-test` valvoo sääntöä (juurielementeillä ei ulkomarginaalia, säiliöiden sisältö-wrapperit omistavat gapin). Legacy-komponenttien omia marginaaleja ei korjata ennen porttausvaihetta.
 - Layout-komponentit käyttävät nimettyjä Väylä-tokeneita (`:pieni`, `:keski`, `:suuri`) eivätkä vapaata CSS:ää. `vaaka` on vaakasuuntainen `flex`, `sailio` rajaa sivusisällön leveyden ja sisäreunan (valinnaisesti `:keskita? true` keskittää sen vaakasuunnassa), `ruudukko` on responsiivinen 1–4-palstainen CSS-grid ja `osio` on semanttinen otsikollinen alue.
+- `:kenttaleveys` tarjoaa `:pieni`, `:keski`, `:suuri`, `:sisalto` ja `:taysi` -arvot. `:sisalto` käyttää `fit-content`-leveyttä tuotannon sisällön mittaiseen kontrolliin; pikseliarvoa ei lisätä käyttöpaikkaan.
 - `kortti` kokoaa otsakkeen, sisällön ja alatunnisteen ilman ulkomarginaalia. `tietolista` on sen semanttinen `<dl>`-pohjainen otsikko-arvo-sisältö; uuteen UI:hin käytetään niitä vanhojen `panel`- ja `tietoja`-komponenttien sijaan.
 - `sailio` vastaa yleisen UI-frameworkin `Container`ia. Nimeä `sivu` ei käytetä, koska `:sivu` on simulaattorin komponenttipuun tekninen juurivanhempi.
 - Bootstrap-riippuvuus kirjataan rekisterissä `:bootstrap-tila`-arvolla (`:ei-riippuvuutta`, `:osittain-riippuvainen`, `:riippuvainen`, `:maarittelematta`).
@@ -286,6 +288,7 @@ Review hyväksyy uuden muutoksen vain, jos kaikki täyttyvät:
 - käyttöpaikka käyttää vain dokumentoituja `data-cy`-ankkureita ja saavutettavuusrooleja
 - domain-tila pysyy näkymässä
 - normaali- ja olennaiset rajatilat on validoitu
+- replikaatiossa kontrollirivit, leveyden käyttäytyminen ja samalle riville kuuluva asettelu on mitattu tuotannosta ja pilotista; pelkkä overflow-tarkistus ei riitä
 - `lein compile-dev`, tarvittaessa `npm run build-css`, editoridiagnostiikka ja selainpassi ovat vihreät
 - `suodatin` renderöi enintään yhden rekisteröidyn lapsikentän (esim. `tekstikentta` placeholderilla tai `radio-group`) ja antaa sille id:n `:kentta-attribuutit`-avaimessa. Ilman lasta se renderöi tekstikentän.
 - uusi käyttöpaikka ei lisää suoraa Bootstrap-markupia

@@ -9,7 +9,7 @@
                 :oletus :suuri}
    :savy {:arvot #{:ei :neutraali :info :varoitus :onnistui :virhe}
           :oletus :ei}
-   :kenttaleveys {:arvot #{:pieni :keski :suuri :taysi}
+   :kenttaleveys {:arvot #{:pieni :keski :suuri :sisalto :taysi}
                   :oletus :taysi}
    ;; Nappivariantit kääntyvät nykyisiksi nappi-luokiksi: (luokat "nappi" :nappivariantti :myonteinen).
    :nappivariantti {:arvot #{:ensisijainen :toissijainen :reunaton :myonteinen :kielteinen :varoitus}

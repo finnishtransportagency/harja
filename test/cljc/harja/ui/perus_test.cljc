@@ -24,6 +24,17 @@
 (defn- attribuutit [elementti]
   (when (map? (second elementti)) (second elementti)))
 
+(deftest teksti-renderoi-kappaleen-ja-vakaan-ankkurin
+  (let [renderoi (ns-resolve 'harja.ui.perus 'teksti)]
+    (is (ifn? renderoi) "teksti-komponentti puuttuu public API:sta")
+    (when renderoi
+      (let [hiccup (renderoi {:teksti "Tarjouksen mukaisten tavoitehintojen syöttö."
+                              :data-cy "tarjoushinnat-kuvaus"})]
+        (is (= :p (first hiccup)))
+        (is (= "ui-teksti" (:class (attribuutit hiccup))))
+        (is (= "tarjoushinnat-kuvaus" (:data-cy (attribuutit hiccup))))
+        (is (= "Tarjouksen mukaisten tavoitehintojen syöttö." (get hiccup 2)))))))
+
 (deftest lomake-omistaa-formin-submit-rakenteen
   (let [oletus-ehkaisty? (atom false)
         submit-kutsuja (atom 0)
@@ -105,6 +116,8 @@
     (is (= {:id "urakka"} @saatu))
     (is (= "urakka" (:for (attribuutit (loyda otsikollinen :label (constantly true))))))
     (is (nil? (loyda otsikoton :label (constantly true))))
+    (is (= "ui-suodatin ui-kenttaleveys-taysi ui-suodatin-ilman-otsikkoa"
+           (:class (attribuutit otsikoton))))
     (is (= "valinta" (:data-cy (attribuutit otsikoton))))))
 
 (deftest vaaka-renderoi-lapset-ja-public-api-luokat
@@ -291,10 +304,13 @@
         (:class (attribuutit
                   (ui/kenttaryhma {:id "nimi" :otsikko "Nimi" :leveys :pieni}
                     [:input])))))
-  (is (= "ui-suodatin ui-kenttaleveys-suuri"
+  (is (= "ui-suodatin ui-kenttaleveys-suuri ui-suodatin-ilman-otsikkoa"
         (:class (attribuutit
                   (ui/suodatin {:id "haku" :leveys :suuri} [:input])))))
-  (is (= "ui-suodatin ui-kenttaleveys-taysi"
+  (is (= "ui-suodatin ui-kenttaleveys-sisalto ui-suodatin-ilman-otsikkoa"
+        (:class (attribuutit
+                  (ui/suodatin {:id "haku" :leveys :sisalto} [:input])))))
+  (is (= "ui-suodatin ui-kenttaleveys-taysi ui-suodatin-ilman-otsikkoa"
         (:class (attribuutit (ui/suodatin {:id "haku"} [:input])))))
   (is (thrown? #?(:clj AssertionError :cljs js/Error)
         (ui/kenttaryhma {:id "nimi" :otsikko "Nimi" :leveys :massiivinen}

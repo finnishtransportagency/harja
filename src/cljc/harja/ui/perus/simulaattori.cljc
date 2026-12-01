@@ -185,15 +185,72 @@
       (str nimi ": tuntematon solutyyppi " (pr-str solu)))))
 
 (def ^:private vetolaatikkotyypit
-  "Perusgridin :vetolaatikko-arvot, joita renderöijä osaa piirtää."
+  "Perusgridin keyword-muotoiset :vetolaatikko-arvot, joita renderöijä osaa piirtää."
   #{:rivin-tiedot})
+
+(def ^:private muokkausvetolaatikko-avaimet
+  #{:tyyppi :rivit-avain :otsikko :tyhja :voi-muokata? :voi-lisata? :sarakkeet})
+
+(def ^:private muokkausvetolaatikko-saraketyypit
+  #{:string :numero :euro})
+
+(defn- muokkausvetolaatikkovirheet [asetukset vetolaatikko]
+  (let [rivit-avain (:rivit-avain vetolaatikko)
+        sarakkeet (:sarakkeet vetolaatikko)
+        rivit (get asetukset :rivit)]
+    (concat
+      (when-let [tuntematon (first (remove muokkausvetolaatikko-avaimet (keys vetolaatikko)))]
+        [(str "perusgrid: :vetolaatikko sisältää tuntemattoman asetuksen " (pr-str tuntematon))])
+      (when (not= :muokkausgrid (:tyyppi vetolaatikko))
+        [(str "perusgrid: :vetolaatikko :tyyppi pitää olla :muokkausgrid")])
+      (when-not (keyword? rivit-avain)
+        ["perusgrid: :vetolaatikko :rivit-avain pitää olla keyword"])
+      (when (or (not (vector? sarakkeet))
+                (empty? sarakkeet))
+        ["perusgrid: :vetolaatikko :sarakkeet pitää olla ei-tyhjä vektori"])
+      (for [sarake (when (vector? sarakkeet) sarakkeet)
+            :when (not (and (map? sarake)
+                            (keyword? (:nimi sarake))
+                            (contains? muokkausvetolaatikko-saraketyypit (:tyyppi sarake))
+                            (or (not (contains? sarake :muokattava?))
+                                (boolean? (:muokattava? sarake)))))]
+        "perusgrid: :vetolaatikko-sarakkeella pitää olla :nimi, tuettu :tyyppi ja boolean :muokattava?")
+      (for [avain [:otsikko :tyhja]
+            :when (and (contains? vetolaatikko avain)
+                       (not (string? (get vetolaatikko avain))))]
+        (str "perusgrid: :vetolaatikko " avain " pitää olla merkkijono"))
+      (for [avain [:voi-muokata? :voi-lisata?]
+            :when (and (contains? vetolaatikko avain)
+                       (not (boolean? (get vetolaatikko avain))))]
+        (str "perusgrid: :vetolaatikko " avain " pitää olla boolean"))
+      (when (and (keyword? rivit-avain)
+                 (vector? rivit))
+        (for [rivi (remove :rivityyppi rivit)
+              :when (not (vector? (get rivi rivit-avain)))]
+          (str "perusgrid: riviltä puuttuu vektorimuotoinen " (pr-str rivit-avain) " -vetolaatikkodata"))))))
 
 (defn- vetolaatikkovirheet [id asetukset]
   (let [vetolaatikko (:vetolaatikko asetukset)]
-    (when (and (some? vetolaatikko)
-               (not (kielletty-tyyppi vetolaatikko))
-               (not (contains? vetolaatikkotyypit vetolaatikko)))
-      [(str (name id) ": tuntematon vetolaatikko " (pr-str vetolaatikko))])))
+    (cond
+      (nil? vetolaatikko) nil
+      (map? vetolaatikko) (muokkausvetolaatikkovirheet asetukset vetolaatikko)
+      (and (keyword? vetolaatikko)
+           (contains? vetolaatikkotyypit vetolaatikko)) nil
+      (kielletty-tyyppi vetolaatikko) nil
+      :else [(str (name id) ": tuntematon vetolaatikko " (pr-str vetolaatikko))])))
+
+(def ^:private perusgrid-suodatintyypit
+  #{:sisaltaa-teksti :totuus})
+
+(defn- perusgrid-suodatinvirheet [id asetukset]
+  (let [nimi (name id)]
+    (for [suodatin (:suodattimet asetukset)
+          :let [tyyppi (:tyyppi suodatin)]
+          :when (not (and (map? suodatin)
+                          (contains? perusgrid-suodatintyypit tyyppi)
+                          (keyword? (:tila-avain suodatin))
+                          (keyword? (:rivi-avain suodatin))))]
+      (str nimi ": suodattimella pitää olla tuettu :tyyppi, :tila-avain ja :rivi-avain"))))
 
 (def ^:private rivityypit
   "Perusgridin datarivien :rivityyppi-arvot, joita renderöijä osaa piirtää."
@@ -263,6 +320,7 @@
         (when (and (= :perusgrid komponentti) (map? asetukset))
           (concat (solutyyppivirheet komponentti asetukset)
                   (vetolaatikkovirheet komponentti asetukset)
+                  (perusgrid-suodatinvirheet komponentti asetukset)
                   (rivityyppivirheet komponentti asetukset)
                   (sivutusvirheet komponentti asetukset)))
         (when (and (= :tietolista komponentti) (map? asetukset))

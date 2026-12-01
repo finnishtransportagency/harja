@@ -51,6 +51,14 @@
    (when pakollinen?
      [:span.ui-pakollinen {:aria-hidden true} " *"])])
 
+(defn teksti
+  "Turvallinen merkkijonona annettu kappaleteksti ilman ulkomarginaalia."
+  [{:keys [teksti data-cy luokka]}]
+  {:pre [(string? teksti)]}
+  [:p {:class (luokat "ui-teksti" luokka)
+       :data-cy data-cy}
+   teksti])
+
 (defn pino
   "Pystysuuntainen asettelu, joka omistaa lasten väliset välit.
 
@@ -278,6 +286,7 @@
   [{:keys [otsikko id data-cy luokka] :as asetukset} kentta]
   [:div {:class (luokat "ui-suodatin"
                   (sanasto/luokat {:leveys :kenttaleveys} asetukset)
+                  (when-not otsikko "ui-suodatin-ilman-otsikkoa")
                   luokka)
          :data-cy (or data-cy id)}
    (when otsikko

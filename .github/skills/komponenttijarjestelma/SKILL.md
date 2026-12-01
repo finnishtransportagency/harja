@@ -54,7 +54,7 @@ Nykyiset sanastot:
 | `:vali` | `:pieni`, `:keski`, `:suuri` | `:keski` | `{:vali :pieni}` |
 | `:sivuleveys` | `:pieni`, `:keski`, `:suuri` | `:suuri` | `{:leveys :keski}` |
 | `:savy` | `:ei`, `:neutraali`, `:info`, `:varoitus`, `:onnistui`, `:virhe` | `:ei` | `{:savy :info}` |
-| `:kenttaleveys` | `:pieni`, `:keski`, `:suuri`, `:taysi` | `:taysi` | `{:leveys :pieni}` |
+| `:kenttaleveys` | `:pieni`, `:keski`, `:suuri`, `:sisalto`, `:taysi` | `:taysi` | `{:leveys :sisalto}` |
 | `:nappivariantti` | `:ensisijainen`, `:toissijainen`, `:reunaton`, `:myonteinen`, `:kielteinen`, `:varoitus` | `:ensisijainen` (vain simulaattori/EDN; `napit/nappi` ei lisää luokkaa ilman asetusta) | `{:variantti :myonteinen}` |
 
 - Komponentti kutsuu sanastoa karttakäyttöliittymän kautta, esimerkiksi `(sanasto/luokat {:savy :savy} asetukset)` tai `(sanasto/luokat {:leveys :kenttaleveys} asetukset)`.
@@ -114,6 +114,21 @@ Rakennetestit kattavat vain cljc-puolen hiccupin. CLJS-esikatselut ja CSS-käytt
 - CSS tarjoillaan `http://localhost:3001/css/application.css`-osoitteesta. `npm run build-css` päivittää sen, mutta selain voi käyttää välimuistia. Avaa selainsessio uudelleen, jos tyylit eivät päivity.
 - Mittaa väli luvuilla, älä silmällä: `getBoundingClientRect().top - edellinen.bottom` pitää olla tokenin arvo (`:pieni` 8 px, `:keski` 16 px, `:suuri` 24 px).
 - Tarkista normaali-, tyhjä-, lataus-, virhe- ja kapea tila tarpeen mukaan sekä pitkät tekstit.
+- `scrollWidth === viewport` todistaa vain vaakavierityksen puuttumisen, ei screenshot-replikaation paikan, leveyden tai rivityksen. Kun pilotti toistaa tuotantonäkymää, ota tuotannosta ja pilotista samat `getBoundingClientRect`-mitat vakaille `data-cy`-ankkureille ja kontrollien näkyville syöte-elementeille.
+- Jos tuotannossa kaksi kontrollia on samalla rivillä, niiden pystysuorien keskipisteiden ero on korkeintaan 4 px myös pilotissa. Käytä nimettyä `:leveys`-arvoa; fit-content-tapaukseen käytetään `:kenttaleveys :sisalto`, ei vapaata CSS:ää tai pikseliarvoa.
+- Kontrollien mitan tai tuotantoa vastaavan rivisijoittelun muutos ei ole `hyväksytty normalisointi` ilman omaa perusteltua hyväksyntää. Älä hyväksy replikaatiota pelkästä toiminnallisuudesta tai siitä, ettei sivu vuoda.
+
+Pienin uudelleenkäytettävä kontrollimittaus:
+
+```js
+const keskiY = elementti => {
+  const rect = elementti.getBoundingClientRect();
+  return rect.y + rect.height / 2;
+};
+const ero = Math.abs(keskiY(ekaKontrolli) - keskiY(tokaKontrolli));
+if (ero > 4) throw new Error(`Kontrollit eivät ole samalla rivillä: ${ero}px`);
+```
+
 - Siivoa väliaikaiset tiedostot ja palvelimet lopuksi.
 
 ## Valmis kun

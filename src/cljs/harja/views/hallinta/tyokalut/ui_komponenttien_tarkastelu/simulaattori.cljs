@@ -144,8 +144,10 @@
 (defn sivu [koko-levea?]
   (r/with-let [valinta (r/atom :hoito)
                tila (r/atom :normaali)
-               sivutila (r/atom :normaali)]
+               sivutila (r/atom :normaali)
+               arvot (r/atom {})]
     (let [tila-atomi {:valinta valinta :tila tila :sivutila sivutila}
+          tila-atomi (assoc tila-atomi :arvot arvot)
           valittu (esimerkkisivut/hae @valittu-esimerkki)]
       [:main {:data-cy "ui-komponenttien-sivusimulaattori"}
        [:header

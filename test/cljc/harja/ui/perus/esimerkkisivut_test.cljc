@@ -92,8 +92,7 @@
                 :pilotti-tilannekuva]]
       (is (pos? (komponentit id :vihje)) (str id " ei sisällä tuotannon vihjettä")))
 
-    (doseq [id [:pilotti-tarjoushinnat
-                :pilotti-kustannussuunnitelma
+    (doseq [id [:pilotti-kustannussuunnitelma
                 :pilotti-paallystysilmoitus]]
       (is (pos? (komponentit id :muokkausgrid)) (str id " ei sisällä tuotannon muokkausgridiä")))))
 
@@ -116,6 +115,46 @@
     (is (every? #(= "Poista kohdistus" (get-in % [:asetukset :toiminto]))
                 kohdistukset))
     (is (some? lisaysnappi))))
+
+(deftest tarjoushintojen-pilotti-nayttaa-kuvaustekstit-ja-muokkausvetolaatikon
+  (let [solmut (->> (esimerkkisivut/hae :pilotti-tarjoushinnat)
+                    :puu
+                    (tree-seq coll? seq)
+                    (filter map?)
+                    vec)
+        osiomuoto (mapv :komponentti
+                     (-> (esimerkkisivut/hae :pilotti-tarjoushinnat)
+                         (get-in [:puu 0 :lapset 0 :lapset])))
+        tekstit (filterv #(= :teksti (:komponentti %)) solmut)
+        suodatinrivi (first (filter #(= :suodatinrivi (:komponentti %)) solmut))
+        perusgrid (first (filter #(= :perusgrid (:komponentti %)) solmut))
+        vetolaatikko (get-in perusgrid [:asetukset :vetolaatikko])
+        tila-avaimet (->> solmut
+                          (keep #(get-in % [:asetukset :tila-avain]))
+                          set)]
+    (is (= [:teksti :teksti :suodatinrivi :perusgrid] osiomuoto))
+    (is (= ["Tarjouksen mukaisten tavoitehintojen syöttö."
+            "Mikäli kentän syöttö on estetty, kyseiselle hoitokaudelle on kirjattu välikatselmuksessa lupauksia, eikä tarjoushintaa voi muokata ennen kuin päätös perutaan."]
+           (mapv #(get-in % [:asetukset :teksti]) tekstit)))
+    (is (= #{:urakkahaku :vain-puutteelliset?} tila-avaimet))
+    (is (= [:suodatin :suodatin]
+           (mapv :komponentti (:lapset suodatinrivi))))
+    (is (= :sisalto
+           (get-in (first (filter #(= :suodatin (:komponentti %)) solmut))
+             [:asetukset :leveys])))
+    (is (= [{:tyyppi :sisaltaa-teksti
+             :tila-avain :urakkahaku
+             :rivi-avain :urakka-nimi}
+            {:tyyppi :totuus
+             :tila-avain :vain-puutteelliset?
+             :rivi-avain :puutteellisia?}]
+           (get-in perusgrid [:asetukset :suodattimet])))
+    (is (= :muokkausgrid (:tyyppi vetolaatikko)))
+    (is (= :tarjoushinnat (:rivit-avain vetolaatikko)))
+    (is (some #(= "EPO MHU Kokkola 2024-2029, P"
+                   (:urakka-nimi %))
+          (get-in perusgrid [:asetukset :rivit])))
+    (is (not-any? #(= :muokkausgrid (:komponentti %)) solmut))))
 
 (deftest kulujen-kirjauksen-rajatilat-ja-ohjeet-ovat-esimerkeissa
   (let [solmut (->> (esimerkkisivut/hae :pilotti-kulujen-kirjaus)

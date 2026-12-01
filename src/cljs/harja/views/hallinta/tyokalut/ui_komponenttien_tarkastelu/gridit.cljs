@@ -1,5 +1,6 @@
 (ns harja.views.hallinta.tyokalut.ui-komponenttien-tarkastelu.gridit
-  (:require [reagent.core :as r]
+  (:require [clojure.string :as str]
+            [reagent.core :as r]
             [harja.ui.grid :as grid]
             [harja.ui.yleiset :as yleiset]
             [harja.views.hallinta.tyokalut.ui-komponenttien-tarkastelu.kehys :as kehys]
@@ -46,7 +47,8 @@
 (def ^:private solutyypit
   {:tila-indikaattori (fn [nimi]
                         (fn [rivi _opts]
-                          [yleiset/tila-indikaattori (str (get rivi nimi))]))
+                          (when-some [tila (get rivi nimi)]
+                            [yleiset/tila-indikaattori (str tila)])))
    ;; Linkki ei navigoi simulaattorissa, joten klikkaus vain estetään.
    :linkki (fn [nimi]
              (fn [rivi _opts]
@@ -61,6 +63,9 @@
                   :komponentti (solu (:nimi sarake))))))
 
 ;; Vetolaatikon sisältö valitaan avaimella, koska EDN ei voi sisältää funktioita.
+(declare muokkausgrid-simulaattorissa-sisalto
+         suodatetut-rivit)
+
 (def ^:private vetolaatikot
   {:rivin-tiedot (fn [rivi]
                    [:dl.vetolaatikon-tiedot
@@ -71,9 +76,19 @@
                        [:dd (str arvo)]])])})
 
 (defn- vetolaatikko-rivit [{:keys [vetolaatikko tunniste]} rivit]
-  (when-let [piirra (get vetolaatikot vetolaatikko)]
-    (into {} (map (fn [rivi] [((or tunniste :id) rivi) (piirra rivi)]))
-          (remove :rivityyppi rivit))))
+  (let [rivintunniste (or tunniste :id)]
+    (if (map? vetolaatikko)
+      (let [{:keys [rivit-avain] :as asetukset} vetolaatikko]
+        (into {}
+          (map (fn [rivi]
+                 [(rivintunniste rivi)
+                  [muokkausgrid-simulaattorissa-sisalto
+                   {:asetukset (assoc (dissoc asetukset :tyyppi :rivit-avain)
+                                 :rivit (get rivi rivit-avain))}]]))
+          (remove :rivityyppi rivit)))
+      (when-let [piirra (get vetolaatikot vetolaatikko)]
+        (into {} (map (fn [rivi] [(rivintunniste rivi) (piirra rivi)]))
+          (remove :rivityyppi rivit))))))
 
 (defn- simulaattorin-rivi [rivi]
   (case (:rivityyppi rivi)
@@ -84,23 +99,58 @@
                     (assoc :yhteenveto true))
     rivi))
 
-(defn- perusgrid-simulaattorissa [solmu _tila _lapsi-fn]
-  (let [{:keys [otsikko tyhja tunniste sivuta sarakkeet rivit] :as asetukset} (:asetukset solmu)]
+(defn- perusgrid-simulaattorissa [solmu tila _lapsi-fn]
+  (let [{:keys [otsikko tyhja tunniste sivuta sarakkeet rivit suodattimet] :as asetukset} (:asetukset solmu)
+        naytettavat-rivit (suodatetut-rivit rivit suodattimet tila)]
     [:div {:data-cy "ui-simulaattori-perusgrid"}
      [grid/grid (cond-> {:otsikko otsikko
                          :tyhja (or tyhja "Ei rivejä.")
                          :tunniste (or tunniste :id)
                          :sivuta sivuta}
                   (:vetolaatikko asetukset)
-                  (assoc :vetolaatikot (vetolaatikko-rivit asetukset rivit)))
+                  (assoc :vetolaatikot (vetolaatikko-rivit asetukset naytettavat-rivit)))
       (mapv simulaattorin-sarake sarakkeet)
-      (mapv simulaattorin-rivi rivit)]]))
+      (mapv simulaattorin-rivi naytettavat-rivit)]]))
 
-(def ^:private muokkausgridin-tyypit #{:string :numero})
+(def ^:private muokkausgridin-tyypit #{:string :numero :euro})
 
 (defn- muokkausgridin-sarake [sarake]
-  (cond-> (select-keys sarake [:otsikko :nimi :leveys])
-    (muokkausgridin-tyypit (:tyyppi sarake)) (assoc :tyyppi (:tyyppi sarake))))
+  (cond-> (select-keys sarake [:otsikko :nimi :leveys :desimaalien-maara])
+    (muokkausgridin-tyypit (:tyyppi sarake)) (assoc :tyyppi (:tyyppi sarake))
+    (contains? sarake :muokattava?) (assoc :muokattava? (constantly (:muokattava? sarake)))))
+
+(defn- suodatin-osuu? [rivi {:keys [tyyppi tila-avain rivi-avain]} arvot]
+  (case tyyppi
+    :sisaltaa-teksti
+    (let [haku (str (get arvot tila-avain ""))]
+      (or (str/blank? haku)
+          (str/includes? (str/lower-case (str (get rivi rivi-avain)))
+                         (str/lower-case haku))))
+
+    :totuus
+    (or (not (true? (get arvot tila-avain)))
+        (true? (get rivi rivi-avain)))
+
+    true))
+
+(defn- suodatetut-rivit [rivit suodattimet tila]
+  (if (seq suodattimet)
+    (let [arvot @(get tila :arvot (r/atom {}))]
+      (loop [jaljella rivit
+             odottava-otsikko nil
+             tulos []]
+        (if-let [rivi (first jaljella)]
+          (if (= :otsikko (:rivityyppi rivi))
+            (recur (rest jaljella) rivi tulos)
+            (if (every? #(suodatin-osuu? rivi % arvot) suodattimet)
+              (recur (rest jaljella)
+                     nil
+                     (cond-> tulos
+                       odottava-otsikko (conj odottava-otsikko)
+                       true (conj rivi)))
+              (recur (rest jaljella) odottava-otsikko tulos)))
+          tulos)))
+    rivit))
 
 (defn- muokkausgrid-simulaattorissa-sisalto [solmu]
   (r/with-let [rivit (r/atom (into {} (map (juxt :id identity)) (get-in solmu [:asetukset :rivit])))]

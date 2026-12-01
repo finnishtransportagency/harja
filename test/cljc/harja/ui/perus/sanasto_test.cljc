@@ -14,7 +14,9 @@
            (sanasto/luokat "ui-sailio-leveys" :sivuleveys :keski)))
     (is (= "ui-savy-info ui-kenttaleveys-pieni"
            (sanasto/luokat {:savy :savy :leveys :kenttaleveys}
-             {:savy :info :leveys :pieni}))))
+             {:savy :info :leveys :pieni})))
+    (is (= "ui-kenttaleveys-sisalto"
+           (sanasto/luokat :kenttaleveys :sisalto))))
   (testing "tuntematon sanasto tai arvo hylätään"
     (is (thrown? #?(:clj AssertionError :cljs js/Error)
           (sanasto/luokat :vali :massiivinen)))
@@ -43,7 +45,7 @@
   (is (= {:arvot #{:ei :neutraali :info :varoitus :onnistui :virhe}
           :oletus :ei}
         (:savy sanasto/sanastot)))
-  (is (= {:arvot #{:pieni :keski :suuri :taysi}
+  (is (= {:arvot #{:pieni :keski :suuri :taysi :sisalto}
           :oletus :taysi}
         (:kenttaleveys sanasto/sanastot)))
   (is (= {:arvot #{:tasainen :7-5 :5-7}
@@ -53,7 +55,7 @@
 (deftest sanastovariaatio-ohjaimet-ovat-vakaita
   (is (= [{:asetus :leveys
            :sanasto :kenttaleveys
-           :arvot [:keski :pieni :suuri :taysi]
+           :arvot [:keski :pieni :sisalto :suuri :taysi]
            :oletus :taysi}
           {:asetus :savy
            :sanasto :savy
