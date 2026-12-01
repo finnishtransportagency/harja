@@ -400,3 +400,68 @@ describe("POT2 tieosuushaku", function() {
         });
     });
 })
+
+describe("POT2 luonnos puutteellisilla tiedoilla", function() {
+    const solu = (rivi, otsikko) => cy.get('[data-cy=pot2-kulutuskerros]').gridOtsikot().then(({grid, otsikot}) => {
+        return cy.wrap(grid.find('tbody tr').eq(rivi).find('td').eq(otsikot.get(otsikko)));
+    });
+
+    const avaaLomake = (tila, napinTeksti) => {
+        cy.viewport(1100, 2000);
+        cy.intercept('POST', '**/_/urakan-paallystysilmoitus-paallystyskohteella').as('avaa-ilmoitus');
+        avaaPaallystysIlmoitus(2021, 'Muhoksen päällystysurakka', 'E2E-Testi', tila, napinTeksti);
+        cy.wait('@avaa-ilmoitus', {timeout: ajaxLoaderTimeout});
+        cy.get('div.pot2-lomake .ajax-loader').should('not.exist');
+    };
+
+    before(function () {
+        cy.POTTestienAlustus(
+            {
+                yllapitoluokka: null,
+                ajorata: null,
+                kaista: null,
+                vuosi: 2021,
+                kvl: null
+            },
+            {
+                ajorata: 1,
+                kaista: 11
+            })
+    })
+
+    it('Luonnosta ei voi tallentaa ennen kuin rivin toimenpide on valittu', function () {
+        avaaLomake('Ei aloitettu', 'Aloita');
+        solu(0, 'Toimenpide').should('have.class', 'sisaltaa-virheen');
+        cy.get('[data-cy=pot-tallenna]').should('be.disabled');
+        cy.get('[data-cy=pot-laheta-tarkistettavaksi]').should('be.disabled');
+    });
+
+    it('Puutteellinen POT2 tallentuu luonnoksena vähimmäistiedoilla', function () {
+        cy.intercept('POST', '**/_/tallenna-paallystysilmoitus').as('tallenna-ilmoitus');
+        avaaLomake('Ei aloitettu', 'Aloita');
+
+        // Vähimmäistiedot ovat rivin toimenpide ja tieosoite, joka tulee kohteen kohdeosasta.
+        // Materiaali ja muut pakolliset tiedot jätetään täyttämättä.
+        solu(0, 'Toimenpide').find('.alasveto-gridin-kentta').valinnatValitse({valinta: /^\s*MP\s*$/});
+        cy.get('[data-cy=pot-tallenna]').should('not.be.disabled').click();
+
+        cy.wait('@tallenna-ilmoitus', {timeout: ajaxLoaderTimeout}).its('response.statusCode').should('eq', 200);
+        cy.get('[data-cy=paallystysilmoitukset-grid]').gridOtsikot().then(($gridOtsikot) => {
+            cy.wrap($gridOtsikot.grid.find('tbody')).contains('E2E-Testi').parentsUntil('tbody').then(($rivi) => {
+                expect($rivi.find('td').eq($gridOtsikot.otsikot.get('Tila')).text().trim()).to.contain('Kesken')
+            })
+        });
+    });
+
+    it('Tallennettu luonnos pysyy puutteellisena uudelleenavauksen jälkeen eikä sitä voi lähettää tarkistettavaksi', function () {
+        avaaLomake('Kesken', 'Muokkaa');
+
+        // Tallennetut vähimmäistiedot ovat säilyneet
+        solu(0, 'Toimenpide').should('contain.text', 'MP');
+        solu(0, 'Toimenpide').should('not.have.class', 'sisaltaa-virheen');
+        // Puuttuva pakollinen tieto näkyy edelleen ja luonnoksen voi edelleen tallentaa
+        cy.contains('Lomakkeessa on virheitä tai varoituksia').should('be.visible');
+        cy.get('[data-cy=pot-tallenna]').should('not.be.disabled');
+        cy.get('[data-cy=pot-laheta-tarkistettavaksi]').should('be.disabled');
+    });
+})
