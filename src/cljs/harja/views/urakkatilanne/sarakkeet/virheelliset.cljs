@@ -16,5 +16,6 @@
          [:p "Virhe: " (:lahetysvirhe kohde)])]]
      [yleiset/linkki (pot-yhteinen/paallystyskohteen-fmt kohde)
       #(siirtymat/avaa-paallystysilmoitus! {:paallystyskohde-id (:id kohde)
-                                            :kohteen-urakka-id (:id rivi)})
+                                            :kohteen-urakka-id (:id rivi)
+                                            :kohteen-evk-id (:evk_id rivi)})
       {:block? true}]]))
