@@ -4,7 +4,7 @@
             [jeesql.core :refer [defqueries]]))
 
 (declare hae-bonus-profiilit-admin hae-urakan-bonus-profiilit hae-bonus-profiili-admin
-  hae-bonus-profiilin-rivit hae-bonus-profiilin-rivit-admin)
+  hae-bonus-profiilin-rivit hae-bonus-profiilin-rivit-admin laske-bonus-kirjaukset-hoitovuodessa)
 
 (defn- muunna-urakkatyyppi
   [rivi avainpolku]
@@ -56,6 +56,7 @@
   Admin-kysely palauttaa lisaksi urakkarajausten maaran ja urakat, ei-admin ei."
   [{:keys [profiilirivi_id profiilirivi_jarjestys
         profiilirivi_toimenpiderajauksen_tyyppi profiilirivi_toimenpide_t2_koodi
+        profiilirivi_kirjausten_maksimimaara_hoitovuodessa profiilirivi_kirjausten_maksimimaara_hoitovuodessa_virhe
         profiilirivi_sm_summa profiilirivi_sm_tapa profiilirivi_sm_ohje]
     urakkarajausten-maara :profiilirivi_urakkarajausten_maara
     urakat :profiilirivi_urakat
@@ -63,7 +64,9 @@
   (cond-> {:id profiilirivi_id
            :jarjestys profiilirivi_jarjestys
            :toimenpiderajauksen-tyyppi (keywordiksi profiilirivi_toimenpiderajauksen_tyyppi)
-           :toimenpide-t2-koodi profiilirivi_toimenpide_t2_koodi}
+           :toimenpide-t2-koodi profiilirivi_toimenpide_t2_koodi
+           :kirjausten-maksimimaara-hoitovuodessa profiilirivi_kirjausten_maksimimaara_hoitovuodessa
+           :kirjausten_maksimimaara_hoitovuodessa_virhe profiilirivi_kirjausten_maksimimaara_hoitovuodessa_virhe}
     (contains? rivi :profiilirivi_urakkarajausten_maara)
     (assoc :urakkarajausten-maara urakkarajausten-maara)
 

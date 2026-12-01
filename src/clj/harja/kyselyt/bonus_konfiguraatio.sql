@@ -117,6 +117,8 @@ SELECT bp.id                    AS profiili_id,
        bpr.jarjestys            AS profiilirivi_jarjestys,
        bpr.toimenpiderajauksen_tyyppi AS profiilirivi_toimenpiderajauksen_tyyppi,
        bpr.toimenpide_t2_koodi AS profiilirivi_toimenpide_t2_koodi,
+       bpr.kirjausten_maksimimaara_hoitovuodessa AS profiilirivi_kirjausten_maksimimaara_hoitovuodessa,
+       bpr.kirjausten_maksimimaara_hoitovuodessa_virhe AS profiilirivi_kirjausten_maksimimaara_hoitovuodessa_virhe,
        bprsm.summa_euroina      AS profiilirivi_sm_summa,
        bprsm.maaritystapa       AS profiilirivi_sm_tapa,
        bprsm.ohjeteksti         AS profiilirivi_sm_ohje
@@ -178,6 +180,8 @@ SELECT bp.id                    AS profiili_id,
        bpr.jarjestys            AS profiilirivi_jarjestys,
        bpr.toimenpiderajauksen_tyyppi AS profiilirivi_toimenpiderajauksen_tyyppi,
        bpr.toimenpide_t2_koodi  AS profiilirivi_toimenpide_t2_koodi,
+       bpr.kirjausten_maksimimaara_hoitovuodessa AS profiilirivi_kirjausten_maksimimaara_hoitovuodessa,
+       bpr.kirjausten_maksimimaara_hoitovuodessa_virhe AS profiilirivi_kirjausten_maksimimaara_hoitovuodessa_virhe,
        COUNT(DISTINCT bpru.urakka_id)                                         AS profiilirivi_urakkarajausten_maara,
        ARRAY_REMOVE(ARRAY_AGG(DISTINCT COALESCE(u.lyhyt_nimi, u.nimi)), NULL) AS profiilirivi_urakat,
        bprsm.summa_euroina      AS profiilirivi_sm_summa,
@@ -220,6 +224,8 @@ SELECT bp.id                    AS profiili_id,
           bpr.jarjestys,
           bpr.toimenpiderajauksen_tyyppi,
           bpr.toimenpide_t2_koodi,
+          bpr.kirjausten_maksimimaara_hoitovuodessa,
+          bpr.kirjausten_maksimimaara_hoitovuodessa_virhe,
           bprsm.summa_euroina,
           bprsm.maaritystapa,
           bprsm.ohjeteksti
@@ -227,3 +233,13 @@ SELECT bp.id                    AS profiili_id,
           bpr.jarjestys,
           bpr.toimenpiderajauksen_tyyppi,
           bpr.toimenpide_t2_koodi;
+
+-- name: laske-bonus-kirjaukset-hoitovuodessa
+SELECT COUNT(*) AS maara
+  FROM erilliskustannus e
+       JOIN urakka u ON u.id = e.urakka
+ WHERE e.urakka = :urakka_id
+   AND e.tyyppi::TEXT = :bonustyyppi
+   AND e.pvm BETWEEN :hoitokauden-alkupvm AND :hoitokauden-loppupvm
+   AND e.poistettu IS NOT TRUE
+   AND (:bonus_id::INTEGER IS NULL OR e.id <> :bonus_id::INTEGER);

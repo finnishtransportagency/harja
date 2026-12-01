@@ -33,6 +33,15 @@
   [bonus-konfiguraatio laji]
   (some #(when (= laji (:laji %)) %) (bonus-konfiguraation-lajit bonus-konfiguraatio)))
 
+(defn aseta-automaattinen-bonussumma
+  [lomake bonus-konfiguraatio]
+  (let [bonuslaji (bonus-konfiguraation-laji bonus-konfiguraatio (:laji lomake))
+        summamaaritys (:summamaaritys bonuslaji)]
+    (if (and (contains? #{"automaattinen" :automaattinen} (:maaritystapa summamaaritys))
+          (some? (:summa-euroina summamaaritys)))
+      (assoc lomake :summa (:summa-euroina summamaaritys))
+      lomake)))
+
 (defn uusi-bonus []
   (let [nyt (pvm/nyt)
         urakan-alkuvuosi (-> nav/valittu-urakka deref :alkupvm pvm/vuosi)
@@ -92,6 +101,9 @@
 
     :bonus-kirjausvirhe/ei-yksiselitteinen-profiili
     "Bonukselle löytyi ristiriitainen bonuskonfiguraatio. Ota yhteys Harja-tukeen."
+
+    :bonus-kirjausvirhe/kirjausraja-taynna
+    "Tämän bonuslajin hoitovuoden kirjausraja on täynnä."
 
     (or (get-in vastaus [:response :virheet 0 :viesti])
       (get-in vastaus [:virheet 0 :viesti]))))

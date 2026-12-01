@@ -1,8 +1,10 @@
 (ns harja.palvelin.palvelut.laadunseuranta.bonus-konfiguraatio
   (:require [clojure.string :as str]
+            [harja.pvm :as pvm]
             [harja.domain.laadunseuranta.sanktio :as sanktio-domain]
             [harja.domain.oikeudet :as oikeudet]
             [harja.kyselyt.bonus-konfiguraatio :as q]
+            [harja.kyselyt.urakat :as urakat-q]
             [taoensso.timbre :as log]
             [slingshot.slingshot :refer [throw+]]))
 
@@ -47,6 +49,32 @@
 (defn- taydenna-bonus-profiilin-yhteenveto
   [profiili]
   (assoc profiili :yhteenveto (muodosta-bonus-profiilin-yhteenveto profiili)))
+
+(defn- muunna-hoitovuosi
+  [db urakka-id hoitovuosi]
+  (+ (urakat-q/hae-urakan-alkuvuosi db urakka-id)
+     (dec hoitovuosi)))
+
+(defn- taydenna-kirjausrajoitukset
+  [db urakka-id hoitovuosi rivit]
+  (let [hoitokauden-alkuvuosi (muunna-hoitovuosi db urakka-id hoitovuosi)]
+    (mapv (fn [rivi]
+            (if-let [maksimi (get-in rivi [:profiilirivi :kirjausten-maksimimaara-hoitovuodessa])]
+              (let [kaytetty (:maara
+                             (first
+                               (q/laske-bonus-kirjaukset-hoitovuodessa
+                                 db
+                                 {:urakka_id urakka-id
+                                  :hoitokauden-alkupvm (pvm/hoitokauden-alkupvm hoitokauden-alkuvuosi)
+                                  :hoitokauden-loppupvm (pvm/hoitokauden-loppupvm (inc hoitokauden-alkuvuosi))
+                                  :bonustyyppi (name (get-in rivi [:laji :koodi]))
+                                  :bonus_id nil})))]
+                (assoc-in rivi [:profiilirivi :kirjausrajoitus]
+                  {:kirjausten_maksimimaara_hoitovuodessa_virhe (get-in rivi [:profiilirivi :kirjausten_maksimimaara_hoitovuodessa_virhe])
+                   :maksimi maksimi
+                   :kaytetty kaytetty}))
+              rivi))
+      rivit)))
 
 (defn- hae-bonus-profiili-admin-tiedot
   [db bonus-profiili-id]
@@ -122,7 +150,8 @@
      :rivin-tyyppi (laji->rivin-tyyppi (get-in eka-rivi [:laji :koodi]))
      :kirjaustapa (get-in eka-rivi [:laji :kirjaustapa])
      :automaattinen (boolean (get-in eka-rivi [:laji :automaattinen]))
-     :summamaaritys (get-in eka-rivi [:profiilirivi :summamaaritys])}))
+     :summamaaritys (get-in eka-rivi [:profiilirivi :summamaaritys])
+     :kirjausrajoitus (get-in eka-rivi [:profiilirivi :kirjausrajoitus])}))
 
 (defn- muodosta-bonus-lajit
   [rivit]
@@ -146,7 +175,8 @@
                 db
                 {:bonus_profiili_id (:id profiili)
                  :urakka_id urakka-id
-                 :toimenpideinstanssi_id toimenpideinstanssi-id})]
+                 :toimenpideinstanssi_id toimenpideinstanssi-id})
+        rivit (taydenna-kirjausrajoitukset db urakka-id hoitovuosi rivit)]
     (when (empty? rivit)
       (log/warn "Bonus-profiililta" (:nimi profiili)
         "ei löytynyt rivejä toimenpideinstanssille" toimenpideinstanssi-id
@@ -234,7 +264,7 @@
         {}))))
 
 (defn vaadi-sallittu-aktiivisessa-bonus-konfiguraatiossa
-  [db {:keys [urakka-id hoitovuosi toimenpideinstanssi-id bonuslaji rahasumma]}]
+  [db {:keys [urakka-id hoitovuosi toimenpideinstanssi-id bonuslaji rahasumma bonus-id poistettu]}]
   (let [{:keys [profiili rivit]} (hae-bonus-profiilin-rivit-kontekstissa-write-pathiin
                                    db
                                    {:urakka-id urakka-id
@@ -263,6 +293,27 @@
           {:bonuslaji bonuslaji
            :profiilin-summa automaattinen-summa
            :rahasumma rahasumma}))
+      (when-let [maksimi (when-not poistettu
+                           (get-in rivi [:profiilirivi :kirjausten-maksimimaara-hoitovuodessa]))]
+
+        (let [hoitokauden-alkuvuosi (muunna-hoitovuosi db urakka-id hoitovuosi)
+              kaytetty (:maara
+                         (first
+                           (q/laske-bonus-kirjaukset-hoitovuodessa
+                             db
+                             {:urakka_id urakka-id
+                              :hoitokauden-alkupvm (pvm/hoitokauden-alkupvm hoitokauden-alkuvuosi)
+                              :hoitokauden-loppupvm (pvm/hoitokauden-loppupvm (inc hoitokauden-alkuvuosi))
+                              :bonustyyppi (name bonuslaji)
+                              :bonus_id bonus-id})))]
+          (when (>= kaytetty maksimi)
+            (heita-bonus-kirjausvirhe!
+              :bonus-kirjausvirhe/kirjausraja-taynna
+              (str "Bonus voidaan kirjata enintään " maksimi " kertaa hoitovuodessa.")
+              {:kirjausten_maksimimaara_hoitovuodessa_virhe (get-in rivi [:profiilirivi :kirjausten_maksimimaara_hoitovuodessa_virhe])
+               :bonuslaji bonuslaji
+               :maksimi maksimi
+               :kaytetty kaytetty}))))
       rivi)))
 
 (defn- muodosta-bonus-profiilirivit
@@ -284,7 +335,9 @@
                :urakat (->> (get-in rivi [:profiilirivi :urakat])
                          sort
                          vec)
-               :summamaaritys (get-in rivi [:profiilirivi :summamaaritys])})))))
+               :summamaaritys (get-in rivi [:profiilirivi :summamaaritys])
+               :kirjausten-maksimimaara-hoitovuodessa (get-in rivi [:profiilirivi :kirjausten-maksimimaara-hoitovuodessa])
+               :kirjausten_maksimimaara_hoitovuodessa_virhe (get-in rivi [:profiilirivi :kirjausten_maksimimaara_hoitovuodessa_virhe])})))))
 
 (defn- muodosta-bonus-laji-admin
   [rivit]

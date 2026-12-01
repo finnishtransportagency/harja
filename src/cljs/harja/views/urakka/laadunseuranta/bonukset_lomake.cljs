@@ -76,7 +76,7 @@
   Huomioitavaa on, että ylläpidon urakoiden bonukset tallennetaankin oikeasti sanktioina, eikä bonuksina.
   Ylläpidon urakoiden bonuslomakkeessa on myös muita pieniä poikkeuksia."
   [sulje-fn lukutila? voi-muokata? bonus-konfiguraatio lukitustiedot e! app]
-  (let [{lomakkeen-tiedot :lomake :keys [uusi-liite voi-sulkea? liitteet-haettu?]} app
+  (let [{lomakkeen-tiedot :lomake :keys [uusi-liite voi-sulkea? liitteet-haettu? alkuperainen-laji]} app
         urakka-id (:id @nav/valittu-urakka)
         urakan-alkupvm (:alkupvm @nav/valittu-urakka)
         urakan-loppupvm (:loppupvm @nav/valittu-urakka)
@@ -98,7 +98,7 @@
                                :else
                                @tiedot-urakka/urakan-toimenpideinstanssit)
         hae-tpi-nimi-idlla (fn [tpi-id]
-                          (some #(when (= tpi-id (:tpi_id %)) (:tpi_nimi %)) toimenpideinstanssit))
+                             (some #(when (= tpi-id (:tpi_id %)) (:tpi_nimi %)) toimenpideinstanssit))
         urakan-alkuvuosi (pvm/vuosi urakan-alkupvm)
         urakan-loppuvuosi (pvm/vuosi urakan-loppupvm)
         urakan-loppukuukausi (pvm/kuukausi urakan-loppupvm)
@@ -120,9 +120,16 @@
                                      (when (some #{hoitovuosi} hoitovuodet)
                                        hoitovuosi))))
         bonuslaji (tiedot/bonus-konfiguraation-laji bonus-konfiguraatio (:laji lomakkeen-tiedot))
+        kirjausrajoitus (:kirjausrajoitus bonuslaji)
+        kirjausrajoitus-taynna? (and (or (nil? (:id lomakkeen-tiedot))
+                                       (not= alkuperainen-laji (:laji lomakkeen-tiedot)))
+                                  (some? (:maksimi kirjausrajoitus))
+                                  (>= (:kaytetty kirjausrajoitus)
+                                    (:maksimi kirjausrajoitus)))
         summamaaritys (:summamaaritys bonuslaji)
-        automaattinen-summa? (and (= "automaattinen" (:maaritystapa summamaaritys))
-                              (some? (:summa-euroina summamaaritys)))
+        automaattinen-summa? (and (contains? #{"automaattinen" :automaattinen}
+                                    (:maaritystapa summamaaritys))
+                               (some? (:summa-euroina summamaaritys)))
         hoitovuosi-lukittu? (fn [bonuksen-hoitovuosi]
                               (some (fn [{:keys [vuosi sanktio-lukittu?]}]
                                       (and (= vuosi bonuksen-hoitovuosi)
@@ -146,7 +153,9 @@
                      [:div.col-xs-8 {:style {:padding-left "0"}}
                       (when-not lukutila?
                         [napit/yleinen-ensisijainen "Tallenna" #(e! (tiedot/->TallennaBonus))
-                         {:disabled (not (lomake/voi-tallentaa? bonus))}])]
+                         {:disabled (or
+                                      (not (lomake/voi-tallentaa? bonus))
+                                      kirjausrajoitus-taynna?)}])]
                      [:div.col-xs-4 {:style (merge
                                               {:text-align "end" :float "right"}
                                               (when (not lukutila?)
@@ -184,11 +193,21 @@
                       (assoc :toimenpideinstanssi (:tpi_id asetettava-tpi))
                       (assoc :laji arvo)
                       (cond-> (not= (:laji rivi) arvo)
-                        (assoc :summa nil)))))
+                        (assoc :summa nil))
+                      (tiedot/aseta-automaattinen-bonussumma bonus-konfiguraatio))))
          :valinnat (bonus-lajivalinnat bonus-konfiguraatio (:tyyppi @nav/valittu-urakka) (:id @istunto/kayttaja) tpi)
          :valinta-nayta #(bonus-lajin-nimi bonus-konfiguraatio %)
          ::lomake/col-luokka "col-xs-12"
          :validoi [[:ei-tyhja "Valitse laji"]]})
+
+      (when kirjausrajoitus-taynna?
+        {:otsikko ""
+         :nimi :bonus-kirjausrajoitus
+         :tyyppi :komponentti
+         ::lomake/col-luokka "col-xs-12"
+         :komponentti (fn [_]
+                        [yleiset/info-laatikko :neutraali "Bonuksia on annettu urakkavuodelle jo enimmäismäärä"
+                         (:kirjausten_maksimimaara_hoitovuodessa_virhe kirjausrajoitus) {}])})
 
       (when @tiedot-urakka/yllapitourakka?
         {:otsikko "Kohde"
@@ -214,265 +233,266 @@
                                 "Ei liity kohteeseen"
                                 ""))))})
 
-      {:otsikko "Perustelu"
-       :nimi :lisatieto
-       :tyyppi :text
-       :pakollinen? true
-       ::lomake/col-luokka "col-xs-12"
-       :validoi [[:ei-tyhja "Anna perustelu"]]}
-      ;; näytä lukutilassa vain teksti
-      (if (and voi-muokata? (not lukutila?) (not (= :teiden-hoito (:tyyppi @nav/valittu-urakka))))
-       {:otsikko "Kulun kohdistus"
-        :nimi :toimenpideinstanssi
-        :pakollinen? true
-        :tyyppi :komponentti
-        ::lomake/col-luokka "col-xs-12"
-        :komponentti (fn [{:keys [muokkaa-lomaketta data]}]
-                       [:<>
-                        [yleiset/livi-pudotusvalikko
-                         {:valitse-oletus? true
-                          :vayla-tyyli? true
-                          :pakollinen? true
-                          :format-fn :tpi_nimi
-                          :valinta (first toimenpideinstanssit)
-                          ;; Koska MHU urakoilla on määrätty toimenpideinstanssi, niin ei anneta käyttäjän vaihtaa, mutta alueurakoille se sallitaan
-                          :disabled (if (= :teiden-hoito (:tyyppi @nav/valittu-urakka)) true false)
-                          :valitse-fn #(muokkaa-lomaketta
-                                         (assoc data :toimenpideinstanssi (:tpi_id %)))}
-                         toimenpideinstanssit]])}
-        {:otsikko "Kulun kohdistus"
-         :tyyppi :string
-         :nimi :toimenpideinstanssi
-         :muokattava? (constantly false)
+      (when-not kirjausrajoitus-taynna?
+        {:otsikko "Perustelu"
+         :nimi :lisatieto
+         :tyyppi :text
+         :pakollinen? true
          ::lomake/col-luokka "col-xs-12"
-         :hae (fn [rivi]
-                (let [tpi-id (:toimenpideinstanssi rivi)]
-                  (or (some #(when (= (:tpi_id %) tpi-id) (:tpi_nimi %))
-                        @tiedot-urakka/urakan-toimenpideinstanssit)
-                    "")))})
-      (lomake/ryhma
-        {:rivi? true}
-        {:otsikko "Summa"
-         :nimi :summa
-         :tyyppi :euro
-         :muokattava? (constantly (not automaattinen-summa?))
-         :hae (fn [rivi]
-                (if automaattinen-summa?
-                  (:summa-euroina summamaaritys)
-                  (:summa rivi)))
-         :vaadi-positiivinen-numero? true
-         :pakollinen? true
-         ::lomake/col-luokka "col-xs-4"
-         :validoi [[:ei-tyhja "Anna summa"] [:rajattu-numero 0 999999999 "Anna arvo väliltä 0 - 999 999 999"]]}
-        ;; Indeksi näytetään vain 19/20 alkaneille urakoille
-        (when (or (= 2019 urakan-alkuvuosi) (= 2020 urakan-alkuvuosi))
-          (let [valinnat (when (and
-                                 (<= urakan-alkuvuosi 2020)
-                                 (= :asiakastyytyvaisyysbonus (:laji lomakkeen-tiedot)))
-                           [(:indeksi @nav/valittu-urakka) nil])]
-            {:otsikko "Indeksi"
-             :nimi :indeksi
-             :tyyppi :valinta
-             :disabled? (nil? valinnat)
-             ::lomake/col-luokka "col-xs-4"
-             :valinnat (or valinnat [nil])
-             :valinta-nayta #(or % "Ei indeksiä")})))
-      (lomake/ryhma
-        {:rivi? true}
-        {:otsikko "Käsitelty"
-         ;; Hox: Sanktioissa kasittelyaika päätyy laatupoikkeaman käsittelyajaksi, bonuksissa erilliskustannuksen pvm:ksi
-         ;;      Käytetään käsittelyajasta bonuksienkin puolella laatupoikkeamista tuttua termiä.
-         :nimi :kasittelyaika
-         :tyyppi :pvm
-         :pakollinen? true
-         ::lomake/col-luokka "col-xs-4"
-         :validoi [[:ei-tyhja "Valitse päivämäärä"]
-                   (fn [paivamaara _rivi _taulukko]
-                     (let [vuosi (some-> paivamaara pvm/hoitokauden-alkuvuosi)]
-                       (when (and urakan-alkupvm (hoitovuosi-lukittu? vuosi))
-                         (str "Päivämäärää ei voida asettaa "
-                           (pvm/paivamaara->mhu-hoitovuosi-nro urakan-alkupvm paivamaara)
-                           ". hoitovuodelle " vuosi "-" (inc vuosi) ", koska hoitovuoden tiedot on lukittu välikatselmuksen päätöksen johdosta."))))]
-         :aseta (fn [rivi arvo]
-                  (let [;; MHU25-urakoille laskutuskuukausi on aina 15.09. hoitokauden päättymisvuodelle
-                        ;; Hoitokausi: 01.10.YYYY - 30.09.YYYY+1
-                        ;; Jos käsittelyaika on loka-joulukuussa -> 15.09.(vuosi+1), muuten 15.9.(sama vuosi)
-                        mhu25-perintapvm (when (and mhu25? arvo)
-                                           (let [v (pvm/vuosi arvo)
-                                                 kk (pvm/kuukausi arvo)
-                                                 kohde-vuosi (if (>= kk 10) (inc v) v)]
-                                             (pvm/->pvm (str "15.09." kohde-vuosi))))
-                        mhu25-laskutuskuukausi-komp (when mhu25-perintapvm
-                                                      (some #(when (and
-                                                                     (= (pvm/vuosi mhu25-perintapvm) (:vuosi %))
-                                                                     (= 9 (:kuukausi %)))
-                                                               %)
-                                                        laskutuskuukaudet))]
-                    (cond-> rivi
-                      ;; MHU25: asetetaan laskutuskuukausi automaattisesti hoitokauden syyskuulle
-                      mhu25?
-                      (-> (assoc :perintapvm mhu25-perintapvm)
-                        (assoc :laskutuskuukausi-komp-tiedot mhu25-laskutuskuukausi-komp))
-
-                      ;; Muille: Jos laskutuskuukautta ei ole vielä valittu ja bonusta ei ole tallennettu (id nil),
-                      ;; niin asetetaan esivalintana perintapvm valittu kasittelyn pvm
-                      (and (not mhu25?) (nil? (:laskutuskuukausi-komp-tiedot rivi)) (nil? (:id rivi)))
-                      (assoc :perintapvm arvo)
-
-                      ;; Tallennetaan aina valittu käsittelyaika :kasittelyaika avaimen alle
-                      true
-                      (assoc :kasittelyaika arvo))))}
-        ;; HOX: Sanktion tapauksessa laskutuskuukausi tallennetaan sanktion 'perintapvm'-sarakkeeseen.
-        ;;      Bonuksissa (erilliskustannus-taulu) ei ole perintapvm-saraketta, vaan laskutuskuukausi-sarake
-        ;;      johon tämä tieto tallennetaan. Lisäksi, yllapidon_bonus tallennetaan poikkeuksellisesti sanktiona.
-        ;;      Yhteneväisyyden vuoksi käytetään bonuslomakkeella laskutuskuukaudesta nimeä 'perintapvm'
-
-        (cond
-          ;; Muokkausitla ::  ennen -25 alkaneilla urakoilla on laskutuskuukausi, jonka voi valita
-          (and (not mhu25?) voi-muokata? (not lukutila?))
-          {:otsikko "Laskutuskuukausi"
-           :nimi :perintapvm
+         :validoi [[:ei-tyhja "Anna perustelu"]]})
+      ;; näytä lukutilassa vain teksti - Koko kenttä on poissa VHU urakoilla
+      (when (not (= :vesivayla-hoito (:tyyppi @nav/valittu-urakka)))
+        (if (and voi-muokata? (not lukutila?) (not (= :teiden-hoito (:tyyppi @nav/valittu-urakka))))
+          {:otsikko "Kulun kohdistus"
+           :nimi :toimenpideinstanssi
            :pakollinen? true
            :tyyppi :komponentti
-           ::lomake/col-luokka "col-xs-6"
-           :huomauta [[:urakan-aikana-ja-hoitokaudella]]
-           :validoi [(fn [paivamaara _rivi _taulukko]
+           ::lomake/col-luokka "col-xs-12"
+           :komponentti (fn [{:keys [muokkaa-lomaketta data]}]
+                          [:<>
+                           [yleiset/livi-pudotusvalikko
+                            {:valitse-oletus? true
+                             :vayla-tyyli? true
+                             :pakollinen? true
+                             :format-fn :tpi_nimi
+                             :valinta (first toimenpideinstanssit)
+                             ;; Koska MHU urakoilla on määrätty toimenpideinstanssi, niin ei anneta käyttäjän vaihtaa, mutta alueurakoille se sallitaan
+                             :disabled (if (= :teiden-hoito (:tyyppi @nav/valittu-urakka)) true false)
+                             :valitse-fn #(muokkaa-lomaketta
+                                            (assoc data :toimenpideinstanssi (:tpi_id %)))}
+                            toimenpideinstanssit]])}
+          {:otsikko "Kulun kohdistus"
+           :tyyppi :string
+           :nimi :toimenpideinstanssi
+           :muokattava? (constantly false)
+           ::lomake/col-luokka "col-xs-12"
+           :hae (fn [rivi]
+                  (let [tpi-id (:toimenpideinstanssi rivi)]
+                    (or (some #(when (= (:tpi_id %) tpi-id) (:tpi_nimi %))
+                          @tiedot-urakka/urakan-toimenpideinstanssit)
+                      "")))}))
+      (when-not kirjausrajoitus-taynna?
+        (lomake/ryhma
+          {:rivi? true}
+          {:otsikko "Summa"
+           :nimi :summa
+           :tyyppi :euro
+           :muokattava? (constantly (not automaattinen-summa?))
+           :vaadi-positiivinen-numero? true
+           :pakollinen? true
+           ::lomake/col-luokka "col-xs-4"
+           :validoi [[:ei-tyhja "Anna summa"] [:rajattu-numero 0 999999999 "Anna arvo väliltä 0 - 999 999 999"]]}
+          ;; Indeksi näytetään vain 19/20 alkaneille urakoille
+          (when (or (= 2019 urakan-alkuvuosi) (= 2020 urakan-alkuvuosi))
+            (let [valinnat (when (and
+                                   (<= urakan-alkuvuosi 2020)
+                                   (= :asiakastyytyvaisyysbonus (:laji lomakkeen-tiedot)))
+                             [(:indeksi @nav/valittu-urakka) nil])]
+              {:otsikko "Indeksi"
+               :nimi :indeksi
+               :tyyppi :valinta
+               :disabled? (nil? valinnat)
+               ::lomake/col-luokka "col-xs-4"
+               :valinnat (or valinnat [nil])
+               :valinta-nayta #(or % "Ei indeksiä")}))))
+      (when-not kirjausrajoitus-taynna?
+        (lomake/ryhma
+          {:rivi? true}
+          {:otsikko "Käsitelty"
+           ;; Hox: Sanktioissa kasittelyaika päätyy laatupoikkeaman käsittelyajaksi, bonuksissa erilliskustannuksen pvm:ksi
+           ;;      Käytetään käsittelyajasta bonuksienkin puolella laatupoikkeamista tuttua termiä.
+           :nimi :kasittelyaika
+           :tyyppi :pvm
+           :pakollinen? true
+           ::lomake/col-luokka "col-xs-4"
+           :validoi [[:ei-tyhja "Valitse päivämäärä"]
+                     (fn [paivamaara _rivi _taulukko]
                        (let [vuosi (some-> paivamaara pvm/hoitokauden-alkuvuosi)]
                          (when (and urakan-alkupvm (hoitovuosi-lukittu? vuosi))
                            (str "Päivämäärää ei voida asettaa "
                              (pvm/paivamaara->mhu-hoitovuosi-nro urakan-alkupvm paivamaara)
                              ". hoitovuodelle " vuosi "-" (inc vuosi) ", koska hoitovuoden tiedot on lukittu välikatselmuksen päätöksen johdosta."))))]
-           :komponentti (fn [{:keys [muokkaa-lomaketta data]}]
-                          (if-not mhu25?
-                            [:<>
-                             [yleiset/livi-pudotusvalikko
-                              {:data-cy "koontilaskun-kk-dropdown"
-                               :vayla-tyyli? true
-                               :skrollattava? true
-                               :pakollinen? true
-                               ;; MHU25-urakoille laskutuskuukausi määräytyy käsittelyajan perusteella, ei käyttäjän valinnasta
-                               :disabled mhu25?
-                               :valinta (or
-                                          ;; Näytetään valintana joko valittua laskutuskuukautta, tai
-                                          (-> data :laskutuskuukausi-komp-tiedot)
-                                          ;; jos käyttäjä ei tehnyt/muuttanut valintaa, käytetään tietokannasta haettua arvoa
-                                          (when (:perintapvm data)
-                                            (some #(when (and
-                                                           (= (pvm/vuosi (:perintapvm data))
-                                                             (:vuosi %))
-                                                           (= (pvm/kuukausi (:perintapvm data))
-                                                             (:kuukausi %))) %)
-                                              laskutuskuukaudet)))
-                               :valitse-fn #(muokkaa-lomaketta
-                                              (assoc data
-                                                ;; Tallennetaan tieto koko laskutuskuukauden valinnasta erikseen, jotta
-                                                ;;  sitä voi hyödyntää muualla lomakkeessa.
-                                                :laskutuskuukausi-komp-tiedot %
-                                                ;; Varsinainen perintapvm poimitaan valitun laskutuskuukauden pvm-kentästä.
-                                                :perintapvm (:pvm %)))
+           :aseta (fn [rivi arvo]
+                    (let [;; MHU25-urakoille laskutuskuukausi on aina 15.09. hoitokauden päättymisvuodelle
+                          ;; Hoitokausi: 01.10.YYYY - 30.09.YYYY+1
+                          ;; Jos käsittelyaika on loka-joulukuussa -> 15.09.(vuosi+1), muuten 15.9.(sama vuosi)
+                          mhu25-perintapvm (when (and mhu25? arvo)
+                                             (let [v (pvm/vuosi arvo)
+                                                   kk (pvm/kuukausi arvo)
+                                                   kohde-vuosi (if (>= kk 10) (inc v) v)]
+                                               (pvm/->pvm (str "15.09." kohde-vuosi))))
+                          mhu25-laskutuskuukausi-komp (when mhu25-perintapvm
+                                                        (some #(when (and
+                                                                       (= (pvm/vuosi mhu25-perintapvm) (:vuosi %))
+                                                                       (= 9 (:kuukausi %)))
+                                                                 %)
+                                                          laskutuskuukaudet))]
+                      (cond-> rivi
+                        ;; MHU25: asetetaan laskutuskuukausi automaattisesti hoitokauden syyskuulle
+                        mhu25?
+                        (-> (assoc :perintapvm mhu25-perintapvm)
+                          (assoc :laskutuskuukausi-komp-tiedot mhu25-laskutuskuukausi-komp))
 
-                               :format-fn (fn [{:keys [teksti pvm]}]
-                                            [:span {:style {:display "inline-flex"
-                                                            :align-items "center"
-                                                            :gap "0.5rem"}}
-                                             teksti
-                                             (when (hoitovuosi-lukittu?
-                                                     (some-> pvm pvm/hoitokauden-alkuvuosi))
-                                               [ikonit/locked-svg 14])])}
-                              laskutuskuukaudet]
+                        ;; Muille: Jos laskutuskuukautta ei ole vielä valittu ja bonusta ei ole tallennettu (id nil),
+                        ;; niin asetetaan esivalintana perintapvm valittu kasittelyn pvm
+                        (and (not mhu25?) (nil? (:laskutuskuukausi-komp-tiedot rivi)) (nil? (:id rivi)))
+                        (assoc :perintapvm arvo)
 
-                             ;; Piilotetaan teksti ylläpitourakoilta, koska niillä ei ole laskutusyhteenvetoa
-                             (when (not @tiedot-urakka/yllapitourakka?)
-                               [:div.small-caption.padding-4 "Näkyy laskutusyhteenvedolla"])]
+                        ;; Tallennetaan aina valittu käsittelyaika :kasittelyaika avaimen alle
+                        true
+                        (assoc :kasittelyaika arvo))))}
+          ;; HOX: Sanktion tapauksessa laskutuskuukausi tallennetaan sanktion 'perintapvm'-sarakkeeseen.
+          ;;      Bonuksissa (erilliskustannus-taulu) ei ole perintapvm-saraketta, vaan laskutuskuukausi-sarake
+          ;;      johon tämä tieto tallennetaan. Lisäksi, yllapidon_bonus tallennetaan poikkeuksellisesti sanktiona.
+          ;;      Yhteneväisyyden vuoksi käytetään bonuslomakkeella laskutuskuukaudesta nimeä 'perintapvm'
 
-                            ;; Jos mhu25 urakka, niin ei voi muokata. Näytetään tekstinä
-                            [:div (some #(when (and
-                                                 (= (pvm/vuosi (:perintapvm data)) (pvm/vuosi (:pvm %)))
-                                                 (= (pvm/kuukausi (:perintapvm data)) (pvm/kuukausi (:pvm %)))) (:teksti %))
-                                    laskutuskuukaudet)]))}
+          (cond
+            ;; Muokkausitla ::  ennen -25 alkaneilla urakoilla on laskutuskuukausi, jonka voi valita
+            (and (not mhu25?) voi-muokata? (not lukutila?))
+            {:otsikko "Laskutuskuukausi"
+             :nimi :perintapvm
+             :pakollinen? true
+             :tyyppi :komponentti
+             ::lomake/col-luokka "col-xs-6"
+             :huomauta [[:urakan-aikana-ja-hoitokaudella]]
+             :validoi [(fn [paivamaara _rivi _taulukko]
+                         (let [vuosi (some-> paivamaara pvm/hoitokauden-alkuvuosi)]
+                           (when (and urakan-alkupvm (hoitovuosi-lukittu? vuosi))
+                             (str "Päivämäärää ei voida asettaa "
+                               (pvm/paivamaara->mhu-hoitovuosi-nro urakan-alkupvm paivamaara)
+                               ". hoitovuodelle " vuosi "-" (inc vuosi) ", koska hoitovuoden tiedot on lukittu välikatselmuksen päätöksen johdosta."))))]
+             :komponentti (fn [{:keys [muokkaa-lomaketta data]}]
+                            (if-not mhu25?
+                              [:<>
+                               [yleiset/livi-pudotusvalikko
+                                {:data-cy "koontilaskun-kk-dropdown"
+                                 :vayla-tyyli? true
+                                 :skrollattava? true
+                                 :pakollinen? true
+                                 ;; MHU25-urakoille laskutuskuukausi määräytyy käsittelyajan perusteella, ei käyttäjän valinnasta
+                                 :disabled mhu25?
+                                 :valinta (or
+                                            ;; Näytetään valintana joko valittua laskutuskuukautta, tai
+                                            (-> data :laskutuskuukausi-komp-tiedot)
+                                            ;; jos käyttäjä ei tehnyt/muuttanut valintaa, käytetään tietokannasta haettua arvoa
+                                            (when (:perintapvm data)
+                                              (some #(when (and
+                                                             (= (pvm/vuosi (:perintapvm data))
+                                                               (:vuosi %))
+                                                             (= (pvm/kuukausi (:perintapvm data))
+                                                               (:kuukausi %))) %)
+                                                laskutuskuukaudet)))
+                                 :valitse-fn #(muokkaa-lomaketta
+                                                (assoc data
+                                                  ;; Tallennetaan tieto koko laskutuskuukauden valinnasta erikseen, jotta
+                                                  ;;  sitä voi hyödyntää muualla lomakkeessa.
+                                                  :laskutuskuukausi-komp-tiedot %
+                                                  ;; Varsinainen perintapvm poimitaan valitun laskutuskuukauden pvm-kentästä.
+                                                  :perintapvm (:pvm %)))
 
-          ;; Muokkaustila :: MHU25+ urakoilla bonuksen perintäpäivä laitetaan aina syyskuun 15 päiväksi
-          (and mhu25? voi-muokata? (not lukutila?))
-          {:otsikko "Kohdistuu hoitovuodelle"
-           :nimi :perintapvm
-           :pakollinen? true
-           :tyyppi :valinta
-           :valinnat hoitovuodet
-           :hae #(perintapvm->hoitovuosi (:perintapvm %))
-           :aseta (fn [rivi hoitovuosi]
-                    (assoc rivi :perintapvm
-                      (when hoitovuosi
-                        (pvm/hoitokauden-alkupvm hoitovuosi))))
-           :valinta-nayta #(or (hoitovuosi->teksti %) " - valitse hoitovuosi -")
-           ::lomake/col-luokka "col-xs-6"
-           :validoi [(fn [vuosi _rivi _taulukko]
-                       (when (and urakan-alkupvm (hoitovuosi-lukittu? vuosi))
-                         (str "Päivämäärää ei voida asettaa "
-                           (pvm/paivamaara->mhu-hoitovuosi-nro urakan-alkupvm (pvm/->pvm (str "01.10." vuosi)))
-                           ". hoitovuodelle " vuosi "-" (inc vuosi) ", koska hoitovuoden tiedot on lukittu välikatselmuksen päätöksen johdosta.")))]}
+                                 :format-fn (fn [{:keys [teksti pvm]}]
+                                              [:span {:style {:display "inline-flex"
+                                                              :align-items "center"
+                                                              :gap "0.5rem"}}
+                                               teksti
+                                               (when (hoitovuosi-lukittu?
+                                                       (some-> pvm pvm/hoitokauden-alkuvuosi))
+                                                 [ikonit/locked-svg 14])])}
+                                laskutuskuukaudet]
 
-          ;; Lukutila :: ennen -25 alkaneille
-          (and (not mhu25?) lukutila?)
-          {:otsikko "Laskutuskuukausi"
-           :nimi :perintapvm
-           :fmt (fn [pvm]
-                  ;; Lukutilassa haetaan näytettävä laskutuskuukausi suoraan lomakkeen avaimesta
-                  (when pvm
-                    (some #(when (and
-                                   (= (pvm/vuosi pvm) (pvm/vuosi (:pvm %)))
-                                   (= (pvm/kuukausi pvm) (pvm/kuukausi (:pvm %)))) (:teksti %))
-                      laskutuskuukaudet)))
-           :pakollinen? true
-           :tyyppi :pvm
-           ::lomake/col-luokka "col-xs-6"}
+                               ;; Piilotetaan teksti ylläpitourakoilta, koska niillä ei ole laskutusyhteenvetoa
+                               (when (not @tiedot-urakka/yllapitourakka?)
+                                 [:div.small-caption.padding-4 "Näkyy laskutusyhteenvedolla"])]
 
-          ;; Lukutila :: 25+ urakoille
-          (and mhu25? lukutila?)
-          {:otsikko "Kohdistuu hoitovuodelle"
-           :nimi :perintapvm
-           :fmt (fn [perintapvm]
-                  (some-> perintapvm perintapvm->hoitovuosi hoitovuosi->teksti))
-           :pakollinen? true
-           :tyyppi :pvm
-           ::lomake/col-luokka "col-xs-6"})
-        ;; Poistetaan hoidon urakoilta käsittelytapa kokonaan
-        (when (not (= :teiden-hoito urakan-tyyppi))
-          {:otsikko "Käsittelytapa"
-           :nimi :kasittelytapa :tyyppi :valinta
-           :pakollinen? true
-           :muokattava? (constantly (and voi-muokata? (not lukutila?)))
-           ::lomake/col-luokka "col-xs-12"
-           :valinnat sanktio-domain/kasittelytavat
-           :valinta-nayta #(or (sanktio-domain/kasittelytapa->teksti %) "- valitse käsittelytapa -")}))
+                              ;; Jos mhu25 urakka, niin ei voi muokata. Näytetään tekstinä
+                              [:div (some #(when (and
+                                                   (= (pvm/vuosi (:perintapvm data)) (pvm/vuosi (:pvm %)))
+                                                   (= (pvm/kuukausi (:perintapvm data)) (pvm/kuukausi (:pvm %)))) (:teksti %))
+                                      laskutuskuukaudet)]))}
+
+            ;; Muokkaustila :: MHU25+ urakoilla bonuksen perintäpäivä laitetaan aina syyskuun 15 päiväksi
+            (and mhu25? voi-muokata? (not lukutila?))
+            {:otsikko "Kohdistuu hoitovuodelle"
+             :nimi :perintapvm
+             :pakollinen? true
+             :tyyppi :valinta
+             :valinnat hoitovuodet
+             :hae #(perintapvm->hoitovuosi (:perintapvm %))
+             :aseta (fn [rivi hoitovuosi]
+                      (assoc rivi :perintapvm
+                        (when hoitovuosi
+                          (pvm/hoitokauden-alkupvm hoitovuosi))))
+             :valinta-nayta #(or (hoitovuosi->teksti %) " - valitse hoitovuosi -")
+             ::lomake/col-luokka "col-xs-6"
+             :validoi [(fn [vuosi _rivi _taulukko]
+                         (when (and urakan-alkupvm (hoitovuosi-lukittu? vuosi))
+                           (str "Päivämäärää ei voida asettaa "
+                             (pvm/paivamaara->mhu-hoitovuosi-nro urakan-alkupvm (pvm/->pvm (str "01.10." vuosi)))
+                             ". hoitovuodelle " vuosi "-" (inc vuosi) ", koska hoitovuoden tiedot on lukittu välikatselmuksen päätöksen johdosta.")))]}
+
+            ;; Lukutila :: ennen -25 alkaneille
+            (and (not mhu25?) lukutila?)
+            {:otsikko "Laskutuskuukausi"
+             :nimi :perintapvm
+             :fmt (fn [pvm]
+                    ;; Lukutilassa haetaan näytettävä laskutuskuukausi suoraan lomakkeen avaimesta
+                    (when pvm
+                      (some #(when (and
+                                     (= (pvm/vuosi pvm) (pvm/vuosi (:pvm %)))
+                                     (= (pvm/kuukausi pvm) (pvm/kuukausi (:pvm %)))) (:teksti %))
+                        laskutuskuukaudet)))
+             :pakollinen? true
+             :tyyppi :pvm
+             ::lomake/col-luokka "col-xs-6"}
+
+            ;; Lukutila :: 25+ urakoille
+            (and mhu25? lukutila?)
+            {:otsikko "Kohdistuu hoitovuodelle"
+             :nimi :perintapvm
+             :fmt (fn [perintapvm]
+                    (some-> perintapvm perintapvm->hoitovuosi hoitovuosi->teksti))
+             :pakollinen? true
+             :tyyppi :pvm
+             ::lomake/col-luokka "col-xs-6"})
+          ;; Poistetaan hoidon urakoilta käsittelytapa kokonaan
+          (when (not (= :teiden-hoito urakan-tyyppi))
+            {:otsikko "Käsittelytapa"
+             :nimi :kasittelytapa :tyyppi :valinta
+             :pakollinen? true
+             :muokattava? (constantly (and voi-muokata? (not lukutila?)))
+             ::lomake/col-luokka "col-xs-12"
+             :valinnat sanktio-domain/kasittelytavat
+             :valinta-nayta #(or (sanktio-domain/kasittelytapa->teksti %) "- valitse käsittelytapa -")})))
 
       ;; Piilota liitteet lukutilassa kokonaan, koska ne eivät nyt tue pelkästään lukutilaa.
-      (if-not lukutila?
-        {:otsikko "Liitteet" :nimi :liitteet :kaariva-luokka "sanktioliite"
-         :tyyppi :komponentti
-         ::lomake/col-luokka "col-xs-12"
-         :komponentti (fn [_]
-                        [liitteet/liitteet-ja-lisays urakka-id (get-in app [:lomake :liitteet])
-                         {:uusi-liite-atom (r/wrap uusi-liite
-                                             #(e! (tiedot/->LisaaLiite %)))
-                          :uusi-liite-teksti "Lisää liite"
-                          :salli-poistaa-lisatty-liite? true
-                          :poista-lisatty-liite-fn #(e! (tiedot/->PoistaLisattyLiite))
-                          :salli-poistaa-tallennettu-liite? true
-                          :nayta-lisatyt-liitteet? false
-                          :poista-tallennettu-liite-fn #(e! (tiedot/->PoistaTallennettuLiite %))}])}
-        {:otsikko "Liitteet" :nimi :liitteet :kaariva-luokka "sanktioliite"
-         :tyyppi :komponentti
-         ::lomake/col-luokka "col-xs-12"
-         :komponentti (fn [_]
-                        [:div
-                         (if (and (get-in app [:lomake :liitteet])
-                               (not (empty? (get-in app [:lomake :liitteet]))))
-                           (doall
-                             (for [l (get-in app [:lomake :liitteet])]
-                               ^{:key l}
-                               [liitteet/liitetiedosto l {:salli-poisto? false
-                                                          :nayta-koko? true}]))
-                           "Ei liitettä")])})]
+      (when-not kirjausrajoitus-taynna?
+        (if-not lukutila?
+          {:otsikko "Liitteet" :nimi :liitteet :kaariva-luokka "sanktioliite"
+           :tyyppi :komponentti
+           ::lomake/col-luokka "col-xs-12"
+           :komponentti (fn [_]
+                          [liitteet/liitteet-ja-lisays urakka-id (get-in app [:lomake :liitteet])
+                           {:uusi-liite-atom (r/wrap uusi-liite
+                                               #(e! (tiedot/->LisaaLiite %)))
+                            :uusi-liite-teksti "Lisää liite"
+                            :salli-poistaa-lisatty-liite? true
+                            :poista-lisatty-liite-fn #(e! (tiedot/->PoistaLisattyLiite))
+                            :salli-poistaa-tallennettu-liite? true
+                            :nayta-lisatyt-liitteet? false
+                            :poista-tallennettu-liite-fn #(e! (tiedot/->PoistaTallennettuLiite %))}])}
+          {:otsikko "Liitteet" :nimi :liitteet :kaariva-luokka "sanktioliite"
+           :tyyppi :komponentti
+           ::lomake/col-luokka "col-xs-12"
+           :komponentti (fn [_]
+                          [:div
+                           (if (and (get-in app [:lomake :liitteet])
+                                 (not (empty? (get-in app [:lomake :liitteet]))))
+                             (doall
+                               (for [l (get-in app [:lomake :liitteet])]
+                                 ^{:key l}
+                                 [liitteet/liitetiedosto l {:salli-poisto? false
+                                                            :nayta-koko? true}]))
+                             "Ei liitettä")])}))]
      lomakkeen-tiedot]))
 
 
@@ -487,6 +507,7 @@
         bonus-konfiguraation-haku-kaynnissa? (r/atom false)
         bonus-konfiguraation-haku-avain (r/atom nil)
         bonukset-tila (r/atom {:liitteet-haettu? false
+                               :alkuperainen-laji (:laji avattu-bonus)
                                :lomake (or
                                          ;; Muokataan vanhaa bonusta
                                          (when (some? (:id avattu-bonus))
@@ -504,8 +525,8 @@
             haku-avain [urakka-id hoitovuosi toimenpideinstanssi-id]
             yllapitourakka? @tiedot-urakka/yllapitourakka?
             uusi-haku-kaynnistyy? (and urakka-id
-                                   hoitovuosi
-                                   (not= haku-avain @bonus-konfiguraation-haku-avain))
+                                    hoitovuosi
+                                    (not= haku-avain @bonus-konfiguraation-haku-avain))
             bonus-konfiguraation-tila (bonus-konfiguraation-tila
                                         @bonus-konfiguraatio
                                         (or @bonus-konfiguraation-haku-kaynnissa?
@@ -516,20 +537,22 @@
           (go
             (let [vastaus (<! (tiedot/hae-urakan-bonus-konfiguraatio urakka-id hoitovuosi toimenpideinstanssi-id))]
               (reset! bonus-konfiguraatio vastaus)
+              (swap! bonukset-tila update :lomake
+                tiedot/aseta-automaattinen-bonussumma vastaus)
               (reset! bonus-konfiguraation-haku-kaynnissa? false))))
         (case bonus-konfiguraation-tila
           :haku-kaynnissa
           (if yllapitourakka?
             [:<>
              [tuck/tuck bonukset-tila
-             (r/partial bonus-lomake* sulje-fn lukutila? voi-muokata? @bonus-konfiguraatio lukitustiedot)]]
+              (r/partial bonus-lomake* sulje-fn lukutila? voi-muokata? @bonus-konfiguraatio lukitustiedot)]]
             [ajax-loader "Ladataan..."])
 
           :haku-epaonnistui
           (if yllapitourakka?
             [:<>
              [tuck/tuck bonukset-tila
-             (r/partial bonus-lomake* sulje-fn lukutila? voi-muokata? @bonus-konfiguraatio lukitustiedot)]]
+              (r/partial bonus-lomake* sulje-fn lukutila? voi-muokata? @bonus-konfiguraatio lukitustiedot)]]
             [:div
              [:p "Bonuksia ei voitu ladata juuri nyt."]
              [:p "Yritä hetken kuluttua uudelleen. Jos ongelma jatkuu, ota yhteyttä Harja-tukeen."]])
@@ -538,7 +561,7 @@
           (if yllapitourakka?
             [:<>
              [tuck/tuck bonukset-tila
-             (r/partial bonus-lomake* sulje-fn lukutila? voi-muokata? @bonus-konfiguraatio lukitustiedot)]]
+              (r/partial bonus-lomake* sulje-fn lukutila? voi-muokata? @bonus-konfiguraatio lukitustiedot)]]
             [:div
              [:p "Bonuksia ei ole määritelty tälle urakalle valitulla hoitokaudella ja toimenpideinstanssilla."]
              [:p "Ota yhteyttä Harja-tukeen jotta asia saadaan korjattua."]])
