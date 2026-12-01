@@ -231,6 +231,25 @@
                     :lapset [{:komponentti :suodatinrivi
                               :lapset [{:komponentti :tekstikentta}]}]}]}])))
 
+(deftest suodatin-ottaa-enintaan-yhden-kenttalapsen
+  (testing "ilman lasta suodatin käyttää oletuskenttää"
+    (is (simulaattori/kelvollinen?
+          [{:komponentti :suodatinrivi
+            :lapset [{:komponentti :suodatin}]}])))
+  (testing "yksi rekisteröity kenttä on sallittu"
+    (is (simulaattori/kelvollinen?
+          [{:komponentti :suodatinrivi
+            :lapset [{:komponentti :suodatin
+                      :lapset [{:komponentti :tekstikentta
+                                :asetukset {:placeholder "Hae urakan nimellä..."}}]}]}])))
+  (testing "toinen lapsi hylätään, ettei renderer pudota sitä äänettömästi"
+    (is (= ["suodatin: slotin :kentta lapsimäärä 2 on virheellinen"]
+           (simulaattori/virheet
+             [{:komponentti :suodatinrivi
+               :lapset [{:komponentti :suodatin
+                         :lapset [{:komponentti :tekstikentta}
+                                  {:komponentti :radio-group}]}]}])))))
+
 (deftest pakollinen-simulaattoriasetus-hylataan
   (is (= ["perusgrid: pakollinen asetus :sarakkeet puuttuu"]
          (simulaattori/virheet

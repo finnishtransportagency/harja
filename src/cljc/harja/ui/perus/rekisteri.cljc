@@ -192,14 +192,15 @@
     :tilat #{:normaali :tyhja :virhe}
     :sallitut-vanhemmat #{:suodatinrivi :pino :vaaka :osio :ruudukko}
     :bootstrap-tila :ei-riippuvuutta
-    :kuvaus "Suodattimen label ja kenttä. Käytössä tarjoushintojen näkymässä."
+    :kuvaus "Suodattimen label ja kenttä. Käytössä tarjoushintojen näkymässä. Simulaattorissa suodatin renderöi lapsenaan yhden rekisteröidyn kentän ja välittää sille id:n; ilman lasta se renderöi tekstikentän."
     :funktio "harja.ui.perus/suodatin"
     :sanastot {:leveys :kenttaleveys}
     :asetukset {:otsikko {:tyyppi :merkkijono :pakollinen? true :oletus nil :kuvaus "Suodattimen otsikko."}
                 :id {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "Suodattimen id."}
                 :leveys {:tyyppi :keyword :arvot #{:pieni :keski :suuri :taysi} :pakollinen? false :oletus :taysi :kuvaus "Suodattimen enimmäisleveys: :pieni, :keski, :suuri tai :taysi."}
                 :data-cy {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "E2E-testien tunniste."}
-                :kentta {:tyyppi :hiccup :pakollinen? true :oletus nil :kuvaus "Kenttä hiccupina tai funktiona."}}}
+                :kentta {:tyyppi :hiccup :pakollinen? true :oletus nil :kuvaus "Kenttä hiccupina tai funktiona."}}
+    :simulaattori-slotit {:kentta {:max 1}}}
    {:id :tekstikentta
     :nimi "Tekstikenttä"
     :ryhma :lomakkeet

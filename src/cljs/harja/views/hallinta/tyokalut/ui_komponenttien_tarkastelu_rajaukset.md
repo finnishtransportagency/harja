@@ -287,6 +287,7 @@ Review hyväksyy uuden muutoksen vain, jos kaikki täyttyvät:
 - domain-tila pysyy näkymässä
 - normaali- ja olennaiset rajatilat on validoitu
 - `lein compile-dev`, tarvittaessa `npm run build-css`, editoridiagnostiikka ja selainpassi ovat vihreät
+- `suodatin` renderöi enintään yhden rekisteröidyn lapsikentän (esim. `tekstikentta` placeholderilla tai `radio-group`) ja antaa sille id:n `:kentta-attribuutit`-avaimessa. Ilman lasta se renderöi tekstikentän.
 - uusi käyttöpaikka ei lisää suoraa Bootstrap-markupia
 - muutoksen laajuus on yksi komponenttisopimus tai yksi tuotantokäyttöpaikka
 

@@ -798,18 +798,20 @@
 (register! :kaksi-palstaa-otsikkoja-ja-arvoja {:esikatselu kaksi-palstaa-otsikkoja-ja-arvoja
                                                :renderoi kaksi-palstaa-simulaattorissa})
 
-(defn- suodatin-simulaattorissa-sisalto [solmu]
+(defn- suodatin-simulaattorissa [solmu _tila lapsi-fn]
   (r/with-let [tunniste (str (gensym "ui-simulaattori-suodatin-"))
                haku (r/atom "")]
     [ui/suodatin
      (merge {:data-cy "ui-simulaattori-suodatin"}
             (select-keys (:asetukset solmu) [:otsikko :leveys :data-cy])
             {:id tunniste})
-     (fn [{:keys [id]}]
-       [kentat/tee-kentta {:tyyppi :string :elementin-id id} haku])]))
+     (fn [kentta-attribuutit]
+       (if-let [lapsi (first (:lapset solmu))]
+         [lapsi-fn (assoc lapsi :kentta-attribuutit kentta-attribuutit)]
+         [kentat/tee-kentta {:tyyppi :string :elementin-id (:id kentta-attribuutit)} haku]))]))
 
 (register! :suodatin {:esikatselu suodatin
-                      :renderoi (sisalto-renderoijana suodatin-simulaattorissa-sisalto)})
+                      :renderoi suodatin-simulaattorissa})
 
 (defn- lomake-simulaattorissa [solmu _tila lapsi-fn]
   (let [{:keys [data-cy] :as asetukset} (:asetukset solmu)]

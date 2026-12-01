@@ -17,7 +17,9 @@
                             :asetukset {:data-cy "pilotti-tarjoushinnat-suodattimet"}
                             :lapset [{:komponentti :suodatin
                                       :asetukset {:otsikko "Urakka"
-                                                  :data-cy "pilotti-tarjoushinnat-urakkahaku"}}
+                                                  :data-cy "pilotti-tarjoushinnat-urakkahaku"}
+                                      :lapset [{:komponentti :tekstikentta
+                                                :asetukset {:placeholder "Hae urakan nimellä..."}}]}
                                      {:komponentti :checkbox
                                       :asetukset {:teksti "Näytä vain puutteelliset"
                                                   :data-cy "pilotti-tarjoushinnat-puutteelliset"}}]}
