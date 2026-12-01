@@ -23,18 +23,22 @@
                        (urakka/kanavaurakka? urakka)
                        (oikeudet/urakat-laadunseuranta-hairiotilanteet))
 
-    :tarkastukset (or (and (oikeudet/urakat-laadunseuranta-tarkastukset id)
-                        (not (urakka/vesivaylaurakka? urakka)))
-                    (and
-                      (istunto/ominaisuus-kaytossa? :vesivayla)
-                      (urakka/vesivaylaurakka? urakka)
-                      (oikeudet/urakat-laadunseuranta-tarkastukset id)))
-    :laatupoikkeamat (or (and (oikeudet/urakat-laadunseuranta-laatupoikkeamat id)
-                           (not (urakka/vesivaylaurakka? urakka)))
-                       (and
-                         (istunto/ominaisuus-kaytossa? :vesivayla)
-                         (urakka/vesivaylaurakka? urakka)
-                         (oikeudet/urakat-laadunseuranta-laatupoikkeamat id)))
+    :tarkastukset (and
+                    (not (urakka/vhu-urakka? tyyppi))
+                    (or (and (oikeudet/urakat-laadunseuranta-tarkastukset id)
+                             (not (urakka/vesivaylaurakka? urakka)))
+                        (and
+                          (istunto/ominaisuus-kaytossa? :vesivayla)
+                          (urakka/vesivaylaurakka? urakka)
+                          (oikeudet/urakat-laadunseuranta-tarkastukset id))))
+    :laatupoikkeamat (and
+                       (not (urakka/vhu-urakka? tyyppi))
+                       (or (and (oikeudet/urakat-laadunseuranta-laatupoikkeamat id)
+                                (not (urakka/vesivaylaurakka? urakka)))
+                           (and
+                             (istunto/ominaisuus-kaytossa? :vesivayla)
+                             (urakka/vesivaylaurakka? urakka)
+                             (oikeudet/urakat-laadunseuranta-laatupoikkeamat id))))
     :sanktiot (or (and
                     ;; Tiemerkinnöillä oma sanktiot ja bonukset kirjaus
                     (not (= :tiemerkinta tyyppi))
