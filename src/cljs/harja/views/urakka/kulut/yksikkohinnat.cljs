@@ -93,36 +93,44 @@
 
 (defn- tallennus-painikkeet [e! app tallennus-kesken? tallennustila? yksikkohintaiset-tyot grid-rivit
                              kopioi-tuleville-vuosille?]
-  [:div.flex-row {:style {:justify-content "right"}}
-   (if tallennustila?
-     [:div.painikkeet.text-right.grid-status-viestit
-      [:span
-       [napit/yleinen-toissijainen "Aseta kaikki tehtävät käyttämään oletusindeksiä"
-        #(e! (tiedot/->AsetaKaikkiIndeksille (filterv :tehtava grid-rivit)))
-        {:ikoni (ikonit/list)
-         :disabled (or tallennus-kesken? false)}]]
-      (when kopioi-tuleville-vuosille?
+  (let [tallenna! #(e! (tiedot/->TallennaYksikkohinnat
+                         yksikkohintaiset-tyot
+                         false))
+        tallenna-toiminto (if kopioi-tuleville-vuosille?
+                            #(nayta-tallennusvalinta!
+                               e! app yksikkohintaiset-tyot)
+                            tallenna!)]
+    [:div.flex-row {:style {:justify-content "right"}}
+     (if tallennustila?
+       [:div.painikkeet.text-right.grid-status-viestit
         [:span
-         [napit/yleinen-toissijainen "Kopioi tuleville urakkavuosille"
-          #(kopioi-tuleville-vuosille! e! app yksikkohintaiset-tyot)
-          {:ikoni (ikonit/harja-icon-action-copy)
-           :disabled (or tallennus-kesken? false)}]])
-      [:span
-       [napit/yleinen-ensisijainen "Tallenna"
-        #(nayta-tallennusvalinta! e! app yksikkohintaiset-tyot)
-        {:data-attributes {:data-cy "yksikkohinnat-tallenna"}
-         :disabled (or tallennus-kesken? false)}]]
-      [:span
-       [napit/yleinen-toissijainen "Peruuta"
-        #(e! (tiedot/->PeruutaTallennus))
-        {:disabled (or tallennus-kesken? false)}]]]
+         [napit/yleinen-toissijainen "Aseta kaikki tehtävät käyttämään oletusindeksiä"
+          #(e! (tiedot/->AsetaKaikkiIndeksille (filterv :tehtava grid-rivit)))
+          {:ikoni (ikonit/list)
+           :disabled (or tallennus-kesken? false)}]]
+        (when kopioi-tuleville-vuosille?
+          [:span
+           [napit/yleinen-toissijainen "Kopioi tuleville urakkavuosille"
+            #(kopioi-tuleville-vuosille! e! app yksikkohintaiset-tyot)
+            {:ikoni (ikonit/harja-icon-action-copy)
+             :disabled (or tallennus-kesken? false)}]])
+        [:span
+         [napit/yleinen-ensisijainen
+          "Tallenna"
+          tallenna-toiminto
+          {:data-attributes {:data-cy "yksikkohinnat-tallenna"}
+           :disabled (or tallennus-kesken? false)}]]
+        [:span
+         [napit/yleinen-toissijainen "Peruuta"
+          #(e! (tiedot/->PeruutaTallennus))
+          {:disabled (or tallennus-kesken? false)}]]]
 
-     [:div.painikkeet.text-right.grid-status-viestit
-      [:span
-       [napit/muokkaa
-        "Muokkaa oletushintoja"
-        #(e! (tiedot/->ToggleTallennusTila))
-        {:data-cy "btn-muokkaa-oletushintoja"}]]])])
+       [:div.painikkeet.text-right.grid-status-viestit
+        [:span
+         [napit/muokkaa
+          "Muokkaa oletushintoja"
+          #(e! (tiedot/->ToggleTallennusTila))
+          {:data-cy "btn-muokkaa-oletushintoja"}]]])]))
 
 (defn- vaihda-hoitokautta! [e! app uusi-hoitokausi]
   (let [vaihda! #(e! (tiedot/->HoitokausiVaihdettu uusi-hoitokausi))
