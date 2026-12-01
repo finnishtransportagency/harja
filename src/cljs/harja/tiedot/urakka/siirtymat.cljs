@@ -113,11 +113,10 @@
   "Navigoi päällystysilmoitukseen näyttäen tiedot."
   [{:keys [paallystyskohde-id kohteen-urakka-id kohteen-evk-id]}]
   (go
-    (let [{:keys [yllapitokohde-id urakka-id hallintayksikko-id] :as vastaus}
+    (let [{:keys [yllapitokohde-id urakka-id] :as vastaus}
           (<! (hae-paallystysilmoituksen-tiedot {:paallystyskohde-id paallystyskohde-id
                                                  :urakka-id kohteen-urakka-id}))
           valittu-urakka-id @nav/valittu-urakka-id
-          navigaation-hallintayksikko-id (or kohteen-evk-id hallintayksikko-id)
           pot-versio (:versio vastaus)
           vastaus (if (= 1 pot-versio)
                     (paallystys/muotoile-osoitteet-ja-alustatoimet vastaus)
@@ -128,8 +127,8 @@
       (nav/esta-url-paivitys!)
       ;; aseta urakka ja hy jos tarpeen
       (when-not (and valittu-urakka-id (= valittu-urakka-id kohteen-urakka-id urakka-id)
-                  (= @nav/valittu-hallintayksikko-id navigaation-hallintayksikko-id))
-        (nav/aseta-hallintayksikko-ja-urakka-id! navigaation-hallintayksikko-id urakka-id))
+                  (= @nav/valittu-hallintayksikko-id kohteen-evk-id))
+        (nav/aseta-hallintayksikko-ja-urakka-id! kohteen-evk-id urakka-id))
 
       ;; Vaihdetaan välilehtiä jos tarvetta
       (when-not (= nykyinen-valilehti-taso1 :urakat)
