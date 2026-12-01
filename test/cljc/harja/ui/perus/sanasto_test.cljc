@@ -23,6 +23,22 @@
     (is (thrown? #?(:clj AssertionError :cljs js/Error)
           (sanasto/luokat {:savy :savy} {:savy :ei-tama})))))
 
+(deftest nappivariantti-johtaa-nykyiset-nappiluokat
+  (testing "kaikki kuusi varianttia kääntyvät nykyisiksi nappiluokiksi"
+    (is (= {:ensisijainen "nappi-ensisijainen"
+            :toissijainen "nappi-toissijainen"
+            :reunaton "nappi-reunaton"
+            :myonteinen "nappi-myonteinen"
+            :kielteinen "nappi-kielteinen"
+            :varoitus "nappi-varoitus"}
+          (into {}
+            (map (fn [variantti]
+                   [variantti (sanasto/luokat "nappi" :nappivariantti variantti)]))
+            (get-in sanasto/sanastot [:nappivariantti :arvot])))))
+  (testing "tuntematon variantti hylätään"
+    (is (thrown? #?(:clj AssertionError :cljs js/Error)
+          (sanasto/luokat "nappi" :nappivariantti :pilla)))))
+
 (deftest savy-ja-kenttaleveys-sanastot
   (is (= {:arvot #{:ei :neutraali :info :varoitus :onnistui :virhe}
           :oletus :ei}

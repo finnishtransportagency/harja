@@ -138,12 +138,13 @@
     :asetukset {:teksti {:tyyppi :merkkijono :pakollinen? true :oletus nil :kuvaus "Napin teksti."}
                 :toiminto {:tyyppi :funktio :pakollinen? true :oletus nil :kuvaus "Klikkauksen käsittelijä."}
                 :disabled {:tyyppi :boolean :pakollinen? false :oletus false :kuvaus "Jos true, nappi on disabloitu."}
-                :luokka {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "Napin CSS-luokat, välilyönnillä erotettuna."}
+                :luokka {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "Napin CSS-luokat, välilyönnillä erotettuna. Vanha polku säilyy; käytä uudessa koodissa :variantti-asetusta."}
+                :variantti {:tyyppi :keyword :arvot #{:ensisijainen :toissijainen :reunaton :myonteinen :kielteinen :varoitus} :pakollinen? false :oletus nil :kuvaus "Napin nimetty variantti. Ilman asetusta nappi ei lisää variantti-luokkaa (taaksepäin yhteensopiva); simulaattori ja EDN käyttävät oletuksena :ensisijainen."}
                 :ikoni {:tyyppi :hiccup :pakollinen? false :oletus nil :kuvaus "Nappiin piirrettävä ikonikomponentti."}
                 :data-cy {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "E2E-testien tunniste."}
                 :tallennus-kaynnissa? {:tyyppi :boolean :pakollinen? false :oletus false :kuvaus "Jos true, piirtää latausindikaattorin."}}
-    :simulaattori-asetukset {:variantti {:tyyppi :keyword :arvot #{:ensisijainen :toissijainen :reunaton :myonteinen :kielteinen :varoitus} :pakollinen? false :oletus :ensisijainen :kuvaus "Napin tyyli vain simulaattorissa. Renderöijä muuntaa arvon nappi-luokaksi."}}
-    :kuvaus "Yhteinen toimintopainike. Renderöi oman button-elementin, mutta käyttöpaikan :luokka voi tuoda Bootstrapin btn-luokat."}
+    :sanastot {:variantti :nappivariantti}
+    :kuvaus "Yhteinen toimintopainike. Renderöi oman button-elementin. :variantti valitsee nimetyn tyylin; käyttöpaikan :luokka voi edelleen tuoda Bootstrapin btn-luokat."}
    {:id :murupolku
     :nimi "Murupolku"
     :ryhma :toiminnot

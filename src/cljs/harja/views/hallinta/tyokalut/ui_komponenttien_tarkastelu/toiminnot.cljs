@@ -2,27 +2,50 @@
   (:require [reagent.core :as r]
             [harja.ui.ikonit :as ikonit]
             [harja.ui.napit :as napit]
+            [harja.ui.perus :as ui]
+            [harja.ui.perus.sanasto :as sanasto]
             [harja.ui.yleiset :as yleiset]
             [harja.views.hallinta.tyokalut.ui-komponenttien-tarkastelu.kehys :as kehys]
             [harja.views.hallinta.tyokalut.ui-komponenttien-tarkastelu.rekisterointi :refer [register!]]))
 
 (defn- nappi [komponentti]
   (r/with-let [suoritettu? (r/atom false)]
-    [kehys/kortti komponentti
-     [:p "Teksti, callback ja käyttöpaikan optiot kuten :data-cy, :disabled ja :luokka."]
-     [napit/nappi "Esimerkkitoiminto" #(reset! suoritettu? true)
-      {:data-cy (kehys/ankkuri komponentti "-painike")
-       :luokka "nappi-toissijainen"}]
-     [:p {:data-cy (kehys/ankkuri komponentti "-tila")}
-      (if @suoritettu? "Toiminto suoritettu" "Toimintoa ei ole suoritettu")]]))
-
-(def ^:private nappi-variantit
-  {:ensisijainen "nappi-ensisijainen"
-   :toissijainen "nappi-toissijainen"
-   :reunaton "nappi-reunaton"
-   :myonteinen "nappi-myonteinen"
-   :kielteinen "nappi-kielteinen"
-   :varoitus "nappi-varoitus"})
+    (let [ankkuri (kehys/ankkuri komponentti)
+          toiminto #(reset! suoritettu? true)]
+      [kehys/kortti komponentti
+       [:p "Teksti, callback ja käyttöpaikan optiot kuten :variantti, :data-cy ja :disabled. Vanha :luokka-polku toimii variantin rinnalla."]
+       [kehys/sanastovariaatiot komponentti
+        (fn [asetukset]
+          [napit/nappi "Variaatio" (constantly nil)
+           (assoc asetukset :data-cy (str ankkuri "-variaatio"))])]
+       (into [ui/vaaka {:data-cy (str ankkuri "-variantit")
+                        :vali :pieni
+                        :rivita? true}]
+         (for [variantti (sort (get-in sanasto/sanastot [:nappivariantti :arvot]))]
+           ^{:key variantti}
+           [napit/nappi (name variantti) toiminto
+            {:variantti variantti
+             :data-cy (str ankkuri "-variantti-" (name variantti))}]))
+       [ui/vaaka {:data-cy (str ankkuri "-tilat")
+                  :vali :pieni
+                  :rivita? true
+                  :ristitasaus :keskelle}
+        [napit/nappi "Estetty" toiminto
+         {:variantti :ensisijainen
+          :disabled true
+          :data-cy (str ankkuri "-estetty")}]
+        [napit/nappi "Tallennetaan" toiminto
+         {:variantti :ensisijainen
+          :tallennus-kaynnissa? true
+          :data-cy (str ankkuri "-lataus")}]
+        [napit/nappi "Vanha :luokka" toiminto
+         {:luokka "nappi-toissijainen"
+          :data-cy (str ankkuri "-luokka")}]]
+       [napit/nappi "Esimerkkitoiminto" toiminto
+        {:data-cy (str ankkuri "-painike")
+         :variantti :toissijainen}]
+       [:p {:data-cy (str ankkuri "-tila")}
+        (if @suoritettu? "Toiminto suoritettu" "Toimintoa ei ole suoritettu")]])))
 
 (defn- tekstiarvo
   "Syötteen arvo vain, jos se on merkkijono. Muuten oletus, jotta syöte ei tuo markupia."
@@ -34,7 +57,7 @@
     [napit/nappi
      (tekstiarvo teksti "")
      (fn [] (reset! (:tila tila) :onnistui))
-     {:luokka (get nappi-variantit variantti (nappi-variantit :ensisijainen))
+     {:variantti (or variantti (get-in sanasto/sanastot [:nappivariantti :oletus]))
       :disabled (true? disabled)
       :tallennus-kaynnissa? (true? tallennus-kaynnissa?)
       :data-cy (tekstiarvo data-cy "ui-simulaattori-nappi")}]))

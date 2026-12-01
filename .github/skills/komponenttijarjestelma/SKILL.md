@@ -55,6 +55,7 @@ Nykyiset sanastot:
 | `:sivuleveys` | `:pieni`, `:keski`, `:suuri` | `:suuri` | `{:leveys :keski}` |
 | `:savy` | `:ei`, `:neutraali`, `:info`, `:varoitus`, `:onnistui`, `:virhe` | `:ei` | `{:savy :info}` |
 | `:kenttaleveys` | `:pieni`, `:keski`, `:suuri`, `:taysi` | `:taysi` | `{:leveys :pieni}` |
+| `:nappivariantti` | `:ensisijainen`, `:toissijainen`, `:reunaton`, `:myonteinen`, `:kielteinen`, `:varoitus` | `:ensisijainen` (vain simulaattori/EDN; `napit/nappi` ei lisää luokkaa ilman asetusta) | `{:variantti :myonteinen}` |
 
 - Komponentti kutsuu sanastoa karttakäyttöliittymän kautta, esimerkiksi `(sanasto/luokat {:savy :savy} asetukset)` tai `(sanasto/luokat {:leveys :kenttaleveys} asetukset)`.
 - Komponentti asettaa sanastoluokan aina, myös oletusarvolla. Oletusluokka katkaisee CSS custom propertyn periytymisen: sisempi kortti ilman `:savy`-asetusta ei peri ulomman `:savy :info` -pintaa.

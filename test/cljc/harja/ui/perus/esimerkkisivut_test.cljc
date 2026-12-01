@@ -179,3 +179,18 @@
     (is (some #(and (= :nappi (:komponentti %))
                     (= "Tallenna PDF" (get-in % [:asetukset :teksti])))
               solmut))))
+
+(deftest nappi-esimerkit-valitsevat-tyylin-variantilla
+  (let [nappi-asetukset (fn [esimerkki-id]
+                          (->> (esimerkkisivut/hae esimerkki-id)
+                               :puu
+                               (tree-seq coll? seq)
+                               (filter #(and (map? %) (= :nappi (:komponentti %))))
+                               (map :asetukset)))]
+    (testing "napit_ja_kentat näyttää kaikki variantit"
+      (is (= #{:ensisijainen :toissijainen :reunaton :myonteinen :kielteinen :varoitus}
+             (set (keep :variantti (nappi-asetukset :napit-ja-kentat))))))
+    (testing "mikään esimerkki ei aseta nappiluokkaa"
+      (doseq [{:keys [id]} esimerkkisivut/esimerkkisivut]
+        (is (every? #(not (contains? % :luokka)) (nappi-asetukset id))
+            (str id " asettaa napille :luokka-asetuksen"))))))

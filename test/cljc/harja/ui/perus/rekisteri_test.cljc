@@ -95,11 +95,19 @@
 (deftest nappi-kuvaa-asetuksensa
   (let [nappi (rekisteri/hae :nappi)]
     (is (contains? (:asetukset nappi) :data-cy))
-    (is (not (contains? (:asetukset nappi) :variantti))
-        ":variantti on simulaattorin asetus, ei napin public API")
-    (is (contains? (:simulaattori-asetukset nappi) :variantti))
+    (is (contains? (:asetukset nappi) :luokka)
+        "vanha :luokka-polku säilyy")
     (is (= "harja.ui.napit/nappi" (:funktio nappi)))
     (is (str/starts-with? (rekisteri/api-teksti nappi) "harja.ui.napit/nappi: "))))
+
+(deftest nappi-variantti-johdetaan-jaetusta-sanastosta
+  (let [nappi (rekisteri/hae :nappi)
+        {:keys [arvot oletus]} (:nappivariantti sanasto/sanastot)]
+    (is (= {:variantti :nappivariantti} (:sanastot nappi)))
+    (is (= arvot (get-in nappi [:asetukset :variantti :arvot])))
+    (is (= #{:ensisijainen :toissijainen :reunaton :myonteinen :kielteinen :varoitus} arvot))
+    (is (= :ensisijainen oletus))
+    (is (= :osittain-riippuvainen (:bootstrap-tila nappi)))))
 
 (deftest viestin-variantit-vastaavat-toteutusta
   (is (= (set (keys viesti-primitiivi/flash-viestin-variantit))
