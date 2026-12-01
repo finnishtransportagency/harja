@@ -5,6 +5,7 @@
 
             [harja.pvm :as pvm]
             [harja [testi :refer :all]]
+            [harja.kyselyt.kojelauta :as kojelauta-kyselyt]
             [harja.kyselyt.urakat :as urakka-kyselyt]
             [harja.kyselyt.paatos-kyselyt :as paatos-kyselyt]
             [harja.palvelin.komponentit.tietokanta :as tietokanta]
@@ -197,6 +198,112 @@
     (is (= (:indeksikerroin (first vastaus)) 1.298) "Indeksikerroin palautuu oikein")
     (is (str/includes? vastaus "Iin MHU") "Iin MHU")
     (is (= 1 (count vastaus)) "Urakoiden lukumäärä")))
+
+(deftest valtakunnallisten-valitavoitteiden-maarat-nousevat-kojelautaan
+  (let [urakka-id (hae-urakan-id-nimella "Iin MHU 2021-2026")
+        valtakunnallinen-id (ffirst (q "SELECT id FROM valitavoite
+                                        WHERE urakka IS NULL
+                                          AND takaraja IS NOT NULL
+                                        ORDER BY id
+                                        LIMIT 1"))]
+    (try
+      (i (format
+           "INSERT INTO valitavoite
+              (urakka, nimi, takaraja, valmis_pvm, valtakunnallinen_valitavoite, poistettu)
+            VALUES
+              (%s, 'Kojelauta ajoissa', DATE '2025-03-01', DATE '2025-03-01', %s, false),
+              (%s, 'Kojelauta myohassa', DATE '2025-04-01', DATE '2025-04-02', %s, false),
+              (%s, 'Kojelauta kesken', DATE '2025-05-01', NULL, %s, false),
+              (%s, 'Kojelauta tuleva', DATE '2099-01-01', NULL, %s, false),
+              (%s, 'Kojelauta poistettu', DATE '2025-06-01', NULL, %s, true),
+              (%s, 'Kojelauta ilman takarajaa', NULL, NULL, %s, false),
+              (%s, 'Kojelauta paikallinen', DATE '2025-07-01', NULL, NULL, false)"
+           urakka-id valtakunnallinen-id
+           urakka-id valtakunnallinen-id
+           urakka-id valtakunnallinen-id
+           urakka-id valtakunnallinen-id
+           urakka-id valtakunnallinen-id
+           urakka-id valtakunnallinen-id
+           urakka-id))
+      (let [vastaus (kutsu-palvelua
+                      (:http-palvelin jarjestelma)
+                      :hae-urakat-kojelautaan
+                      +kayttaja-jvh+
+                      {:urakkatyyppi :hoito
+                       :hoitokauden-alkuvuosi 2024
+                       :urakka-idt #{urakka-id}
+                       :evk-idt #{}})
+            rivi (first vastaus)]
+        (is (= 3 (:valitavoitteet_eraantyneet rivi)))
+        (is (= 1 (:valitavoitteet_toteutuneet rivi))))
+      (finally
+        (u (str "DELETE FROM valitavoite
+                 WHERE urakka = " urakka-id
+              " AND nimi LIKE 'Kojelauta %'"))))))
+
+(deftest tieturvallisuuspeiton-kooste-kayttaa-jaksojen-summia-ja-uutta-versiota
+  (let [urakka-id (hae-raahen-maanteiden-hoitourakan-2023-2028-id)
+        kayttaja-id (:id +kayttaja-jvh+)]
+    (try
+      (i (format
+           "INSERT INTO tieturvallisuuden_tarkastuspeitto
+              (urakka, jakso_alku, jakso_loppu,
+               vaadittu_pituus, tarkka_pituus, toleroitu_pituus,
+               tarkka_pois_suljettu_pituus, toleroitu_pois_suljettu_pituus,
+               tarkastuksia, api_tarkastuksia, ui_tarkastuksia,
+               puutteellisia_tarkastuksia, laskennan_tila,
+               laskentaversio, verkko_luotu, luoja, muokkaaja)
+            VALUES
+              (%s, TIMESTAMP '2024-10-01', TIMESTAMP '2024-10-15',
+               1000, 800, 900, 0, 0, 1, 1, 0, 0, 'valmis',
+               1, TIMESTAMP '2024-09-30', %s, %s),
+              (%s, TIMESTAMP '2024-10-01', TIMESTAMP '2024-10-15',
+               2000, 1000, 1500, 0, 0, 2, 1, 1, 0, 'valmis',
+               2, TIMESTAMP '2024-09-30', %s, %s),
+              (%s, TIMESTAMP '2024-10-15', TIMESTAMP '2024-10-29',
+               1000, 800, 900, 100, 200, 1, 1, 0, 1, 'puutteellinen',
+               2, TIMESTAMP '2024-09-30', %s, %s)"
+           urakka-id kayttaja-id kayttaja-id
+           urakka-id kayttaja-id kayttaja-id
+           urakka-id kayttaja-id kayttaja-id))
+      (let [rivi (first
+                   (kutsu-palvelua
+                     (:http-palvelin jarjestelma)
+                     :hae-urakat-kojelautaan
+                     +kayttaja-jvh+
+                     {:urakkatyyppi :hoito
+                      :hoitokauden-alkuvuosi 2024
+                      :urakka-idt #{urakka-id}
+                      :evk-idt #{}}))]
+        (is (= 3000M (:tieturvallisuuspeitto_vaadittu_pituus rivi)))
+        (is (= 1800M (:tieturvallisuuspeitto_tarkka_pituus rivi)))
+        (is (= 2400M (:tieturvallisuuspeitto_toleroitu_pituus rivi)))
+        (is (= "puutteellinen" (:tieturvallisuuspeitto_tila rivi)))
+        (is (= 2 (:tieturvallisuuspeitto_jaksoja rivi))))
+      (finally
+        (u (str "DELETE FROM tieturvallisuuden_tarkastuspeitto
+                 WHERE urakka = " urakka-id
+              " AND jakso_alku IN (TIMESTAMP '2024-10-01', TIMESTAMP '2024-10-15')"))))))
+
+(deftest kojelauta-hylkaa-virheellisen-mittaririvin
+  (with-redefs [kojelauta-kyselyt/hae-hoidon-urakat-kojelautaan
+                (fn [_ _]
+                  [{:valitavoitteet_eraantyneet 2
+                    :valitavoitteet_toteutuneet 1
+                    :tieturvallisuuspeitto_vaadittu_pituus 100M
+                    :tieturvallisuuspeitto_tarkka_pituus 50M
+                    :tieturvallisuuspeitto_toleroitu_pituus 75M
+                    :tieturvallisuuspeitto_jaksoja 1}])]
+    (is (thrown-with-msg?
+          clojure.lang.ExceptionInfo
+          #"mittaririvi"
+          (kojelauta/hae-urakat-kojelautaan
+            nil
+            +kayttaja-jvh+
+            {:urakkatyyppi :hoito
+             :hoitokauden-alkuvuosi 2024
+             :urakka-idt nil
+             :evk-idt #{}})))))
 
 (deftest tieturvallisuuspeiton-erittely-haetaan-sallitulla-oikeudella
   (let [urakka-id (hae-raahen-maanteiden-hoitourakan-2023-2028-id)

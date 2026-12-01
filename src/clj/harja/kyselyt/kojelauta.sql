@@ -26,11 +26,58 @@ SELECT u.id,
            tp.tila IN ('avoin', 'taydennetty') AND
            tp.tapahtunut BETWEEN make_date(:hoitokauden_alkuvuosi::INTEGER, 10, 1) AND
                make_date(:hoitokauden_alkuvuosi::INTEGER + 1, 9, 30) + interval '23 hours 59 minutes 59 seconds') AS avoimet_turvallisuuspoikkeamat,
+       (SELECT count(*)
+        FROM valitavoite v
+        WHERE v.urakka = u.id
+          AND v.valtakunnallinen_valitavoite IS NOT NULL
+          AND v.poistettu IS FALSE
+          AND v.takaraja >= make_date(:hoitokauden_alkuvuosi::INTEGER, 10, 1)
+          AND v.takaraja < make_date(:hoitokauden_alkuvuosi::INTEGER + 1, 10, 1)
+          AND v.takaraja <= CURRENT_DATE) AS valitavoitteet_eraantyneet,
+       (SELECT count(*)
+        FROM valitavoite v
+        WHERE v.urakka = u.id
+          AND v.valtakunnallinen_valitavoite IS NOT NULL
+          AND v.poistettu IS FALSE
+          AND v.takaraja >= make_date(:hoitokauden_alkuvuosi::INTEGER, 10, 1)
+          AND v.takaraja < make_date(:hoitokauden_alkuvuosi::INTEGER + 1, 10, 1)
+          AND v.takaraja <= CURRENT_DATE
+          AND v.valmis_pvm <= v.takaraja) AS valitavoitteet_toteutuneet,
+       peitto.vaadittu_pituus                                  AS tieturvallisuuspeitto_vaadittu_pituus,
+       peitto.tarkka_pituus                                    AS tieturvallisuuspeitto_tarkka_pituus,
+       peitto.toleroitu_pituus                                 AS tieturvallisuuspeitto_toleroitu_pituus,
+       peitto.tila                                             AS tieturvallisuuspeitto_tila,
+       peitto.jaksoja                                          AS tieturvallisuuspeitto_jaksoja,
        up.laskutusraja_kaytossa,
        up.muutosten_hallinta,
        up.hoitovuoden_alun_tavoitehinta_kaytossa
   FROM urakka u
        JOIN urakka_parametrit up ON u.id = up.urakkaid
+       LEFT JOIN LATERAL (
+           SELECT
+               SUM(uusin.vaadittu_pituus) AS vaadittu_pituus,
+               SUM(uusin.tarkka_pituus) AS tarkka_pituus,
+               SUM(uusin.toleroitu_pituus) AS toleroitu_pituus,
+               CASE
+                   WHEN BOOL_OR(uusin.laskennan_tila = 'puutteellinen') THEN 'puutteellinen'
+                   WHEN BOOL_OR(uusin.laskennan_tila = 'ei-vaadittua-verkkoa') THEN 'ei-vaadittua-verkkoa'
+                   WHEN BOOL_OR(uusin.laskennan_tila = 'ei-tarkastuksia') THEN 'ei-tarkastuksia'
+                   ELSE 'valmis'
+               END AS tila,
+               COUNT(*)::INTEGER AS jaksoja
+           FROM (
+                    SELECT DISTINCT ON (tp.jakso_alku)
+                        tp.vaadittu_pituus,
+                        tp.tarkka_pituus,
+                        tp.toleroitu_pituus,
+                        tp.laskennan_tila
+                    FROM tieturvallisuuden_tarkastuspeitto tp
+                    WHERE tp.urakka = u.id
+                      AND tp.jakso_alku >= make_date(:hoitokauden_alkuvuosi::INTEGER, 10, 1)
+                      AND tp.jakso_alku < make_date(:hoitokauden_alkuvuosi::INTEGER + 1, 10, 1)
+                    ORDER BY tp.jakso_alku, tp.laskentaversio DESC
+                ) uusin
+       ) peitto ON peitto.jaksoja > 0
  WHERE
      u.tyyppi = 'teiden-hoito' AND
      u.urakkanro IS NOT NULL AND -- testiurakat pois

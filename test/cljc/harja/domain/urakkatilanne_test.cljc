@@ -1,0 +1,47 @@
+(ns harja.domain.urakkatilanne-test
+  (:require [clojure.test :refer [deftest is testing]]
+            [harja.domain.urakkatilanne :as urakkatilanne]))
+
+(deftest valitavoite-yhteenveto-summautuu-lukumaarista
+  (testing "Urakkaprosentteja ei keskiarvoisteta"
+    (is (= {:toteutuneet 3 :eraantyneet 12}
+          (urakkatilanne/valitavoite-yhteenveto
+            [{:valitavoitteet_toteutuneet 2
+              :valitavoitteet_eraantyneet 2}
+             {:valitavoitteet_toteutuneet 1
+              :valitavoitteet_eraantyneet 10}]))))
+  (testing "Puuttuvat määrät eivät muutu nollaksi"
+    (is (= {:toteutuneet 1 :eraantyneet 2}
+          (urakkatilanne/valitavoite-yhteenveto
+            [{:valitavoitteet_toteutuneet 1
+              :valitavoitteet_eraantyneet 2}
+             {:valitavoitteet_toteutuneet nil
+              :valitavoitteet_eraantyneet nil}])))))
+
+(deftest peitto-yhteenveto-summautuu-pituuksista
+  (testing "Pituudet painottavat prosenttia"
+    (is (= {:peitetty-pituus 180M
+            :vaadittu-pituus 300M
+            :prosentti 60.0}
+          (urakkatilanne/peitto-yhteenveto
+            [{:tieturvallisuuspeitto_vaadittu_pituus 100M
+              :tieturvallisuuspeitto_tarkka_pituus 90M}
+             {:tieturvallisuuspeitto_vaadittu_pituus 200M
+              :tieturvallisuuspeitto_tarkka_pituus 90M}]
+            :tieturvallisuuspeitto_tarkka_pituus))))
+  (testing "Nollan mittainen verkko ei muodosta prosenttia"
+    (is (= {:peitetty-pituus 0M
+            :vaadittu-pituus 0M
+            :prosentti nil}
+          (urakkatilanne/peitto-yhteenveto
+            [{:tieturvallisuuspeitto_vaadittu_pituus 0M
+              :tieturvallisuuspeitto_toleroitu_pituus 0M}]
+            :tieturvallisuuspeitto_toleroitu_pituus))))
+  (testing "Puuttuva kooste säilyy puuttuvana"
+    (is (= {:peitetty-pituus nil
+            :vaadittu-pituus nil
+            :prosentti nil}
+          (urakkatilanne/peitto-yhteenveto
+            [{:tieturvallisuuspeitto_vaadittu_pituus nil
+              :tieturvallisuuspeitto_tarkka_pituus nil}]
+            :tieturvallisuuspeitto_tarkka_pituus)))))

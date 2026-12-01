@@ -46,6 +46,64 @@
                    ::puutteellisia-tarkastuksia ::laskennan-tila
                    ::laskentaversio ::laskettu]
           :opt-un [::verkko-luotu]))
+(s/def ::valitavoitteet_eraantyneet nat-int?)
+(s/def ::valitavoitteet_toteutuneet nat-int?)
+(s/def ::ei-negatiivinen-pituus (s/and number? #(<= 0 %)))
+(s/def ::tieturvallisuuspeitto_vaadittu_pituus (s/nilable ::ei-negatiivinen-pituus))
+(s/def ::tieturvallisuuspeitto_tarkka_pituus (s/nilable ::ei-negatiivinen-pituus))
+(s/def ::tieturvallisuuspeitto_toleroitu_pituus (s/nilable ::ei-negatiivinen-pituus))
+(s/def ::tieturvallisuuspeitto_tila
+  (s/nilable #{"valmis" "puutteellinen" "ei-vaadittua-verkkoa" "ei-tarkastuksia"}))
+(s/def ::tieturvallisuuspeitto_jaksoja (s/nilable nat-int?))
+(s/def ::mittaririvi
+  (s/keys :req-un [::valitavoitteet_eraantyneet
+                   ::valitavoitteet_toteutuneet
+                   ::tieturvallisuuspeitto_vaadittu_pituus
+                   ::tieturvallisuuspeitto_tarkka_pituus
+                   ::tieturvallisuuspeitto_toleroitu_pituus
+                   ::tieturvallisuuspeitto_tila
+                   ::tieturvallisuuspeitto_jaksoja]))
+
+(defn- varmista-mittaririvit! [rivit]
+  (when-let [virheellinen-rivi
+             (first (remove #(s/valid? ::mittaririvi %) rivit))]
+    (throw (ex-info "Kojelaudan mittaririvi ei vastaa odotettua muotoa"
+                    {:selitys (s/explain-data ::mittaririvi virheellinen-rivi)})))
+  (doseq [{:keys [valitavoitteet_eraantyneet
+                  valitavoitteet_toteutuneet
+                  tieturvallisuuspeitto_vaadittu_pituus
+                  tieturvallisuuspeitto_tarkka_pituus
+                  tieturvallisuuspeitto_toleroitu_pituus
+                  tieturvallisuuspeitto_tila
+                  tieturvallisuuspeitto_jaksoja] :as rivi}
+          rivit]
+    (when (> valitavoitteet_toteutuneet valitavoitteet_eraantyneet)
+      (throw (ex-info "Kojelaudan välitavoitemäärät ovat epäloogiset"
+                      {:eraantyneet valitavoitteet_eraantyneet
+                       :toteutuneet valitavoitteet_toteutuneet
+                       :urakka (:id rivi)})))
+    (when (not= (some? tieturvallisuuspeitto_vaadittu_pituus)
+                (some? tieturvallisuuspeitto_tarkka_pituus)
+                (some? tieturvallisuuspeitto_toleroitu_pituus)
+                (some? tieturvallisuuspeitto_tila)
+                (some? tieturvallisuuspeitto_jaksoja))
+      (throw (ex-info "Kojelaudan tieturvallisuuspeiton pituusjoukko on puutteellinen"
+                      {:rivi rivi})))
+    (when (and tieturvallisuuspeitto_jaksoja
+               (zero? tieturvallisuuspeitto_jaksoja))
+      (throw (ex-info "Kojelaudan tieturvallisuuspeiton jaksolukumäärä on virheellinen"
+                      {:jaksoja tieturvallisuuspeitto_jaksoja
+                       :urakka (:id rivi)})))
+    (when (and tieturvallisuuspeitto_vaadittu_pituus
+               (or (> tieturvallisuuspeitto_tarkka_pituus
+                      tieturvallisuuspeitto_vaadittu_pituus)
+                   (> tieturvallisuuspeitto_toleroitu_pituus
+                      tieturvallisuuspeitto_vaadittu_pituus)
+                   (> tieturvallisuuspeitto_tarkka_pituus
+                      tieturvallisuuspeitto_toleroitu_pituus)))
+      (throw (ex-info "Kojelaudan tieturvallisuuspeiton invariantti rikkoutui"
+                      {:rivi rivi}))))
+  rivit)
 
 (defn- liita-indeksikertoimet
   "Liitetään urakka- ja hoitovuosikohtaiseen riviin ko. vuoden indeksikerroin, jos saatavilla.
@@ -84,6 +142,7 @@
                  ;; tässä kohti hoito = MHU, vanhoja alueurakoita ei tueta
                  (= urakkatyyppi :hoito)
                  (let [haetut-urakat (q/hae-hoidon-urakat-kojelautaan db params)
+                       _ (varmista-mittaririvit! haetut-urakat)
                        indeksikertoimet (budjettisuunnittelu/hae-urakoiden-indeksikertoimet
                                           db kayttaja (map :id haetut-urakat))]
                    (mapv (fn [rivi]
