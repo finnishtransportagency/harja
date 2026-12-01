@@ -5,6 +5,7 @@
             [harja.pvm :as pvm]
             [harja.ui.kentat :as kentat]
             [harja.ui.napit :as napit]
+            [harja.ui.ikonit :as ikonit]
             [harja.ui.yleiset :as yleiset]
             [harja.ui.valinnat :as valinnat]
             [harja.tiedot.navigaatio :as nav]
@@ -135,14 +136,17 @@
 (defn tieturvallisuuspeiton-vienti
   [e! {:keys [valinnat tieturvallisuus-erittely-haku?]}]
   (when (= :hoito (get-in valinnat [:urakkatyyppi :arvo]))
-    [:div.kojelauta-hae-nappi
-     [napit/lataa
-      "Lataa tieturvallisuuspeiton CSV"
+    [:div.kojelauta-erittely
+     [napit/yleinen-toissijainen
+      "Lataa tieturvallisuustarkastusten erittely (CSV)"
       #(e! (tiedot/->LataaTieturvallisuusErittely nil))
       {:disabled tieturvallisuus-erittely-haku?
        :tallennus-kaynnissa? tieturvallisuus-erittely-haku?
        :vayla-tyyli? true
-       :data-cy "lataa-tieturvallisuuspeitto-csv"}]]))
+       :ikoni (ikonit/livicon-download)
+       :data-cy "lataa-tieturvallisuuspeitto-csv"}]
+     [:span.kojelauta-erittely-ohje
+      "Sisältää suodattimien mukaisten urakoiden peitot jaksoittain."]]))
 
 (defn kojelauta* [e! app]
   [:div.kojelauta-hallinta

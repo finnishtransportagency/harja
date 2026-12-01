@@ -27,4 +27,39 @@
       }
     }
   }
+
+  .kojelauta-erittely {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1rem;
+    margin: @valistys-4 0 1rem;
+
+    .kojelauta-erittely-ohje {
+      color: @gray100;
+    }
+  }
+
+  .kojelauta-mittariotsikko-info {
+    display: inline-block;
+    margin-left: 0.25rem;
+    vertical-align: middle;
+    line-height: 1;
+  }
+
+  .kojelauta-tarkastuspeitto {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+
+    .kojelauta-tarkastuspeitto-nimi {
+      display: inline-block;
+      min-width: 5.5rem;
+      color: @gray100;
+    }
+
+    .kojelauta-tarkastuspeitto-arvo {
+      font-weight: 600;
+    }
+  }
 }

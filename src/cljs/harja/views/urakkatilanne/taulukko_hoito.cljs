@@ -26,12 +26,7 @@
                              lupaustietojen-yhteenveto (tiedot/lupaustietojen-yhteenveto urakat)
                              poikkeusten-yhteenveto (tiedot/poikkeusten-yhteenveto urakat)
                              valitavoitteet-yhteenveto (mittarit/valitavoitteet-yhteenveto urakat)
-                             tarkka-peitto-yhteenveto
-                             (mittarit/peitto-yhteenveto
-                               urakat :tieturvallisuuspeitto_tarkka_pituus false)
-                             toleranssipeitto-yhteenveto
-                             (mittarit/peitto-yhteenveto
-                               urakat :tieturvallisuuspeitto_toleroitu_pituus true)]
+                             tarkastuspeitto-yhteenveto (mittarit/tarkastuspeitto-yhteenveto urakat)]
                          (when-not (empty? urakat)
                            [{:teksti "Yhteensä" :luokka "lihavoitu"}
                             {:teksti (str (count urakat) " kpl urakoita") :luokka "lihavoitu"}
@@ -40,18 +35,17 @@
                             {:teksti lupaustietojen-yhteenveto :luokka "lihavoitu"}
                             {:teksti poikkeusten-yhteenveto :luokka "lihavoitu"}
                             {:teksti valitavoitteet-yhteenveto :luokka "lihavoitu"}
-                            {:teksti tarkka-peitto-yhteenveto :luokka "lihavoitu"}
-                            {:teksti toleranssipeitto-yhteenveto :luokka "lihavoitu"}])))}
+                            {:teksti tarkastuspeitto-yhteenveto :luokka "lihavoitu"}])))}
    [{:otsikko "Urakka"
      :tyyppi :string
      :nimi :nimi
-     :leveys 8
+     :leveys 12
      :muokattava? (constantly false)}
 
     {:otsikko "Hoito\u00ADvuosi"
      :muokattava? (constantly false)
      :nimi :hoitokauden_alkuvuosi
-     :leveys 7
+     :leveys 9
      :tyyppi :string
      :fmt #(pvm/hoitokausi-str-alkuvuodesta-vuodet %)}
 
@@ -79,7 +73,7 @@
     {:otsikko "Avoimet poikkeamat"
      :muokattava? (constantly false)
      :nimi :ks_tila
-     :leveys 15
+     :leveys 19
      :tyyppi :komponentti
      :komponentti (fn [rivi] [avoimet-poikkeamat-sarake rivi])}
 
@@ -95,27 +89,12 @@
 
     {:otsikko
      [mittarit/mittariotsikko
-      "Tarkka peitto (1 m)"
-      "Suljettujen 14 vuorokauden jaksojen tarkastettu pituus suhteessa vaadittuun verkkoon yhden metrin tarkkuudella. Avaa mittari lataamalla erittely."]
+      mittarit/tarkastuspeitto-otsikko
+      mittarit/tarkastuspeitto-ohje
+      :vasen]
      :muokattava? (constantly false)
      :nimi :tieturvallisuuspeitto_tarkka_pituus
-     :leveys 16
+     :leveys 20
      :tyyppi :komponentti
-     :komponentti
-     (fn [rivi]
-       [mittarit/peitto-sarake
-        e! rivi :tieturvallisuuspeitto_tarkka_pituus false])}
-
-    {:otsikko
-     [mittarit/mittariotsikko
-      "Toleranssipeitto (100 m + 24 h)"
-      "Suljettujen 14 vuorokauden jaksojen tarkastettu pituus suhteessa vaadittuun verkkoon sadan metrin toleranssilla ja 24 tunnin lisäajalla. Avaa mittari lataamalla erittely."]
-     :muokattava? (constantly false)
-     :nimi :tieturvallisuuspeitto_toleroitu_pituus
-     :leveys 18
-     :tyyppi :komponentti
-     :komponentti
-     (fn [rivi]
-       [mittarit/peitto-sarake
-        e! rivi :tieturvallisuuspeitto_toleroitu_pituus true])}]
+     :komponentti (fn [rivi] [mittarit/tarkastuspeitto-sarake e! rivi])}]
    urakat])

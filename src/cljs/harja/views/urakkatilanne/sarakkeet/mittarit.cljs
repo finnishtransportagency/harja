@@ -9,16 +9,19 @@
 (defn- nykyisen-hoitokauden-alkuvuosi []
   (pvm/vuosi (first (pvm/paivamaaran-hoitokausi (pvm/nyt)))))
 
-(defn mittariotsikko [otsikko ohje]
-  [:div.kojelauta-mittariotsikko
-   [:span otsikko]
-   [yleiset/tooltip {:suunta :alas :leveys :levea}
-    [:span.kojelauta-mittariotsikko-info
-     {:tab-index 0
-      :role "button"
-      :aria-label ohje}
-     (ikonit/nelio-info 16)]
-    ohje]])
+(defn mittariotsikko
+  ([otsikko ohje]
+   (mittariotsikko otsikko ohje :alas))
+  ([otsikko ohje suunta]
+   [:div.kojelauta-mittariotsikko
+    [:span otsikko]
+    [yleiset/tooltip {:suunta suunta :leveys :levea}
+     [:span.kojelauta-mittariotsikko-info
+      {:tab-index 0
+       :role "button"
+       :aria-label ohje}
+      (ikonit/nelio-info 16)]
+     ohje]]))
 
 (defn- valitavoite-teksti [{:keys [toteutuneet eraantyneet]}]
   (cond
@@ -35,46 +38,61 @@
   (valitavoite-teksti
     (urakkatilanne/valitavoite-yhteenveto urakat)))
 
-(defn- puutteellinen-peitto-teksti [toleroitu?]
-  (if toleroitu?
-    "Toleranssipeitto puutteellinen"
-    "Tarkka peitto puutteellinen"))
+(def ^:private tarkka-avain :tieturvallisuuspeitto_tarkka_pituus)
+(def ^:private toleroitu-avain :tieturvallisuuspeitto_toleroitu_pituus)
 
-(defn- peitto-tila-teksti [urakat kooste toleroitu?]
-  (let [tilat (set (keep :tieturvallisuuspeitto_tila urakat))]
-    (cond
-      (contains? tilat "ei-vaadittua-verkkoa") "Vaadittua verkkoa ei ole"
-      (contains? tilat "puutteellinen") (puutteellinen-peitto-teksti toleroitu?)
-      (contains? tilat "ei-tarkastuksia") "Lähtötieto puuttuu"
-      (and (nil? (:vaadittu-pituus kooste))
-           (some #(= (nykyisen-hoitokauden-alkuvuosi) (:hoitokauden_alkuvuosi %)) urakat))
-      "Jakso käynnissä"
-      (nil? (:vaadittu-pituus kooste)) "Lähtötieto puuttuu"
-      (zero? (:vaadittu-pituus kooste)) "Vaadittua verkkoa ei ole"
-      :else nil)))
+(def tarkastuspeitto-otsikko "Tieturvallisuus\u00ADtarkastukset")
 
-(defn- peitto-teksti [urakat peitetty-avain toleroitu?]
-  (let [kooste (urakkatilanne/peitto-yhteenveto urakat peitetty-avain)]
-    (or (peitto-tila-teksti urakat kooste toleroitu?)
-        (fmt/prosentti (:prosentti kooste)))))
+(def tarkastuspeitto-ohje
+  (str "Tieturvallisuustarkastusten peitto: kuinka suuri osa vaadittavasta tieverkosta on tarkastettu "
+       "hoitovuoden suljetuilla 14 vuorokauden jaksoilla. "
+       "Tarkka peitto lasketaan 1 metrin tarkkuudella. "
+       "Toleranssipeitossa sallitaan 100 metrin poikkeama ja 24 tunnin lisäaika."))
 
-(defn peitto-sarake [e! rivi peitetty-avain toleroitu?]
-  (let [kooste (urakkatilanne/peitto-yhteenveto [rivi] peitetty-avain)
-        teksti (peitto-teksti [rivi] peitetty-avain toleroitu?)]
-    [yleiset/tooltip {:suunta :vasen :leveys :levea}
-     [:a.klikattava.alleviivaa
-      {:href "#"
-       :data-cy (if toleroitu?
-                  "avaa-toleranssipeiton-erittely"
-                  "avaa-tarkan-peiton-erittely")
-       :on-click (fn [event]
-                   (.preventDefault event)
-                   (e! (tiedot/->LataaTieturvallisuusErittely (:id rivi))))}
-      teksti]
-     [:div
-      [:div (str "Vaadittu: " (fmt/pituus-opt (:vaadittu-pituus kooste)))]
-      [:div (str "Peitetty: " (fmt/pituus-opt (:peitetty-pituus kooste)))]
-      [:div "Avaa erittely, jossa näkyvät myös 20 000-sarjan poissulut."]]]))
+(defn- peitto-tila-teksti
+  "Palauttaa selitteen, jos prosenttia ei voi näyttää. Rivin tila on annettu vain yksittäiselle urakalle."
+  [urakat kooste tila]
+  (cond
+    (= "ei-vaadittua-verkkoa" tila) "Ei vaadittua tieverkkoa"
+    (= "ei-tarkastuksia" tila) "Ei tarkastuksia"
+    (some? (:prosentti kooste)) nil
+    (and (nil? (:vaadittu-pituus kooste))
+         (some #(= (nykyisen-hoitokauden-alkuvuosi) (:hoitokauden_alkuvuosi %)) urakat))
+    "Jakso käynnissä"
+    (nil? (:vaadittu-pituus kooste)) "Ei laskettu"
+    :else "Ei vaadittua tieverkkoa"))
 
-(defn peitto-yhteenveto [urakat peitetty-avain toleroitu?]
-  (peitto-teksti urakat peitetty-avain toleroitu?))
+(defn- peitto-rivi [nimi kooste]
+  [:div
+   [:span.kojelauta-tarkastuspeitto-nimi nimi]
+   [:span.kojelauta-tarkastuspeitto-arvo (fmt/prosentti (:prosentti kooste))]])
+
+(defn tarkastuspeitto-sarake [e! rivi]
+  (let [tila (:tieturvallisuuspeitto_tila rivi)
+        tarkka (urakkatilanne/peitto-yhteenveto [rivi] tarkka-avain)
+        toleroitu (urakkatilanne/peitto-yhteenveto [rivi] toleroitu-avain)
+        tila-teksti (peitto-tila-teksti [rivi] tarkka tila)]
+    [:div.kojelauta-tarkastuspeitto
+     (if tila-teksti
+       [:span.kojelauta-tarkastuspeitto-tila tila-teksti]
+       [:<>
+        [peitto-rivi "Tarkka" tarkka]
+        [peitto-rivi "Toleranssi" toleroitu]
+        (when (= "puutteellinen" tila)
+          [yleiset/tila-indikaattori "kesken"
+           {:fmt-fn (constantly "Puutteellisia tarkastuksia")}])
+        [:a.klikattava.alleviivaa
+         {:href "#"
+          :data-cy "avaa-tieturvallisuuspeiton-erittely"
+          :title "Lataa jaksokohtainen erittely CSV-tiedostona"
+          :on-click (fn [event]
+                      (.preventDefault event)
+                      (e! (tiedot/->LataaTieturvallisuusErittely (:id rivi))))}
+         (ikonit/livicon-download) " Lataa erittely"]])]))
+
+(defn tarkastuspeitto-yhteenveto [urakat]
+  (let [tarkka (urakkatilanne/peitto-yhteenveto urakat tarkka-avain)
+        toleroitu (urakkatilanne/peitto-yhteenveto urakat toleroitu-avain)]
+    (or (peitto-tila-teksti urakat tarkka nil)
+        (str "Tarkka " (fmt/prosentti (:prosentti tarkka))
+             ", toleranssi " (fmt/prosentti (:prosentti toleroitu))))))
