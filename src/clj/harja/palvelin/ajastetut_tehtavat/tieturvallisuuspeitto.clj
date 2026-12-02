@@ -25,6 +25,7 @@
 (s/def ::puutteellisia_tarkastuksia ::maara)
 (s/def ::laskennan_tila
   #{"valmis" "puutteellinen" "ei-vaadittua-verkkoa" "ei-tarkastuksia"})
+(s/def ::tarkastusten_muutos (s/nilable nat-int?))
 (s/def ::verkko_luotu (s/nilable inst?))
 (s/def ::urakka-id pos-int?)
 (s/def ::evk-id pos-int?)
@@ -39,7 +40,7 @@
                    ::tarkka_pois_suljettu_pituus ::toleroitu_pois_suljettu_pituus
                    ::tarkastuksia ::api_tarkastuksia ::ui_tarkastuksia
                    ::puutteellisia_tarkastuksia ::laskennan_tila]
-          :opt-un [::verkko_luotu]))
+          :opt-un [::tarkastusten_muutos ::verkko_luotu]))
 (s/def ::laskettava-jakso
   (s/keys :req-un [::urakka-id ::jakso-alku ::jakso-loppu]))
 
@@ -60,9 +61,9 @@
                     {:tulos tulos})))
   tulos)
 
-(defn laske-puuttuvat-jaksot
+(defn laske-laskettavat-jaksot
   ([db laskenta-aika]
-   (laske-puuttuvat-jaksot db laskenta-aika {}))
+   (laske-laskettavat-jaksot db laskenta-aika {}))
   ([db laskenta-aika
     {:keys [urakka-id evk-id hoitokauden-alkuvuosi] :as rajaus}]
    (when-not (instance? java.util.Date laskenta-aika)
@@ -75,18 +76,18 @@
                   db {:kayttajanimi "Integraatio"}))]
      (when-not (:id integraatiokayttaja)
        (throw (ex-info "Integraatiokäyttäjää ei löytynyt tieturvallisuuspeiton laskentaan" {})))
-     (let [puuttuvat-jaksot (q/hae-puuttuvat-jaksot
-                              db
-                              {:laskenta_aika laskenta-aika
-                               :laskentaversio +laskentaversio+
-                               :urakka_annettu (some? urakka-id)
-                               :urakka_id urakka-id
-                               :evk_annettu (some? evk-id)
-                               :evk_id evk-id
-                               :hoitovuosi_annettu (some? hoitokauden-alkuvuosi)
-                               :hoitokauden_alkuvuosi hoitokauden-alkuvuosi})]
+     (let [laskettavat-jaksot (q/hae-laskettavat-jaksot
+                                db
+                                {:laskenta_aika laskenta-aika
+                                 :laskentaversio +laskentaversio+
+                                 :urakka_annettu (some? urakka-id)
+                                 :urakka_id urakka-id
+                                 :evk_annettu (some? evk-id)
+                                 :evk_id evk-id
+                                 :hoitovuosi_annettu (some? hoitokauden-alkuvuosi)
+                                 :hoitokauden_alkuvuosi hoitokauden-alkuvuosi})]
        (doseq [{:keys [urakka-id jakso-alku jakso-loppu]}
-               (map varmista-laskettava-jakso! puuttuvat-jaksot)]
+               (map varmista-laskettava-jakso! laskettavat-jaksot)]
          (let [tulos (varmista-laskentatulos!
                        (first
                          (q/laske-urakan-jakso
@@ -101,7 +102,7 @@
                 :jakso_loppu jakso-loppu
                 :urakka_id urakka-id
                 :luoja (:id integraatiokayttaja)}))))
-       (count puuttuvat-jaksot)))))
+       (count laskettavat-jaksot)))))
 
 (def +lukon-tunniste+ "tieturvallisuuspeiton_laskenta")
 
@@ -127,7 +128,7 @@
                              :evk_id evk-id
                              :hoitokauden_alkuvuosi hoitokauden-alkuvuosi}))]
              (try
-               (let [maara (laske-puuttuvat-jaksot db (java.util.Date.) rajaus)]
+               (let [maara (laske-laskettavat-jaksot db (java.util.Date.) rajaus)]
                  (ajastetut-tehtavat-kyselyt/paata-tieturvallisuuspeiton-paivitys!
                    db
                    {:id ajo-id
@@ -152,6 +153,9 @@
            (lukot-kyselyt/avaa-lukko? db +lukon-tunniste+)))))))
 
 (defn- ajasta [db]
+  ;; Mittausjakso on 14 vuorokautta. Päivittäinen käynnistys hakee vain
+  ;; laskemattomat tai tarkastusdatan vuoksi vanhentuneet jaksot ja mahdollistaa
+  ;; nopean uudelleenyrityksen.
   (ajastettu-tehtava/ajasta-paivittain
     [2 30 0]
     (fn [_]
@@ -164,4 +168,3 @@
   (stop [{poista ::poista-ajastus :as this}]
     (poista)
     (dissoc this ::poista-ajastus)))
-

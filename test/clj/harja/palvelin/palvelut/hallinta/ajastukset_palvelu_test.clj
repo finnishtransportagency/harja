@@ -79,7 +79,7 @@
     (u "DELETE FROM ajastetut_tehtavat
          WHERE tyyppi = 'tieturvallisuuspeiton_paivitys'")
     (try
-      (with-redefs [tieturvallisuuspeitto/laske-puuttuvat-jaksot
+      (with-redefs [tieturvallisuuspeitto/laske-laskettavat-jaksot
                     (fn [& _] 0)]
         (kutsu-palvelua
           (:http-palvelin jarjestelma)

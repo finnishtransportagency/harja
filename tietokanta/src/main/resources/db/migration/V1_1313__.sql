@@ -16,6 +16,7 @@ CREATE TABLE tieturvallisuuden_tarkastuspeitto
     laskennan_tila                 TEXT      NOT NULL,
     laskentaversio                 INTEGER   NOT NULL,
     verkko_luotu                   TIMESTAMP,
+    tarkastusten_muutos            BIGINT,
     luotu                          TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     luoja                          INTEGER   NOT NULL REFERENCES kayttaja (id),
     muokattu                       TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -33,6 +34,7 @@ CREATE TABLE tieturvallisuuden_tarkastuspeitto
     CHECK (puutteellisia_tarkastuksia >= 0),
     CHECK (api_tarkastuksia + ui_tarkastuksia <= tarkastuksia),
     CHECK (puutteellisia_tarkastuksia <= tarkastuksia),
+    CHECK (tarkastusten_muutos IS NULL OR tarkastusten_muutos >= 0),
     CHECK (tarkka_pituus <= vaadittu_pituus),
     CHECK (toleroitu_pituus <= vaadittu_pituus),
     CHECK (tarkka_pituus <= toleroitu_pituus),
@@ -48,6 +50,9 @@ CREATE INDEX IF NOT EXISTS tieturvallisuusverkko_geometria_idx
 
 COMMENT ON TABLE tieturvallisuuden_tarkastuspeitto IS
     'Versioitu, ajastetusti laskettu tieturvallisuustarkastusten verkkopeitto urakkaa ja 14 vuorokauden jaksoa kohti.';
+
+COMMENT ON COLUMN tieturvallisuuden_tarkastuspeitto.tarkastusten_muutos IS
+    'Jakson tarkastusdatan uusin luonti- tai muokkausaika aikakauden alusta laskettuina mikrosekunteina. Mahdollistaa JDBC-paluukulun säilyttävän vanhentumistarkistuksen.';
 
 ALTER TYPE ajastettu_tehtava
     ADD VALUE 'tieturvallisuuspeiton_paivitys';
