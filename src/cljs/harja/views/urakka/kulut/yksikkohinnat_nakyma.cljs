@@ -1,4 +1,4 @@
-(ns harja.views.urakka.kulut.yksikkohinnat
+(ns harja.views.urakka.kulut.yksikkohinnat_nakyma
   (:require [tuck.core :refer [tuck]]
             [harja.ui.dom :as dom]
             [harja.ui.komponentti :as komp]
@@ -15,7 +15,7 @@
             [harja.tiedot.urakka :as urakka-tiedot]
             [harja.tiedot.urakka.urakka :as urakka-tila]
             [harja.ui.varmista-kayttajalta :as varmista]
-            [harja.tiedot.urakka.kulut.yksikkohinnat :as tiedot]))
+            [harja.tiedot.urakka.kulut.yksikkohinnat_tiedot :as tiedot]))
 
 (defn- piirra-valiotsikko-caret [e! valiotsikko avatut-tehtavaryhmat]
   (let [avaa! #(e! (tiedot/->AvaaRivi valiotsikko))]
@@ -134,11 +134,10 @@
 
 (defn- vaihda-hoitokautta! [e! app uusi-hoitokausi]
   (let [vaihda! #(e! (tiedot/->HoitokausiVaihdettu uusi-hoitokausi))
-        nykyinen-vuosi
-        (fmt/hoitokauden-jarjestysluku-ja-vuodet
-          (:valittu-hoitokausi app)
-          (:urakan-hoitokaudet app)
-          "Urakkavuosi")]
+        nykyinen-vuosi (fmt/hoitokauden-jarjestysluku-ja-vuodet
+                          (:valittu-hoitokausi app)
+                          (:urakan-hoitokaudet app)
+                          "Urakkavuosi")]
     (if (:tallentamattomia-muutoksia? app)
       (varmista/varmista-kayttajalta
         {:otsikko "Yrität siirtyä toiseen näkymään, ilman tietojen tallentamista"

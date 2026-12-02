@@ -20,11 +20,16 @@
   (or (oikeudet/voi-lukea? oikeudet/urakat-suunnittelu-yksikkohintaisettyot urakka-id user)
       (oikeudet/voi-lukea? oikeudet/urakat-toteumat-yksikkohintaisettyot urakka-id user))
   (oikeudet/ei-oikeustarkistusta!)
-  (into []
-        (map #(assoc %
-                :maara (if (:maara %) (double (:maara %)))
-                :yksikkohinta (if (:yksikkohinta %) (double (:yksikkohinta %)))))
-        (q/listaa-urakan-yksikkohintaiset-tyot db {:urakka urakka-id})))
+  (let [viimeisin (first (q/hae-urakan-yksikkohintaisten-toiden-viimeisin-muokkaus
+                           db
+                           {:urakka urakka-id}))]
+    (into []
+      (map #(assoc %
+              :maara (some-> (:maara %) double)
+              :yksikkohinta (some-> (:yksikkohinta %) double)
+              :viimeisin_muokkaus (:viimeisin_muokkaus viimeisin)
+              :viimeisin_muokkaaja (:viimeisin_muokkaaja viimeisin)))
+      (q/listaa-urakan-yksikkohintaiset-tyot db {:urakka urakka-id}))))
 
 (defn hae-urakan-indeksikertoimet
   [db user urakka-id]
@@ -40,8 +45,7 @@
   (oikeudet/vaadi-kirjoitusoikeus oikeudet/urakat-suunnittelu-yksikkohintaisettyot user urakka-id)
   (assert (vector? tyot) "tyot tulee olla vektori")
   (jdbc/with-db-transaction [c db]
-                            (let [urakkatyyppi (u-q/hae-urakan-tyyppi db {:urakka urakka-id})
-                                  urakka (first (u-q/hae-urakan-tiedot db urakka-id))
+                            (let [urakka (first (u-q/hae-urakan-tiedot db urakka-id))
                                   urakan-indeksikertoimet (indeksi-kyselyt/hae-urakan-indeksikertoimet db urakka-id)
                                   nykyinen-vuosi (when-let [ensimmainen-tyo (first tyot)]
                                                    (when-let [alkupvm (:alkupvm ensimmainen-tyo)]
@@ -49,7 +53,7 @@
                                   nykyiset-arvot (hae-urakan-yksikkohintaiset-tyot c user urakka-id)
                                   normalisoi-pvm (fn [pvm-arvo] (when pvm-arvo
                                                                     (java.sql.Date/valueOf (pvm/sql-aika->pvm-str pvm-arvo))))
-                                  tyo-avain (if (= "teiden-hoito" urakkatyyppi)
+                                  tyo-avain (if (= "teiden-hoito" (:tyyppi urakka))
                                               (fn [rivi] [(:vuosi rivi) (:kuukausi rivi) (:tehtava rivi)])
                                               (fn [rivi] [(normalisoi-pvm (:alkupvm rivi))
                                                           (normalisoi-pvm (:loppupvm rivi))
@@ -61,7 +65,7 @@
                                                     (fn [vuosi]
                                                       (map
                                                         (fn [tyo]
-                                                          (if (= "teiden-hoito" urakkatyyppi)
+                                                          (if (= "teiden-hoito" (:tyyppi urakka))
                                                             (assoc tyo :vuosi vuosi)
                                                             (let [[alkupvm loppupvm] (pvm/vuodesta-hoitokausi vuosi)
                                                                   urakkavuosi-nro (max 1

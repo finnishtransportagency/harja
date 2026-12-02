@@ -144,7 +144,7 @@ SELECT tpi.id                    AS tpi_id,
        t1.koodi                  AS t1_koodi,
        t1.nimi                   AS t1_nimi
 FROM tehtava t4
-         LEFT JOIN tehtavaryhma tr
+         JOIN tehtavaryhma tr
               ON tr.id = t4.tehtavaryhma
          LEFT JOIN tehtavaryhmaotsikko tro
               ON tro.id = tr.tehtavaryhmaotsikko_id

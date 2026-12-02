@@ -1,4 +1,4 @@
-(ns harja.tiedot.urakka.kulut.yksikkohinnat
+(ns harja.tiedot.urakka.kulut.yksikkohinnat_tiedot
   "Yksikköhinnat-näkymän Tuck-tila ja tapahtumat."
   (:require [tuck.core :as tuck]
             [harja.pvm :as pvm]
@@ -34,42 +34,11 @@
     {:onnistui ->HaeYksikkohintaisetTyotOnnistui
      :epaonnistui ->HaeYksikkohintaisetTyotEpaonnistui}))
 
-(defn- muodosta-tallennettavat-tyot [urakka tyot]
-  (if (= :hoito (:tyyppi urakka))
-    (into []
-          (mapcat
-            (fn [rivi]
-              (suunnittelu/jaa-rivien-hoitokaudet
-                [rivi]
-                #(-> %
-                     (assoc :maara (:maara-kkt-10-12 %))
-                     (dissoc :maara-kkt-10-12 :maara-kkt-1-9))
-                #(-> %
-                     (assoc :maara (:maara-kkt-1-9 %))
-                     (dissoc :maara-kkt-10-12 :maara-kkt-1-9)))))
-          tyot)
-    (into [] tyot)))
-
 (defn- yksikkohinnan-avain [rivi]
   [(:tehtava rivi)
    (:alkupvm rivi)
    (:loppupvm rivi)
    (:sopimus rivi)])
-
-(defn- poista-yksikkohintojen-duplikaatit [rivit]
-  (reduce
-    (fn [tulos rivi]
-      (let [avain (yksikkohinnan-avain rivi)
-            indeksi (some (fn [[i olemassa-oleva]]
-                            (when (= avain
-                                    (yksikkohinnan-avain olemassa-oleva))
-                              i))
-                      (map-indexed vector tulos))]
-        (if (some? indeksi)
-          (assoc tulos indeksi rivi)
-          (conj tulos rivi))))
-    []
-    rivit))
 
 (defn- urakkavuosi-nro [urakka hoitokausi]
   (let [urakan-aloitusvuosi (pvm/vuosi (:alkupvm urakka))
@@ -204,8 +173,7 @@
                               nykyiset-rivit
                               muokatut-rivit)]
       (-> app
-        (assoc :yksikkohintaiset-tyot
-          (poista-yksikkohintojen-duplikaatit paivitetyt-rivit)
+        (assoc :yksikkohintaiset-tyot paivitetyt-rivit
           :tallentamattomia-muutoksia? true))))
 
   TallennaYksikkohinnat
@@ -219,7 +187,7 @@
           :tallenna-urakan-yksikkohintaiset-tyot
           {:urakka-id (:id urakka)
            :sopimusnumero (first @urakka-tiedot/valittu-sopimusnumero)
-           :tyot (muodosta-tallennettavat-tyot urakka yksikkohintaiset-tyot)
+           :tyot yksikkohintaiset-tyot
            :kopioi-tuleville-vuosille? kopioi-tuleville-vuosille?}
           {:onnistui ->TallennaYksikkohinnatOnnistui
            :epaonnistui ->TallennaYksikkohinnatEpaonnistui})
@@ -268,6 +236,7 @@
 
   HoitokausiVaihdettu
   (process-event [{hoitokausi :hoitokausi} app]
+    (urakka-tiedot/valitse-hoitokausi! hoitokausi)
     (hae-yksikkohintaiset-tyot nil)
     (assoc app
       :valittu-hoitokausi hoitokausi
