@@ -62,4 +62,97 @@
       font-weight: 600;
     }
   }
+
+  .kojelauta-diagnostiikka {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    padding: 1rem;
+    border: 0.0625rem solid @gray200;
+    border-radius: 0.25rem;
+    background: @white;
+
+    h2,
+    h3,
+    p {
+      margin: 0;
+    }
+
+    .kojelauta-diagnostiikka-otsikko,
+    .kojelauta-diagnostiikka-tulos,
+    .kojelauta-diagnostiikka-jaksovalinta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      gap: 1rem;
+      justify-content: space-between;
+    }
+
+    .kojelauta-diagnostiikka-kooste,
+    .kojelauta-diagnostiikka-tasot {
+      display: flex;
+      flex: 1 1 20rem;
+      flex-direction: column;
+      gap: 0.5rem;
+      min-width: 0;
+    }
+
+    .kojelauta-diagnostiikka-taulukko {
+      width: 100%;
+      border-collapse: collapse;
+
+      th,
+      td {
+        padding: 0.375rem 0.5rem;
+        border-bottom: 0.0625rem solid @gray230;
+        text-align: left;
+      }
+
+      td {
+        font-variant-numeric: tabular-nums;
+      }
+    }
+
+    .kojelauta-diagnostiikka-tasovalinnat {
+      display: flex;
+      flex-direction: column;
+      gap: 0.375rem;
+    }
+
+    .kojelauta-diagnostiikka-tasovalinta {
+      display: grid;
+      grid-template-columns: auto 3rem minmax(0, 1fr);
+      gap: 0.5rem;
+      align-items: center;
+      cursor: pointer;
+    }
+
+    .kojelauta-diagnostiikka-viiva {
+      display: inline-block;
+      height: 0;
+      border-top-width: 0.1875rem;
+      border-top-style: solid;
+    }
+
+    .kojelauta-diagnostiikka-tason-tiedot {
+      color: @gray100;
+    }
+
+    .kojelauta-diagnostiikka-varoitus,
+    .kojelauta-diagnostiikka-virhe,
+    .kojelauta-diagnostiikka-tyhja {
+      padding: 0.75rem;
+      border: 0.0625rem solid @gray200;
+      border-left: 0.25rem solid @orange;
+      background: @gray245;
+    }
+
+    .kojelauta-diagnostiikka-virhe {
+      border-left-color: @punainen4;
+    }
+
+    .kojelauta-diagnostiikka-selitys {
+      color: @gray100;
+    }
+  }
 }
