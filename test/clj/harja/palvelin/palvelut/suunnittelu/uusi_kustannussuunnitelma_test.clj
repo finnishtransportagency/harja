@@ -192,7 +192,6 @@
         alkukausi-vastauksesta (bigdec (apply + (keep :alkukausi toimenkuvat)))
 
 
-
         ;; Vastauksesta saatiin kilpailutettavat hankinnat vuodelle 2021
         ;; Haetaan kilpailutettavat hankinnat myös tuleville vuosille ja tarkistetaan, että ne on kopioitu oikein
         alkukausi-tietokannasta (q-map (format "SELECT SUM(summa) as summa FROM kiinteahintainen_tyo
