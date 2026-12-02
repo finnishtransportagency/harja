@@ -15,8 +15,9 @@ Rakentaa Harjan uutta UI:ta shared-komponenttien avulla niin, että:
 
 Tämä tiedosto on uuden UI:n käyttöönoton kanoninen ohje. Rekisterin `:suositus`
 kertoo, voiko komponenttia valita uuteen näkymään: `:uuteen-ui` on sallittu
-lähtökohta, `:ei-suositusta` vaatii perustellun poikkeuksen ja `:vanha` ei ole
-uuden näkymän oletus.
+lähtökohta, `:kaytossa` on tuettu nykyinen käyttötapaus mutta ei yleinen oletus,
+`:ei-suositusta` vaatii perustellun poikkeuksen ja `:vanha` ei ole uuden näkymän
+oletus.
 
 | Käyttötapaus | Aloita rakenteesta |
 | --- | --- |
@@ -104,10 +105,10 @@ Esimerkit ladataan käännösaikaisella makrolla, joten EDN-muutos ei laukaise a
 - `kortti` kokoaa otsakkeen, sisällön ja alatunnisteen ilman ulkomarginaalia. `tietolista` on sen semanttinen `<dl>`-pohjainen otsikko-arvo-sisältö; uuteen UI:hin käytetään niitä vanhojen `panel`- ja `tietoja`-komponenttien sijaan.
 - `sailio` vastaa yleisen UI-frameworkin `Container`ia. Nimeä `sivu` ei käytetä, koska `:sivu` on simulaattorin komponenttipuun tekninen juurivanhempi.
 - Bootstrap-riippuvuus kirjataan rekisterissä `:bootstrap-tila`-arvolla (`:ei-riippuvuutta`, `:osittain-riippuvainen`, `:riippuvainen`, `:maarittelematta`).
-- Jokaisella rekisterimerkinnällä on `:suositus` (`:uuteen-ui`, `:vanha`, `:ei-suositusta`) ja `:korvaa`-lista (tekstit vanhoista vastineista, tyhjä vektori jos ei korvausta). Sopimusruutu näyttää molemmat.
-- `:legacy-paatos` kuvaa elinkaaripäätöksen. Sallitut arvot ovat `:aktiivinen` ja `:legacy`. Ilman erillistä päätöstä `:uuteen-ui` tulkitaan aktiiviseksi, `:vanha` legacyksi ja `:ei-suositusta` jää `:paatamatta`-tilaan. Eksplisiittinen päätös ohittaa johdetun arvon.
-- Uudessa merkinnässä (`:suositus :uuteen-ui`) kielletyt asetusnimet ovat `:class`, `:classes`, `:disabled?`, `:disabloi`, `:valitse-fn` ja `:valinta-fn`. Käytä `:luokka`, `:disabled` ja `:vaihda-fn`. `-fn`-päätteisen asetuksen tyypin on oltava `:funktio` ja `?`-päätteisen `:boolean`. Vanhat merkinnät (`:vanha`, `:ei-suositusta`) saavat käyttää vanhoja nimiä, mutta tyyppisäännöt koskevat vain uusia merkintöjä.
-- `:suositus` kertoo, mitä uuteen UI:hin käytetään. `:uuteen-ui` on suositeltu komponentti, `:vanha` on olemassa oleva Bootstrap-riippuvainen rakenne (esim. `rivi`) ja `:ei-suositusta` on käytössä oleva komponentti, jolle ei ole vielä korvaajaa tai jonka korvaaja on toinen komponentti. Poistettu API voidaan säilyttää `:korvaa`-listassa migraatioiden lähdeviitteenä. Komponentti ei saa korvata itseään: `:korvaa` listaa vanhat vastineet, ei komponentin omaa funktiota.
+- Jokaisella rekisterimerkinnällä on `:suositus` (`:uuteen-ui`, `:kaytossa`, `:vanha`, `:ei-suositusta`) ja `:korvaa`-lista (tekstit vanhoista vastineista, tyhjä vektori jos ei korvausta). Sopimusruutu näyttää molemmat.
+- `:legacy-paatos` kuvaa elinkaaripäätöksen. Sallitut arvot ovat `:aktiivinen` ja `:legacy`. Ilman erillistä päätöstä `:uuteen-ui` ja `:kaytossa` tulkitaan aktiivisiksi, `:vanha` legacyksi ja `:ei-suositusta` jää `:paatamatta`-tilaan. Eksplisiittinen päätös ohittaa johdetun arvon.
+- Uudessa merkinnässä (`:suositus :uuteen-ui`) kielletyt asetusnimet ovat `:class`, `:classes`, `:disabled?`, `:disabloi`, `:valitse-fn` ja `:valinta-fn`. Käytä `:luokka`, `:disabled` ja `:vaihda-fn`. `-fn`-päätteisen asetuksen tyypin on oltava `:funktio` ja `?`-päätteisen `:boolean`. Nykykäytössä ja vanhoissa merkinnöissä (`:kaytossa`, `:vanha`, `:ei-suositusta`) vanhat nimet säilyvät, mutta tyyppisäännöt koskevat vain uusia merkintöjä.
+- `:suositus` kertoo komponentin käyttötilan. `:uuteen-ui` on suositeltu oletus, `:kaytossa` on aktiivinen ja tuettu komponentti tunnettua käyttötapausta varten ja `:vanha` on uusiin käyttökohteisiin kielletty vanha rakenne. `:ei-suositusta` jätetään vain avoimeen käyttötapaukseen tai tunnettuun esteeseen, kunnes suositus on päätetty. Poistettu API voidaan säilyttää `:korvaa`-listassa migraatioiden lähdeviitteenä. Komponentti ei saa korvata itseään: `:korvaa` listaa vanhat vastineet, ei komponentin omaa funktiota.
 - `:sallitut-vanhemmat` listaa rekisterin komponentti-id:t (tai `:sivu`), joiden lapsena komponentti saa olla. Ryhmä-id tai rooli ei ole kelvollinen vanhempi. Simulaattori hylkää kaikki muut yhdistelmät, joten kun layout-komponentti (`pino`, `suodatinrivi`, `toimintoryhma`, `panel`) saa uuden tyypillisen lapsen, lisää layout-komponentin id lapsen vanhempiin.
 - `:simulaattori-slotit` nimeää EDN-lapsipuulle pakolliset määrärajoitukset, esim. `:kentta {:min 1 :max 1}`. Slottiavaimen pitää kuulua komponentin `:slotit`-joukkoon.
 - `:simulaattori-asetukset` korvaa saman avaimen tuotantoasetuksen simulaattorin EDN-muodossa. Tämä on raja esimerkiksi `tabs :valilehdet`-datan ja `muokkausgrid :rivit`-vektorin käyttämiselle ilman tuotantoatomia.

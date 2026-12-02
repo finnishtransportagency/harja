@@ -67,7 +67,7 @@
     :ryhma :alasvedot
     :luonne :shared-komponentti
     :rooli :syote
-    :suositus :ei-suositusta
+    :suositus :kaytossa
     :korvaa []
     :slotit #{:arvo :vaihtoehdot}
     :tilat #{:normaali :tyhja :estetty}
@@ -84,7 +84,7 @@
     :ryhma :lomakkeet
     :luonne :shared-komponentti
     :rooli :syote
-    :suositus :ei-suositusta
+    :suositus :kaytossa
     :korvaa []
     :slotit #{:arvo}
     :tilat #{:normaali :estetty}
@@ -102,7 +102,7 @@
     :ryhma :alasvedot
     :luonne :shared-komponentti
     :rooli :syote
-    :suositus :ei-suositusta
+    :suositus :kaytossa
     :korvaa []
     :slotit #{:arvo :vaihtoehdot}
     :tilat #{:normaali :tyhja :estetty}
@@ -119,7 +119,7 @@
     :ryhma :toiminnot
     :luonne :shared-komponentti
     :rooli :sisalto
-    :suositus :ei-suositusta
+    :suositus :kaytossa
     :korvaa []
     :slotit #{:ikoni :teksti}
     :tilat #{:normaali}
@@ -135,7 +135,7 @@
     :ryhma :toiminnot
     :luonne :shared-komponentti
     :rooli :toiminto
-    :suositus :ei-suositusta
+    :suositus :kaytossa
     :korvaa []
     :slotit #{:toiminto}
     :tilat #{:normaali :estetty :lataus}
@@ -158,7 +158,7 @@
     :ryhma :toiminnot
     :luonne :shared-komponentti
     :rooli :navigaatio
-    :suositus :ei-suositusta
+    :suositus :kaytossa
     :korvaa []
     :slotit #{}
     :tilat #{:normaali :piilotettu}
@@ -195,7 +195,7 @@
     :ryhma :lomakkeet
     :luonne :shared-komponentti
     :rooli :syote
-    :suositus :ei-suositusta
+    :suositus :kaytossa
     :korvaa []
     :slotit #{:kentta}
     :tilat #{:normaali :tyhja :virhe}
@@ -215,7 +215,7 @@
     :ryhma :lomakkeet
     :luonne :shared-komponentti
     :rooli :syote
-    :suositus :ei-suositusta
+    :suositus :kaytossa
     :korvaa []
     :slotit #{:arvo}
     :tilat #{:normaali :tyhja :estetty}
@@ -235,7 +235,7 @@
     :ryhma :lomakkeet
     :luonne :shared-komponentti
     :rooli :syote
-    :suositus :ei-suositusta
+    :suositus :kaytossa
     :korvaa []
     :slotit #{:arvo}
     :tilat #{:normaali :tyhja :estetty}
@@ -256,7 +256,7 @@
     :ryhma :lomakkeet
     :luonne :shared-komponentti
     :rooli :syote
-    :suositus :ei-suositusta
+    :suositus :kaytossa
     :korvaa []
     :slotit #{:arvo}
     :tilat #{:normaali :tyhja :estetty}
@@ -275,7 +275,7 @@
     :ryhma :lomakkeet
     :luonne :shared-komponentti
     :rooli :syote
-    :suositus :ei-suositusta
+    :suositus :kaytossa
     :korvaa []
     :slotit #{:arvo}
     :tilat #{:normaali :tyhja :estetty}
@@ -294,7 +294,7 @@
     :ryhma :lomakkeet
     :luonne :shared-komponentti
     :rooli :syote
-    :suositus :ei-suositusta
+    :suositus :kaytossa
     :korvaa []
     :slotit #{:arvo}
     :tilat #{:normaali :tyhja :estetty}
@@ -314,7 +314,7 @@
     :ryhma :lomakkeet
     :luonne :shared-komponentti
     :rooli :syote
-    :suositus :ei-suositusta
+    :suositus :kaytossa
     :korvaa []
     :slotit #{:arvo}
     :tilat #{:normaali :tyhja :estetty}
@@ -334,7 +334,7 @@
     :ryhma :lomakkeet
     :luonne :shared-komponentti
     :rooli :syote
-    :suositus :ei-suositusta
+    :suositus :kaytossa
     :korvaa []
     :slotit #{:arvo}
     :tilat #{:normaali :tyhja :estetty}
@@ -353,7 +353,7 @@
     :ryhma :lomakkeet
     :luonne :shared-komponentti
     :rooli :syote
-    :suositus :ei-suositusta
+    :suositus :kaytossa
     :korvaa []
     :slotit #{:arvo :komponentti :info}
     :tilat #{:normaali :tyhja :estetty}
@@ -373,7 +373,7 @@
     :ryhma :lomakkeet
     :luonne :shared-komponentti
     :rooli :syote
-    :suositus :ei-suositusta
+    :suositus :kaytossa
     :korvaa []
     :slotit #{:arvo :valinnat}
     :tilat #{:normaali :tyhja :estetty}
@@ -392,7 +392,7 @@
     :ryhma :lomakkeet
     :luonne :shared-komponentti
     :rooli :syote
-    :suositus :ei-suositusta
+    :suositus :kaytossa
     :korvaa []
     :slotit #{:arvo :vaihtoehdot}
     :tilat #{:normaali :tyhja :estetty}
@@ -412,7 +412,7 @@
     :ryhma :lomakkeet
     :luonne :shared-komponentti
     :rooli :syote
-    :suositus :ei-suositusta
+    :suositus :kaytossa
     :korvaa []
     :slotit #{:arvo :vaihtoehdot}
     :tilat #{:normaali :tyhja :estetty}
@@ -471,7 +471,7 @@
     :ryhma :lomakkeet
     :luonne :shared-komponentti
     :rooli :asettelu
-    :suositus :ei-suositusta
+    :suositus :uuteen-ui
     :korvaa []
     :slotit #{:lapset}
     :tilat #{:normaali}
@@ -662,13 +662,13 @@
     :ryhma :lomakkeet
     :luonne :shared-komponentti
     :rooli :asettelu
-    :suositus :ei-suositusta
+    :suositus :uuteen-ui
     :korvaa []
     :slotit #{:suodattimet}
     :tilat #{:normaali}
     :sallitut-vanhemmat #{:sivu :pino :vaaka :osio :ruudukko}
     :bootstrap-tila :ei-riippuvuutta
-    :kuvaus "Rivittyvä rivi suodattimille. Suodattimia ei ole vielä simulaattorissa."
+    :kuvaus "Rivittyvä rivi suodattimille."
     :funktio "harja.ui.perus/suodatinrivi"
     :asetukset {:data-cy {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "E2E-testien tunniste."}
                 :luokka {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "Lisäluokka."}}}
@@ -677,7 +677,7 @@
     :ryhma :toiminnot
     :luonne :shared-komponentti
     :rooli :asettelu
-    :suositus :ei-suositusta
+    :suositus :kaytossa
     :korvaa []
     :slotit #{:toiminnot}
     :tilat #{:normaali}
@@ -692,7 +692,7 @@
     :ryhma :palautteet
     :luonne :shared-komponentti
     :rooli :palaute
-    :suositus :ei-suositusta
+    :suositus :uuteen-ui
     :korvaa []
     :slotit #{:viesti}
     :tilat #{:lataus :onnistui :virhe}
@@ -773,7 +773,7 @@
     :ryhma :portatut
     :luonne :shared-komponentti
     :rooli :rakenne
-    :suositus :ei-suositusta
+    :suositus :vanha
     :legacy-paatos :legacy
     :korvaa []
     :slotit #{:otsikko :sisalto}
@@ -790,7 +790,7 @@
     :ryhma :gridit
     :luonne :shared-komponentti
     :rooli :taulukko
-    :suositus :ei-suositusta
+    :suositus :kaytossa
     :korvaa []
     :slotit #{:sarakkeet :rivit}
     :tilat #{:normaali :tyhja :vetolaatikko :ryhmaotsikko :sivutettu :yhteenveto}
@@ -811,7 +811,7 @@
     :ryhma :gridit
     :luonne :shared-komponentti
     :rooli :taulukko
-    :suositus :ei-suositusta
+    :suositus :kaytossa
     :korvaa []
     :slotit #{:sarakkeet :rivit}
     :tilat #{:normaali :tyhja :muokkaus}
@@ -835,7 +835,7 @@
     :ryhma :portatut
     :luonne :shared-komponentti
     :rooli :navigaatio
-    :suositus :ei-suositusta
+    :suositus :kaytossa
     :korvaa []
     :slotit #{:otsikot :sisallot}
     :tilat #{:normaali :ei-kayttooikeutta}
@@ -855,7 +855,7 @@
     :ryhma :portatut
     :luonne :shared-komponentti
     :rooli :navigaatio
-    :suositus :ei-suositusta
+    :suositus :kaytossa
     :korvaa []
     :slotit #{:header :vasen :oikea}
     :tilat #{:normaali :suljettu :avoin}
@@ -890,7 +890,7 @@
     :ryhma :palautteet
     :luonne :shared-komponentti
     :rooli :overlay
-    :suositus :ei-suositusta
+    :suositus :kaytossa
     :korvaa []
     :slotit #{:sisalto}
     :tilat #{:avoin :suljettu}
@@ -908,7 +908,7 @@
     :ryhma :lomakkeet
     :luonne :shared-komponentti
     :rooli :syote
-    :suositus :ei-suositusta
+    :suositus :kaytossa
     :korvaa []
     :slotit #{:liite}
     :tilat #{:normaali :kuva :linkki}
@@ -930,7 +930,7 @@
     :ryhma :portatut
     :luonne :shared-komponentti
     :rooli :overlay
-    :suositus :ei-suositusta
+    :suositus :kaytossa
     :korvaa []
     :slotit #{:otsikko :sisalto}
     :tilat #{:avoin :suljettu}
@@ -970,7 +970,7 @@
     :ryhma :palautteet
     :luonne :shared-komponentti
     :rooli :overlay
-    :suositus :ei-suositusta
+    :suositus :kaytossa
     :korvaa []
     :slotit #{:otsikko :sisalto :napit}
     :tilat #{:avoin :suljettu}
@@ -990,7 +990,7 @@
     :ryhma :palautteet
     :luonne :shared-komponentti
     :rooli :palaute
-    :suositus :ei-suositusta
+    :suositus :kaytossa
     :korvaa []
     :slotit #{:viesti}
     :tilat #{:lataus}
@@ -1006,7 +1006,7 @@
     :ryhma :palautteet
     :luonne :shared-komponentti
     :rooli :palaute
-    :suositus :ei-suositusta
+    :suositus :kaytossa
     :korvaa []
     :slotit #{:teksti}
     :tilat #{:normaali}
@@ -1043,7 +1043,7 @@
     :ryhma :palautteet
     :luonne :shared-komponentti
     :rooli :palaute
-    :suositus :ei-suositusta
+    :suositus :kaytossa
     :korvaa []
     :slotit #{:teksti}
     :tilat #{:normaali}
@@ -1058,7 +1058,7 @@
     :ryhma :palautteet
     :luonne :shared-komponentti
     :rooli :overlay
-    :suositus :ei-suositusta
+    :suositus :kaytossa
     :korvaa []
     :slotit #{:otsikko :sisalto :toiminnot}
     :tilat #{:normaali}
@@ -1079,7 +1079,7 @@
     :ryhma :lomakkeet
     :luonne :shared-komponentti
     :rooli :rakenne
-    :suositus :ei-suositusta
+    :suositus :vanha
     :legacy-paatos :legacy
     :korvaa []
     :slotit #{:otsikot-ja-arvot}
@@ -1140,7 +1140,7 @@
     :ryhma :lomakkeet
     :luonne :shared-komponentti
     :rooli :taulukko
-    :suositus :ei-suositusta
+    :suositus :kaytossa
     :korvaa []
     :slotit #{:otsikot-ja-arvot}
     :tilat #{:normaali}
@@ -1156,7 +1156,7 @@
     :ryhma :palautteet
     :luonne :shared-komponentti
     :rooli :palaute
-    :suositus :ei-suositusta
+    :suositus :kaytossa
     :korvaa []
     :slotit #{:teksti}
     :tilat #{:normaali}
@@ -1175,7 +1175,7 @@
     :ryhma :palautteet
     :luonne :shared-komponentti
     :rooli :palaute
-    :suositus :ei-suositusta
+    :suositus :kaytossa
     :korvaa []
     :slotit #{:ensisijainen :toissijainen}
     :tilat #{:normaali}
@@ -1242,8 +1242,20 @@
      ryhmat)))
 
 (def suositukset
-  "Mitä uudessa UI:ssa suositellaan: uuden komponentin käyttöä, vanhaa vastinetta tai ei suositusta."
-  #{:uuteen-ui :vanha :ei-suositusta})
+  "Komponentin käyttötila: uusi oletus, tuettu nykykäyttö, vanha vaihtoehto tai avoin päätös."
+  #{:uuteen-ui :kaytossa :vanha :ei-suositusta})
+
+(def suositus-tekstit
+  "Komponentin käyttötilan ihmisluettava nimi tarkastelusivulle."
+  {:uuteen-ui "Suositeltu uuteen UI:hin"
+   :kaytossa "Tuettu käytössä oleva komponentti"
+   :vanha "Vanha komponentti"
+   :ei-suositusta "Ei suositusta – käyttötapaus tai korvaaja puuttuu"})
+
+(defn suositus-teksti
+  "Palauttaa komponentin käyttötilan ihmisluettavan nimen."
+  [{:keys [suositus]}]
+  (get suositus-tekstit suositus (str suositus)))
 
 (def legacy-paatokset
   "Komponentin elinkaaren päätös. Puuttuva eksplisiittinen päätös johdetaan suosituksesta."
@@ -1257,12 +1269,13 @@
 (defn legacy-paatos
   "Palauttaa komponentin elinkaaripäätöksen.
 
-  Eksplisiittinen `:legacy-paatos` ohittaa johdetun arvon. Uuteen UI:hin suositeltu komponentti
-  on aktiivinen, `:vanha`-suositus on legacy ja `:ei-suositusta` ilman päivitystä jää avoimeksi."
+  Eksplisiittinen `:legacy-paatos` ohittaa johdetun arvon. `:uuteen-ui` ja `:kaytossa`
+  ovat aktiivisia, `:vanha` on legacy ja `:ei-suositusta` ilman päivitystä jää avoimeksi."
   [{:keys [legacy-paatos suositus]}]
   (or legacy-paatos
       (case suositus
         :uuteen-ui :aktiivinen
+        :kaytossa :aktiivinen
         :vanha :legacy
         :paatamatta)))
 

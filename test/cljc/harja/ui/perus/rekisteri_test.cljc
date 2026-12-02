@@ -152,7 +152,7 @@
                rekisteri/legacy-paatos))))
   (testing "päätöstä ei ole päätelty ei-suositusta-komponentille"
     (is (= :paatamatta
-           (rekisteri/legacy-paatos (dissoc (rekisteri/hae :nappi)
+           (rekisteri/legacy-paatos (dissoc (rekisteri/hae :dropdown)
                                       :legacy-paatos)))))
   (testing "tuntematon legacy-päätös hylätään"
     (is (some #(str/includes? % "tuntematon legacy-paatos")
@@ -233,6 +233,25 @@
     (is (some #{"yleiset/tietoja"} (:korvaa tietolista)))
     (is (= :legacy (rekisteri/legacy-paatos (rekisteri/hae :panel))))
     (is (= :legacy (rekisteri/legacy-paatos (rekisteri/hae :tietoja))))))
+
+(deftest uudet-peruskomponentit-suositellaan-uuteen-uihin
+  (doseq [id [:pino :suodatinrivi :tilaviesti]]
+    (is (= :uuteen-ui (:suositus (rekisteri/hae id))) (name id)))
+  (is (not (str/includes? (:kuvaus (rekisteri/hae :suodatinrivi))
+              "ei ole vielä simulaattorissa"))))
+
+(deftest tuotannon-aktiiviset-komponentit-erotetaan-avoimista
+  (is (contains? rekisteri/suositukset :kaytossa))
+  (is (= #{:livi-pudotusvalikko :dropdown :dropdown-panel}
+        (set (map :id (filter #(= :ei-suositusta (:suositus %))
+                       rekisteri/komponentit)))))
+  (doseq [id [:nappi :perusgrid :muokkausgrid :modal :ajax-loader :info-laatikko]]
+    (is (= :kaytossa (:suositus (rekisteri/hae id))) (name id))
+    (is (= :aktiivinen (rekisteri/legacy-paatos (rekisteri/hae id))) (name id)))
+  (doseq [id [:panel :tietoja]]
+    (is (= :vanha (:suositus (rekisteri/hae id))) (name id)))
+  (is (= "Tuettu käytössä oleva komponentti"
+        (rekisteri/suositus-teksti (rekisteri/hae :nappi)))))
 
 (deftest kortti-sallii-panelin-tyypilliset-lapset
   (let [lapset (get (rekisteri/sallitut-lapset) :kortti)]

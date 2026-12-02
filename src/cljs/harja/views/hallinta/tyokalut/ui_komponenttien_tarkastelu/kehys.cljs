@@ -161,7 +161,8 @@
       [:dt "Asetukset"]
       [:dd [asetukset-taulukko asetukset]]
       [:dt "Suositus"]
-      [:dd [:span {:data-cy "ui-komponenttien-tarkastelu-suositus"} (some-> (:suositus komponentti) name)]]
+      [:dd [:span {:data-cy "ui-komponenttien-tarkastelu-suositus"}
+            (rekisteri/suositus-teksti komponentti)]]
       [:dt "Elinkaaripäätös"]
       [:dd [legacy-paatos-merkki komponentti]]
       [:dt "Korvaa"]
