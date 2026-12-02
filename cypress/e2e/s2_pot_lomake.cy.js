@@ -446,10 +446,12 @@ describe("POT2 luonnos puutteellisilla tiedoilla", function() {
         cy.get('[data-cy=pot-tallenna]').should('not.be.disabled').click();
 
         cy.wait('@tallenna-ilmoitus', {timeout: ajaxLoaderTimeout}).its('response.statusCode').should('eq', 200);
-        cy.get('[data-cy=paallystysilmoitukset-grid]').gridOtsikot().then(($gridOtsikot) => {
-            cy.wrap($gridOtsikot.grid.find('tbody')).contains('E2E-Testi').parentsUntil('tbody').then(($rivi) => {
-                expect($rivi.find('td').eq($gridOtsikot.otsikot.get('Tila')).text().trim()).to.contain('Kesken')
-            })
+        // Tallennuksen jälkeen lista latautuu uudelleen, joten rivi haetaan Cypressin uudelleenyrityksen piirissä
+        cy.contains('[data-cy=paallystysilmoitukset-grid] tbody tr', 'E2E-Testi', {timeout: ajaxLoaderTimeout}).should('exist');
+        cy.get('[data-cy=paallystysilmoitukset-grid]').gridOtsikot().then(({otsikot}) => {
+            cy.contains('[data-cy=paallystysilmoitukset-grid] tbody tr', 'E2E-Testi', {timeout: ajaxLoaderTimeout})
+                .find('td').eq(otsikot.get('Tila'))
+                .should('contain.text', 'Kesken');
         });
     });
 
