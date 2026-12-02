@@ -107,6 +107,13 @@
                                 (str ".ui-kenttaleveys-" (name leveys))))]]
     (is (= arvo (get (:ilmoitukset saanto) "--ui-kenttaleveys")))))
 
+(deftest tekstityyli-ja-kortin-reuna-ovat-nimettyja-sanastoarvoja
+  (is (= "1rem" (get (:ilmoitukset (first (saannot-valitsimelle ".ui-tekstityyli-alaotsikko")))
+                   "--ui-teksti-koko")))
+  (is (= "@green-dark"
+         (get (:ilmoitukset (first (saannot-valitsimelle ".ui-kortti-reuna-onnistui")))
+           "--ui-kortti-reuna"))))
+
 (deftest otsikoton-suodatin-kohdistaa-kontrollin-syoteriville
   (let [saanto (first (saannot-valitsimelle ".ui-suodatin-ilman-otsikkoa > *"))]
     (is (= "flex" (get (:ilmoitukset saanto) "display")))

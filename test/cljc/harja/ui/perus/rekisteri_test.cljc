@@ -62,7 +62,9 @@
                   :osio {:vali :vali}
                   :ruudukko {:vali :vali
                              :jako :ruudukkojako}
-                  :kortti {:savy :savy}
+                  :kortti {:savy :savy
+                           :reuna :savy}
+                  :teksti {:tyyli :tekstityyli}
                   :merkki {:savy :savy}
                   :suodatin {:leveys :kenttaleveys}
                   :kenttaryhma {:leveys :kenttaleveys}}]
@@ -75,6 +77,13 @@
         (is (= oletus (get-in komponentti [:asetukset asetus :oletus])))
         (is (= (str "ui-" (name sanasto-id) "-" (name oletus))
                (sanasto/luokat sanasto-id)))))))
+
+(deftest simulaattorin-ikonit-ovat-johdettu-yhteinen-tunnusjoukko
+  (doseq [id [:ikoni-ja-teksti :nappi :linkki :info-laatikko]]
+    (is (= rekisteri/simulaattori-ikonit
+          (get-in (rekisteri/hae id)
+            [:simulaattori-asetukset :ikoni :arvot]))
+      (str id " ei käytä yhteistä simulaattori-ikonijoukkoa"))))
 
 (deftest ankkuri-johdetaan-id-sta
   (is (= "ui-komponenttien-tarkastelu-nappi" (rekisteri/ankkuri {:id :nappi}))))

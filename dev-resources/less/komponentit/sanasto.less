@@ -62,6 +62,34 @@
   --ui-kenttaleveys: 100%;
 }
 
+.ui-tekstintasaus-alku {
+  --ui-tekstintasaus: start;
+}
+
+.ui-tekstintasaus-keskelle {
+  --ui-tekstintasaus: center;
+}
+
+.ui-tekstintasaus-loppu {
+  --ui-tekstintasaus: end;
+}
+
+.ui-tekstityyli-perus {
+  --ui-teksti-koko: inherit;
+  --ui-teksti-paino: inherit;
+  --ui-teksti-rivikorkeus: inherit;
+}
+
+.ui-tekstityyli-alaotsikko {
+  --ui-teksti-koko: 1rem;
+  --ui-teksti-paino: 600;
+  --ui-teksti-rivikorkeus: 1.5rem;
+}
+
+.ui-ruudukkojako-2-1 {
+  --ui-ruudukko-palstat: minmax(0, 2fr) minmax(0, 1fr);
+}
+
 .ui-ruudukkojako-tasainen {
   --ui-ruudukko-palstat: var(--ui-ruudukko-palstat-tasainen);
 }
@@ -72,4 +100,25 @@
 
 .ui-ruudukkojako-7-5 {
   --ui-ruudukko-palstat: minmax(0, 7fr) minmax(0, 5fr);
+}
+
+.ui-kortti-reuna-ei,
+.ui-kortti-reuna-neutraali {
+  --ui-kortti-reuna: @gray220;
+}
+
+.ui-kortti-reuna-info {
+  --ui-kortti-reuna: @blue-dark;
+}
+
+.ui-kortti-reuna-varoitus {
+  --ui-kortti-reuna: @lemon-dark;
+}
+
+.ui-kortti-reuna-onnistui {
+  --ui-kortti-reuna: @green-dark;
+}
+
+.ui-kortti-reuna-virhe {
+  --ui-kortti-reuna: @red-dark;
 }

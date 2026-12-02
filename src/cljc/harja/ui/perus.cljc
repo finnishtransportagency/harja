@@ -53,9 +53,11 @@
 
 (defn teksti
   "Turvallinen merkkijonona annettu kappaleteksti ilman ulkomarginaalia."
-  [{:keys [teksti data-cy luokka]}]
+  [{:keys [teksti data-cy luokka] :as asetukset}]
   {:pre [(string? teksti)]}
-  [:p {:class (luokat "ui-teksti" luokka)
+  [:p {:class (luokat "ui-teksti"
+                  (sanasto/luokat {:tyyli :tekstityyli} asetukset)
+                  luokka)
        :data-cy data-cy}
    teksti])
 
@@ -144,7 +146,8 @@
                :aria-labelledby otsikko-id
                :data-cy (or data-cy id)}
      [otsikkotagi {:id otsikko-id :class "ui-osio-otsikko"} otsikko]
-     (into [:div {:class "ui-osio-sisalto"}] sisalto)]))
+     (when (seq sisalto)
+       (into [:div {:class "ui-osio-sisalto"}] sisalto))]))
 
 (defn ruudukko
   "Responsiivinen 1–6-palstainen grid, joka tukee nimettyjä epäsymmetrisiä jakoja."
@@ -176,9 +179,9 @@
   Avattava kortti on kontrolloitu: käyttöpaikka omistaa `:auki?`-tilan ja saa uuden arvon
   `:vaihda-fn`-callbackilta."
   [{:keys [id otsikko otsikkotaso kuvaus toiminto alatunniste data-cy luokka koko
-           avattava? auki? vaihda-fn]
+           avattava? auki? vaihda-fn reuna]
     merkki-asetukset :merkki
-    :or {koko :oletus otsikkotaso 3 avattava? false} :as asetukset} & sisalto]
+    :or {koko :oletus otsikkotaso 3 avattava? false reuna :ei} :as asetukset} & sisalto]
   {:pre [(and (string? id) (not (str/blank? id)))
          (and (integer? otsikkotaso) (<= 1 otsikkotaso 6))
          (kortti-koot koko)
@@ -199,6 +202,7 @@
     [:article {:id id
                :class (luokat "ui-kortti"
                          (sanasto/luokat {:savy :savy} asetukset)
+                         (sanasto/luokat "ui-kortti-reuna" :savy reuna)
                          (when (= :pieni koko) "ui-kortti-pieni")
                          (when avattava? "ui-kortti-avattava")
                          (when avattava? (if auki? "ui-kortti-auki" "ui-kortti-kiinni"))
@@ -218,6 +222,14 @@
                         :aria-controls sisalto-id
                         :data-cy data-cy-avaus
                         :on-click (fn [_] (vaihda-fn (not auki?)))}
+               [:span {:class "ui-kortti-avausikoni"
+                       :aria-hidden true}
+                [:img {:class "ui-kortti-avausikoni-kuva"
+                       :src (str "images/harja-icons/navigation/"
+                              (if auki? "up" "down")
+                              ".svg")
+                       :alt ""
+                       :aria-hidden true}]]
                otsikko]
               otsikko)])
          (when kuvaus
@@ -239,7 +251,8 @@
 (defn tietolista
   "Semanttinen otsikko-arvo-lista. Vain nil-arvoiset rivit jätetään pois."
   [{:keys [rivit data-cy luokka otsikkoleveys tiivis? viivat?]
-    :or {otsikkoleveys :keski tiivis? false viivat? true}}]
+    :or {otsikkoleveys :keski tiivis? false viivat? true}
+    :as asetukset}]
   {:pre [(vector? rivit)
          (every? #(and (map? %)
                        (contains? % :otsikko)
@@ -253,6 +266,7 @@
          (boolean? viivat?)]}
   (into [:dl {:class (luokat "ui-tietolista"
                        (str "ui-tietolista-otsikkoleveys-" (name otsikkoleveys))
+                       (sanasto/luokat {:arvojen-tasaus :tekstintasaus} asetukset)
                        (when tiivis? "ui-tietolista-tiivis")
                        (when-not viivat? "ui-tietolista-ilman-viivoja")
                        luokka)

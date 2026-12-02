@@ -52,9 +52,11 @@ Nykyiset sanastot:
 | Sanasto | Arvot | Oletus | Tyypillinen public API |
 | --- | --- | --- | --- |
 | `:vali` | `:pieni`, `:keski`, `:suuri` | `:keski` | `{:vali :pieni}` |
-| `:sivuleveys` | `:pieni`, `:keski`, `:suuri` | `:suuri` | `{:leveys :keski}` |
+| `:sivuleveys` | `:pieni`, `:keski`, `:suuri`, `:taysi` | `:suuri` | `{:leveys :taysi}` |
 | `:savy` | `:ei`, `:neutraali`, `:info`, `:varoitus`, `:onnistui`, `:virhe` | `:ei` | `{:savy :info}` |
 | `:kenttaleveys` | `:pieni`, `:keski`, `:suuri`, `:sisalto`, `:taysi` | `:taysi` | `{:leveys :sisalto}` |
+| `:tekstintasaus` | `:alku`, `:keskelle`, `:loppu` | `:alku` | `{:arvojen-tasaus :loppu}` |
+| `:tekstityyli` | `:perus`, `:alaotsikko` | `:perus` | `{:tyyli :alaotsikko}` |
 | `:nappivariantti` | `:ensisijainen`, `:toissijainen`, `:reunaton`, `:myonteinen`, `:kielteinen`, `:varoitus` | `:ensisijainen` (vain simulaattori/EDN; `napit/nappi` ei lisää luokkaa ilman asetusta) | `{:variantti :myonteinen}` |
 
 - Komponentti kutsuu sanastoa karttakäyttöliittymän kautta, esimerkiksi `(sanasto/luokat {:savy :savy} asetukset)` tai `(sanasto/luokat {:leveys :kenttaleveys} asetukset)`.
@@ -84,6 +86,8 @@ Työjärjestys on pakollinen. Älä aloita toteutuksesta.
 - `:data-cy` on oletuksena `:id`. `:luokka` lisätään juurielementille.
 - Valinta välitetään callbackille täsmälleen siinä muodossa kuin vaihtoehto annettiin.
 - Tokenit ovat nimettyjä (`:pieni`, `:keski`, `:suuri`). Vapaata CSS:ää tai pikseliarvoja ei välitetä asetuksina.
+- Simulaattorin EDN ei sisällä Hiccupia tai funktioita. `:ikoni` annetaan rekisterin ikonitunnuksena (`:lisaa`, `:vahvista`, `:peruuta`, `:lataa`, `:raportti`, `:huomio`), ja renderer ratkaisee tunnuksen olemassa olevaan `harja.ui.ikonit`-komponenttiin.
+- Sama ikonitunnusjoukko koskee nappia, linkkiä, `ikoni-ja-teksti`-komponenttia ja info-laatikkoa; käyttöpaikka ei valitse CSS-luokkaa tai fontti-ikoniin viittaavaa merkkijonoa.
 
 ## Komponenttien käyttö (näkymät ja esimerkkisivut)
 
@@ -117,6 +121,11 @@ Rakennetestit kattavat vain cljc-puolen hiccupin. CLJS-esikatselut ja CSS-käytt
 - `scrollWidth === viewport` todistaa vain vaakavierityksen puuttumisen, ei screenshot-replikaation paikan, leveyden tai rivityksen. Kun pilotti toistaa tuotantonäkymää, ota tuotannosta ja pilotista samat `getBoundingClientRect`-mitat vakaille `data-cy`-ankkureille ja kontrollien näkyville syöte-elementeille.
 - Jos tuotannossa kaksi kontrollia on samalla rivillä, niiden pystysuorien keskipisteiden ero on korkeintaan 4 px myös pilotissa. Käytä nimettyä `:leveys`-arvoa; fit-content-tapaukseen käytetään `:kenttaleveys :sisalto`, ei vapaata CSS:ää tai pikseliarvoa.
 - Kontrollien mitan tai tuotantoa vastaavan rivisijoittelun muutos ei ole `hyväksytty normalisointi` ilman omaa perusteltua hyväksyntää. Älä hyväksy replikaatiota pelkästä toiminnallisuudesta tai siitä, ettei sivu vuoda.
+- Vertaa myös typografista hierarkiaa: `font-size`, `font-weight` ja `line-height` pää- ja alaotsikolle sekä kontrollin labelille.
+- Vertaa ryhmien DOM-rajat: yksi tuotannon reunakortti on yksi pilottikortti, viisi tuotannon yhteenvetolohkoa ei saa korvata yhdellä pinnalla.
+- Vertaa korostettujen tilalohkojen reunus- ja taustaväri sekä sisälohkon suora vanhempi. Puuttuva vihreä/punainen tilareuna ei ole hyväksytty normalisointi.
+- Laske ikonit kontekstista: nappi, linkki, info-laatikko ja otsakkeen tila. Tarkista sekä luokka että määrä tuotantoa vasten; pelkkä ikonialueen leveys ei riitä.
+- Vertaa kontrollien suoraa rivi-/pinoasemaa; `scrollWidth === viewport` ei todista tätä.
 
 Pienin uudelleenkäytettävä kontrollimittaus:
 
@@ -139,6 +148,7 @@ if (ero > 4) throw new Error(`Kontrollit eivät ole samalla rivillä: ${ero}px`)
 - domain-tila pysyy näkymän vastuulla
 - olemassa olevia Bootstrap-käyttöpaikkoja ei ole muutettu
 - selainpolku toimii normaalitilassa ja olennaisessa rajatilassa
+- visuaalireferenssin otsake-, ryhmä- ja tilalohkojen rect- sekä computed-style-mittaukset on kirjattu
 
 ## Lopputiivistys
 

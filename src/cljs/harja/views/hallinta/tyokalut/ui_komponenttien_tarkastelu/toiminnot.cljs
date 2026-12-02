@@ -6,6 +6,7 @@
             [harja.ui.perus.sanasto :as sanasto]
             [harja.ui.yleiset :as yleiset]
             [harja.views.hallinta.tyokalut.ui-komponenttien-tarkastelu.kehys :as kehys]
+            [harja.views.hallinta.tyokalut.ui-komponenttien-tarkastelu.simulaattori-ikonit :as simulaattori-ikonit]
             [harja.views.hallinta.tyokalut.ui-komponenttien-tarkastelu.rekisterointi :refer [register!]]))
 
 (defn- nappi [komponentti]
@@ -41,6 +42,10 @@
         [napit/nappi "Vanha :luokka" toiminto
          {:luokka "nappi-toissijainen"
           :data-cy (str ankkuri "-luokka")}]]
+        [napit/nappi "Lisää rivi" toiminto
+         {:variantti :toissijainen
+          :ikoni (simulaattori-ikonit/renderoi :lisaa)
+          :data-cy (str ankkuri "-ikoni")}]
        [napit/nappi "Esimerkkitoiminto" toiminto
         {:data-cy (str ankkuri "-painike")
          :variantti :toissijainen}]
@@ -53,13 +58,14 @@
   (if (string? arvo) arvo oletus))
 
 (defn- nappi-simulaattorissa [solmu tila _lapsi-fn]
-  (let [{:keys [teksti variantti disabled tallennus-kaynnissa? data-cy]} (:asetukset solmu)]
+  (let [{:keys [teksti variantti disabled tallennus-kaynnissa? data-cy ikoni]} (:asetukset solmu)]
     [napit/nappi
      (tekstiarvo teksti "")
      (fn [] (reset! (:tila tila) :onnistui))
      {:variantti (or variantti (get-in sanasto/sanastot [:nappivariantti :oletus]))
       :disabled (true? disabled)
       :tallennus-kaynnissa? (true? tallennus-kaynnissa?)
+      :ikoni (simulaattori-ikonit/renderoi ikoni)
       :data-cy (tekstiarvo data-cy "ui-simulaattori-nappi")}]))
 
 (defn- ikoni-ja-teksti [komponentti]
@@ -75,6 +81,9 @@
        [:p "Klikattava teksti. Käyttöpaikka antaa toiminnon, disabloitu linkki ei ole klikattava."]
        [:div {:data-cy (str ankkuri "-juuri")}
         [yleiset/linkki "Klikkaa minua" #(swap! klikkaukset inc) {:luokka "linkki" :block? true}]
+        [yleiset/linkki "Raportti" #(swap! klikkaukset inc)
+         {:ikoni (simulaattori-ikonit/renderoi :raportti)
+          :block? true}]
         [yleiset/linkki "Disabloitu" #(swap! klikkaukset inc) {:disabloitu? true :block? true}]]
        [:p {:data-cy (str ankkuri "-arvo")}
         (str "Klikkauksia: " @klikkaukset)]])))
@@ -86,19 +95,24 @@
     [:p "Katso murupolku sivun yläreunasta."]]])
 
 (defn- ikoni-ja-teksti-simulaattorissa [solmu _tila _lapsi-fn]
-  [:div {:data-cy "ui-simulaattori-ikoni-ja-teksti"}
-   [ikonit/ikoni-ja-teksti [ikonit/livicon-info-sign]
-    (tekstiarvo (get-in solmu [:asetukset :teksti]) "")]])
+  (let [{:keys [ikoni teksti]} (:asetukset solmu)]
+    [:div {:data-cy "ui-simulaattori-ikoni-ja-teksti"}
+     [ikonit/ikoni-ja-teksti
+      (or (simulaattori-ikonit/renderoi ikoni)
+          [ikonit/livicon-info-sign])
+      (tekstiarvo teksti "")]]))
 
-(defn- linkki-simulaattorissa-sisalto [otsikko disabloitu?]
+(defn- linkki-simulaattorissa-sisalto [otsikko disabloitu? ikoni]
   (r/with-let [klikkaukset (r/atom 0)]
     [:div {:data-cy "ui-simulaattori-linkki"}
-     [yleiset/linkki otsikko #(swap! klikkaukset inc) {:disabloitu? disabloitu?}]
+     [yleiset/linkki otsikko #(swap! klikkaukset inc)
+      {:disabloitu? disabloitu?
+       :ikoni (simulaattori-ikonit/renderoi ikoni)}]
      [:p (str "Klikkauksia: " @klikkaukset)]]))
 
 (defn- linkki-simulaattorissa [solmu _tila _lapsi-fn]
-  (let [{:keys [otsikko disabloitu?]} (:asetukset solmu)]
-    [linkki-simulaattorissa-sisalto (tekstiarvo otsikko "") (true? disabloitu?)]))
+  (let [{:keys [otsikko disabloitu? ikoni]} (:asetukset solmu)]
+    [linkki-simulaattorissa-sisalto (tekstiarvo otsikko "") (true? disabloitu?) ikoni]))
 
 (register! :nappi {:esikatselu nappi
                    :renderoi nappi-simulaattorissa})

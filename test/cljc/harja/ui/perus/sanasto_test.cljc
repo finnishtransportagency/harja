@@ -45,10 +45,19 @@
   (is (= {:arvot #{:ei :neutraali :info :varoitus :onnistui :virhe}
           :oletus :ei}
         (:savy sanasto/sanastot)))
+  (is (= {:arvot #{:pieni :keski :suuri :taysi}
+          :oletus :suuri}
+        (:sivuleveys sanasto/sanastot)))
   (is (= {:arvot #{:pieni :keski :suuri :taysi :sisalto}
           :oletus :taysi}
         (:kenttaleveys sanasto/sanastot)))
-  (is (= {:arvot #{:tasainen :7-5 :5-7}
+  (is (= {:arvot #{:alku :keskelle :loppu}
+          :oletus :alku}
+        (:tekstintasaus sanasto/sanastot)))
+  (is (= {:arvot #{:perus :alaotsikko}
+          :oletus :perus}
+        (:tekstityyli sanasto/sanastot)))
+  (is (= {:arvot #{:tasainen :2-1 :7-5 :5-7}
           :oletus :tasainen}
         (:ruudukkojako sanasto/sanastot))))
 

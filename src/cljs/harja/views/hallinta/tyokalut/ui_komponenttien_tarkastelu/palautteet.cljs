@@ -6,6 +6,7 @@
             [harja.ui.varmista-kayttajalta :as varmista]
             [harja.ui.yleiset :as yleiset]
             [harja.views.hallinta.tyokalut.ui-komponenttien-tarkastelu.kehys :as kehys]
+            [harja.views.hallinta.tyokalut.ui-komponenttien-tarkastelu.simulaattori-ikonit :as simulaattori-ikonit]
             [harja.views.hallinta.tyokalut.ui-komponenttien-tarkastelu.rekisterointi :refer [register!]]))
 
 (defn- merkkijono [arvo]
@@ -39,20 +40,28 @@
   [kehys/kortti komponentti
    [:p "Tyypitelty ilmoitus. Tyyppi määrää ikonin ja värin."]
    [:div {:data-cy (kehys/ankkuri komponentti "-juuri")}
-    (for [tyyppi [:varoitus :onnistunut :neutraali :huolto]]
+    (for [tyyppi [:varoitus :onnistunut :neutraali :vahva-ilmoitus :huolto]]
       [:div {:key (name tyyppi)
              :data-cy (kehys/ankkuri komponentti "-" (name tyyppi))}
-       [yleiset/info-laatikko tyyppi (str "Esimerkkiviesti: " (name tyyppi))]])]])
+       [yleiset/info-laatikko
+        tyyppi
+        (str "Esimerkkiviesti: " (name tyyppi))
+        nil
+        nil
+        (when (= :vahva-ilmoitus tyyppi)
+          {:ikoni-fn #(simulaattori-ikonit/renderoi :huomio)})]])]])
 
 (def ^:private simulaattorin-info-tyypit #{:varoitus :onnistunut :neutraali :vahva-ilmoitus :huolto})
 
 (defn- info-laatikko-simulaattorissa [solmu _tila _lapsi-fn]
-  (let [{:keys [tyyppi ensisijainen-viesti toissijainen-viesti]} (:asetukset solmu)]
+  (let [{:keys [tyyppi ensisijainen-viesti toissijainen-viesti ikoni]} (:asetukset solmu)]
     [:div {:data-cy "ui-simulaattori-info-laatikko"}
      [yleiset/info-laatikko (get simulaattorin-info-tyypit tyyppi :neutraali)
       (merkkijono ensisijainen-viesti)
       (merkkijono toissijainen-viesti)
-      nil]]))
+      nil
+      (when ikoni
+        {:ikoni-fn #(simulaattori-ikonit/renderoi ikoni)})]]))
 
 (defn- varmista-kayttajalta [komponentti]
   (r/with-let [suoritettu (r/atom 0)]

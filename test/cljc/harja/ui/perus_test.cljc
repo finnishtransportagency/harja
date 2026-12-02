@@ -29,11 +29,16 @@
     (is (ifn? renderoi) "teksti-komponentti puuttuu public API:sta")
     (when renderoi
       (let [hiccup (renderoi {:teksti "Tarjouksen mukaisten tavoitehintojen syöttö."
+                              :tyyli :alaotsikko
                               :data-cy "tarjoushinnat-kuvaus"})]
         (is (= :p (first hiccup)))
-        (is (= "ui-teksti" (:class (attribuutit hiccup))))
+        (is (= "ui-teksti ui-tekstityyli-alaotsikko" (:class (attribuutit hiccup))))
         (is (= "tarjoushinnat-kuvaus" (:data-cy (attribuutit hiccup))))
         (is (= "Tarjouksen mukaisten tavoitehintojen syöttö." (get hiccup 2)))))))
+
+(deftest teksti-hylkaa-tuntemattoman-tekstityylin
+  (is (thrown? #?(:clj AssertionError :cljs js/Error)
+        (ui/teksti {:teksti "Urakka" :tyyli :mainos}))))
 
 (deftest lomake-omistaa-formin-submit-rakenteen
   (let [oletus-ehkaisty? (atom false)
@@ -161,6 +166,13 @@
   (is (thrown? #?(:clj AssertionError :cljs js/Error)
         (ui/sailio {:sisareuna :ei-vapaata-css} [:main]))))
 
+(deftest sailio-tukee-tayden-leveyden-sanastoa
+  (is (= "ui-sailio ui-sailio-leveys-taysi ui-sailio-sisareuna-pieni"
+        (:class (attribuutit
+                  (ui/sailio {:leveys :taysi
+                             :sisareuna :pieni}
+                    [:main]))))))
+
 (deftest sailio-keskittaa-vain-kun-keskita-on-tosi
   (is (= "ui-sailio ui-sailio-leveys-suuri ui-sailio-sisareuna-keski ui-sailio-keskita"
         (:class (attribuutit (ui/sailio {:keskita? true} [:main])))))
@@ -183,6 +195,12 @@
                  #(= "ui-osio-sisalto" (:class %)))
             2)))))
 
+(deftest osio-ei-renderoi-tyhjaa-sisalto-wrapperia
+  (let [hiccup (ui/osio {:id "urakkakatsaus"
+                         :otsikko "Urakan yhteenveto"})]
+    (is (nil? (loyda hiccup :div
+                #(= "ui-osio-sisalto" (:class %)))))))
+
 (deftest osio-hylkaa-puuttuvan-id-n-ja-tuntemattoman-otsikkotason
   (is (thrown? #?(:clj AssertionError :cljs js/Error)
         (ui/osio {:otsikko "Otsikko"} [:p "Sisältö"])))
@@ -202,7 +220,7 @@
       (is (= 1 (count (subvec hiccup 2)))))))
 
 (deftest ruudukko-renderoi-epasymmetrisen-jaon
-  (doseq [jako [:7-5 :5-7]]
+  (doseq [jako [:2-1 :7-5 :5-7]]
     (let [hiccup (ui/ruudukko {:jako jako}
                   [:article "Ensimmäinen"]
                   [:article "Toinen"])]
@@ -223,12 +241,16 @@
         (ui/ruudukko {:jako :vapaa} [:article]))))
 
 (deftest kortti-asettaa-savy-sanaston-oletuksen-ja-arvon
-  (is (= "ui-kortti ui-savy-ei"
+  (is (= "ui-kortti ui-savy-ei ui-kortti-reuna-ei"
         (:class (attribuutit (ui/kortti {:id "kortti"})))))
-  (is (= "ui-kortti ui-savy-info"
+  (is (= "ui-kortti ui-savy-info ui-kortti-reuna-ei"
         (:class (attribuutit (ui/kortti {:id "kortti" :savy :info})))))
+  (is (= "ui-kortti ui-savy-ei ui-kortti-reuna-onnistui"
+        (:class (attribuutit (ui/kortti {:id "kortti" :reuna :onnistui})))))
   (is (thrown? #?(:clj AssertionError :cljs js/Error)
-        (ui/kortti {:id "kortti" :savy :tuntematon}))))
+        (ui/kortti {:id "kortti" :savy :tuntematon})))
+  (is (thrown? #?(:clj AssertionError :cljs js/Error)
+        (ui/kortti {:id "kortti" :reuna :mainos}))))
 
 (deftest avattava-kortti-kayttaa-natiivipainiketta-ja-kontrolloitua-tilaa
   (let [muutos (atom nil)
@@ -241,7 +263,9 @@
         avauspainike (loyda hiccup :button
                        #(= "tavoitehinnan-ylitys-avauspainike" (:id %)))
         sisalto (loyda hiccup :div
-                  #(= "tavoitehinnan-ylitys-sisalto" (:id %)))]
+                  #(= "tavoitehinnan-ylitys-sisalto" (:id %)))
+        avausikoni (loyda avauspainike :img
+                      #(= "ui-kortti-avausikoni-kuva" (:class %)))]
     (is (= {:id "tavoitehinnan-ylitys-avauspainike"
             :type "button"
             :aria-expanded false
@@ -250,6 +274,9 @@
             :class "ui-kortti-avauspainike"}
           (dissoc (attribuutit avauspainike) :on-click)))
     (is (= true (:hidden (attribuutit sisalto))))
+    (is (= "images/harja-icons/navigation/down.svg" (:src (attribuutit avausikoni))))
+    (is (= "" (:alt (attribuutit avausikoni))))
+    (is (= true (:aria-hidden (attribuutit avausikoni))))
     ((:on-click (attribuutit avauspainike)) nil)
     (is (= true @muutos))))
 
@@ -330,6 +357,7 @@
 (deftest tietolista-renderoi-semanttiset-rivit-ja-sailyttaa-hiccup-arvon
   (let [hiccup (ui/tietolista {:data-cy "urakan-tiedot"
                                 :otsikkoleveys :suuri
+                                :arvojen-tasaus :loppu
                                 :tiivis? true
                                 :viivat? false
                                 :rivit [{:otsikko "Urakka" :arvo "Esimerkkiurakka"}
@@ -338,7 +366,7 @@
         juuri (attribuutit hiccup)]
     (is (= :dl (first hiccup)))
     (is (= "urakan-tiedot" (:data-cy juuri)))
-    (is (= "ui-tietolista ui-tietolista-otsikkoleveys-suuri ui-tietolista-tiivis ui-tietolista-ilman-viivoja"
+    (is (= "ui-tietolista ui-tietolista-otsikkoleveys-suuri ui-tekstintasaus-loppu ui-tietolista-tiivis ui-tietolista-ilman-viivoja"
           (:class juuri)))
     (is (= ["Urakka" "Tila"]
            (->> hiccup
@@ -352,7 +380,9 @@
 
 (deftest tietolista-hylkaa-tuntemattoman-otsikkoleveyden
   (is (thrown? #?(:clj AssertionError :cljs js/Error)
-        (ui/tietolista {:otsikkoleveys :liian-levea :rivit []}))))
+        (ui/tietolista {:otsikkoleveys :liian-levea :rivit []})))
+  (is (thrown? #?(:clj AssertionError :cljs js/Error)
+        (ui/tietolista {:arvojen-tasaus :oikea :rivit []}))))
 
 (deftest tietolista-hylkaa-puutteen-ja-virheellisen-rivikartan
   (is (thrown? #?(:clj AssertionError :cljs js/Error)
@@ -412,7 +442,7 @@
           (:data-cy (attribuutit hiccup))))
     (is (= "urakkatiedot-otsikko"
           (:aria-labelledby (attribuutit hiccup))))
-    (is (= "ui-kortti ui-savy-ei ui-kortti-pieni oma-kortti"
+    (is (= "ui-kortti ui-savy-ei ui-kortti-reuna-ei ui-kortti-pieni oma-kortti"
           (:class (attribuutit hiccup))))
     (is (= "Urakkatiedot"
           (nth (loyda hiccup :h2 (constantly true)) 2)))

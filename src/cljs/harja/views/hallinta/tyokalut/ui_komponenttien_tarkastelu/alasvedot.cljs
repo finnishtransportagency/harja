@@ -76,7 +76,7 @@
     :else (str vaihtoehto)))
 
 (defn- livi-pudotusvalikko-simulaattorissa-sisalto [solmu]
-  (r/with-let [valinta (r/atom nil)]
+  (r/with-let [valinta (r/atom (get-in solmu [:asetukset :valinta]))]
     (let [{:keys [otsikko valinnat optiot]} (:asetukset solmu)
           kentta-attribuutit (:kentta-attribuutit solmu)
           elementin-id (or (:id kentta-attribuutit)

@@ -597,6 +597,13 @@
   (let [ankkuri (kehys/ankkuri komponentti)]
     [kehys/kortti komponentti
      [:p "Semanttinen otsikko-arvo-lista ilman Bootstrap-luokkia. Nil-arvoiset rivit jätetään pois."]
+     [kehys/sanastovariaatiot komponentti
+      (fn [asetukset]
+        [ui/tietolista
+         (merge {:data-cy (str ankkuri "-tasaus-variaatio")
+                 :rivit [{:otsikko "Tavoitehinta"
+                          :arvo "4 860 000 €"}]}
+           asetukset)])]
      [ui/kortti {:id (str ankkuri "-esimerkki")
                  :otsikko "Urakan tiedot"
                  :kuvaus "Responsiivinen kortin sisältö normaalilla ja pitkällä arvolla."
@@ -606,6 +613,7 @@
       [ui/tietolista
        {:data-cy (str ankkuri "-juuri")
         :otsikkoleveys :suuri
+        :arvojen-tasaus :loppu
         :rivit [{:otsikko "Nimi"
                  :arvo [:span {:data-cy (str ankkuri "-arvo")} "Pohjois-Suomen hoitourakka 2026–2030"]}
                 {:otsikko "Tila"
@@ -625,7 +633,7 @@
   [ui/tietolista
    (merge {:data-cy "ui-simulaattori-tietolista"}
      (select-keys (:asetukset solmu)
-       [:rivit :otsikkoleveys :tiivis? :viivat? :data-cy :luokka]))])
+       [:rivit :otsikkoleveys :arvojen-tasaus :tiivis? :viivat? :data-cy :luokka]))])
 
 (register! :tietolista {:esikatselu tietolista
                          :renderoi tietolista-simulaattorissa})
@@ -640,7 +648,7 @@
 (defn- teksti-simulaattorissa [solmu _tila _lapsi-fn]
   [ui/teksti
    (merge {:data-cy "ui-simulaattori-teksti"}
-     (select-keys (:asetukset solmu) [:teksti :data-cy :luokka]))])
+     (select-keys (:asetukset solmu) [:teksti :tyyli :data-cy :luokka]))])
 
 (register! :teksti {:esikatselu teksti
                     :renderoi teksti-simulaattorissa})
@@ -724,7 +732,7 @@
                      :data-cy "ui-simulaattori-kortti"}
                (select-keys asetukset
                  [:otsikko :otsikkotaso :kuvaus :toiminto :merkki :alatunniste :koko :savy
-                  :avattava? :data-cy :luokka])
+                  :reuna :avattava? :data-cy :luokka])
                (when (:avattava? asetukset)
                  {:auki? @auki?
                   :vaihda-fn #(reset! auki? %)}))]

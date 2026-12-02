@@ -93,6 +93,7 @@
 (deftest kelvolliset-asetukset-hyvaksytaan
   (is (simulaattori/kelvollinen?
         (livi-asetuksilla {:otsikko "Urakkatyyppi"
+                           :valinta "Hoito"
                            :valinnat [{:arvo :hoito :nimi "Hoito"}]
                            :optiot {:data-cy "urakkatyyppi"}}))))
 
@@ -300,6 +301,33 @@
                          :otsikko "Päätös"
                          :merkki {:teksti "Avoin"
                                   :variantti :pilla}}}]))))
+
+(deftest kortti-ja-teksti-hylkaavat-tuntemattomat-nimetyt-tyylit
+  (is (= ["kortti: asetus :reuna sisältää tuntemattoman arvon :mainos"]
+         (simulaattori/virheet
+           [{:komponentti :kortti
+             :asetukset {:data-cy "kortti"
+                         :reuna :mainos}}])))
+  (is (= ["teksti: asetus :tyyli sisältää tuntemattoman arvon :mainos"]
+         (simulaattori/virheet
+           [{:komponentti :teksti
+             :asetukset {:teksti "Urakka" :tyyli :mainos}}]))))
+
+(deftest simulaattori-hylkaa-tuntemattoman-ikoni-tunnuksen
+  (doseq [[komponentti asetukset]
+          [[:nappi {:teksti "Tallenna" :ikoni :mainos}]
+           [:linkki {:otsikko "Raportti" :ikoni :mainos}]
+           [:info-laatikko {:tyyppi :vahva-ilmoitus
+                            :ensisijainen-viesti "Huomio"
+                            :ikoni :mainos}]]]
+    (let [solmu {:komponentti komponentti :asetukset asetukset}
+          puu [(if (= :nappi komponentti)
+                 {:komponentti :toimintoryhma
+                  :lapset [solmu]}
+                 solmu)]]
+      (is (= [(str (name komponentti)
+                ": asetus :ikoni sisältää tuntemattoman arvon :mainos")]
+             (simulaattori/virheet puu))))))
 
 (deftest tietolista-hylkaa-virheellisen-rivin
   (is (= ["tietolista: rivi 2 ei ole {:otsikko ... :arvo ...}-kartta"]
