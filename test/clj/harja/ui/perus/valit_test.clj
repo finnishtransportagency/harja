@@ -150,3 +150,13 @@
     (is (some #(and (= "var(--ui-kenttaleveys)" (get (:ilmoitukset %) "width"))
                   (= "100%" (get (:ilmoitukset %) "max-width")))
           (saannot-valitsimelle valitsin)))))
+
+(deftest kortti-ei-rajota-ulkoista-sisaltoa
+  (is (some #(= "visible" (get (:ilmoitukset %) "overflow"))
+        (saannot-valitsimelle ".ui-kortti"))))
+
+(deftest tietolistan-solut-venyvat-yhteisen-rivin-korkuisiksi
+  (is (some #(= "stretch" (get (:ilmoitukset %) "align-self"))
+        (saannot-valitsimelle ".ui-tietolista-otsikko")))
+  (is (some #(= "stretch" (get (:ilmoitukset %) "align-self"))
+        (saannot-valitsimelle ".ui-tietolista-arvo"))))
