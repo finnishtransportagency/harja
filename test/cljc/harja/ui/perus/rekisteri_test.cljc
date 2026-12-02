@@ -50,6 +50,11 @@
            (map (fn [{:keys [id komponentit]}] [id (mapv :id komponentit)])
              (rekisteri/ryhmittele ryhmat komponentit))))))
 
+(deftest layout-on-ensimmainen-ja-sen-ydinkomponentit-ovat-yhdessa
+  (is (= {:id :layout :nimi "Layout"} (first rekisteri/ryhmat)))
+  (is (= #{:sailio :pino :vaaka :laatikko :osio :ruudukko :kortti :rivi :panel}
+        (set (map :id (filter #(= :layout (:ryhma %)) rekisteri/komponentit))))))
+
 (deftest hae-palauttaa-nil-tuntemattomalle-idlle
   (is (= :nappi (:id (rekisteri/hae :nappi))))
   (is (nil? (rekisteri/hae :ei-ole))))

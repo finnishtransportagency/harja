@@ -12,7 +12,8 @@
 
 (def ryhmat
   "Navigaation ryhmät esitysjärjestyksessä."
-  [{:id :alasvedot :nimi "Alasvedot"}
+  [{:id :layout :nimi "Layout"}
+   {:id :alasvedot :nimi "Alasvedot"}
    {:id :toiminnot :nimi "Toiminnot"}
    {:id :lomakkeet :nimi "Lomakkeet"}
    {:id :gridit :nimi "Gridit"}
@@ -468,7 +469,7 @@
                 :items {:tyyppi :vektori :pakollinen? true :oletus nil :kuvaus "Valikon kohteet, jokainen kääritään li-elementtiin."}}}
    {:id :pino
     :nimi "Pino"
-    :ryhma :lomakkeet
+    :ryhma :layout
     :luonne :shared-komponentti
     :rooli :asettelu
     :suositus :uuteen-ui
@@ -485,7 +486,7 @@
                 :luokka {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "Lisäluokka."}}}
    {:id :vaaka
     :nimi "Vaaka"
-    :ryhma :lomakkeet
+    :ryhma :layout
     :luonne :shared-komponentti
     :rooli :asettelu
     :suositus :uuteen-ui
@@ -505,7 +506,7 @@
                 :luokka {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "Lisäluokka."}}}
    {:id :sailio
     :nimi "Säiliö"
-    :ryhma :lomakkeet
+    :ryhma :layout
     :luonne :shared-komponentti
     :rooli :asettelu
     :suositus :uuteen-ui
@@ -543,7 +544,7 @@
                 :luokka {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "Lisäluokka juurielementille."}}}
    {:id :laatikko
     :nimi "Laatikko"
-    :ryhma :lomakkeet
+    :ryhma :layout
     :luonne :shared-komponentti
     :rooli :rakenne
     :suositus :uuteen-ui
@@ -566,7 +567,7 @@
                 :luokka {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "Lisäluokka juurielementille."}}}
    {:id :osio
     :nimi "Osio"
-    :ryhma :lomakkeet
+    :ryhma :layout
     :luonne :shared-komponentti
     :rooli :rakenne
     :suositus :uuteen-ui
@@ -587,7 +588,7 @@
     :simulaattori-asetukset {:data-cy {:tyyppi :merkkijono :pakollinen? true :oletus nil :kuvaus "Vakaa osion id, aria-labelledby-yhteys ja E2E-ankkuri simulaattorissa."}}}
    {:id :ruudukko
     :nimi "Ruudukko"
-    :ryhma :lomakkeet
+    :ryhma :layout
     :luonne :shared-komponentti
     :rooli :asettelu
     :suositus :uuteen-ui
@@ -607,7 +608,7 @@
                 :luokka {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "Lisäluokka."}}}
    {:id :kortti
     :nimi "Kortti"
-    :ryhma :lomakkeet
+    :ryhma :layout
     :luonne :shared-komponentti
     :rooli :rakenne
     :suositus :uuteen-ui
@@ -753,7 +754,7 @@
     :simulaattori-asetukset {:data-cy {:tyyppi :merkkijono :pakollinen? true :oletus nil :kuvaus "Vakaa id ja E2E-ankkuri simulaattorissa."}}}
    {:id :rivi
     :nimi "Rivi"
-    :ryhma :lomakkeet
+    :ryhma :layout
     :luonne :shared-komponentti
     :rooli :asettelu
     :suositus :vanha
@@ -770,7 +771,7 @@
                 :sarakkeet {:tyyppi :hiccup :pakollinen? true :oletus nil :kuvaus "Rivin sarakkeet."}}}
    {:id :panel
     :nimi "Panel"
-    :ryhma :portatut
+    :ryhma :layout
     :luonne :shared-komponentti
     :rooli :rakenne
     :suositus :vanha

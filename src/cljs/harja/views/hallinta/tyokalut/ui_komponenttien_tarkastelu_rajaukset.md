@@ -27,6 +27,11 @@ oletus.
 | Tietosisältö | `kortti` + `tietolista`; älä aloita `panel`- tai `tietoja`-komponentista |
 | Palaute | `tilaviesti` pienen prosessin tilaan; flash viestille toteutuksen mukainen `viesti`-API |
 
+Tarkastelusivun ensimmäinen ryhmä on `Layout`. Siihen kuuluvat yleiset sivu- ja
+sisältörakenteet sekä niiden suorat legacy-vastineet `rivi` ja `panel`.
+Käyttötapaukseen sidotut asettelukomponentit, kuten `suodatinrivi`,
+`toimintoryhma` ja `kenttaryhma`, pysyvät oman domainalueensa ryhmässä.
+
 Tee ensin rekisterihaku (`lein komponenttirekisteri :id <id>`) ja käytä
 olemassa olevaa esimerkkisivua lähtökohtana. Jos komponentti tai yhdistelmä
 puuttuu, lisää sen sopimus ennen käyttöpaikkaa; älä kääri puutetta
