@@ -220,7 +220,7 @@ Myöhempi toteutusviipale muuttaa DOM- ja vuorovaikutussopimuksen näin:
 
 - Shared-komponentit ovat `harja.ui.perus` (`src/cljc/harja/ui/perus.cljc`), rekisteri `harja.ui.perus.rekisteri` ja simulaattori `harja.ui.perus.simulaattori`. Nimi erottaa ne lifecycle-nimiavaruudesta `harja.ui.komponentti`, jota käyttää yli 160 tiedostoa.
 - `harja.ui.komponentti` (komponentin elinkaari, `komp/luo`) ei muutu tässä.
-- `primitiivit/viesti.cljc` (`harja.ui.primitiivit.viesti`) pysyy primitiivikerroksessa tabs-primitiivin rinnalla. Sen siirto ei ole tarpeen, koska sen käyttäjät ovat `harja.ui.viesti` ja tarkastelusivun portatut-esikatselut.
+- Tabs-, navbar-, panel- ja flash-viestiporttaukset tehdään erillisissä tuotantomuutoksissa. Tässä tarkastelusivussa ne on kirjattu legacy-komponentteina nykyisen Bootstrap-riippuvuuden perusteella.
 
 ## Esimerkkisivut
 

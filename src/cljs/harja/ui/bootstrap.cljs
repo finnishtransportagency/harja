@@ -4,24 +4,8 @@
             [harja.loki :refer [log]]
             [harja.ui.dom :as dom]
             [harja.ui.komponentti :as komp]
-            [harja.ui.primitiivit.tabs :as tabs]
             [clojure.string :as clj-str]))
 
-
-(defn- tabin-otsikko-teksti [title]
-  (if (map? title)
-    (:teksti title)
-    title))
-
-(defn- tabin-otsikko-sisalto [title]
-  (if (map? title)
-    (or (:sisalto title) (:teksti title))
-    title))
-
-(defn- tabs-tyyliluokka [style]
-  (case (or style :tabs)
-    :pills "harja-tabs-tyyli-pills"
-    :tabs "harja-tabs-tyyli-tabs"))
 
 
 (defn tabs
@@ -34,7 +18,7 @@ The following keys are supported in the configuration:
               it will be called with the new tab keyword instead of directly
               resetting the :active atom. "
 
-  [{:keys [active style classes on-change elementin-id]} & alternating-title-and-component]
+  [{:keys [active style classes on-change]} & alternating-title-and-component]
   (let [tarkista-aktiivinen-tabi (fn [active alternating-title-and-component]
                                    (let [tab-nimet (keep #(when (not (nil? (nth % 2)))
                                                             (nth % 1))
@@ -48,109 +32,88 @@ The following keys are supported in the configuration:
     (komp/luo
       (komp/kun-muuttuu (fn [{:keys [active style classes on-change]} & alternating-title-and-component]
                           (tarkista-aktiivinen-tabi active alternating-title-and-component)))
-      (fn [{:keys [active style classes on-change elementin-id]} & alternating-title-and-component]
-        (let [style-class (tabs-tyyliluokka style)
+      (fn [{:keys [active style classes on-change]} & alternating-title-and-component]
+        (let [style-class (case (or style :tabs)
+                            :pills "nav-pills"
+                            :tabs (str "nav-tabs " classes))
               tabs (filter #(not (nil? (nth % 2)))
                      (partition 3 alternating-title-and-component))
               [active-tab-title active-tab-keyword active-component]
               (or (first (filter #(= @active (nth % 1)) tabs))
                 (first tabs))
-              tabin-paneeli-id (or (some-> elementin-id (str "-paneeli"))
-                                   (str (tabs/tabin-id active-tab-title classes) "-paneeli"))
               vaihda-aktiivinen-tabi (fn [keyword event]
                                        (.preventDefault event)
                                        (if on-change
                                          (on-change keyword)
-                                         (reset! active keyword)))
-              kasittele-tab-nappain (fn [indeksi event]
-                                      (if-let [uusi-indeksi (tabs/seuraava-tabin-indeksi
-                                                              indeksi (count tabs) (.-key event))]
-                                        (let [tablist (.closest (.-currentTarget event) "[role=tablist]")
-                                              tabit (.querySelectorAll tablist "[role=tab]")
-                                              uusi-tabi (aget tabit uusi-indeksi)
-                                              [_ uusi-avain] (nth tabs uusi-indeksi)]
-                                          (.preventDefault event)
-                                          (.focus uusi-tabi)
-                                          (vaihda-aktiivinen-tabi uusi-avain event))
-                                        (when (or (dom/enter-nappain? event)
-                                                  (dom/valilyonti? event))
-                                          (vaihda-aktiivinen-tabi (nth (nth tabs indeksi) 1) event))))]
+                                         (reset! active keyword)))]
           (if (empty? tabs)
             [:span "Ei käyttöoikeutta."]
             [:span
-             [:ul {:class (clj-str/join " " (remove nil? ["harja-tabs" style-class classes]))
-                   :role "tablist"}
-              (for [[indeksi [title keyword]] (map-indexed vector tabs)
-                    :let [valittu? (= keyword active-tab-keyword)
-                          tabin-html-id (if elementin-id
-                                          (str elementin-id "-tab-" indeksi)
-                                          (tabs/tabin-id title classes))]]
-                ^{:key (str (tabin-otsikko-teksti title) "-" keyword)}
-                [:li {:class (clj-str/join " " (remove nil? ["harja-tabs-valilehti"
-                                                              (when valittu?
-                                                                "harja-tabs-valittu")]))}
-                 [:a.harja-tabs-linkki.klikattava (merge
-                                                   {:id tabin-html-id
-                                                    :tabIndex (if valittu? "0" "-1")
-                                                    :role "tab"
-                                                    :aria-selected (str valittu?)
-                                                    :aria-controls tabin-paneeli-id
-                                                    :on-click #(vaihda-aktiivinen-tabi keyword %)
-                                                    :on-key-down #(kasittele-tab-nappain indeksi %)}
-                                                   {:data-cy (tabs/tabin-data-cy title classes)})
-                  (tabin-otsikko-sisalto title)]])]
-             [:div.valilehti.harja-tabs-sisalto {:id tabin-paneeli-id
-                                                  :role "tabpanel"
-                                                  :aria-labelledby (if elementin-id
-                                                                    (str elementin-id "-tab-"
-                                                                      (first (keep-indexed
-                                                                               #(when (= (nth %2 1) active-tab-keyword) %1)
-                                                                               tabs)))
-                                                                    (tabs/tabin-id active-tab-title classes))}
-              active-component]]))))))
+             [:ul.nav {:class style-class}
+              (for [[title keyword] tabs]
+                ^{:key title}
+                [:li {:class (when (= keyword active-tab-keyword)
+                               "active")}
+                 [:a.klikattava (merge
+                                  {:tabIndex "0"
+                                   :on-click #(vaihda-aktiivinen-tabi keyword %)
+                                   :on-key-down #(when (dom/enter-nappain? %)
+                                                   (vaihda-aktiivinen-tabi keyword %))}
+                                  (let [tabs-taso (re-find #"tabs-taso\d" (str classes))
+                                        cy-title (-> title
+                                                   str
+                                                   (clj-str/replace #"ä" "a")
+                                                   (clj-str/replace #"ö" "o"))]
+                                    (if tabs-taso
+                                      {:data-cy (str tabs-taso "-" cy-title)}
+                                      {:data-cy cy-title})))
+                  title]])]
+             [:div.valilehti active-component]]))))))
 
 (defn navbar
-  "Yhteensopiva navbar-komponentti ilman Bootstrapin navbar-markupia."
+  "A Bootstrap navbar component"
   [options header & items]
-  (let [valikko-avattu? (atom false)
-        toggle! #(swap! valikko-avattu? not)]
+  (let [collapse-state (atom "collapse.in")
+        toggle! #(swap! collapse-state
+                   (fn [s]
+                     (if (= s "collapse")
+                       "collapse.in"
+                       "collapse")))]
     (fn [options header & items]
-      (let [[left-items _ right-items] (partition-by #(= :right %) items)
-            data-cy (:data-cy options)
-            sisalto-luokka (clj-str/join " " (remove nil? ["harja-navbar-sisalto"
-                                                            (when @valikko-avattu?
-                                                              "harja-navbar-sisalto-avoin")]))]
-        [:nav {:role "navigation"
-               :class (clj-str/join " " (remove nil? ["harja-navbar" (:luokka options)]))
-               :data-cy data-cy}
-         [:div.harja-navbar-runko
-          [:div.harja-navbar-otsake
-           [:button {:type "button"
-                     :class "harja-navbar-vaihtaja"
-                     :data-cy (when data-cy (str data-cy "-vaihtaja"))
-                     :aria-expanded (str @valikko-avattu?)
-                     :on-click toggle!}
-            [:span.harja-ruudunlukijalle "Vaihda navigaatio"]
-            [:span.harja-navbar-vaihtaja-viiva]
-            [:span.harja-navbar-vaihtaja-viiva]
-            [:span.harja-navbar-vaihtaja-viiva]]
-           [:a.harja-navbar-brandi {:href "#"} header]]
-          [:div {:class sisalto-luokka
-                 :data-cy (when data-cy (str data-cy "-sisalto"))}
+      [:nav.navbar.navbar-default {:role "navigation"
+                                   :class (:luokka options)}
+       [:div.container-fluid
+
+        ;; Brand and toggle get grouped for better mobile display
+        [:div.navbar-header
+         [:button.navbar-toggle.collapsed {:type "button"
+                                           :on-click toggle!} ;; toggle collapse:  data-toggle="collapse" data-target="#bs-example-navbar-collapse-1">
+          [:span.sr-only "Toggle navigation"]
+          [:span.icon-bar]
+          [:span.icon-bar]
+          [:span.icon-bar]]
+         [:a {:href "#"} header]]
+
+        ;; Collect the nav links, forms, and other content for toggling
+        (let [[left-items _ right-items] (partition-by #(= :right %) items)]
+          [:div.navbar-collapse {:class @collapse-state}
            (when left-items
-             [:ul.harja-navbar-lista {:data-cy (when data-cy (str data-cy "-vasen"))}
+             [:ul.nav.navbar-nav
               (for [item left-items]
+                ;;<li class="active"><a href="#">Link <span class="sr-only">(current)</span></a></li>
                 ^{:key (hash item)}
-                [:li {:class (clj-str/join " " (remove nil? ["harja-navbar-item"
-                                                              (:context (meta (first item)))]))}
+                [:li {:class (str (when false "active")
+                               " "
+                               (:context (meta (first item))))} ;; context meta is for adapting parent container depending on child type
                  item])])
            (when right-items
-             [:ul.harja-navbar-lista.harja-navbar-lista-oikea {:data-cy (when data-cy (str data-cy "-oikea"))}
+             [:ul.nav.navbar-nav.navbar-right
               (for [item right-items]
                 ^{:key (hash item)}
-                [:li {:class (clj-str/join " " (remove nil? ["harja-navbar-item"
-                                                              (:context (meta (first item)))]))}
-                 item])])]]]))))
+                [:li {:class (str (when false "active")
+                               " "
+                               (:context (meta (first item))))}
+                 item])])])]])))
 
 (defn ^{:context "dropdown"}
   dropdown
@@ -193,10 +156,10 @@ Opts can have the following keys:
 (defn panel
   ([options content] (panel options nil content))
   ([options title content]
-   [:div.harja-panel {:class (:class options)
-                      :data-cy (:data-cy options)}
+   [:div.panel {:class (str
+                         (:class options) " panel-default")}
     (when title
-      [:div.harja-panel-otsake
-       [:h3.harja-panel-otsikko title]])
-    [:div.harja-panel-runko
+      [:div.panel-heading
+       [:h1.musta title]])
+    [:div.panel-body
      content]]))

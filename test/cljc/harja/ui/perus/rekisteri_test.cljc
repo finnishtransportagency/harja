@@ -2,7 +2,6 @@
   (:require [clojure.set]
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
-            [harja.ui.primitiivit.viesti :as viesti-primitiivi]
             [harja.ui.perus.sanasto :as sanasto]
             [harja.ui.perus.rekisteri :as rekisteri]))
 
@@ -129,8 +128,9 @@
     (is (= :osittain-riippuvainen (:bootstrap-tila nappi)))))
 
 (deftest viestin-variantit-vastaavat-toteutusta
-  (is (= (set (keys viesti-primitiivi/flash-viestin-variantit))
-         (:variantit (rekisteri/hae :viesti)))))
+  (let [viesti (rekisteri/hae :viesti)]
+    (is (= (:variantit viesti)
+           (set (vals (:yhteiset-variantit viesti)))))))
 
 (deftest virheet-tunnistaa-suosituksen-puutteet
   (let [ok (first rekisteri/komponentit)

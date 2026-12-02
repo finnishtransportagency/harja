@@ -780,8 +780,9 @@
     :slotit #{:otsikko :sisalto}
     :tilat #{:normaali :tyhja}
     :sallitut-vanhemmat #{:sivu :pino :vaaka :osio :ruudukko}
-    :bootstrap-tila :ei-riippuvuutta
-    :kuvaus "Yhteensopiva panel-wrapper ilman Bootstrapin panel-markupia."
+    :bootstrap-tila :riippuvainen
+    :bootstrap-luokat ["panel" "panel-default" "panel-heading" "panel-body"]
+    :kuvaus "Vanha panel-wrapper Bootstrapin panel-rakenteella. Uuteen UI:hin käytetään korttia."
     :funktio "harja.ui.bootstrap/panel"
     :asetukset {:otsikko {:tyyppi :hiccup :pakollinen? false :oletus nil :kuvaus "Paneelin otsikko. Jos annettu, sisältö on toinen argumentti."}
                 :luokka {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "Paneelin CSS-luokka."}
@@ -842,12 +843,12 @@
     :tilat #{:normaali :ei-kayttooikeutta}
     :sallitut-vanhemmat #{:sivu}
     :bootstrap-tila :riippuvainen
-    :kuvaus "Välilehtien public API säilyy, mutta rakenne ei enää nojaa Bootstrapin nav-luokkiin."
+    :bootstrap-luokat ["nav" "nav-tabs" "nav-pills" "active"]
+    :kuvaus "Aktiivinen välilehtikomponentti, joka käyttää edelleen Bootstrapin nav-, tab- ja active-luokkia."
     :funktio "harja.ui.bootstrap/tabs"
     :asetukset {:active {:tyyppi :muu :pakollinen? false :oletus nil :kuvaus "Aktiivisen välilehden avain."}
                 :style {:tyyppi :map :pakollinen? false :oletus nil :kuvaus "Tyylit."}
                 :classes {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "CSS-luokat."}
-                :elementin-id {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "Vakaa tablistin, tabien ja tabpanelin id-suhteiden etuliite."}
                 :on-change {:tyyppi :funktio :pakollinen? false :oletus nil :kuvaus "Kutsutaan välilehden vaihtuessa."}
                 :valilehdet {:tyyppi :vektori :pakollinen? true :oletus nil :kuvaus "Otsikot, avaimet ja sisällöt vuorotellen."}}
     :simulaattori-asetukset {:valilehdet {:tyyppi :vektori :pakollinen? true :oletus nil :kuvaus "Välilehdet datana: [{:otsikko ... :teksti ...}]."}}}
@@ -861,8 +862,9 @@
     :slotit #{:header :vasen :oikea}
     :tilat #{:normaali :suljettu :avoin}
     :sallitut-vanhemmat #{:sivu}
-    :bootstrap-tila :ei-riippuvuutta
-    :kuvaus "Navigaation yhteensopiva navbar-wrapper Harjan omilla luokilla."
+    :bootstrap-tila :riippuvainen
+    :bootstrap-luokat ["navbar" "navbar-default" "navbar-header" "navbar-toggle" "navbar-collapse" "navbar-nav" "navbar-right" "container-fluid" "sr-only" "icon-bar" "collapse" "in" "nav"]
+    :kuvaus "Sovelluksen vanha navbar-komponentti Bootstrapin navbar-, nav- ja collapse-rakenteella."
     :funktio "harja.ui.bootstrap/navbar"
     :asetukset {:options {:tyyppi :map :pakollinen? false :oletus nil :kuvaus "Navigaation asetukset."}
                 :header {:tyyppi :hiccup :pakollinen? true :oletus nil :kuvaus "Navigaation otsikko."}
@@ -873,15 +875,16 @@
     :ryhma :palautteet
     :luonne :shared-komponentti
     :rooli :palaute
-    :suositus :uuteen-ui
+    :suositus :kaytossa
     :korvaa ["yleiset/toast-viesti" "viesti/nayta-toast!"]
     :slotit #{:sisalto}
     :tilat #{:normaali}
     :variantit #{:success :info :warning :danger}
     :yhteiset-variantit {:onnistui :success :info :info :varoitus :warning :virhe :danger}
     :sallitut-vanhemmat #{:sivu}
-    :bootstrap-tila :ei-riippuvuutta
-    :kuvaus "Flash-viesti ilman Bootstrapin modal- ja alert-luokkia. Variantit tulevat Harjan omista luokista."
+    :bootstrap-tila :riippuvainen
+    :bootstrap-luokat ["modal" "modal-backdrop" "in" "flash-viesti" "alert" "alert-"]
+    :kuvaus "Aktiivinen flash-viesti, joka renderöi yhä Bootstrapin modal- ja alert-rakenteen."
     :funktio "harja.ui.viesti/nayta!"
     :asetukset {:viesti {:tyyppi :merkkijono :pakollinen? true :oletus nil :kuvaus "Näytettävä viesti."}
                 :luokka {:tyyppi :keyword :pakollinen? false :oletus nil :kuvaus "Viestin tyyppi: :success, :info, :warning tai :danger."}

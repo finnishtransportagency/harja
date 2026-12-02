@@ -79,8 +79,10 @@
     (is (not (luokka-kaytossa? "[:div.arrow {}]" "row")))
     (is (not (luokka-kaytossa? "[:div.row-eristys {}]" "row")))))
 
-(deftest navbar-ei-kayta-sr-only-luokkaa
-  (is (not (str/includes? (slurp "src/cljs/harja/ui/bootstrap.cljs") "sr-only"))))
+(deftest porttausviipaleen-komponentit-ilmoittavat-bootstrap-riippuvuuden
+  (doseq [id [:panel :tabs :navbar :viesti]]
+    (is (= :riippuvainen (:bootstrap-tila (rekisteri/hae id))))
+    (is (seq (:bootstrap-luokat (rekisteri/hae id))))))
 
 (deftest tarkastelukortti-kayttaa-shared-korttia
   (let [lahde (slurp "src/cljs/harja/views/hallinta/tyokalut/ui_komponenttien_tarkastelu/kehys.cljs")]

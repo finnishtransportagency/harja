@@ -4,7 +4,7 @@
             [harja.ui.modal :as modal]
             [harja.ui.napit :as napit]
             [harja.ui.perus :as ui]
-            [harja.ui.primitiivit.viesti :as viesti-primitiivit]
+            [harja.ui.viesti :as viesti]
             [harja.views.hallinta.tyokalut.ui-komponenttien-tarkastelu.kehys :as kehys]
             [harja.views.hallinta.tyokalut.ui-komponenttien-tarkastelu.rekisterointi :refer [register!]]))
 
@@ -65,11 +65,10 @@
                            [:info "Tietoja päivitetään taustalla."]
                            [:warning "Kaikkia tietoja ei voitu tallentaa."]
                            [:danger "Tallennus epäonnistui."]]]
-      (let [{:keys [sisalto variantti]} (viesti-primitiivit/flash-viestin-luokat luokka)]
-        [:div {:key (name luokka)
-               :class (str sisalto " " variantti)
-               :data-cy (kehys/ankkuri komponentti "-" (name luokka))}
-         teksti]))]])
+      ^{:key (name luokka)}
+      [:div.alert {:class (get viesti/+bootstrap-alert-classes+ luokka)
+                   :data-cy (kehys/ankkuri komponentti "-" (name luokka))}
+       teksti])]])
 
 (defn- modaali [komponentti]
   (r/with-let [tila (r/atom :suljettu)]

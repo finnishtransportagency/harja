@@ -3,77 +3,48 @@
 
 
 .tabs-taso1 {
-  &.harja-tabs {
-    gap: 0;
-    box-shadow: inset 0 -1px 0 @harmaa7;
-
-    > li > a {
-      padding: 0.625rem;
-      margin: 0 0.125rem 0 0;
-    }
-  }
-
   + .valilehti {
     border-right: 1px solid @harmaa7;
     border-left: 1px solid @harmaa7;
     border-bottom: 1px solid @harmaa7;
   }
 
-  > li:not(.active):not(.harja-tabs-valittu) > a {
+  > li:not(.active) > a {
     background-color: @sininen4;
     text-transform: uppercase;
     color: @white-default;
     font-weight: normal;
   }
 
-  > li.active > a,
-  > li.harja-tabs-valittu > a {
+  > li.active > a {
     background-color: @harjan-taustavari;
     text-transform: uppercase;
     color: @black-default;
     font-weight: normal;
   }
 
-  > li:not(.active):not(.harja-tabs-valittu) > a:hover {
+  > li:not(.active) > a:hover {
     background-color: @sininen5;
     color: @white-default;
   }
 
-  > li.active > a:hover,
-  > li.harja-tabs-valittu > a:hover {
+  > li.active > a:hover {
     background-color: @harjan-taustavari;
   }
 
 }
 
 .tabs-taso2 {
-  &.harja-tabs {
-    gap: 0;
-    box-shadow: inset 0 -1px 0 @harmaa7;
-    padding-top: 0.0625rem;
-    margin-left: -0.625rem;
-    margin-right: -0.625rem;
-
-    > li {
-      margin-top: 0.125rem;
-    }
-
-    > li > a {
-      padding: 0.625rem;
-      margin: 0 0.125rem 0 0;
-    }
-  }
-
   > li {
     margin-top: 3px;
   }
   
   /* Normaalisti 1. tason välilehden sisällöllä on padding. Tabit ovat kuitenkin poikkeustapaus,
      ja siksi pakotetaan ne kiinni reunoihin. */
-  margin-left: -0.625rem;
-  margin-right: -0.625rem;
+  margin-left: -10px;
+  margin-right: -10px;
 
-  > li:not(.active):not(.harja-tabs-valittu) > a {
+  > li:not(.active) > a {
     font-weight: bold;
     border-left: 1px solid @sininen4;
     border-top: 1px solid @sininen4;
@@ -83,30 +54,20 @@
     color: @sininen4;
   }
 
-  > li.active > a,
-  > li.harja-tabs-valittu > a {
+  > li.active > a {
     background-color: @harjan-taustavari;
-    color: @harmaa1;
-    font-weight: bold;
   }
 
-  > li:not(.active):not(.harja-tabs-valittu) > a:hover {
+  > li:not(.active) > a:hover {
     color: @sininen5;
     background-color: @harmaa15;
   }
 
-  > li.active > a:hover,
-  > li.harja-tabs-valittu > a:hover {
+  > li.active > a:hover {
     background-color: @harjan-taustavari;
   }
 
   > li:first-child > a {
     border-left: none !important;
   }
-}
-
-.navbar.navbar-default .navbar-header > a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 2.5rem;
 }
