@@ -300,11 +300,12 @@
 (deftest merkki-renderoi-tekstin-ja-savy-sanaston
   (let [hiccup (ui/merkki {:id "paatos-tila"
                           :teksti "Päätetty"
-                          :savy :onnistui})]
+                          :savy :onnistui
+                          :muoto :tunniste})]
     (is (= :span (first hiccup)))
     (is (= "paatos-tila" (:id (attribuutit hiccup))))
     (is (= "paatos-tila" (:data-cy (attribuutit hiccup))))
-    (is (= "ui-merkki ui-savy-onnistui" (:class (attribuutit hiccup))))
+    (is (= "ui-merkki ui-savy-onnistui ui-merkkimuoto-tunniste" (:class (attribuutit hiccup))))
     (is (= "Päätetty" (nth hiccup 2)))))
 
 (deftest merkki-hylkaa-puuttuvat-tiedot-ja-tuntemattoman-savyn
@@ -315,7 +316,32 @@
   (is (thrown? #?(:clj AssertionError :cljs js/Error)
         (ui/merkki {:id "paatos-tila" :teksti 1})))
   (is (thrown? #?(:clj AssertionError :cljs js/Error)
-        (ui/merkki {:id "paatos-tila" :teksti "Avoin" :savy :tuntematon}))))
+        (ui/merkki {:id "paatos-tila" :teksti "Avoin" :savy :tuntematon})))
+  (is (thrown? #?(:clj AssertionError :cljs js/Error)
+        (ui/merkki {:id "paatos-tila" :teksti "Avoin" :muoto :neliö}))))
+
+(deftest kortti-voi-sijoittaa-merkin-otsikon-jalkeen
+  (let [hiccup (ui/kortti {:id "paatos"
+                           :otsikko "Tavoitehinnan muutokset"
+                           :merkki {:teksti "Avoin"
+                                    :savy :varoitus
+                                    :muoto :tunniste}
+                           :merkki-sijainti :otsikon-jalkeen}
+                 [:p "Sisältö"])
+        otsikkorivi (loyda hiccup :div
+                      #(= "ui-kortti-otsikkorivi" (:class %)))
+        merkki-komponentti (last otsikkorivi)]
+    (is (some? (loyda otsikkorivi :h3 (constantly true))))
+    (is (= ui/merkki (first merkki-komponentti)))
+    (is (= "ui-merkki ui-savy-varoitus ui-merkkimuoto-tunniste"
+           (:class (attribuutit
+                     ((first merkki-komponentti) (second merkki-komponentti))))))
+    (is (nil? (loyda hiccup :div #(= "ui-kortti-toiminto" (:class %)))))))
+
+(deftest kortti-hylkaa-tuntemattoman-merkkisijainnin
+  (is (thrown? #?(:clj AssertionError :cljs js/Error)
+        (ui/kortti {:id "paatos"
+                    :merkki-sijainti :satunnainen}))))
 
 (deftest kortti-hylkaa-tuntemattoman-merkki-asetuksen
   (is (thrown? #?(:clj AssertionError :cljs js/Error)

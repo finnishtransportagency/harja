@@ -114,6 +114,20 @@
          (get (:ilmoitukset (first (saannot-valitsimelle ".ui-kortti-reuna-onnistui")))
            "--ui-kortti-reuna"))))
 
+(deftest merkkimuoto-maarittaa-badge-mitat
+  (let [saanto (comp :ilmoitukset
+                #(first (saannot-valitsimelle %)))]
+    (is (= "0.375rem 0.75rem"
+           (get (saanto ".ui-merkkimuoto-tunniste") "--ui-merkki-sisareuna")))
+    (is (= "0.25rem"
+           (get (saanto ".ui-merkkimuoto-tunniste") "--ui-merkki-reunasade")))
+    (is (= "0.75rem"
+           (get (saanto ".ui-merkkimuoto-tunniste") "--ui-merkki-tekstikoko")))
+    (is (= "400"
+           (get (saanto ".ui-merkkimuoto-tunniste") "--ui-merkki-paino")))
+    (is (= "1"
+           (get (saanto ".ui-merkkimuoto-tunniste") "--ui-merkki-rivikorkeus")))))
+
 (deftest otsikoton-suodatin-kohdistaa-kontrollin-syoteriville
   (let [saanto (first (saannot-valitsimelle ".ui-suodatin-ilman-otsikkoa > *"))]
     (is (= "flex" (get (:ilmoitukset saanto) "display")))

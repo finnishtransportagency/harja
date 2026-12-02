@@ -302,6 +302,15 @@
                          :merkki {:teksti "Avoin"
                                   :variantti :pilla}}}]))))
 
+(deftest kortti-hylkaa-tuntemattoman-merkin-muodon-ja-sijainnin
+  (is (= ["kortti: :merkki-muoto sisältää tuntemattoman arvon :neliö"
+          "kortti: asetus :merkki-sijainti sisältää tuntemattoman arvon :satunnainen"]
+         (simulaattori/virheet
+           [{:komponentti :kortti
+             :asetukset {:data-cy "paatos"
+                         :merkki {:teksti "Avoin" :muoto :neliö}
+                         :merkki-sijainti :satunnainen}}]))))
+
 (deftest kortti-ja-teksti-hylkaavat-tuntemattomat-nimetyt-tyylit
   (is (= ["kortti: asetus :reuna sisältää tuntemattoman arvon :mainos"]
          (simulaattori/virheet

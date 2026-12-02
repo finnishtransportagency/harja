@@ -52,8 +52,10 @@
                                                             :otsikkotaso 2
                                                             :avattava? true
                                                             :auki? true
+                                                            :merkki-sijainti :otsikon-jalkeen
                                                             :merkki {:teksti "Avoin"
-                                                                     :savy :neutraali}}
+                                                                     :savy :varoitus
+                                                                     :muoto :tunniste}}
                                                 :lapset [{:komponentti :perusgrid
                                                           :asetukset {:tyhja "Ei muutoksia tavoitehintaan."
                                                                       :sarakkeet [{:otsikko "Muutos" :nimi :muutos :leveys 5}
@@ -87,8 +89,10 @@
                                                             :otsikkotaso 2
                                                             :avattava? true
                                                             :auki? true
+                                                            :merkki-sijainti :otsikon-jalkeen
                                                             :merkki {:teksti "Avoin"
-                                                                     :savy :neutraali}}
+                                                                     :savy :varoitus
+                                                                     :muoto :tunniste}}
                                                 :lapset [{:komponentti :tietolista
                                                           :asetukset {:data-cy "pilotti-valikatselmus-lopun-hinnat-rivit"
                                                                       :otsikkoleveys :suuri
@@ -123,8 +127,10 @@
                                                             :otsikkotaso 2
                                                             :avattava? true
                                                             :auki? true
+                                                            :merkki-sijainti :otsikon-jalkeen
                                                             :merkki {:teksti "Avoin"
-                                                                     :savy :neutraali}}
+                                                                     :savy :varoitus
+                                                                     :muoto :tunniste}}
                                                 :lapset [{:komponentti :tietolista
                                                           :asetukset {:data-cy "pilotti-valikatselmus-alitus-rivit"
                                                                       :otsikkoleveys :suuri
@@ -163,8 +169,10 @@
                                                             :kuvaus "Sisältö nähtävillä vasta, kun hoitokausi päättyy."
                                                             :avattava? true
                                                             :auki? false
+                                                            :merkki-sijainti :otsikon-jalkeen
                                                             :merkki {:teksti "Avoin"
-                                                                     :savy :neutraali}}}
+                                                                     :savy :varoitus
+                                                                     :muoto :tunniste}}}
                                                {:komponentti :kortti
                                                 :asetukset {:data-cy "pilotti-valikatselmus-hoidonjohtopalkkion-muutos"
                                                             :otsikko "Hoidonjohtopalkkion muutos"
@@ -172,16 +180,20 @@
                                                             :kuvaus "Sisältö nähtävillä vasta, kun hoitokausi päättyy."
                                                             :avattava? true
                                                             :auki? false
+                                                            :merkki-sijainti :otsikon-jalkeen
                                                             :merkki {:teksti "Avoin"
-                                                                     :savy :neutraali}}}
+                                                                     :savy :varoitus
+                                                                     :muoto :tunniste}}}
                                                {:komponentti :kortti
                                                 :asetukset {:data-cy "pilotti-valikatselmus-raportit"
                                                             :otsikko "Raportit"
                                                             :otsikkotaso 2
                                                             :avattava? true
                                                             :auki? true
+                                                            :merkki-sijainti :otsikon-jalkeen
                                                             :merkki {:teksti "Avoin"
-                                                                     :savy :neutraali}}
+                                                                     :savy :varoitus
+                                                                     :muoto :tunniste}}
                                                 :lapset [{:komponentti :teksti
                                                           :asetukset {:teksti "Tarkista, että seuraavien raporttien luvut ovat oikein ja liitä raportit välikatselmuspöytäkirjaan. Hoitovuoden raportointi lukitaan 31.12.2027."
                                                                       :data-cy "pilotti-valikatselmus-raporttiohje"}}

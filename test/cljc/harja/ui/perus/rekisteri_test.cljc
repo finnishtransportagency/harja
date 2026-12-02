@@ -65,7 +65,8 @@
                   :kortti {:savy :savy
                            :reuna :savy}
                   :teksti {:tyyli :tekstityyli}
-                  :merkki {:savy :savy}
+                  :merkki {:savy :savy
+                           :muoto :merkkimuoto}
                   :suodatin {:leveys :kenttaleveys}
                   :kenttaryhma {:leveys :kenttaleveys}}]
     (doseq [[komponentti-id kaytetyt-sanastot] odotetut

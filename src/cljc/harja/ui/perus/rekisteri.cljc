@@ -597,10 +597,11 @@
     :sanastot {:savy :savy :reuna :savy}
     :asetukset {:id {:tyyppi :merkkijono :pakollinen? true :oletus nil :kuvaus "Vakaa kortin id ja otsikkoyhteyden perusta."}
                 :otsikko {:tyyppi :hiccup :pakollinen? false :oletus nil :kuvaus "Kortin otsikko."}
-    :otsikkotaso {:tyyppi :numero :pakollinen? false :oletus 3 :kuvaus "Otsikkoelementin taso 1–6."}
+                :otsikkotaso {:tyyppi :numero :pakollinen? false :oletus 3 :kuvaus "Otsikkoelementin taso 1–6."}
                 :kuvaus {:tyyppi :hiccup :pakollinen? false :oletus nil :kuvaus "Otsikon alla näytettävä kuvaus."}
                 :toiminto {:tyyppi :hiccup :pakollinen? false :oletus nil :kuvaus "Otsakkeen oikean reunan toiminto."}
-                :merkki {:tyyppi :map :pakollinen? false :oletus nil :kuvaus "Valinnainen otsakkeen tila- tai päätösmerkki karttana {:teksti ... :savy ...}."}
+                :merkki {:tyyppi :map :pakollinen? false :oletus nil :kuvaus "Valinnainen otsakkeen tila- tai päätösmerkki karttana {:teksti ... :savy ... :muoto ...}."}
+                :merkki-sijainti {:tyyppi :keyword :arvot #{:oikealle :otsikon-jalkeen} :pakollinen? false :oletus :oikealle :kuvaus "Merkin sijainti: otsakkeen oikea reuna tai heti otsikon jälkeen."}
                 :alatunniste {:tyyppi :hiccup :pakollinen? false :oletus nil :kuvaus "Kortin alatunniste, esimerkiksi toiminnot."}
                 :koko {:tyyppi :keyword :arvot #{:oletus :pieni} :pakollinen? false :oletus :oletus :kuvaus "Kortin tiheys: :oletus tai :pieni."}
                 :savy {:tyyppi :keyword :arvot #{:ei :neutraali :info :varoitus :onnistui :virhe} :pakollinen? false :oletus :ei :kuvaus "Kortin pintasävy; :ei säilyttää läpinäkyvän pinnan."}
@@ -624,10 +625,11 @@
     :bootstrap-tila :ei-riippuvuutta
     :kuvaus "Lyhyt tila- tai päätösteksti jaetulla pintasävyllä. Syy ja teksti tulevat käyttöpaikalta."
     :funktio "harja.ui.perus/merkki"
-    :sanastot {:savy :savy}
+    :sanastot {:savy :savy :muoto :merkkimuoto}
     :asetukset {:id {:tyyppi :merkkijono :pakollinen? true :oletus nil :kuvaus "Vakaa merkin id."}
                 :teksti {:tyyppi :merkkijono :pakollinen? true :oletus nil :kuvaus "Merkin näytettävä teksti."}
                 :savy {:tyyppi :keyword :arvot #{:ei :neutraali :info :varoitus :onnistui :virhe} :pakollinen? false :oletus :ei :kuvaus "Merkin pintasävy."}
+                :muoto {:tyyppi :keyword :arvot #{:pilleri :tunniste} :pakollinen? false :oletus :pilleri :kuvaus "Merkin muoto: pyöristetty pilleri tai tuotantotunniste."}
                 :data-cy {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "E2E-testien tunniste, oletuksena id."}
                 :luokka {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "Lisäluokka juurielementille."}}
     :simulaattori-asetukset {:data-cy {:tyyppi :merkkijono :pakollinen? true :oletus nil :kuvaus "Vakaa merkin id ja E2E-ankkuri simulaattorissa."}}}

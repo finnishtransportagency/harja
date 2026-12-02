@@ -680,7 +680,9 @@
                    :auki? @auki?
                    :vaihda-fn #(reset! auki? %)
                    :merkki {:teksti (if @auki? "Avoin" "Päätetty")
-                            :savy (if @auki? :neutraali :onnistui)}
+                            :savy (if @auki? :varoitus :onnistui)
+                            :muoto :tunniste}
+                   :merkki-sijainti :otsikon-jalkeen
                    :data-cy (str ankkuri "-avattava")}
         [:p "Kortin sisältö avataan ja suljetaan käyttöpaikan omistamalla tilalla."]
         [ui/toimintoryhma {}
@@ -707,6 +709,12 @@
   (let [ankkuri (kehys/ankkuri komponentti)]
     [kehys/kortti komponentti
      [:p "Lyhyt tila- tai päätösteksti jaetulla sävysanastolla. Merkki ei omista ulkomarginaalia."]
+     [kehys/sanastovariaatiot komponentti
+      (fn [asetukset]
+        [ui/merkki
+         (merge {:id (str ankkuri "-variaatio")
+                 :teksti "Valittu merkki"}
+           asetukset)])]
      (into [ui/pino {:data-cy (str ankkuri "-savy-esimerkit")}]
        (map (fn [savy]
               ^{:key savy}
@@ -719,7 +727,7 @@
   (let [{:keys [data-cy] :as asetukset} (:asetukset solmu)]
     [ui/merkki
      (merge {:id data-cy}
-       (select-keys asetukset [:teksti :savy :data-cy :luokka]))]))
+       (select-keys asetukset [:teksti :savy :muoto :data-cy :luokka]))]))
 
 (register! :merkki {:esikatselu merkki
                     :renderoi merkki-simulaattorissa})
@@ -732,7 +740,7 @@
                      :data-cy "ui-simulaattori-kortti"}
                (select-keys asetukset
                  [:otsikko :otsikkotaso :kuvaus :toiminto :merkki :alatunniste :koko :savy
-                  :reuna :avattava? :data-cy :luokka])
+                  :reuna :merkki-sijainti :avattava? :data-cy :luokka])
                (when (:avattava? asetukset)
                  {:auki? @auki?
                   :vaihda-fn #(reset! auki? %)}))]

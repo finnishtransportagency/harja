@@ -132,7 +132,7 @@
         data-cy (:data-cy asetukset)
         avattava? (:avattava? asetukset false)
         merkki-asetukset (:merkki asetukset)
-        {:keys [teksti savy]} merkki-asetukset]
+        {:keys [teksti savy muoto]} merkki-asetukset]
     (concat
       (when (and (map? asetukset)
                  (contains? asetukset :data-cy)
@@ -148,12 +148,14 @@
         [(str (name id) ": avattavalla kortilla pitää olla :auki?")])
       (when (and merkki-asetukset (not (string? teksti)))
         [(str (name id) ": :merkki-tekstin pitää olla merkkijono")])
-      (when-let [tuntematon (first (remove #{:teksti :savy}
+      (when-let [tuntematon (first (remove #{:teksti :savy :muoto}
                                      (keys merkki-asetukset)))]
         [(str (name id) ": :merkki sisältää tuntemattoman asetuksen "
               (pr-str tuntematon))])
       (when (and savy (not (contains? (set [:ei :neutraali :info :varoitus :onnistui :virhe]) savy)))
-        [(str (name id) ": :merkki-savy sisältää tuntemattoman arvon " (pr-str savy))]))))
+        [(str (name id) ": :merkki-savy sisältää tuntemattoman arvon " (pr-str savy))])
+      (when (and muoto (not (contains? #{:pilleri :tunniste} muoto)))
+        [(str (name id) ": :merkki-muoto sisältää tuntemattoman arvon " (pr-str muoto))]))))
 
 (defn- tietolistavirheet [id asetukset]
   (when (vector? (:rivit asetukset))

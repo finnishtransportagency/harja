@@ -99,6 +99,7 @@ Esimerkit ladataan käännösaikaisella makrolla, joten EDN-muutos ei laukaise a
 - `:tekstityyli` tarjoaa `:perus`- ja `:alaotsikko`-arvot. `:alaotsikko` vastaa 16 px:n puolilihavoitua tukitekstiä, kuten urakan nimeä pääotsikon alla.
 - `ruudukko` tukee 7/5-, 5/7- ja 2/1-jakoja. 2/1 on otsake- ja toimintorivin pieni hallittu epäsymmetria, ei vapaata palstaleveyttä.
 - `kortti` voi säilyttää neutraalin pinnan ja käyttää erillistä `:reuna`-sävysopimusta korostettuun tuloslohkoon. `:reuna :onnistui` ei muuta pintaa.
+- `merkki` tukee `:muoto :pilleri`- ja `:muoto :tunniste`-muodot. `kortti` säilyttää merkin oletuksena oikeassa reunassa, mutta `:merkki-sijainti :otsikon-jalkeen` sijoittaa sen 16 px:n nimetyn välin päähän otsikosta.
 - Simulaattorin EDN käyttää ikoneille yhteisiä keyword-tunnuksia (`:lisaa`, `:vahvista`, `:peruuta`, `:lataa`, `:raportti`, `:huomio`). Renderer ratkaisee tunnuksen nykyiseen `harja.ui.ikonit`-komponenttiin; Hiccup-, symboli-, funktio- tai CSS-luokkadataa ei hyväksytä.
 - `kortti` kokoaa otsakkeen, sisällön ja alatunnisteen ilman ulkomarginaalia. `tietolista` on sen semanttinen `<dl>`-pohjainen otsikko-arvo-sisältö; uuteen UI:hin käytetään niitä vanhojen `panel`- ja `tietoja`-komponenttien sijaan.
 - `sailio` vastaa yleisen UI-frameworkin `Container`ia. Nimeä `sivu` ei käytetä, koska `:sivu` on simulaattorin komponenttipuun tekninen juurivanhempi.

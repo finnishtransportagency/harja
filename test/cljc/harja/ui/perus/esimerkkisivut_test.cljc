@@ -239,6 +239,11 @@
            (mapv #(get-in % [:asetukset :otsikko]) paatoskortit)))
     (is (= [true true true false false true]
            (mapv #(get-in % [:asetukset :auki?]) paatoskortit)))
+    (is (every? #(= :otsikon-jalkeen (get-in % [:asetukset :merkki-sijainti]))
+          paatoskortit))
+    (is (every? #(= {:teksti "Avoin" :savy :varoitus :muoto :tunniste}
+                    (get-in % [:asetukset :merkki]))
+          paatoskortit))
     (is (every? #(some (fn [lapsi]
                          (= :toimintoryhma (:komponentti lapsi)))
                        (:lapset %))

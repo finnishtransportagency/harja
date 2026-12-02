@@ -57,6 +57,7 @@ Nykyiset sanastot:
 | `:kenttaleveys` | `:pieni`, `:keski`, `:suuri`, `:sisalto`, `:taysi` | `:taysi` | `{:leveys :sisalto}` |
 | `:tekstintasaus` | `:alku`, `:keskelle`, `:loppu` | `:alku` | `{:arvojen-tasaus :loppu}` |
 | `:tekstityyli` | `:perus`, `:alaotsikko` | `:perus` | `{:tyyli :alaotsikko}` |
+| `:merkkimuoto` | `:pilleri`, `:tunniste` | `:pilleri` | `{:muoto :tunniste}` |
 | `:nappivariantti` | `:ensisijainen`, `:toissijainen`, `:reunaton`, `:myonteinen`, `:kielteinen`, `:varoitus` | `:ensisijainen` (vain simulaattori/EDN; `napit/nappi` ei lisää luokkaa ilman asetusta) | `{:variantti :myonteinen}` |
 
 - Komponentti kutsuu sanastoa karttakäyttöliittymän kautta, esimerkiksi `(sanasto/luokat {:savy :savy} asetukset)` tai `(sanasto/luokat {:leveys :kenttaleveys} asetukset)`.
@@ -88,6 +89,7 @@ Työjärjestys on pakollinen. Älä aloita toteutuksesta.
 - Tokenit ovat nimettyjä (`:pieni`, `:keski`, `:suuri`). Vapaata CSS:ää tai pikseliarvoja ei välitetä asetuksina.
 - Simulaattorin EDN ei sisällä Hiccupia tai funktioita. `:ikoni` annetaan rekisterin ikonitunnuksena (`:lisaa`, `:vahvista`, `:peruuta`, `:lataa`, `:raportti`, `:huomio`), ja renderer ratkaisee tunnuksen olemassa olevaan `harja.ui.ikonit`-komponenttiin.
 - Sama ikonitunnusjoukko koskee nappia, linkkiä, `ikoni-ja-teksti`-komponenttia ja info-laatikkoa; käyttöpaikka ei valitse CSS-luokkaa tai fontti-ikoniin viittaavaa merkkijonoa.
+- `merkki` käyttää oletuksena pilleriä. Tiivis suorakaiteinen tilamerkki valitaan `:muoto :tunniste`. `kortti` sijoittaa merkin oletuksena otsakkeen oikeaan reunaan tai opt-in `:merkki-sijainti :otsikon-jalkeen`.
 
 ## Komponenttien käyttö (näkymät ja esimerkkisivut)
 

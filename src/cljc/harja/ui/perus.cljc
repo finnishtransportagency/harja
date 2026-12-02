@@ -95,7 +95,8 @@
 (def ^:private tietolista-otsikkoleveydet #{:pieni :keski :suuri})
 (def ^:private tietolista-sisennykset #{:ei :pieni :keski :suuri})
 (def ^:private kortti-koot #{:oletus :pieni})
-(def ^:private kortti-merkki-avaimet #{:teksti :savy})
+(def ^:private kortti-merkki-avaimet #{:teksti :savy :muoto})
+(def ^:private kortti-merkki-sijainnit #{:oikealle :otsikon-jalkeen})
 (def ^:private vaaka-tasaukset #{:alku :keskelle :loppu :valiin})
 (def ^:private vaaka-ristitasaukset #{:alku :keskelle :loppu :venyta})
 
@@ -169,7 +170,9 @@
   {:pre [(and (string? id) (not (str/blank? id)))
          (and (string? teksti) (not (str/blank? teksti)))]}
   [:span {:id id
-          :class (luokat "ui-merkki" (sanasto/luokat {:savy :savy} asetukset) luokka)
+          :class (luokat "ui-merkki"
+                    (sanasto/luokat {:savy :savy :muoto :merkkimuoto} asetukset)
+                    luokka)
           :data-cy (or data-cy id)}
    teksti])
 
@@ -179,13 +182,18 @@
   Avattava kortti on kontrolloitu: käyttöpaikka omistaa `:auki?`-tilan ja saa uuden arvon
   `:vaihda-fn`-callbackilta."
   [{:keys [id otsikko otsikkotaso kuvaus toiminto alatunniste data-cy luokka koko
-           avattava? auki? vaihda-fn reuna]
+           avattava? auki? vaihda-fn reuna merkki-sijainti]
     merkki-asetukset :merkki
-    :or {koko :oletus otsikkotaso 3 avattava? false reuna :ei} :as asetukset} & sisalto]
+    :or {koko :oletus
+         otsikkotaso 3
+         avattava? false
+         reuna :ei
+         merkki-sijainti :oikealle} :as asetukset} & sisalto]
   {:pre [(and (string? id) (not (str/blank? id)))
          (and (integer? otsikkotaso) (<= 1 otsikkotaso 6))
          (kortti-koot koko)
          (boolean? avattava?)
+         (kortti-merkki-sijainnit merkki-sijainti)
          (or (nil? merkki-asetukset)
              (and (map? merkki-asetukset)
                   (every? kortti-merkki-avaimet (keys merkki-asetukset))
@@ -198,7 +206,34 @@
         otsikkotagi (keyword (str "h" otsikkotaso))
         avauspainike-id (when avattava? (str id "-avauspainike"))
         sisalto-id (str id "-sisalto")
-        data-cy-avaus (when avattava? (str (or data-cy id) "-avauspainike"))]
+        data-cy-avaus (when avattava? (str (or data-cy id) "-avauspainike"))
+        merkki-otsikon-jalkeen? (and merkki-asetukset
+                                     otsikko
+                                     (= :otsikon-jalkeen merkki-sijainti))
+        merkki-elementti (when merkki-asetukset
+                           [merkki (merge {:id (str id "-merkki")
+                                           :data-cy (str (or data-cy id) "-merkki")}
+                                     merkki-asetukset)])
+        otsikko-elementti (when otsikko
+                            [otsikkotagi {:id otsikko-id :class "ui-kortti-otsikko"}
+                             (if avattava?
+                               [:button {:id avauspainike-id
+                                         :type "button"
+                                         :class "ui-kortti-avauspainike"
+                                         :aria-expanded auki?
+                                         :aria-controls sisalto-id
+                                         :data-cy data-cy-avaus
+                                         :on-click (fn [_] (vaihda-fn (not auki?)))}
+                                [:span {:class "ui-kortti-avausikoni"
+                                        :aria-hidden true}
+                                 [:img {:class "ui-kortti-avausikoni-kuva"
+                                        :src (str "images/harja-icons/navigation/"
+                                               (if auki? "up" "down")
+                                               ".svg")
+                                        :alt ""
+                                        :aria-hidden true}]]
+                                otsikko]
+                               otsikko)])]
     [:article {:id id
                :class (luokat "ui-kortti"
                          (sanasto/luokat {:savy :savy} asetukset)
@@ -206,40 +241,24 @@
                          (when (= :pieni koko) "ui-kortti-pieni")
                          (when avattava? "ui-kortti-avattava")
                          (when avattava? (if auki? "ui-kortti-auki" "ui-kortti-kiinni"))
+                         (when merkki-otsikon-jalkeen? "ui-kortti-merkki-otsikon-jalkeen")
                          luokka)
                :aria-labelledby otsikko-id
                :data-cy (or data-cy id)}
      (when (or otsikko kuvaus toiminto merkki-asetukset)
        [:header {:class "ui-kortti-otsake"}
         [:div {:class "ui-kortti-otsake-sisalto"}
-         (when otsikko
-           [otsikkotagi {:id otsikko-id :class "ui-kortti-otsikko"}
-            (if avattava?
-              [:button {:id avauspainike-id
-                        :type "button"
-                        :class "ui-kortti-avauspainike"
-                        :aria-expanded auki?
-                        :aria-controls sisalto-id
-                        :data-cy data-cy-avaus
-                        :on-click (fn [_] (vaihda-fn (not auki?)))}
-               [:span {:class "ui-kortti-avausikoni"
-                       :aria-hidden true}
-                [:img {:class "ui-kortti-avausikoni-kuva"
-                       :src (str "images/harja-icons/navigation/"
-                              (if auki? "up" "down")
-                              ".svg")
-                       :alt ""
-                       :aria-hidden true}]]
-               otsikko]
-              otsikko)])
+         (if merkki-otsikon-jalkeen?
+           [:div {:class "ui-kortti-otsikkorivi"}
+            otsikko-elementti
+            merkki-elementti]
+           otsikko-elementti)
          (when kuvaus
            [:p {:class "ui-kortti-kuvaus"} kuvaus])]
-        (when (or merkki-asetukset toiminto)
+        (when (or toiminto (and merkki-asetukset (not merkki-otsikon-jalkeen?)))
           [:div {:class "ui-kortti-toiminto"}
-           (when merkki-asetukset
-             [merkki (merge {:id (str id "-merkki")
-                             :data-cy (str (or data-cy id) "-merkki")}
-                       merkki-asetukset)])
+           (when-not merkki-otsikon-jalkeen?
+             merkki-elementti)
            toiminto])])
      (into [:div {:id sisalto-id
                   :class "ui-kortti-sisalto"

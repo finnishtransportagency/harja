@@ -57,6 +57,9 @@
   (is (= {:arvot #{:perus :alaotsikko}
           :oletus :perus}
         (:tekstityyli sanasto/sanastot)))
+  (is (= {:arvot #{:pilleri :tunniste}
+          :oletus :pilleri}
+        (:merkkimuoto sanasto/sanastot)))
   (is (= {:arvot #{:tasainen :2-1 :7-5 :5-7}
           :oletus :tasainen}
         (:ruudukkojako sanasto/sanastot))))
