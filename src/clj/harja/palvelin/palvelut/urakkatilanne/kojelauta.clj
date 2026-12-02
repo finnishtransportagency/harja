@@ -38,24 +38,24 @@
 (s/def ::laskentaversio pos-int?)
 (s/def ::verkko-luotu (s/nilable inst?))
 (s/def ::laskettu inst?)
-(s/def ::diagnostiikka-tunniste
+(s/def ::peittokartta-tunniste
   #{:vaadittu-verkko :tarkastusreitit :tarkka-peitto
     :toleroitu-peitto :kattamaton-verkko :pois-suljettu-verkko})
-(s/def ::diagnostiikka-geometria (s/nilable :harja.geo/geometria))
-(s/def ::tunniste ::diagnostiikka-tunniste)
-(s/def ::geometria ::diagnostiikka-geometria)
+(s/def ::peittokartta-geometria (s/nilable :harja.geo/geometria))
+(s/def ::tunniste ::peittokartta-tunniste)
+(s/def ::geometria ::peittokartta-geometria)
 (s/def ::lahde string?)
 (s/def ::srid #(= 3067 %))
-(s/def ::diagnostiikkataso
+(s/def ::peittokarttataso
   (s/keys :req-un [::tunniste ::geometria
                    ::pituus ::lahde ::srid]))
-(s/def ::diagnostiikkatasot (s/every ::diagnostiikkataso :min-count 6 :max-count 6))
-(s/def ::tasot ::diagnostiikkatasot)
-(s/def ::diagnostiikka-haku
+(s/def ::peittokarttatasot (s/every ::peittokarttataso :min-count 6 :max-count 6))
+(s/def ::tasot ::peittokarttatasot)
+(s/def ::peittokartta-haku
   (s/keys :req-un [::urakka-id ::jakso-alku]))
 (s/def ::tarkka-pois-suljettu-pituus ::ei-negatiivinen-pituus)
 (s/def ::toleroitu-pois-suljettu-pituus ::ei-negatiivinen-pituus)
-(s/def ::diagnostiikka-jakso-rivi
+(s/def ::peittokartta-jakso-rivi
   (s/keys :req-un [::urakka-id ::urakka-nimi ::evk-id ::evk-nimi
                    ::jakso-alku ::jakso-loppu ::vaadittu-pituus
                    ::tarkka-pituus ::toleroitu-pituus
@@ -79,7 +79,7 @@
 (s/def ::tarkastusten_muutos (s/nilable int?))
 (s/def ::verkko_luotu (s/nilable inst?))
 (s/def ::geometrioiden_srid ::srid)
-(s/def ::diagnostiikka-laskenta
+(s/def ::peittokartta-laskenta
   (s/keys :req-un [::vaadittu_pituus ::tarkka_pituus ::toleroitu_pituus
                    ::tarkka_pois_suljettu_pituus
                    ::toleroitu_pois_suljettu_pituus
@@ -118,7 +118,7 @@
                    ::tieturvallisuuspeitto_jaksoja]))
 (s/def ::tarkka-prosentti ::prosentti)
 (s/def ::toleroitu-prosentti ::prosentti)
-(s/def ::diagnostiikkakooste
+(s/def ::peittokartta-kooste
   (s/keys :req-un [::vaadittu-pituus ::tarkka-pituus ::toleroitu-pituus
                    ::tarkka-prosentti ::toleroitu-prosentti
                    ::tarkka-pois-suljettu-pituus ::toleroitu-pois-suljettu-pituus
@@ -128,12 +128,12 @@
           :opt-un [::laskettu]))
 (s/def ::urakka (s/keys :req-un [::urakka-id ::urakka-nimi ::evk-id ::evk-nimi]))
 (s/def ::jakso (s/keys :req-un [::jakso-alku ::jakso-loppu]))
-(s/def ::tallennettu ::diagnostiikkakooste)
-(s/def ::nykyinen ::diagnostiikkakooste)
-(s/def ::vanhentunut? boolean?)
-(s/def ::diagnostiikkavastaus
+(s/def ::tallennettu ::peittokartta-kooste)
+(s/def ::uudelleen-laskettu ::peittokartta-kooste)
+(s/def ::poikkeaa? boolean?)
+(s/def ::peittokartta-vastaus
   (s/keys :req-un [::urakka ::jakso ::laskentaversio
-                   ::tallennettu ::nykyinen ::tasot ::srid ::vanhentunut?]))
+                   ::tallennettu ::uudelleen-laskettu ::tasot ::srid ::poikkeaa?]))
 
 (defn- varmista-mittaririvit! [rivit]
   (when-let [virheellinen-rivi
@@ -275,16 +275,16 @@
                       {:selitys (s/explain-data ::erittelyrivi virheellinen-rivi)})))
     rivit))
 
-(defn- varmista-diagnostiikka-jakso! [jakso]
-  (when-not (s/valid? ::diagnostiikka-jakso-rivi jakso)
-    (throw (ex-info "Tieturvallisuuspeiton diagnostinen jakso ei vastaa odotettua muotoa"
-                    {:selitys (s/explain-data ::diagnostiikka-jakso-rivi jakso)})))
+(defn- varmista-peittokartta-jakso! [jakso]
+  (when-not (s/valid? ::peittokartta-jakso-rivi jakso)
+    (throw (ex-info "Tieturvallisuuspeiton peittokartan jakso ei vastaa odotettua muotoa"
+                    {:selitys (s/explain-data ::peittokartta-jakso-rivi jakso)})))
   jakso)
 
-(defn- varmista-diagnostiikka-laskenta! [laskenta]
-  (when-not (s/valid? ::diagnostiikka-laskenta laskenta)
-    (throw (ex-info "Tieturvallisuuspeiton diagnostiikkalaskenta ei vastaa odotettua muotoa"
-                    {:selitys (s/explain-data ::diagnostiikka-laskenta laskenta)})))
+(defn- varmista-peittokartta-laskenta! [laskenta]
+  (when-not (s/valid? ::peittokartta-laskenta laskenta)
+    (throw (ex-info "Tieturvallisuuspeiton peittokartan laskenta ei vastaa odotettua muotoa"
+                    {:selitys (s/explain-data ::peittokartta-laskenta laskenta)})))
   laskenta)
 
 (defn- peittoprosentti [pituus vaadittu-pituus]
@@ -306,7 +306,7 @@
                             (:toleroitu-pituus jakso)
                             (:vaadittu-pituus jakso)))))
 
-(defn- nykyinen-kooste [laskenta]
+(defn- uudelleen-laskettu-kooste [laskenta]
   (let [vaadittu-pituus (:vaadittu_pituus laskenta)
         tarkka-pituus (:tarkka_pituus laskenta)
         toleroitu-pituus (:toleroitu_pituus laskenta)]
@@ -324,7 +324,7 @@
      :laskennan-tila (:laskennan_tila laskenta)
      :verkko-luotu (:verkko_luotu laskenta)}))
 
-(def +diagnostiikkatasot+
+(def +peittokarttatasot+
   [{:tunniste :vaadittu-verkko
     :geometria :vaadittu_verkko_geometria
     :pituus :vaadittu_pituus
@@ -350,7 +350,7 @@
     :pituus :pois_suljettu_verkko_pituus
     :lahde "20 000-sarjan pois suljettu verkko"}])
 
-(defn- muodosta-diagnostiikkatasot [laskenta]
+(defn- muodosta-peittokarttatasot [laskenta]
   (mapv
     (fn [{:keys [tunniste geometria pituus lahde]}]
       {:tunniste tunniste
@@ -358,45 +358,45 @@
        :pituus (get laskenta pituus)
        :lahde lahde
        :srid (:geometrioiden_srid laskenta)})
-    +diagnostiikkatasot+))
+    +peittokarttatasot+))
 
-(defn- varmista-diagnostiikkavastaus! [vastaus]
-  (when-not (s/valid? ::diagnostiikkavastaus vastaus)
-    (throw (ex-info "Tieturvallisuuspeiton diagnostiikkavastaus ei vastaa odotettua muotoa"
-                    {:selitys (s/explain-data ::diagnostiikkavastaus vastaus)})))
+(defn- varmista-peittokartan-vastaus! [vastaus]
+  (when-not (s/valid? ::peittokartta-vastaus vastaus)
+    (throw (ex-info "Tieturvallisuuspeiton peittokartan vastaus ei vastaa odotettua muotoa"
+                    {:selitys (s/explain-data ::peittokartta-vastaus vastaus)})))
   vastaus)
 
-(defn hae-tieturvallisuuspeiton-diagnostiikka
+(defn hae-tieturvallisuuspeiton-karttatiedot
   [db kayttaja tiedot]
   (oikeudet/vaadi-lukuoikeus oikeudet/urakkatilanne kayttaja)
-  (when-not (s/valid? ::diagnostiikka-haku tiedot)
-    (throw (ex-info "Tieturvallisuuspeiton diagnostiikkahaku ei vastaa odotettua muotoa"
-                    {:selitys (s/explain-data ::diagnostiikka-haku tiedot)})))
+  (when-not (s/valid? ::peittokartta-haku tiedot)
+    (throw (ex-info "Tieturvallisuuspeiton karttatietohaku ei vastaa odotettua muotoa"
+                    {:selitys (s/explain-data ::peittokartta-haku tiedot)})))
   (let [{:keys [urakka-id jakso-alku]} tiedot
         tallennettu-jakso
-        (first (tieturvallisuuspeitto-q/hae-diagnostiikka-jakso
+        (first (tieturvallisuuspeitto-q/hae-peittokartan-jakso
                  db {:urakka_id urakka-id
                      :jakso_alku jakso-alku}))]
     (when-not tallennettu-jakso
-      (throw (ex-info "Tieturvallisuuspeiton diagnostinen jakso puuttuu"
+      (throw (ex-info "Tieturvallisuuspeiton peittokartan jakso puuttuu"
                       {:urakka-id urakka-id
                        :jakso-alku jakso-alku})))
-    (varmista-diagnostiikka-jakso! tallennettu-jakso)
+    (varmista-peittokartta-jakso! tallennettu-jakso)
     (let [nykyinen-laskenta
-          (varmista-diagnostiikka-laskenta!
+          (varmista-peittokartta-laskenta!
             (first (tieturvallisuuspeitto-q/laske-urakan-jakso
                      db {:urakka_id urakka-id
                          :jakso_alku (:jakso-alku tallennettu-jakso)
                          :jakso_loppu (:jakso-loppu tallennettu-jakso)
-                         :diagnostiikka true})))
+                         :karttageometriat true})))
           tallennettu (tallennettu-kooste tallennettu-jakso)
-          nykyinen (nykyinen-kooste nykyinen-laskenta)
+          uudelleen-laskettu (uudelleen-laskettu-kooste nykyinen-laskenta)
           srid (:geometrioiden_srid nykyinen-laskenta)]
       (when-not (pos-int? srid)
-        (throw (ex-info "Tieturvallisuuspeiton diagnostiikan SRID puuttuu"
+        (throw (ex-info "Tieturvallisuuspeiton karttatietojen SRID puuttuu"
                         {:urakka-id urakka-id
                          :jakso-alku jakso-alku})))
-      (varmista-diagnostiikkavastaus!
+      (varmista-peittokartan-vastaus!
         {:urakka {:urakka-id (:urakka-id tallennettu-jakso)
                   :urakka-nimi (:urakka-nimi tallennettu-jakso)
                   :evk-id (:evk-id tallennettu-jakso)
@@ -405,10 +405,10 @@
                  :jakso-loppu (:jakso-loppu tallennettu-jakso)}
          :laskentaversio (:laskentaversio tallennettu-jakso)
          :tallennettu tallennettu
-         :nykyinen nykyinen
-         :tasot (muodosta-diagnostiikkatasot nykyinen-laskenta)
+         :uudelleen-laskettu uudelleen-laskettu
+         :tasot (muodosta-peittokarttatasot nykyinen-laskenta)
          :srid srid
-         :vanhentunut? (not=
+         :poikkeaa? (not=
                          (select-keys tallennettu
                            [:vaadittu-pituus :tarkka-pituus :toleroitu-pituus
                             :tarkka-pois-suljettu-pituus
@@ -416,7 +416,7 @@
                             :tarkastuksia :api-tarkastuksia :ui-tarkastuksia
                             :puutteellisia-tarkastuksia :laskennan-tila
                             :verkko-luotu])
-                         (select-keys nykyinen
+                         (select-keys uudelleen-laskettu
                            [:vaadittu-pituus :tarkka-pituus :toleroitu-pituus
                             :tarkka-pois-suljettu-pituus
                             :toleroitu-pois-suljettu-pituus
@@ -434,9 +434,9 @@
     (julkaise-palvelu http-palvelin :hae-tieturvallisuuspeiton-erittely
       (fn [kayttaja hakuehdot]
         (hae-tieturvallisuuspeiton-erittely db kayttaja hakuehdot)))
-    (julkaise-palvelu http-palvelin :hae-tieturvallisuuspeiton-diagnostiikka
+    (julkaise-palvelu http-palvelin :hae-tieturvallisuuspeiton-karttatiedot
       (fn [kayttaja hakuehdot]
-        (hae-tieturvallisuuspeiton-diagnostiikka db kayttaja hakuehdot)))
+        (hae-tieturvallisuuspeiton-karttatiedot db kayttaja hakuehdot)))
     this)
 
   (stop [{:keys [http-palvelin] :as this}]
@@ -444,5 +444,5 @@
       http-palvelin
       :hae-urakat-kojelautaan
       :hae-tieturvallisuuspeiton-erittely
-      :hae-tieturvallisuuspeiton-diagnostiikka)
+      :hae-tieturvallisuuspeiton-karttatiedot)
     this))

@@ -359,7 +359,7 @@
               WHERE urakka = " urakka-id
             " AND jakso_alku = TIMESTAMP '2024-10-01'"))))
 
-(deftest tieturvallisuuspeiton-diagnostiikka-vertaa-tallennettua-nykyiseen
+(deftest tieturvallisuuspeiton-peittokartta-vertaa-tallennettua-nykyiseen
   (let [urakka-id (hae-kajaanin-maanteiden-hoitourakan-2025-2030-id)
         kayttaja-id (:id +kayttaja-jvh+)
         jakso-alku #inst "2025-10-01T00:00:00.000-00:00"
@@ -370,7 +370,7 @@
                       {:urakka_id urakka-id
                        :jakso_alku jakso-alku
                        :jakso_loppu jakso-loppu
-                       :diagnostiikka false}))]
+                      :karttageometriat false}))]
     (try
       (i (format
            "INSERT INTO tieturvallisuuden_tarkastuspeitto
@@ -387,22 +387,22 @@
            urakka-id kayttaja-id kayttaja-id))
       (let [vastaus (kutsu-palvelua
                       (:http-palvelin jarjestelma)
-                      :hae-tieturvallisuuspeiton-diagnostiikka
+                      :hae-tieturvallisuuspeiton-karttatiedot
                       +kayttaja-jvh+
                       {:urakka-id urakka-id
                        :jakso-alku jakso-alku})]
         (is (= 99 (:laskentaversio vastaus)))
         (is (= 1M (get-in vastaus [:tallennettu :vaadittu-pituus])))
         (is (= (:vaadittu_pituus kanoninen)
-              (get-in vastaus [:nykyinen :vaadittu-pituus])))
+              (get-in vastaus [:uudelleen-laskettu :vaadittu-pituus])))
         (is (= (:tarkka_pituus kanoninen)
-              (get-in vastaus [:nykyinen :tarkka-pituus])))
+              (get-in vastaus [:uudelleen-laskettu :tarkka-pituus])))
         (is (= (:toleroitu_pois_suljettu_pituus kanoninen)
               (some #(when (= :pois-suljettu-verkko (:tunniste %))
                        (:pituus %))
                 (:tasot vastaus)))
           "20 000-sarjan taso näyttää tarkastusreittien osuman, ei koko verkkoa")
-        (is (true? (:vanhentunut? vastaus)))
+        (is (true? (:poikkeaa? vastaus)))
         (is (= #{:vaadittu-verkko :tarkastusreitit :tarkka-peitto
                  :toleroitu-peitto :kattamaton-verkko :pois-suljettu-verkko}
               (into #{} (map :tunniste) (:tasot vastaus))))
@@ -414,53 +414,53 @@
                " AND jakso_alku = TIMESTAMP '2025-10-01'
                AND laskentaversio = 99"))))))
 
-(deftest tieturvallisuuspeiton-diagnostiikka-validoi-haun
+(deftest tieturvallisuuspeiton-peittokartta-validoi-haun
   (is (thrown-with-msg?
         clojure.lang.ExceptionInfo
-        #"diagnostiikkahaku"
+        #"karttatietohaku"
         (kutsu-palvelua
           (:http-palvelin jarjestelma)
-          :hae-tieturvallisuuspeiton-diagnostiikka
+          :hae-tieturvallisuuspeiton-karttatiedot
           +kayttaja-jvh+
           {:urakka-id "ei-numero"
            :jakso-alku "2025-10-01"}))))
 
-(deftest tieturvallisuuspeiton-diagnostiikka-vaatii-urakkatilanneoikeuden
+(deftest tieturvallisuuspeiton-peittokartta-vaatii-urakkatilanneoikeuden
   (is (thrown?
         clojure.lang.ExceptionInfo
         (kutsu-palvelua
           (:http-palvelin jarjestelma)
-          :hae-tieturvallisuuspeiton-diagnostiikka
+          :hae-tieturvallisuuspeiton-karttatiedot
           +kayttaja-urakan-vastuuhenkilo+
           {:urakka-id 1
            :jakso-alku #inst "2025-10-01T00:00:00.000-00:00"}))))
 
-(deftest tieturvallisuuspeiton-diagnostiikka-hylkaa-puuttuvan-jakson
+(deftest tieturvallisuuspeiton-peittokartta-hylkaa-puuttuvan-jakson
   (is (thrown-with-msg?
         clojure.lang.ExceptionInfo
         #"jakso puuttuu"
         (kutsu-palvelua
           (:http-palvelin jarjestelma)
-          :hae-tieturvallisuuspeiton-diagnostiikka
+          :hae-tieturvallisuuspeiton-karttatiedot
           +kayttaja-jvh+
           {:urakka-id (hae-raahen-maanteiden-hoitourakan-2023-2028-id)
            :jakso-alku #inst "2099-10-01T00:00:00.000-00:00"}))))
 
-(deftest tieturvallisuuspeiton-diagnostiikka-hylkaa-virheellisen-kyselytuloksen
-  (with-redefs [tieturvallisuuspeitto-kyselyt/hae-diagnostiikka-jakso
+(deftest tieturvallisuuspeiton-peittokartta-hylkaa-virheellisen-kyselytuloksen
+  (with-redefs [tieturvallisuuspeitto-kyselyt/hae-peittokartan-jakso
                 (fn [_ _] [{}])]
     (is (thrown-with-msg?
           clojure.lang.ExceptionInfo
-          #"diagnostinen jakso ei vastaa"
-          (kojelauta/hae-tieturvallisuuspeiton-diagnostiikka
+          #"peittokartan jakso ei vastaa"
+          (kojelauta/hae-tieturvallisuuspeiton-karttatiedot
             (:db jarjestelma)
             +kayttaja-jvh+
             {:urakka-id 1
              :jakso-alku #inst "2025-10-01T00:00:00.000-00:00"})))))
 
-(deftest tieturvallisuuspeiton-diagnostiikka-palauttaa-tyhjat-geometriat-tilana
+(deftest tieturvallisuuspeiton-peittokartta-palauttaa-tyhjat-geometriat-tilana
   (let [laskenta-parametrit (atom nil)]
-    (with-redefs [tieturvallisuuspeitto-kyselyt/hae-diagnostiikka-jakso
+    (with-redefs [tieturvallisuuspeitto-kyselyt/hae-peittokartan-jakso
                   (fn [_ _]
                     [{:urakka-id 1
                       :urakka-nimi "Tyhjä urakka"
@@ -500,19 +500,19 @@
                       :pois_suljettu_verkko_pituus 0M
                       :geometrioiden_srid 3067
                       :tarkastusten_muutos nil}])]
-      (let [vastaus (kojelauta/hae-tieturvallisuuspeiton-diagnostiikka
+      (let [vastaus (kojelauta/hae-tieturvallisuuspeiton-karttatiedot
                       (:db jarjestelma)
                       +kayttaja-jvh+
                       {:urakka-id 1
                        :jakso-alku #inst "2025-10-01T00:00:00.000-00:00"})]
-        (is (= "ei-vaadittua-verkkoa" (get-in vastaus [:nykyinen :laskennan-tila])))
+        (is (= "ei-vaadittua-verkkoa" (get-in vastaus [:uudelleen-laskettu :laskennan-tila])))
         (is (every? nil? (map :geometria (:tasot vastaus))))
         (is (= {:urakka_id 1
                 :jakso_alku #inst "2025-10-01T00:00:00.000-00:00"
                 :jakso_loppu #inst "2025-10-15T00:00:00.000-00:00"
-                :diagnostiikka true}
+                :karttageometriat true}
               @laskenta-parametrit))
-        (is (false? (:vanhentunut? vastaus)))))))
+        (is (false? (:poikkeaa? vastaus)))))))
 
 (deftest oulun-mhu-kojelautaan-aloittamatta
   (let [urakka-id (hae-urakan-id-nimella "Oulun MHU 2019-2024")

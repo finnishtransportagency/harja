@@ -150,161 +150,169 @@
      [:span.kojelauta-erittely-ohje
       "Sisältää suodattimien mukaisten urakoiden peitot jaksoittain."]]))
 
-(defn- diagnostiikkajakso-teksti [{:keys [jakso-alku jakso-loppu]}]
+(defn- peittokartta-jakso-teksti [{:keys [jakso-alku jakso-loppu]}]
   (str (pvm/pvm-opt jakso-alku) "–" (pvm/pvm-opt jakso-loppu)))
 
-(defn- diagnostiikka-vertailurivi [otsikko tallennettu nykyinen]
+(defn- peittokartta-vertailurivi [otsikko tallennettu uudelleen-laskettu]
   [:tr
    [:th {:scope "row"} otsikko]
    [:td tallennettu]
-   [:td nykyinen]])
+   [:td uudelleen-laskettu]])
 
-(defn- diagnostiikka-kooste [vastaus]
-  (let [{:keys [tallennettu nykyinen]} vastaus
+(defn- peittokartta-laskentatiedot [vastaus]
+  (let [{:keys [tallennettu uudelleen-laskettu poikkeaa?]} vastaus
         peitto-arvo (fn [kooste pituus-avain prosentti-avain]
                       (str (fmt/pituus-opt (get kooste pituus-avain))
                         " (" (fmt/prosentti-opt (get kooste prosentti-avain) 1) ")"))]
-    [:div.kojelauta-diagnostiikka-kooste
-     [:h3 "Koostevertailu"]
-     [:p "”Viimeksi tallennettu” on yölaskennassa Urakoiden tilanteeseen tallennettu tulos. "
-      "”Nyt uudelleen laskettu” on sama jakso laskettuna juuri nyt Harjassa olevista tarkastuksista ja tieverkosta."]
-     [:table.kojelauta-diagnostiikka-taulukko
-      {:aria-label "Tallennetun ja uudelleen lasketun tieturvallisuuspeiton vertailu"}
-      [:thead
-       [:tr
-        [:th {:scope "col"} "Arvo"]
-        [:th {:scope "col"} "Viimeksi tallennettu"]
-        [:th {:scope "col"} "Nyt uudelleen laskettu"]]]
-      [:tbody
-       (diagnostiikka-vertailurivi
-         "Vaadittu verkko"
-         (fmt/pituus-opt (:vaadittu-pituus tallennettu))
-         (fmt/pituus-opt (:vaadittu-pituus nykyinen)))
-       (diagnostiikka-vertailurivi
-         "Tarkka peitto"
-         (peitto-arvo tallennettu :tarkka-pituus :tarkka-prosentti)
-         (peitto-arvo nykyinen :tarkka-pituus :tarkka-prosentti))
-       (diagnostiikka-vertailurivi
-         "Toleranssipeitto"
-         (peitto-arvo tallennettu :toleroitu-pituus :toleroitu-prosentti)
-         (peitto-arvo nykyinen :toleroitu-pituus :toleroitu-prosentti))
-       (diagnostiikka-vertailurivi
-         "Tarkastuksia"
-         (str (:tarkastuksia tallennettu))
-         (str (:tarkastuksia nykyinen)))
-       (diagnostiikka-vertailurivi
-         "Laskennan tila"
-         (:laskennan-tila tallennettu)
-         (:laskennan-tila nykyinen))]]]))
+    [:div.kojelauta-peittokartta-kooste
+     [:h3 "Laskennan tiedot"]
+     [:p.kojelauta-peittokartta-laskentatila
+      (if poikkeaa?
+        "Nykyiset lähtötiedot poikkeavat viimeksi tallennetusta tuloksesta."
+        "Nykyiset lähtötiedot vastaavat viimeistä yölaskentaa.")]
+     [:details.kojelauta-peittokartta-vertailu
+      {:open (boolean poikkeaa?)
+       :data-cy "peittokartan-laskentavertailu"}
+      [:summary "Vertailu viimeksi tallennettuun tulokseen"]
+      [:p "”Viimeksi tallennettu” on yölaskennassa Urakoiden tilanteeseen tallennettu tulos. "
+       "”Nyt uudelleen laskettu” on sama jakso laskettuna juuri nyt Harjassa olevista tarkastuksista ja tieverkosta."]
+      [:table.kojelauta-peittokartta-taulukko
+       {:aria-label "Tallennetun ja uudelleen lasketun tieturvallisuuspeiton vertailu"}
+       [:thead
+        [:tr
+         [:th {:scope "col"} "Arvo"]
+         [:th {:scope "col"} "Viimeksi tallennettu"]
+         [:th {:scope "col"} "Nyt uudelleen laskettu"]]]
+       [:tbody
+        (peittokartta-vertailurivi
+          "Vaadittu verkko"
+          (fmt/pituus-opt (:vaadittu-pituus tallennettu))
+          (fmt/pituus-opt (:vaadittu-pituus uudelleen-laskettu)))
+        (peittokartta-vertailurivi
+          "Tarkka peitto"
+          (peitto-arvo tallennettu :tarkka-pituus :tarkka-prosentti)
+          (peitto-arvo uudelleen-laskettu :tarkka-pituus :tarkka-prosentti))
+        (peittokartta-vertailurivi
+          "Toleranssipeitto"
+          (peitto-arvo tallennettu :toleroitu-pituus :toleroitu-prosentti)
+          (peitto-arvo uudelleen-laskettu :toleroitu-pituus :toleroitu-prosentti))
+        (peittokartta-vertailurivi
+          "Tarkastuksia"
+          (str (:tarkastuksia tallennettu))
+          (str (:tarkastuksia uudelleen-laskettu)))
+        (peittokartta-vertailurivi
+          "Laskennan tila"
+          (:laskennan-tila tallennettu)
+          (:laskennan-tila uudelleen-laskettu))]]]]))
 
-(defn- diagnostiikkatasot [e! {:keys [vastaus nakyvat-tasot]}]
-  [:div.kojelauta-diagnostiikka-tasot
+(defn- peittokarttatasot [e! {:keys [vastaus nakyvat-tasot]}]
+  [:div.kojelauta-peittokartta-tasot
    [:h3 "Karttatasot"]
    [:p "Väriä täydentävät tason nimi, viivan paksuus ja katkoviiva. Tooltip sisältää tason pituuden ja lähteen."]
-   [:div.kojelauta-diagnostiikka-tasovalinnat
+   [:div.kojelauta-peittokartta-tasovalinnat
     (doall
       (for [{:keys [tunniste geometria pituus lahde]} (:tasot vastaus)]
         (let [{:keys [otsikko vari leveys katkoviiva]}
-              (get tiedot/+diagnostiikkatasot+ tunniste)]
+              (get tiedot/+peittokarttatasot+ tunniste)]
           ^{:key (name tunniste)}
-          [:label.kojelauta-diagnostiikka-tasovalinta
-           {:data-cy (str "diagnostiikkataso-" (name tunniste))}
+          [:label.kojelauta-peittokartta-tasovalinta
+           {:data-cy (str "peittokarttataso-" (name tunniste))}
            [:input
             {:type "checkbox"
              :checked (contains? nakyvat-tasot tunniste)
              :disabled (nil? geometria)
              :on-change #(e!
-                           (tiedot/->VaihdaTieturvallisuusDiagnostiikanTaso
+                           (tiedot/->VaihdaTieturvallisuusPeittokartanTaso
                              tunniste))}]
-           [:span.kojelauta-diagnostiikka-viiva
+           [:span.kojelauta-peittokartta-viiva
             {:style {:border-color vari
                      :border-width (str (min leveys 5) "px")
                      :border-style (if katkoviiva "dashed" "solid")}}]
            [:span
             [:strong otsikko]
-            [:span.kojelauta-diagnostiikka-tason-tiedot
+            [:span.kojelauta-peittokartta-tason-tiedot
              (str " " (fmt/pituus-opt pituus) " · " lahde
                (when-not geometria " · Geometria puuttuu"))]]])))]])
 
-(defn- diagnostiikka-vastaus [e! diagnostiikka]
-  (let [vastaus (:vastaus diagnostiikka)
+(defn- peittokartta-vastaus [e! peittokartta]
+  (let [vastaus (:vastaus peittokartta)
         puutteellinen? (some #(nil? (:geometria %)) (:tasot vastaus))]
     [:<>
-     [:div.kojelauta-diagnostiikka-otsikko
+     [:div.kojelauta-peittokartta-otsikko
       [:div
-       [:h2 "Peittojakson diagnostiikkakartta"]
+       [:h2 "Peittojakson kartta"]
        [:p
         (get-in vastaus [:urakka :urakka-nimi])
         " · "
-        (diagnostiikkajakso-teksti (:jakso vastaus))
+        (peittokartta-jakso-teksti (:jakso vastaus))
         " · Laskentaversio "
         (:laskentaversio vastaus)]]
       [napit/yleinen-toissijainen
        "Sulje"
-       #(e! (tiedot/->SuljeTieturvallisuusDiagnostiikka))
-       {:data-attributes {:data-cy "sulje-tieturvallisuuspeiton-diagnostiikka"}}]]
-     (when (:vanhentunut? vastaus)
-       [:div.kojelauta-diagnostiikka-varoitus
+       #(e! (tiedot/->SuljeTieturvallisuusPeittokartta))
+       {:data-attributes {:data-cy "sulje-tieturvallisuuspeiton-peittokartta"}}]]
+     (when (:poikkeaa? vastaus)
+       [:div.kojelauta-peittokartta-varoitus
         {:role "status"}
         [:strong "Viimeksi tallennettu tulos poikkeaa nykyisillä lähtötiedoilla uudelleen lasketusta tuloksesta. "]
         "Kartta ja ”Nyt uudelleen laskettu” -sarake käyttävät uudelleen laskettua tulosta. "
         "Urakoiden tilanteen mittari käyttää yölaskennassa tallennettua tulosta seuraavaan yölaskentaan asti."])
      (when puutteellinen?
-       [:div.kojelauta-diagnostiikka-varoitus
+       [:div.kojelauta-peittokartta-varoitus
         {:role "status"}
         "Kaikkia karttatasoja ei voida piirtää. Taso, jonka geometria puuttuu, on poistettu kartalta ja merkitty luettelossa ”Geometria puuttuu”. "
         "Puuttuva geometria ei tarkoita, että tason pituus olisi nolla."])
-     [:div.kojelauta-diagnostiikka-tulos
-      [diagnostiikka-kooste vastaus]
-      [diagnostiikkatasot e! diagnostiikka]]
-     [:p.kojelauta-diagnostiikka-selitys
+     [:div.kojelauta-peittokartta-tulos
+      [peittokartta-laskentatiedot vastaus]
+      [peittokarttatasot e! peittokartta]]
+     [:p.kojelauta-peittokartta-selitys
       "Kartta käyttää nykyistä lähdeaineistoa eikä palauta alkuperäistä geometriahistoriaa."]
      [kartta/kartan-paikka]]))
 
-(defn- tieturvallisuus-diagnostiikka [e! {:keys [tieturvallisuus-diagnostiikka]}]
-  (let [{:keys [tila jaksot valittu-jakso virhe] :as diagnostiikka}
-        tieturvallisuus-diagnostiikka]
+(defn- tieturvallisuus-peittokartta [e! {:keys [tieturvallisuus-peittokartta]}]
+  (let [{:keys [tila jaksot valittu-jakso virhe] :as peittokartta}
+        tieturvallisuus-peittokartta]
     (when-not (= :suljettu tila)
-      [:section.kojelauta-diagnostiikka
-       {:data-cy "tieturvallisuuspeiton-diagnostiikka"
+      [:section.kojelauta-peittokartta
+       {:data-cy "tieturvallisuuspeiton-peittokartta"
         :aria-live "polite"}
        (if (#{:valmis :ei-geometriaa} tila)
-         [diagnostiikka-vastaus e! diagnostiikka]
+         [peittokartta-vastaus e! peittokartta]
          [:<>
-          [:div.kojelauta-diagnostiikka-otsikko
+          [:div.kojelauta-peittokartta-otsikko
            [:div
-            [:h2 "Peittojakson diagnostiikkakartta"]
-            [:p (:urakka-nimi diagnostiikka)]]
+            [:h2 "Peittojakson kartta"]
+            [:p (:urakka-nimi peittokartta)]]
            [napit/yleinen-toissijainen
             "Sulje"
-            #(e! (tiedot/->SuljeTieturvallisuusDiagnostiikka))
-            {:data-attributes {:data-cy "sulje-tieturvallisuuspeiton-diagnostiikka"}}]]
+            #(e! (tiedot/->SuljeTieturvallisuusPeittokartta))
+            {:data-attributes {:data-cy "sulje-tieturvallisuuspeiton-peittokartta"}}]]
           (case tila
             :jaksot-ladataan [yleiset/ajax-loader "Haetaan jaksoja"]
             :jakso-valittava
-            [:div.kojelauta-diagnostiikka-jaksovalinta
-             [:div {:data-cy "tieturvallisuuspeiton-diagnostiikka-jakso"}
+            [:div.kojelauta-peittokartta-jaksovalinta
+             [:div {:data-cy "tieturvallisuuspeiton-peittokartta-jakso"}
               [yleiset/pudotusvalikko
                "14 vuorokauden jakso"
                {:valitse-fn #(e!
-                               (tiedot/->ValitseTieturvallisuusDiagnostiikanJakso %))
+                               (tiedot/->ValitseTieturvallisuusPeittokartanJakso %))
                 :valinta valittu-jakso
-                :format-fn diagnostiikkajakso-teksti
+                :format-fn peittokartta-jakso-teksti
                 :vayla-tyyli? true}
                jaksot]]
              [napit/yleinen-ensisijainen
               "Näytä kartalla"
-              #(e! (tiedot/->HaeTieturvallisuusDiagnostiikka))
+              #(e! (tiedot/->HaeTieturvallisuusPeittokartanTiedot))
               {:disabled (nil? valittu-jakso)
-               :data-attributes {:data-cy "nayta-tieturvallisuuspeiton-diagnostiikka"}}]]
-            :ladataan [yleiset/ajax-loader "Lasketaan nykyinen peitto"]
+               :data-attributes {:data-cy "nayta-tieturvallisuuspeiton-peittokartta"}}]]
+            :ladataan [yleiset/ajax-loader "Lasketaan peiton karttatietoja"]
             :tyhja
-            [:div.kojelauta-diagnostiikka-tyhja
+            [:div.kojelauta-peittokartta-tyhja
              "Valitulla urakalla ei ole laskettuja 14 vuorokauden jaksoja."]
             :virhe
-            [:div.kojelauta-diagnostiikka-virhe
+            [:div.kojelauta-peittokartta-virhe
              {:role "alert"}
-             (str "Diagnostiikan haku epäonnistui. "
+             (str "Peittokartan tietojen haku epäonnistui. "
                (when virhe "Yritä uudelleen tai tarkista käyttöoikeus ja lähtötiedot."))]
             nil)])])))
 
@@ -315,12 +323,12 @@
      [yleiset/vihje vihjeteksti-uudesta-ominaisuudesta])
    [suodattimet e! app]
    [tieturvallisuuspeiton-vienti e! app]
-   [tieturvallisuus-diagnostiikka e! app]
+   [tieturvallisuus-peittokartta e! app]
    [listaus e! app]])
 
 (def kojelauta-komponentti
   (komp/luo
-    (komp/ulos tiedot/siivoa-diagnostiikkakartta!)
+    (komp/ulos tiedot/siivoa-peittokartta!)
     (fn [e! app]
       (kojelauta-sisalto e! app))))
 

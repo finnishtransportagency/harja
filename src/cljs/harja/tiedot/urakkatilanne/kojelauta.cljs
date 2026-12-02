@@ -34,7 +34,7 @@
 
 (def tila (atom {:urakat []
                  :tieturvallisuus-erittely-haku? false
-                 :tieturvallisuus-diagnostiikka {:tila :suljettu
+                 :tieturvallisuus-peittokartta {:tila :suljettu
                                                  :nakyvat-tasot #{}}
                  :valinnat {:urakkatyyppi {:nimi "Hoito" :arvo :hoito}
                             :evkt []
@@ -177,15 +177,15 @@
 (defrecord LataaTieturvallisuusErittely [urakka-id])
 (defrecord LataaTieturvallisuusErittelyOnnistui [vastaus])
 (defrecord LataaTieturvallisuusErittelyEpaonnistui [vastaus])
-(defrecord AvaaTieturvallisuusDiagnostiikka [urakka-id urakka-nimi])
-(defrecord TieturvallisuusDiagnostiikanJaksotOnnistui [vastaus])
-(defrecord TieturvallisuusDiagnostiikanJaksotEpaonnistui [vastaus])
-(defrecord ValitseTieturvallisuusDiagnostiikanJakso [jakso])
-(defrecord HaeTieturvallisuusDiagnostiikka [])
-(defrecord TieturvallisuusDiagnostiikkaOnnistui [vastaus])
-(defrecord TieturvallisuusDiagnostiikkaEpaonnistui [vastaus])
-(defrecord VaihdaTieturvallisuusDiagnostiikanTaso [tunniste])
-(defrecord SuljeTieturvallisuusDiagnostiikka [])
+(defrecord AvaaTieturvallisuusPeittokartta [urakka-id urakka-nimi])
+(defrecord TieturvallisuusPeittokartanJaksotOnnistui [vastaus])
+(defrecord TieturvallisuusPeittokartanJaksotEpaonnistui [vastaus])
+(defrecord ValitseTieturvallisuusPeittokartanJakso [jakso])
+(defrecord HaeTieturvallisuusPeittokartanTiedot [])
+(defrecord TieturvallisuusPeittokarttaOnnistui [vastaus])
+(defrecord TieturvallisuusPeittokarttaEpaonnistui [vastaus])
+(defrecord VaihdaTieturvallisuusPeittokartanTaso [tunniste])
+(defrecord SuljeTieturvallisuusPeittokartta [])
 
 (s/def ::tunniste
   #{:vaadittu-verkko :tarkastusreitit :tarkka-peitto
@@ -194,11 +194,11 @@
 (s/def ::pituus (s/nilable number?))
 (s/def ::lahde string?)
 (s/def ::srid #(= 3067 %))
-(s/def ::diagnostiikkataso
+(s/def ::peittokarttataso
   (s/keys :req-un [::tunniste ::geometria ::pituus ::lahde ::srid]))
 (s/def ::tasot
   (s/and
-    (s/every ::diagnostiikkataso :min-count 6 :max-count 6)
+    (s/every ::peittokarttataso :min-count 6 :max-count 6)
     #(= (count %) (count (into #{} (map :tunniste) %)))))
 (s/def ::vaadittu-pituus (s/and number? #(<= 0 %)))
 (s/def ::tarkka-pituus ::vaadittu-pituus)
@@ -213,7 +213,7 @@
 (s/def ::puutteellisia-tarkastuksia nat-int?)
 (s/def ::verkko-luotu (s/nilable pvm/pvm?))
 (s/def ::laskennan-tila string?)
-(s/def ::diagnostiikkakooste
+(s/def ::peittokartta-kooste
   (s/keys :req-un [::vaadittu-pituus ::tarkka-pituus ::toleroitu-pituus
                    ::tarkka-prosentti ::toleroitu-prosentti
                    ::tarkka-pois-suljettu-pituus
@@ -228,14 +228,14 @@
 (s/def ::urakka (s/keys :req-un [::urakka-id ::urakka-nimi]))
 (s/def ::jakso (s/keys :req-un [::jakso-alku ::jakso-loppu]))
 (s/def ::laskentaversio pos-int?)
-(s/def ::tallennettu ::diagnostiikkakooste)
-(s/def ::nykyinen ::diagnostiikkakooste)
-(s/def ::vanhentunut? boolean?)
-(s/def ::diagnostiikkavastaus
+(s/def ::tallennettu ::peittokartta-kooste)
+(s/def ::uudelleen-laskettu ::peittokartta-kooste)
+(s/def ::poikkeaa? boolean?)
+(s/def ::peittokartta-vastaus
   (s/keys :req-un [::urakka ::jakso ::laskentaversio ::tallennettu
-                   ::nykyinen ::tasot ::srid ::vanhentunut?]))
+                   ::uudelleen-laskettu ::tasot ::srid ::poikkeaa?]))
 
-(def +diagnostiikkatasot+
+(def +peittokarttatasot+
   {:vaadittu-verkko {:otsikko "Vaadittu verkko"
                     :vari "#404040"
                     :leveys 2
@@ -259,11 +259,11 @@
                          :leveys 4
                          :katkoviiva [2 3]}})
 
-(def +diagnostiikkatasojen-tunnisteet+ (set (keys +diagnostiikkatasot+)))
+(def +peittokarttatasojen-tunnisteet+ (set (keys +peittokarttatasot+)))
 
-(defn- diagnostiikka-geometria [taso tarkastustiedot]
+(defn- peittokartta-geometria [taso tarkastustiedot]
   (let [{:keys [tunniste geometria pituus lahde]} taso
-        {:keys [otsikko vari leveys katkoviiva]} (+diagnostiikkatasot+ tunniste)
+        {:keys [otsikko vari leveys katkoviiva]} (+peittokarttatasot+ tunniste)
         {:keys [tarkastuksia api-tarkastuksia ui-tarkastuksia]} tarkastustiedot]
     {:type tunniste
      :nimi (str otsikko ". "
@@ -275,35 +275,27 @@
                               :width leveys})
              katkoviiva (assoc-in [:stroke :dash] katkoviiva))}))
 
-(defn- nayta-diagnostiikkatasot! [vastaus nakyvat-tasot]
-  (doseq [tunniste +diagnostiikkatasojen-tunnisteet+]
+(defn- nayta-peittokarttatasot! [vastaus nakyvat-tasot]
+  (doseq [tunniste +peittokarttatasojen-tunnisteet+]
     (karttatasot/poista-geometria! tunniste))
   (doseq [{:keys [tunniste geometria] :as taso} (:tasot vastaus)
           :when (and geometria (contains? nakyvat-tasot tunniste))]
     (karttatasot/nayta-geometria!
       tunniste
-      (diagnostiikka-geometria taso (:nykyinen vastaus))))
+      (peittokartta-geometria taso (:uudelleen-laskettu vastaus))))
   (when-let [geometriat (seq (keep :geometria (:tasot vastaus)))]
     (kartta-tiedot/keskita-kartta-alueeseen!
       (-> (geo/extent-monelle geometriat)
         (geo/laajenna-extent-prosentilla [0.05 0.05 0.05 0.05])))))
 
-(defn- poista-diagnostiikkatasot! []
-  (doseq [tunniste +diagnostiikkatasojen-tunnisteet+]
+(defn- poista-peittokarttatasot! []
+  (doseq [tunniste +peittokarttatasojen-tunnisteet+]
     (karttatasot/poista-geometria! tunniste)))
 
-(defn- palauta-diagnostiikkakartta! [diagnostiikka]
-  (poista-diagnostiikkatasot!)
-  (swap! karttatasot/nakyman-geometriat merge (:vanhat-geometriat diagnostiikka))
-  (when-let [koko (:kartankoko-ennen diagnostiikka)]
-    (nav/vaihda-kartan-koko! koko))
-  (when-let [extent (:kartan-extent-ennen diagnostiikka)]
-    (reset! nav/kartan-extent extent)))
-
-(defn siivoa-diagnostiikkakartta! []
-  (palauta-diagnostiikkakartta!
-    (:tieturvallisuus-diagnostiikka @tila))
-  (swap! tila assoc :tieturvallisuus-diagnostiikka
+(defn siivoa-peittokartta! []
+  (kartta-tiedot/sulje-valiaikainen-karttanakyma!
+    (get-in @tila [:tieturvallisuus-peittokartta :karttatila]))
+  (swap! tila assoc :tieturvallisuus-peittokartta
     {:tila :suljettu
      :nakyvat-tasot #{}}))
 
@@ -420,70 +412,68 @@
     (viesti/nayta-toast! "Tieturvallisuuspeiton erittelyn haku epäonnistui" :varoitus)
     (assoc app :tieturvallisuus-erittely-haku? false))
 
-  AvaaTieturvallisuusDiagnostiikka
+  AvaaTieturvallisuusPeittokartta
   (process-event [{:keys [urakka-id urakka-nimi]} app]
-    (palauta-diagnostiikkakartta!
-      (:tieturvallisuus-diagnostiikka app))
+    (kartta-tiedot/sulje-valiaikainen-karttanakyma!
+      (get-in app [:tieturvallisuus-peittokartta :karttatila]))
     (tuck-apurit/post! :hae-tieturvallisuuspeiton-erittely
       (erittelyparametrit app urakka-id)
-      {:onnistui ->TieturvallisuusDiagnostiikanJaksotOnnistui
-       :epaonnistui ->TieturvallisuusDiagnostiikanJaksotEpaonnistui})
-    (assoc app :tieturvallisuus-diagnostiikka
+      {:onnistui ->TieturvallisuusPeittokartanJaksotOnnistui
+       :epaonnistui ->TieturvallisuusPeittokartanJaksotEpaonnistui})
+    (assoc app :tieturvallisuus-peittokartta
       {:tila :jaksot-ladataan
        :urakka-id urakka-id
        :urakka-nimi urakka-nimi
        :jaksot []
        :nakyvat-tasot #{}
-       :kartankoko-ennen @nav/kartan-koko
-       :kartan-extent-ennen @nav/kartan-extent
-       :vanhat-geometriat
-       (select-keys @karttatasot/nakyman-geometriat
-         +diagnostiikkatasojen-tunnisteet+)}))
+       :karttatila
+       (kartta-tiedot/avaa-valiaikainen-karttanakyma!
+         +peittokarttatasojen-tunnisteet+)}))
 
-  TieturvallisuusDiagnostiikanJaksotOnnistui
+  TieturvallisuusPeittokartanJaksotOnnistui
   (process-event [{:keys [vastaus]} app]
-    (let [urakka-id (get-in app [:tieturvallisuus-diagnostiikka :urakka-id])
-          jaksot (urakkatilanne/diagnostiikka-jaksot vastaus urakka-id)]
-      (assoc-in app [:tieturvallisuus-diagnostiikka]
-        (assoc (:tieturvallisuus-diagnostiikka app)
+    (let [urakka-id (get-in app [:tieturvallisuus-peittokartta :urakka-id])
+          jaksot (urakkatilanne/peittokartta-jaksot vastaus urakka-id)]
+      (assoc-in app [:tieturvallisuus-peittokartta]
+        (assoc (:tieturvallisuus-peittokartta app)
           :tila (if (seq jaksot) :jakso-valittava :tyhja)
           :jaksot jaksot
           :valittu-jakso nil
           :virhe nil))))
 
-  TieturvallisuusDiagnostiikanJaksotEpaonnistui
+  TieturvallisuusPeittokartanJaksotEpaonnistui
   (process-event [_ app]
-    (viesti/nayta-toast! "Diagnostiikan jaksojen haku epäonnistui" :varoitus)
-    (assoc-in app [:tieturvallisuus-diagnostiikka :tila] :virhe))
+    (viesti/nayta-toast! "Peittokartan jaksojen haku epäonnistui" :varoitus)
+    (assoc-in app [:tieturvallisuus-peittokartta :tila] :virhe))
 
-  ValitseTieturvallisuusDiagnostiikanJakso
+  ValitseTieturvallisuusPeittokartanJakso
   (process-event [{:keys [jakso]} app]
-    (assoc-in app [:tieturvallisuus-diagnostiikka :valittu-jakso] jakso))
+    (assoc-in app [:tieturvallisuus-peittokartta :valittu-jakso] jakso))
 
-  HaeTieturvallisuusDiagnostiikka
+  HaeTieturvallisuusPeittokartanTiedot
   (process-event [_ app]
-    (let [diagnostiikka (:tieturvallisuus-diagnostiikka app)]
-      (if-let [jakso (:valittu-jakso diagnostiikka)]
+    (let [peittokartta (:tieturvallisuus-peittokartta app)]
+      (if-let [jakso (:valittu-jakso peittokartta)]
         (do
-          (tuck-apurit/post! :hae-tieturvallisuuspeiton-diagnostiikka
-            {:urakka-id (:urakka-id diagnostiikka)
+          (tuck-apurit/post! :hae-tieturvallisuuspeiton-karttatiedot
+            {:urakka-id (:urakka-id peittokartta)
              :jakso-alku (:jakso-alku jakso)}
-            {:onnistui ->TieturvallisuusDiagnostiikkaOnnistui
-             :epaonnistui ->TieturvallisuusDiagnostiikkaEpaonnistui})
-          (poista-diagnostiikkatasot!)
+            {:onnistui ->TieturvallisuusPeittokarttaOnnistui
+             :epaonnistui ->TieturvallisuusPeittokarttaEpaonnistui})
+          (poista-peittokarttatasot!)
           (-> app
-            (assoc-in [:tieturvallisuus-diagnostiikka :tila] :ladataan)
-            (assoc-in [:tieturvallisuus-diagnostiikka :vastaus] nil)))
+            (assoc-in [:tieturvallisuus-peittokartta :tila] :ladataan)
+            (assoc-in [:tieturvallisuus-peittokartta :vastaus] nil)))
         app)))
 
-  TieturvallisuusDiagnostiikkaOnnistui
+  TieturvallisuusPeittokarttaOnnistui
   (process-event [{:keys [vastaus]} app]
-    (if (s/valid? ::diagnostiikkavastaus vastaus)
-      (let [nakyvat-tasot +diagnostiikkatasojen-tunnisteet+]
+    (if (s/valid? ::peittokartta-vastaus vastaus)
+      (let [nakyvat-tasot +peittokarttatasojen-tunnisteet+]
         (nav/vaihda-kartan-koko! :M)
-        (nayta-diagnostiikkatasot! vastaus nakyvat-tasot)
-        (assoc-in app [:tieturvallisuus-diagnostiikka]
-          (assoc (:tieturvallisuus-diagnostiikka app)
+        (nayta-peittokarttatasot! vastaus nakyvat-tasot)
+        (assoc-in app [:tieturvallisuus-peittokartta]
+          (assoc (:tieturvallisuus-peittokartta app)
             :tila (if (some :geometria (:tasot vastaus))
                     :valmis
                     :ei-geometriaa)
@@ -491,31 +481,31 @@
             :nakyvat-tasot nakyvat-tasot
             :virhe nil)))
       (do
-        (viesti/nayta-toast! "Diagnostiikkarajapinnan vastaus on virheellinen" :varoitus)
-        (assoc-in app [:tieturvallisuus-diagnostiikka :tila] :virhe))))
+        (viesti/nayta-toast! "Peittokarttarajapinnan vastaus on virheellinen" :varoitus)
+        (assoc-in app [:tieturvallisuus-peittokartta :tila] :virhe))))
 
-  TieturvallisuusDiagnostiikkaEpaonnistui
+  TieturvallisuusPeittokarttaEpaonnistui
   (process-event [{:keys [vastaus]} app]
-    (poista-diagnostiikkatasot!)
-    (viesti/nayta-toast! "Tieturvallisuuspeiton diagnostiikan haku epäonnistui" :varoitus)
-    (assoc-in app [:tieturvallisuus-diagnostiikka]
-      (assoc (:tieturvallisuus-diagnostiikka app)
+    (poista-peittokarttatasot!)
+    (viesti/nayta-toast! "Tieturvallisuuspeiton karttatietojen haku epäonnistui" :varoitus)
+    (assoc-in app [:tieturvallisuus-peittokartta]
+      (assoc (:tieturvallisuus-peittokartta app)
         :tila :virhe
         :virhe vastaus)))
 
-  VaihdaTieturvallisuusDiagnostiikanTaso
+  VaihdaTieturvallisuusPeittokartanTaso
   (process-event [{:keys [tunniste]} app]
-    (let [diagnostiikka (:tieturvallisuus-diagnostiikka app)
-          nakyvat (if (contains? (:nakyvat-tasot diagnostiikka) tunniste)
-                    (disj (:nakyvat-tasot diagnostiikka) tunniste)
-                    (conj (:nakyvat-tasot diagnostiikka) tunniste))]
-      (nayta-diagnostiikkatasot! (:vastaus diagnostiikka) nakyvat)
-      (assoc-in app [:tieturvallisuus-diagnostiikka :nakyvat-tasot] nakyvat)))
+    (let [peittokartta (:tieturvallisuus-peittokartta app)
+          nakyvat (if (contains? (:nakyvat-tasot peittokartta) tunniste)
+                    (disj (:nakyvat-tasot peittokartta) tunniste)
+                    (conj (:nakyvat-tasot peittokartta) tunniste))]
+      (nayta-peittokarttatasot! (:vastaus peittokartta) nakyvat)
+      (assoc-in app [:tieturvallisuus-peittokartta :nakyvat-tasot] nakyvat)))
 
-  SuljeTieturvallisuusDiagnostiikka
+  SuljeTieturvallisuusPeittokartta
   (process-event [_ app]
-    (palauta-diagnostiikkakartta!
-      (:tieturvallisuus-diagnostiikka app))
-    (assoc app :tieturvallisuus-diagnostiikka
+    (kartta-tiedot/sulje-valiaikainen-karttanakyma!
+      (get-in app [:tieturvallisuus-peittokartta :karttatila]))
+    (assoc app :tieturvallisuus-peittokartta
       {:tila :suljettu
        :nakyvat-tasot #{}})))

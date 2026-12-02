@@ -53,9 +53,9 @@
          :prosentti (when-not (zero? vaadittu-pituus)
                       (* 100.0 (/ peitetty-pituus vaadittu-pituus)))}))))
 
-(defn diagnostiikka-jaksot [rivit urakka-id]
+(defn peittokartta-jaksot [rivit urakka-id]
   (when-not (pos-int? urakka-id)
-    (throw (ex-info "Diagnostiikan urakka-id ei ole kelvollinen"
+    (throw (ex-info "Peittokartan urakka-id ei ole kelvollinen"
                     {:urakka-id urakka-id})))
   (->> rivit
     (filter #(= urakka-id (:urakka-id %)))

@@ -178,7 +178,7 @@ geometriat AS (
     SELECT
         v.geometria AS vaadittu_verkko,
         CASE
-            WHEN :diagnostiikka IS NOT TRUE OR
+            WHEN :karttageometriat IS NOT TRUE OR
                  p.geometria IS NULL OR r.toleranssipuskuri IS NULL THEN NULL
             WHEN ST_CoveredBy(p.geometria, r.toleranssipuskuri) THEN p.geometria
             WHEN ST_Disjoint(p.geometria, r.toleranssipuskuri) THEN
@@ -201,7 +201,7 @@ geometriat AS (
             ELSE ST_Intersection(v.geometria, r.toleranssipuskuri)
         END AS toleroitu_peitto,
         CASE
-            WHEN :diagnostiikka IS NOT TRUE OR v.geometria IS NULL THEN NULL
+            WHEN :karttageometriat IS NOT TRUE OR v.geometria IS NULL THEN NULL
             WHEN r.toleranssipuskuri IS NULL THEN v.geometria
             ELSE ST_Difference(v.geometria, r.toleranssipuskuri)
         END AS kattamaton_verkko
@@ -234,27 +234,27 @@ laskenta AS (
         COALESCE(ST_Length(g.kattamaton_verkko), 0) AS kattamaton_verkko_pituus,
         COALESCE(ST_Length(g.pois_suljettu_verkko), 0) AS pois_suljettu_verkko_pituus,
         CASE
-            WHEN :diagnostiikka IS TRUE THEN
+            WHEN :karttageometriat IS TRUE THEN
                 ST_SetSRID(ST_SimplifyPreserveTopology(g.vaadittu_verkko, 1), 3067)
         END AS vaadittu_verkko_geometria,
         CASE
-            WHEN :diagnostiikka IS TRUE THEN
+            WHEN :karttageometriat IS TRUE THEN
                 ST_SetSRID(ST_SimplifyPreserveTopology(g.tarkastusreitit, 1), 3067)
         END AS tarkastusreitit_geometria,
         CASE
-            WHEN :diagnostiikka IS TRUE THEN
+            WHEN :karttageometriat IS TRUE THEN
                 ST_SetSRID(ST_SimplifyPreserveTopology(g.tarkka_peitto, 1), 3067)
         END AS tarkka_peitto_geometria,
         CASE
-            WHEN :diagnostiikka IS TRUE THEN
+            WHEN :karttageometriat IS TRUE THEN
                 ST_SetSRID(ST_SimplifyPreserveTopology(g.toleroitu_peitto, 1), 3067)
         END AS toleroitu_peitto_geometria,
         CASE
-            WHEN :diagnostiikka IS TRUE THEN
+            WHEN :karttageometriat IS TRUE THEN
                 ST_SetSRID(ST_SimplifyPreserveTopology(g.kattamaton_verkko, 1), 3067)
         END AS kattamaton_verkko_geometria,
         CASE
-            WHEN :diagnostiikka IS TRUE THEN
+            WHEN :karttageometriat IS TRUE THEN
                 ST_SetSRID(ST_SimplifyPreserveTopology(g.pois_suljettu_verkko, 1), 3067)
         END AS pois_suljettu_verkko_geometria,
         3067 AS geometrioiden_srid,
@@ -296,7 +296,7 @@ SELECT
     END AS laskennan_tila
 FROM laskenta;
 
--- name: hae-diagnostiikka-jakso
+-- name: hae-peittokartan-jakso
 SELECT
     tp.urakka AS "urakka-id",
     COALESCE(u.lyhyt_nimi, u.nimi) AS "urakka-nimi",

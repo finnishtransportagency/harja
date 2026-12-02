@@ -34,7 +34,7 @@ SET vaadittu_pituus = EXCLUDED.vaadittu_pituus,
     muokkaaja = EXCLUDED.muokkaaja,
     muokattu = CURRENT_TIMESTAMP;
 
--- Urakoiden tilanne -näkymän pysyvä diagnostiikkafixtuuri.
+-- Urakoiden tilanne -näkymän pysyvä peittokarttafixtuuri.
 -- Nykyinen geometrialaskenta käyttää saman jakson kahta tarkastusreittiä:
 -- API-reitti on 50 m sivussa ja UI-reitti osuu verkkoon sekä 20 000-sarjan osuuteen.
 -- Tallennettu kooste poikkeaa tarkoituksella nykyisestä ja osoittaa vanhentumistilan.

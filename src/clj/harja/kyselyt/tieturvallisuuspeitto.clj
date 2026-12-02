@@ -4,4 +4,4 @@
 (defqueries "harja/kyselyt/tieturvallisuuspeitto.sql")
 
 (declare hae-laskettavat-jaksot hae-ajon-rajaukset laske-urakan-jakso
-  hae-diagnostiikka-jakso tallenna-urakan-jakso! hae-erittely)
+  hae-peittokartan-jakso tallenna-urakan-jakso! hae-erittely)

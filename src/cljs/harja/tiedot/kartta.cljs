@@ -21,6 +21,31 @@
 (defn keskita-kartta-alueeseen! [alue]
   (reset! nav/kartan-extent alue))
 
+(defn avaa-valiaikainen-karttanakyma! [tason-tunnisteet]
+  (assert (set? tason-tunnisteet) "Karttatasojen tunnisteiden tulee olla set")
+  (let [tila {:kartan-koko @nav/kartan-koko
+              :kartan-extent @nav/kartan-extent
+              :tason-tunnisteet tason-tunnisteet
+              :vanhat-geometriat
+              (select-keys @tasot/nakyman-geometriat tason-tunnisteet)}]
+    (doseq [tunniste tason-tunnisteet]
+      (tasot/poista-geometria! tunniste))
+    tila))
+
+(defn sulje-valiaikainen-karttanakyma! [tila]
+  (when tila
+    (assert (map? tila) "Karttatilan tulee olla mäppi")
+    (let [{:keys [kartan-koko kartan-extent tason-tunnisteet vanhat-geometriat]} tila]
+      (assert (set? tason-tunnisteet) "Karttatasojen tunnisteiden tulee olla set")
+      (assert (map? vanhat-geometriat) "Edellisten geometrioiden tulee olla mäppi")
+      (doseq [tunniste tason-tunnisteet]
+        (tasot/poista-geometria! tunniste))
+      (swap! tasot/nakyman-geometriat merge vanhat-geometriat)
+      (when (some? kartan-koko)
+        (nav/vaihda-kartan-koko! kartan-koko))
+      (when (some? kartan-extent)
+        (reset! nav/kartan-extent kartan-extent)))))
+
 (defn piilota-infopaneeli! []
   (paneelin-tila/piilota-infopaneeli!))
 

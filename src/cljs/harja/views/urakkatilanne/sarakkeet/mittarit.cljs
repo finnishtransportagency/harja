@@ -96,14 +96,14 @@
         (when (pos? (or (:tieturvallisuuspeitto_jaksoja rivi) 0))
           [:a.klikattava.alleviivaa
            {:href "#"
-            :data-cy "avaa-tieturvallisuuspeiton-diagnostiikka"
-            :title "Avaa peittojakson diagnostiikkakartta"
+            :data-cy "avaa-tieturvallisuuspeiton-peittokartta"
+            :title "Avaa peittojakson kartta"
             :on-click (fn [event]
                         (.preventDefault event)
-                        (e! (tiedot/->AvaaTieturvallisuusDiagnostiikka
+                        (e! (tiedot/->AvaaTieturvallisuusPeittokartta
                               (:id rivi)
                               (:nimi rivi))))}
-           (ikonit/kartta-24 12 12) " Avaa kartalla"])])]))
+           (ikonit/kartta-24 12 12) " Avaa peittokartalla"])])]))
 
 (defn tarkastuspeitto-yhteenveto [urakat]
   (let [tarkka (urakkatilanne/peitto-yhteenveto urakat tarkka-avain)

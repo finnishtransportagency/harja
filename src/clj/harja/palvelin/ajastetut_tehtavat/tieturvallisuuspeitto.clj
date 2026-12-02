@@ -94,7 +94,7 @@
                            db {:urakka_id urakka-id
                                :jakso_alku jakso-alku
                                :jakso_loppu jakso-loppu
-                               :diagnostiikka false})))]
+                               :karttageometriat false})))]
            (q/tallenna-urakan-jakso!
              db
              (merge tulos
