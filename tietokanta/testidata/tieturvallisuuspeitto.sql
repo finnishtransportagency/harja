@@ -189,4 +189,3 @@ WHERE NOT EXISTS (
     WHERE t.havainnot = 'HARJA-2637: Kajaanin pysyvä UI- ja 20000-sarjan reitti'
       AND t.urakka = u.id
 );
-

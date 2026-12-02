@@ -196,6 +196,7 @@
                                                           :urakka-idt [iin-mhu-urakka-id]
                                                           :evk-idt #{}})]
     (is (= (:indeksikerroin (first vastaus)) 1.298) "Indeksikerroin palautuu oikein")
+    (is (false? (:tieturvallisuuspeitto_vaatimus (first vastaus))))
     (is (str/includes? vastaus "Iin MHU") "Iin MHU")
     (is (= 1 (count vastaus)) "Urakoiden lukumäärä")))
 
@@ -276,6 +277,7 @@
                       :urakka-idt #{urakka-id}
                       :evk-idt #{}}))]
         (is (= 3000M (:tieturvallisuuspeitto_vaadittu_pituus rivi)))
+        (is (true? (:tieturvallisuuspeitto_vaatimus rivi)))
         (is (= 1800M (:tieturvallisuuspeitto_tarkka_pituus rivi)))
         (is (= 2400M (:tieturvallisuuspeitto_toleroitu_pituus rivi)))
         (is (= "puutteellinen" (:tieturvallisuuspeitto_tila rivi)))
@@ -290,6 +292,7 @@
                 (fn [_ _]
                   [{:valitavoitteet_eraantyneet 2
                     :valitavoitteet_toteutuneet 1
+                    :tieturvallisuuspeitto_vaatimus true
                     :tieturvallisuuspeitto_vaadittu_pituus 100M
                     :tieturvallisuuspeitto_tarkka_pituus 50M
                     :tieturvallisuuspeitto_toleroitu_pituus 75M

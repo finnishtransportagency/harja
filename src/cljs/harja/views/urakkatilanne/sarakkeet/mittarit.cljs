@@ -53,6 +53,10 @@
   "Palauttaa selitteen, jos prosenttia ei voi näyttää. Rivin tila on annettu vain yksittäiselle urakalle."
   [urakat kooste tila]
   (cond
+    (zero? (:vaatimukset kooste)) "Ei vaatimusta"
+    (and (= 1 (count urakat))
+         (= false (:tieturvallisuuspeitto_vaatimus (first urakat))))
+    "Ei vaatimusta"
     (= "ei-vaadittua-verkkoa" tila) "Ei vaadittua tieverkkoa"
     (= "ei-tarkastuksia" tila) "Ei tarkastuksia"
     (some? (:prosentti kooste)) nil
@@ -92,7 +96,11 @@
 
 (defn tarkastuspeitto-yhteenveto [urakat]
   (let [tarkka (urakkatilanne/peitto-yhteenveto urakat tarkka-avain)
-        toleroitu (urakkatilanne/peitto-yhteenveto urakat toleroitu-avain)]
-    (or (peitto-tila-teksti urakat tarkka nil)
-        (str "Tarkka " (fmt/prosentti (:prosentti tarkka))
-             ", toleranssi " (fmt/prosentti (:prosentti toleroitu))))))
+        toleroitu (urakkatilanne/peitto-yhteenveto urakat toleroitu-avain)
+        yhteenveto (or (peitto-tila-teksti urakat tarkka nil)
+                       (str "Tarkka " (fmt/prosentti (:prosentti tarkka))
+                            ", toleranssi " (fmt/prosentti (:prosentti toleroitu))))]
+    (if (pos? (:vaatimukset tarkka))
+      (str yhteenveto " (" (:lasketut tarkka) " / "
+           (:vaatimukset tarkka) " urakkaa laskettu)")
+      yhteenveto)))

@@ -19,6 +19,9 @@
    (summaa-maarat urakat :valitavoitteet_eraantyneet)})
 
 (defn peitto-yhteenveto [urakat peitetty-avain]
+  (when-let [virheellinen (first (remove #(boolean? (:tieturvallisuuspeitto_vaatimus %)) urakat))]
+    (throw (ex-info "Tieturvallisuuspeiton vaatimus ei ole kelvollinen"
+                    {:rivi virheellinen})))
   (doseq [rivi urakat
           avain [:tieturvallisuuspeitto_vaadittu_pituus peitetty-avain]
           :let [arvo (avain rivi)]]
@@ -27,19 +30,25 @@
                       {:avain avain
                        :arvo arvo
                        :tyyppi (type arvo)}))))
-  (let [kooste-rivit (filter #(some? (:tieturvallisuuspeitto_vaadittu_pituus %)) urakat)]
+  (let [vaatimus-rivit (filter :tieturvallisuuspeitto_vaatimus urakat)
+        kooste-rivit (filter #(some? (:tieturvallisuuspeitto_vaadittu_pituus %))
+                       vaatimus-rivit)]
     (when-let [puutteellinen-rivi
                (first (remove #(some? (peitetty-avain %)) kooste-rivit))]
       (throw (ex-info "Tieturvallisuuspeiton peitetty pituus puuttuu"
                       {:rivi puutteellinen-rivi
                        :avain peitetty-avain})))
     (if (empty? kooste-rivit)
-      {:peitetty-pituus nil
+      {:lasketut 0
+       :vaatimukset (count vaatimus-rivit)
+       :peitetty-pituus nil
        :vaadittu-pituus nil
        :prosentti nil}
       (let [vaadittu-pituus (reduce + 0 (map :tieturvallisuuspeitto_vaadittu_pituus kooste-rivit))
             peitetty-pituus (reduce + 0 (map peitetty-avain kooste-rivit))]
-        {:peitetty-pituus peitetty-pituus
+        {:lasketut (count kooste-rivit)
+         :vaatimukset (count vaatimus-rivit)
+         :peitetty-pituus peitetty-pituus
          :vaadittu-pituus vaadittu-pituus
          :prosentti (when-not (zero? vaadittu-pituus)
                       (* 100.0 (/ peitetty-pituus vaadittu-pituus)))}))))

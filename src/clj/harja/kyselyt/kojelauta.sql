@@ -43,6 +43,7 @@ SELECT u.id,
           AND v.takaraja < make_date(:hoitokauden_alkuvuosi::INTEGER + 1, 10, 1)
           AND v.takaraja <= CURRENT_DATE
           AND v.valmis_pvm <= v.takaraja) AS valitavoitteet_toteutuneet,
+       (u.alkupvm >= DATE '2023-10-01')                         AS tieturvallisuuspeitto_vaatimus,
        peitto.vaadittu_pituus                                  AS tieturvallisuuspeitto_vaadittu_pituus,
        peitto.tarkka_pituus                                    AS tieturvallisuuspeitto_tarkka_pituus,
        peitto.toleroitu_pituus                                 AS tieturvallisuuspeitto_toleroitu_pituus,

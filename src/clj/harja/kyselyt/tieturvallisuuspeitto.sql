@@ -1,4 +1,4 @@
--- name: hae-puuttuvat-jaksot
+-- name: hae-laskettavat-jaksot
 SELECT
     u.id AS "urakka-id",
     hoitovuosi.vuosi AS "hoitokauden-alkuvuosi",
@@ -28,13 +28,42 @@ WHERE u.tyyppi = 'teiden-hoito'
   AND (:evk_annettu IS NOT TRUE OR u.elinvoimakeskus_id = :evk_id)
   AND (:hoitovuosi_annettu IS NOT TRUE
        OR hoitovuosi.vuosi = :hoitokauden_alkuvuosi)
-  AND NOT EXISTS (
-      SELECT 1
-      FROM tieturvallisuuden_tarkastuspeitto tp
-      WHERE tp.urakka = u.id
-        AND tp.jakso_alku = make_timestamp(hoitovuosi.vuosi, 10, 1, 0, 0, 0)
-                                + jakso.numero * INTERVAL '14 days'
-        AND tp.laskentaversio = :laskentaversio
+  AND (
+      NOT EXISTS (
+          SELECT 1
+          FROM tieturvallisuuden_tarkastuspeitto tp
+          WHERE tp.urakka = u.id
+            AND tp.jakso_alku = make_timestamp(hoitovuosi.vuosi, 10, 1, 0, 0, 0)
+                                    + jakso.numero * INTERVAL '14 days'
+            AND tp.laskentaversio = :laskentaversio
+      )
+      OR EXISTS (
+          SELECT 1
+          FROM tieturvallisuuden_tarkastuspeitto tp
+          WHERE tp.urakka = u.id
+            AND tp.jakso_alku = make_timestamp(hoitovuosi.vuosi, 10, 1, 0, 0, 0)
+                                    + jakso.numero * INTERVAL '14 days'
+            AND tp.laskentaversio = :laskentaversio
+            AND EXISTS (
+                SELECT 1
+                FROM tarkastus t
+                WHERE t.urakka = u.id
+                  AND t.tyyppi = 'tieturvallisuus'::tarkastustyyppi
+                  AND t.lahde IN ('harja-api', 'harja-ui')
+                  AND t.aika >= CASE
+                      WHEN tp.jakso_alku =
+                           make_timestamp(EXTRACT(YEAR FROM tp.jakso_alku)::INTEGER, 10, 1, 0, 0, 0)
+                          THEN tp.jakso_alku
+                      ELSE tp.jakso_alku + INTERVAL '24 hours'
+                  END
+                  AND t.aika < tp.jakso_loppu + INTERVAL '24 hours'
+                  AND (
+                      tp.tarkastusten_muutos IS NULL
+                      OR (EXTRACT(EPOCH FROM COALESCE(t.muokattu, t.luotu)) * 1000000)::BIGINT
+                          > tp.tarkastusten_muutos
+                  )
+            )
+      )
   )
 ORDER BY u.id, "jakso-alku";
 
@@ -110,6 +139,21 @@ tarkastukset AS (
       END
       AND t.aika < :jakso_loppu::TIMESTAMP + INTERVAL '24 hours'
 ),
+tarkastusten_uusin_muutos AS (
+    SELECT (EXTRACT(EPOCH FROM MAX(COALESCE(t.muokattu, t.luotu)))
+            * 1000000)::BIGINT AS tarkastusten_muutos
+    FROM tarkastus t
+    WHERE t.urakka = :urakka_id
+      AND t.tyyppi = 'tieturvallisuus'::tarkastustyyppi
+      AND t.lahde IN ('harja-api', 'harja-ui')
+      AND t.aika >= CASE
+          WHEN :jakso_alku::TIMESTAMP =
+               make_timestamp(EXTRACT(YEAR FROM :jakso_alku::TIMESTAMP)::INTEGER, 10, 1, 0, 0, 0)
+              THEN :jakso_alku::TIMESTAMP
+          ELSE :jakso_alku::TIMESTAMP + INTERVAL '24 hours'
+      END
+      AND t.aika < :jakso_loppu::TIMESTAMP + INTERVAL '24 hours'
+),
 tarkastusreitit AS (
     SELECT
         ST_Union(geometria) AS geometria,
@@ -161,10 +205,12 @@ laskenta AS (
         COALESCE(r.api_tarkastuksia, 0) AS api_tarkastuksia,
         COALESCE(r.ui_tarkastuksia, 0) AS ui_tarkastuksia,
         COALESCE(r.puutteellisia_tarkastuksia, 0) AS puutteellisia_tarkastuksia,
+        tm.tarkastusten_muutos,
         v.luotu AS verkko_luotu
     FROM urakka_verkko v
     CROSS JOIN pois_suljettu_verkko p
     CROSS JOIN puskurit r
+    CROSS JOIN tarkastusten_uusin_muutos tm
 )
 SELECT
     vaadittu_pituus,
@@ -176,6 +222,7 @@ SELECT
     api_tarkastuksia,
     ui_tarkastuksia,
     puutteellisia_tarkastuksia,
+    tarkastusten_muutos,
     verkko_luotu,
     CASE
         WHEN vaadittu_pituus = 0 THEN 'ei-vaadittua-verkkoa'
@@ -236,7 +283,7 @@ INSERT INTO tieturvallisuuden_tarkastuspeitto (
     tarkka_pois_suljettu_pituus, toleroitu_pois_suljettu_pituus,
     tarkastuksia, api_tarkastuksia, ui_tarkastuksia,
     puutteellisia_tarkastuksia, laskennan_tila,
-    laskentaversio, verkko_luotu, luoja, muokkaaja
+    laskentaversio, verkko_luotu, tarkastusten_muutos, luoja, muokkaaja
 )
 VALUES (
     :urakka_id, :jakso_alku, :jakso_loppu,
@@ -244,7 +291,21 @@ VALUES (
     :tarkka_pois_suljettu_pituus, :toleroitu_pois_suljettu_pituus,
     :tarkastuksia, :api_tarkastuksia, :ui_tarkastuksia,
     :puutteellisia_tarkastuksia, :laskennan_tila,
-    :laskentaversio, :verkko_luotu, :luoja, :luoja
+    :laskentaversio, :verkko_luotu, :tarkastusten_muutos, :luoja, :luoja
 )
-ON CONFLICT (urakka, jakso_alku, laskentaversio) DO NOTHING;
-
+ON CONFLICT (urakka, jakso_alku, laskentaversio) DO UPDATE
+SET jakso_loppu = EXCLUDED.jakso_loppu,
+    vaadittu_pituus = EXCLUDED.vaadittu_pituus,
+    tarkka_pituus = EXCLUDED.tarkka_pituus,
+    toleroitu_pituus = EXCLUDED.toleroitu_pituus,
+    tarkka_pois_suljettu_pituus = EXCLUDED.tarkka_pois_suljettu_pituus,
+    toleroitu_pois_suljettu_pituus = EXCLUDED.toleroitu_pois_suljettu_pituus,
+    tarkastuksia = EXCLUDED.tarkastuksia,
+    api_tarkastuksia = EXCLUDED.api_tarkastuksia,
+    ui_tarkastuksia = EXCLUDED.ui_tarkastuksia,
+    puutteellisia_tarkastuksia = EXCLUDED.puutteellisia_tarkastuksia,
+    laskennan_tila = EXCLUDED.laskennan_tila,
+    verkko_luotu = EXCLUDED.verkko_luotu,
+    tarkastusten_muutos = EXCLUDED.tarkastusten_muutos,
+    muokattu = CURRENT_TIMESTAMP,
+    muokkaaja = EXCLUDED.muokkaaja;

@@ -20,28 +20,55 @@
 
 (deftest peitto-yhteenveto-summautuu-pituuksista
   (testing "Pituudet painottavat prosenttia"
-    (is (= {:peitetty-pituus 180M
+    (is (= {:lasketut 2
+            :vaatimukset 2
+            :peitetty-pituus 180M
             :vaadittu-pituus 300M
             :prosentti 60.0}
           (urakkatilanne/peitto-yhteenveto
-            [{:tieturvallisuuspeitto_vaadittu_pituus 100M
+            [{:tieturvallisuuspeitto_vaatimus true
+              :tieturvallisuuspeitto_vaadittu_pituus 100M
               :tieturvallisuuspeitto_tarkka_pituus 90M}
-             {:tieturvallisuuspeitto_vaadittu_pituus 200M
+             {:tieturvallisuuspeitto_vaatimus true
+              :tieturvallisuuspeitto_vaadittu_pituus 200M
               :tieturvallisuuspeitto_tarkka_pituus 90M}]
             :tieturvallisuuspeitto_tarkka_pituus))))
+  (testing "Laskentojen kattavuus erotetaan prosentista"
+    (is (= {:lasketut 1
+            :vaatimukset 2
+            :peitetty-pituus 90M
+            :vaadittu-pituus 100M
+            :prosentti 90.0}
+          (urakkatilanne/peitto-yhteenveto
+            [{:tieturvallisuuspeitto_vaatimus true
+              :tieturvallisuuspeitto_vaadittu_pituus 100M
+              :tieturvallisuuspeitto_tarkka_pituus 90M}
+             {:tieturvallisuuspeitto_vaatimus true
+              :tieturvallisuuspeitto_vaadittu_pituus nil
+              :tieturvallisuuspeitto_tarkka_pituus nil}
+             {:tieturvallisuuspeitto_vaatimus false
+              :tieturvallisuuspeitto_vaadittu_pituus nil
+              :tieturvallisuuspeitto_tarkka_pituus nil}]
+            :tieturvallisuuspeitto_tarkka_pituus))))
   (testing "Nollan mittainen verkko ei muodosta prosenttia"
-    (is (= {:peitetty-pituus 0M
+    (is (= {:lasketut 1
+            :vaatimukset 1
+            :peitetty-pituus 0M
             :vaadittu-pituus 0M
             :prosentti nil}
           (urakkatilanne/peitto-yhteenveto
-            [{:tieturvallisuuspeitto_vaadittu_pituus 0M
+            [{:tieturvallisuuspeitto_vaatimus true
+              :tieturvallisuuspeitto_vaadittu_pituus 0M
               :tieturvallisuuspeitto_toleroitu_pituus 0M}]
             :tieturvallisuuspeitto_toleroitu_pituus))))
   (testing "Puuttuva kooste säilyy puuttuvana"
-    (is (= {:peitetty-pituus nil
+    (is (= {:lasketut 0
+            :vaatimukset 1
+            :peitetty-pituus nil
             :vaadittu-pituus nil
             :prosentti nil}
           (urakkatilanne/peitto-yhteenveto
-            [{:tieturvallisuuspeitto_vaadittu_pituus nil
+            [{:tieturvallisuuspeitto_vaatimus true
+              :tieturvallisuuspeitto_vaadittu_pituus nil
               :tieturvallisuuspeitto_tarkka_pituus nil}]
             :tieturvallisuuspeitto_tarkka_pituus)))))

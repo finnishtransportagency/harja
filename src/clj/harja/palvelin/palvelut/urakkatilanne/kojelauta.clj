@@ -48,6 +48,7 @@
           :opt-un [::verkko-luotu]))
 (s/def ::valitavoitteet_eraantyneet nat-int?)
 (s/def ::valitavoitteet_toteutuneet nat-int?)
+(s/def ::tieturvallisuuspeitto_vaatimus boolean?)
 (s/def ::ei-negatiivinen-pituus (s/and number? #(<= 0 %)))
 (s/def ::tieturvallisuuspeitto_vaadittu_pituus (s/nilable ::ei-negatiivinen-pituus))
 (s/def ::tieturvallisuuspeitto_tarkka_pituus (s/nilable ::ei-negatiivinen-pituus))
@@ -58,6 +59,7 @@
 (s/def ::mittaririvi
   (s/keys :req-un [::valitavoitteet_eraantyneet
                    ::valitavoitteet_toteutuneet
+                   ::tieturvallisuuspeitto_vaatimus
                    ::tieturvallisuuspeitto_vaadittu_pituus
                    ::tieturvallisuuspeitto_tarkka_pituus
                    ::tieturvallisuuspeitto_toleroitu_pituus

@@ -3,6 +3,5 @@
 
 (defqueries "harja/kyselyt/tieturvallisuuspeitto.sql")
 
-(declare hae-puuttuvat-jaksot hae-ajon-rajaukset laske-urakan-jakso
+(declare hae-laskettavat-jaksot hae-ajon-rajaukset laske-urakan-jakso
   tallenna-urakan-jakso! hae-erittely)
-
