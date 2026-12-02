@@ -51,15 +51,34 @@
    (when pakollinen?
      [:span.ui-pakollinen {:aria-hidden true} " *"])])
 
-(defn teksti
-  "Turvallinen merkkijonona annettu kappaleteksti ilman ulkomarginaalia."
-  [{:keys [teksti data-cy luokka] :as asetukset}]
-  {:pre [(string? teksti)]}
-  [:p {:class (luokat "ui-teksti"
-                  (sanasto/luokat {:tyyli :tekstityyli} asetukset)
-                  luokka)
-       :data-cy data-cy}
+(def ^:private tekstiroolin-elementit {:kappale :p :rivi :span})
+
+(defn tekstirooli
+  "Turvallinen merkkijonona annettu teksti ilman ulkomarginaalia."
+  [{:keys [teksti elementti data-cy luokka]
+    :or {elementti :kappale}
+    :as asetukset}]
+  {:pre [(string? teksti)
+         (contains? tekstiroolin-elementit elementti)]}
+  [(get tekstiroolin-elementit elementti)
+   {:class (luokat "ui-tekstirooli"
+              (sanasto/luokat {:tyyli :tekstityyli} asetukset)
+              luokka)
+    :data-cy data-cy}
    teksti])
+
+(defn laatikko
+  "Yleinen sisältölaatiko, jonka pinta, reuna, sisennys ja leveys ovat nimettyjä arvoja."
+  [{:keys [data-cy luokka reuna] :or {reuna :ei} :as asetukset} & sisalto]
+  (into [:div {:class (luokat "ui-laatikko"
+                         (sanasto/luokat {:savy :savy
+                                          :sisennys :vali
+                                          :leveys :kenttaleveys}
+                           asetukset)
+                         (sanasto/luokat "ui-laatikko-reuna" :savy reuna)
+                         luokka)
+               :data-cy data-cy}]
+    sisalto))
 
 (defn pino
   "Pystysuuntainen asettelu, joka omistaa lasten väliset välit.

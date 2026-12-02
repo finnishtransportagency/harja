@@ -638,20 +638,48 @@
 (register! :tietolista {:esikatselu tietolista
                          :renderoi tietolista-simulaattorissa})
 
-(defn- teksti [komponentti]
+(defn- tekstirooli [komponentti]
   (let [ankkuri (kehys/ankkuri komponentti)]
     [kehys/kortti komponentti
      [:p "Kappaleteksti annetaan merkkijonona. HTML:ää ei tulkita ja komponentti ei aseta ulkomarginaalia."]
-     [ui/teksti {:teksti "Tarjouksen mukaisten tavoitehintojen syöttö."
-                 :data-cy ankkuri}]]))
+     [kehys/sanastovariaatiot komponentti
+      (fn [asetukset]
+        [ui/tekstirooli
+         (merge {:teksti "Tarjouksen mukaisten tavoitehintojen syöttö."
+                 :data-cy (str ankkuri "-variaatio")}
+           asetukset)])]
+     [ui/tekstirooli {:teksti "Tämä lyhyt tilateksti käyttää rivielementtiä."
+                      :elementti :rivi
+                      :data-cy (str ankkuri "-rivi")}]]))
 
-(defn- teksti-simulaattorissa [solmu _tila _lapsi-fn]
-  [ui/teksti
-   (merge {:data-cy "ui-simulaattori-teksti"}
-     (select-keys (:asetukset solmu) [:teksti :tyyli :data-cy :luokka]))])
+(defn- tekstirooli-simulaattorissa [solmu _tila _lapsi-fn]
+  [ui/tekstirooli
+   (merge {:data-cy "ui-simulaattori-tekstirooli"}
+     (select-keys (:asetukset solmu) [:teksti :tyyli :elementti :data-cy :luokka]))])
 
-(register! :teksti {:esikatselu teksti
-                    :renderoi teksti-simulaattorissa})
+(register! :tekstirooli {:esikatselu tekstirooli
+                        :renderoi tekstirooli-simulaattorissa})
+
+(defn- laatikko [komponentti]
+  (let [ankkuri (kehys/ankkuri komponentti)]
+    [kehys/kortti komponentti
+     [:p "Yleinen sisältölaatiko, jonka sävy, reuna, sisennys ja leveys ovat nimettyjä asetuksia."]
+     [kehys/sanastovariaatiot komponentti
+      (fn [asetukset]
+        [ui/laatikko
+         (merge {:data-cy (str ankkuri "-variaatio")}
+           asetukset)
+         [ui/tekstirooli {:data-cy (str ankkuri "-eka-lapsi")
+                          :teksti "Laatikon ensimmäinen lapsi."}]
+         [ui/tekstirooli {:data-cy (str ankkuri "-toka-lapsi")
+                          :teksti "Laatikon toinen lapsi."
+                          :elementti :rivi}]])]
+     [ui/laatikko {:savy :onnistui
+                   :reuna :onnistui
+                   :sisennys :pieni
+                   :leveys :sisalto
+                   :data-cy (str ankkuri "-sisaltoleveys")}
+      [ui/tekstirooli {:teksti "Sisällön mittainen laatikko."}]]]))
 
 (defn- kortti [komponentti]
   (r/with-let [maara (r/atom 120)
@@ -1066,6 +1094,8 @@
                   :renderoi osio-simulaattorissa})
 (register! :ruudukko {:esikatselu ruudukko
                       :renderoi (asettelu-simulaattorissa :ruudukko ui/ruudukko)})
+(register! :laatikko {:esikatselu laatikko
+                      :renderoi (asettelu-simulaattorissa :laatikko ui/laatikko)})
 (register! :suodatinrivi {:esikatselu suodatinrivi
                           :renderoi (asettelu-simulaattorissa :suodatinrivi ui/suodatinrivi)})
 (register! :toimintoryhma {:esikatselu toimintoryhma

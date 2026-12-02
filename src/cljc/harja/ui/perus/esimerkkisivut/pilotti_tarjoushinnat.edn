@@ -13,10 +13,10 @@
                               :otsikkotaso 1
                               :vali :pieni
                               :data-cy "pilotti-tarjoushinnat-otsikko"}
-                  :lapset [{:komponentti :teksti
+                  :lapset [{:komponentti :tekstirooli
                             :asetukset {:teksti "Tarjouksen mukaisten tavoitehintojen syöttö."
                                         :data-cy "pilotti-tarjoushinnat-kuvaus"}}
-                           {:komponentti :teksti
+                           {:komponentti :tekstirooli
                             :asetukset {:teksti "Mikäli kentän syöttö on estetty, kyseiselle hoitokaudelle on kirjattu välikatselmuksessa lupauksia, eikä tarjoushintaa voi muokata ennen kuin päätös perutaan."
                                         :data-cy "pilotti-tarjoushinnat-muokkausrajoitus"}}
                            {:komponentti :suodatinrivi

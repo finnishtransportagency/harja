@@ -125,14 +125,14 @@
         osiomuoto (mapv :komponentti
                      (-> (esimerkkisivut/hae :pilotti-tarjoushinnat)
                          (get-in [:puu 0 :lapset 0 :lapset])))
-        tekstit (filterv #(= :teksti (:komponentti %)) solmut)
+        tekstit (filterv #(= :tekstirooli (:komponentti %)) solmut)
         suodatinrivi (first (filter #(= :suodatinrivi (:komponentti %)) solmut))
         perusgrid (first (filter #(= :perusgrid (:komponentti %)) solmut))
         vetolaatikko (get-in perusgrid [:asetukset :vetolaatikko])
         tila-avaimet (->> solmut
                           (keep #(get-in % [:asetukset :tila-avain]))
                           set)]
-    (is (= [:teksti :teksti :suodatinrivi :perusgrid] osiomuoto))
+    (is (= [:tekstirooli :tekstirooli :suodatinrivi :perusgrid] osiomuoto))
     (is (= ["Tarjouksen mukaisten tavoitehintojen syöttö."
             "Mikäli kentän syöttö on estetty, kyseiselle hoitokaudelle on kirjattu välikatselmuksessa lupauksia, eikä tarjoushintaa voi muokata ennen kuin päätös perutaan."]
            (mapv #(get-in % [:asetukset :teksti]) tekstit)))

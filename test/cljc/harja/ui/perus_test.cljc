@@ -24,21 +24,55 @@
 (defn- attribuutit [elementti]
   (when (map? (second elementti)) (second elementti)))
 
-(deftest teksti-renderoi-kappaleen-ja-vakaan-ankkurin
-  (let [renderoi (ns-resolve 'harja.ui.perus 'teksti)]
-    (is (ifn? renderoi) "teksti-komponentti puuttuu public API:sta")
+(deftest tekstirooli-renderoi-kappaleen-ja-vakaan-ankkurin
+  (let [renderoi (ns-resolve 'harja.ui.perus 'tekstirooli)]
+    (is (ifn? renderoi) "tekstirooli-komponentti puuttuu public API:sta")
     (when renderoi
       (let [hiccup (renderoi {:teksti "Tarjouksen mukaisten tavoitehintojen syöttö."
                               :tyyli :alaotsikko
                               :data-cy "tarjoushinnat-kuvaus"})]
         (is (= :p (first hiccup)))
-        (is (= "ui-teksti ui-tekstityyli-alaotsikko" (:class (attribuutit hiccup))))
+        (is (= "ui-tekstirooli ui-tekstityyli-alaotsikko" (:class (attribuutit hiccup))))
         (is (= "tarjoushinnat-kuvaus" (:data-cy (attribuutit hiccup))))
         (is (= "Tarjouksen mukaisten tavoitehintojen syöttö." (get hiccup 2)))))))
 
-(deftest teksti-hylkaa-tuntemattoman-tekstityylin
+(deftest tekstirooli-hylkaa-tuntemattoman-tekstityylin
   (is (thrown? #?(:clj AssertionError :cljs js/Error)
-        (ui/teksti {:teksti "Urakka" :tyyli :mainos}))))
+        (ui/tekstirooli {:teksti "Urakka" :tyyli :mainos}))))
+
+(deftest tekstirooli-tukee-rivielementtia
+  (let [hiccup (ui/tekstirooli {:teksti "Avoin"
+                                :elementti :rivi
+                                :data-cy "tilateksti"})]
+    (is (= :span (first hiccup)))
+    (is (= "ui-tekstirooli ui-tekstityyli-perus"
+           (:class (attribuutit hiccup))))
+    (is (= "tilateksti" (:data-cy (attribuutit hiccup))))))
+
+(deftest tekstirooli-hylkaa-tuntemattoman-elementin
+  (is (thrown? #?(:clj AssertionError :cljs js/Error)
+        (ui/tekstirooli {:teksti "Urakka" :elementti :otsikko}))))
+
+(deftest laatikko-renderoi-nimetyn-pinnan-reunan-sisennyksen-ja-leveyden
+  (let [hiccup (ui/laatikko {:savy :info
+                              :reuna :varoitus
+                              :sisennys :pieni
+                              :leveys :sisalto
+                              :data-cy "kohdistus"}
+                 [:span "Sisältö"])]
+    (is (= :div (first hiccup)))
+    (is (= "ui-laatikko ui-savy-info ui-vali-pieni ui-kenttaleveys-sisalto ui-laatikko-reuna-varoitus"
+           (:class (attribuutit hiccup))))
+    (is (= "kohdistus" (:data-cy (attribuutit hiccup))))
+    (is (= [:span "Sisältö"] (get hiccup 2)))))
+
+(deftest laatikko-hylkaa-tuntemattomat-nimetyt-arvot
+  (doseq [asetukset [{:savy :mainos}
+                     {:reuna :mainos}
+                     {:sisennys :massiivinen}
+                     {:leveys :massiivinen}]]
+    (is (thrown? #?(:clj AssertionError :cljs js/Error)
+          (ui/laatikko asetukset)))))
 
 (deftest lomake-omistaa-formin-submit-rakenteen
   (let [oletus-ehkaisty? (atom false)

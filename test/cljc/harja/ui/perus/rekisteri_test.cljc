@@ -64,7 +64,11 @@
                              :jako :ruudukkojako}
                   :kortti {:savy :savy
                            :reuna :savy}
-                  :teksti {:tyyli :tekstityyli}
+                  :tekstirooli {:tyyli :tekstityyli}
+                  :laatikko {:savy :savy
+                             :reuna :savy
+                             :sisennys :vali
+                             :leveys :kenttaleveys}
                   :merkki {:savy :savy
                            :muoto :merkkimuoto}
                   :suodatin {:leveys :kenttaleveys}

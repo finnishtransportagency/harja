@@ -8,9 +8,9 @@
 (def ^:private less-hakemisto "dev-resources/less/komponentit")
 (def ^:private perus-tiedosto "src/cljc/harja/ui/perus.cljc")
 (def ^:private valit [:pieni :keski :suuri])
-(def ^:private sisalto-wrapperit ["ui-osio-sisalto" "ui-kortti-sisalto"])
+(def ^:private sisalto-wrapperit ["ui-osio-sisalto" "ui-kortti-sisalto" "ui-laatikko"])
 (def ^:private vali-gap-valitsimet [".ui-pino" ".ui-vaaka" ".ui-osio"
-                                    ".ui-osio-sisalto" ".ui-ruudukko"])
+                                    ".ui-osio-sisalto" ".ui-ruudukko" ".ui-laatikko"])
 
 (defn- less-teksti []
   (->> (file-seq (io/file less-hakemisto))
@@ -113,6 +113,14 @@
   (is (= "@green-dark"
          (get (:ilmoitukset (first (saannot-valitsimelle ".ui-kortti-reuna-onnistui")))
            "--ui-kortti-reuna"))))
+
+(deftest laatikon-reuna-on-nimetty-sanastoarvo
+  (is (= "0"
+         (get (:ilmoitukset (first (saannot-valitsimelle ".ui-laatikko-reuna-ei")))
+           "--ui-laatikko-reunan-leveys")))
+  (is (= "0.0625rem"
+         (get (:ilmoitukset (first (saannot-valitsimelle ".ui-laatikko-reuna-virhe")))
+           "--ui-laatikko-reunan-leveys"))))
 
 (deftest merkkimuoto-maarittaa-badge-mitat
   (let [saanto (comp :ilmoitukset

@@ -475,7 +475,7 @@
     :korvaa []
     :slotit #{:lapset}
     :tilat #{:normaali}
-    :sallitut-vanhemmat #{:lomake :sivu :pino :vaaka :osio :ruudukko :panel :kortti :sailio}
+    :sallitut-vanhemmat #{:lomake :sivu :pino :vaaka :osio :ruudukko :panel :kortti :sailio :laatikko}
     :bootstrap-tila :ei-riippuvuutta
     :kuvaus "Pystysuuntainen asettelu, joka omistaa lasten väliset välit."
     :funktio "harja.ui.perus/pino"
@@ -492,7 +492,7 @@
     :korvaa ["Rajauston sisäinen flex-rivi"]
     :slotit #{:lapset}
     :tilat #{:normaali}
-    :sallitut-vanhemmat #{:sivu :pino :vaaka :panel :kortti :toimintoryhma :suodatinrivi :sailio :osio :ruudukko}
+    :sallitut-vanhemmat #{:sivu :pino :vaaka :panel :kortti :toimintoryhma :suodatinrivi :sailio :osio :ruudukko :laatikko}
     :bootstrap-tila :ei-riippuvuutta
     :kuvaus "Vaakasuuntainen flex-asettelu, joka omistaa lasten välit, rivityksen ja tasaukset."
     :funktio "harja.ui.perus/vaaka"
@@ -522,8 +522,8 @@
                 :keskita? {:tyyppi :boolean :pakollinen? false :oletus false :kuvaus "Keskittää säiliön vaakasuunnassa, kun sisältö on rajattua leveyttä kapeampi."}
                 :data-cy {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "E2E-testien tunniste."}
                 :luokka {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "Lisäluokka."}}}
-   {:id :teksti
-    :nimi "Teksti"
+   {:id :tekstirooli
+    :nimi "Tekstirooli"
     :ryhma :lomakkeet
     :luonne :shared-komponentti
     :rooli :sisalto
@@ -531,13 +531,37 @@
     :korvaa ["Sivukohtainen kappale-markup"]
     :slotit #{:teksti}
     :tilat #{:normaali}
-    :sallitut-vanhemmat #{:sivu :sailio :pino :vaaka :lomake :osio :ruudukko :kortti :panel}
+    :sallitut-vanhemmat #{:sivu :sailio :pino :vaaka :lomake :osio :ruudukko :kortti :panel :laatikko}
     :bootstrap-tila :ei-riippuvuutta
-    :kuvaus "Turvallinen datavetoinen kappaleteksti. Komponentti ei tulkitse HTML:ää eikä omista ulkomarginaalia."
-    :funktio "harja.ui.perus/teksti"
+    :kuvaus "Turvallinen datavetoinen teksti. Komponentti ei tulkitse HTML:ää, valitsee tekstin kappale- tai rivielementin eikä omista ulkomarginaalia."
+    :funktio "harja.ui.perus/tekstirooli"
     :sanastot {:tyyli :tekstityyli}
     :asetukset {:teksti {:tyyppi :merkkijono :pakollinen? true :oletus nil :kuvaus "Näytettävä kappaleteksti."}
                 :tyyli {:tyyppi :keyword :arvot #{:perus :alaotsikko} :pakollinen? false :oletus :perus :kuvaus "Tekstin typografinen tyyli: perus tai alaotsikko."}
+                :elementti {:tyyppi :keyword :arvot #{:kappale :rivi} :pakollinen? false :oletus :kappale :kuvaus "Tekstin semanttinen elementti: kappale (p) tai rivi (span)."}
+                :data-cy {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "E2E-testien tunniste."}
+                :luokka {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "Lisäluokka juurielementille."}}}
+   {:id :laatikko
+    :nimi "Laatikko"
+    :ryhma :lomakkeet
+    :luonne :shared-komponentti
+    :rooli :rakenne
+    :suositus :uuteen-ui
+    :korvaa ["Sivukohtainen värillinen sisältöwrapper"]
+    :slotit #{:lapset}
+    :tilat #{:normaali}
+    :sallitut-vanhemmat #{:sivu :sailio :pino :vaaka :osio :ruudukko :kortti :laatikko}
+    :bootstrap-tila :ei-riippuvuutta
+    :kuvaus "Yleinen sisältölaatiko, jonka pinta, reuna, sisennys ja leveys valitaan nimetyistä sanastoista. Laatikko ei omista ulkomarginaalia."
+    :funktio "harja.ui.perus/laatikko"
+    :sanastot {:savy :savy
+               :reuna :savy
+               :sisennys :vali
+               :leveys :kenttaleveys}
+    :asetukset {:savy {:tyyppi :keyword :arvot #{:ei :neutraali :info :varoitus :onnistui :virhe} :pakollinen? false :oletus :ei :kuvaus "Laatikon pintasävy."}
+                :reuna {:tyyppi :keyword :arvot #{:ei :neutraali :info :varoitus :onnistui :virhe} :pakollinen? false :oletus :ei :kuvaus "Laatikon reunasävy. :ei piilottaa reunan."}
+                :sisennys {:tyyppi :keyword :arvot #{:pieni :keski :suuri} :pakollinen? false :oletus :keski :kuvaus "Laatikon sisäreuna ja lasten väli: :pieni, :keski tai :suuri."}
+                :leveys {:tyyppi :keyword :arvot #{:pieni :keski :suuri :sisalto :taysi} :pakollinen? false :oletus :taysi :kuvaus "Laatikon leveys."}
                 :data-cy {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "E2E-testien tunniste."}
                 :luokka {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "Lisäluokka juurielementille."}}}
    {:id :osio
@@ -549,7 +573,7 @@
     :korvaa ["Sivukohtainen otsikollinen wrapper-rakenne"]
     :slotit #{:lapset}
     :tilat #{:normaali}
-    :sallitut-vanhemmat #{:sivu :pino :vaaka :panel :kortti :sailio :osio :ruudukko}
+    :sallitut-vanhemmat #{:sivu :pino :vaaka :panel :kortti :sailio :osio :ruudukko :laatikko}
     :bootstrap-tila :ei-riippuvuutta
     :kuvaus "Semanttinen, otsikollinen sisältöalue. Käyttöpaikan antama id yhdistää osion ja otsikon."
     :funktio "harja.ui.perus/osio"
@@ -570,7 +594,7 @@
     :korvaa ["Sivukohtainen CSS-grid ja Bootstrapin row/col-*"]
     :slotit #{:lapset}
     :tilat #{:normaali}
-    :sallitut-vanhemmat #{:sivu :pino :vaaka :panel :kortti :sailio :osio}
+    :sallitut-vanhemmat #{:sivu :pino :vaaka :panel :kortti :sailio :osio :laatikko}
     :bootstrap-tila :ei-riippuvuutta
     :kuvaus "Rajattu 1–6-palstainen grid, joka tukee nimettyjä epäsymmetrisiä jakoja ja käyttää yhtä palstaa kapealla näytöllä."
     :funktio "harja.ui.perus/ruudukko"
@@ -590,7 +614,7 @@
     :korvaa ["bootstrap/panel" "Sivukohtainen otsake- ja sisältöwrapper"]
     :slotit #{:otsake :sisalto :alatunniste}
     :tilat #{:normaali :tyhja :auki :kiinni}
-    :sallitut-vanhemmat #{:sivu :sailio :pino :vaaka :osio :ruudukko :kortti}
+    :sallitut-vanhemmat #{:sivu :sailio :pino :vaaka :osio :ruudukko :kortti :laatikko}
     :bootstrap-tila :ei-riippuvuutta
     :kuvaus "Yhteen kuuluvaa sisältöä ryhmittelevä kortti. Otsake, sisältö ja alatunniste ovat erillisiä alueita; käyttöpaikka antaa sisällön, toiminnon ja tilan."
     :funktio "harja.ui.perus/kortti"
@@ -621,7 +645,7 @@
     :korvaa ["sivukohtainen badge-merkki"]
     :slotit #{:teksti}
     :tilat #{:normaali}
-    :sallitut-vanhemmat #{:sivu :sailio :pino :vaaka :osio :ruudukko :kortti}
+    :sallitut-vanhemmat #{:sivu :sailio :pino :vaaka :osio :ruudukko :kortti :laatikko}
     :bootstrap-tila :ei-riippuvuutta
     :kuvaus "Lyhyt tila- tai päätösteksti jaetulla pintasävyllä. Syy ja teksti tulevat käyttöpaikalta."
     :funktio "harja.ui.perus/merkki"
@@ -657,7 +681,7 @@
     :korvaa []
     :slotit #{:toiminnot}
     :tilat #{:normaali}
-    :sallitut-vanhemmat #{:lomake :sivu :pino :vaaka :osio :ruudukko :kortti}
+    :sallitut-vanhemmat #{:lomake :sivu :pino :vaaka :osio :ruudukko :kortti :laatikko}
     :bootstrap-tila :ei-riippuvuutta
     :kuvaus "Ryhmittelee käyttöpaikan toimintopainikkeet. Painikkeet tulevat käyttöpaikalta."
     :funktio "harja.ui.perus/toimintoryhma"
@@ -689,7 +713,7 @@
     :korvaa []
     :slotit #{:kentta}
     :tilat #{:normaali :virhe}
-    :sallitut-vanhemmat #{:lomake :pino :vaaka :osio :ruudukko :kortti}
+    :sallitut-vanhemmat #{:lomake :pino :vaaka :osio :ruudukko :kortti :laatikko}
     :bootstrap-tila :ei-riippuvuutta
     :nimeamispoikkeukset #{:disabled?}
     :kuvaus "Label, yksi rekisteröity lapsikenttä sekä valinnainen ohje ja virhe. Kenttäryhmä välittää callbackissa id:n, ARIA-yhteydet ja disabled-tilan. Kenttä omistaa arvon; wrapper ei validoi tai muuta sitä."
@@ -715,7 +739,7 @@
     :korvaa []
     :slotit #{:kentat :toiminnot :tila}
     :tilat #{:normaali :lataus :virhe :onnistui}
-    :sallitut-vanhemmat #{:sivu :pino :vaaka :osio :ruudukko :panel :kortti}
+    :sallitut-vanhemmat #{:sivu :pino :vaaka :osio :ruudukko :panel :kortti :laatikko}
     :bootstrap-tila :ei-riippuvuutta
     :kuvaus "Kokoaa kenttä-, pino-, toiminto- ja tilaviestirakenteet form-elementiksi. Käyttöpaikka omistaa arvot, tallennusehdon ja submit-callbackin; lomake estää selaimen oletuslähetyksen."
     :funktio "harja.ui.perus/lomake"
@@ -770,7 +794,7 @@
     :korvaa []
     :slotit #{:sarakkeet :rivit}
     :tilat #{:normaali :tyhja :vetolaatikko :ryhmaotsikko :sivutettu :yhteenveto}
-    :sallitut-vanhemmat #{:sivu :pino :vaaka :osio :ruudukko :panel :kortti}
+    :sallitut-vanhemmat #{:sivu :pino :vaaka :osio :ruudukko :panel :kortti :laatikko}
     :bootstrap-tila :riippuvainen
     :kuvaus "Taulukkonäkymä rivien ja sarakkeiden esittämiseen. Simulaattori tukee rekisteröidyn vetolaatikon, ryhmäotsikon, sivutuksen ja valmiiksi lasketun yhteenvetorivin. Funktioita, vapaata Hiccupia tai yhteenvetolaskentaa ei hyväksytä EDN-sopimuksessa. Paneelin ja napin luokat ovat vielä Bootstrapin panel- ja btn-xs-luokkia."
     :funktio "harja.ui.grid/grid"
@@ -791,7 +815,7 @@
     :korvaa []
     :slotit #{:sarakkeet :rivit}
     :tilat #{:normaali :tyhja :muokkaus}
-    :sallitut-vanhemmat #{:sivu :pino :vaaka :osio :ruudukko :panel :kortti}
+    :sallitut-vanhemmat #{:sivu :pino :vaaka :osio :ruudukko :panel :kortti :laatikko}
     :bootstrap-tila :riippuvainen
     :kuvaus "Muokattava taulukko. Rivien muutokset kulkevat käyttöpaikan muutos-callbackin kautta. Paneelin rakenne on vielä Bootstrapin panel-luokkia."
     :funktio "harja.ui.grid/muokkaus-grid"
@@ -986,7 +1010,7 @@
     :korvaa []
     :slotit #{:teksti}
     :tilat #{:normaali}
-    :sallitut-vanhemmat #{:pino :sivu :osio :kortti}
+    :sallitut-vanhemmat #{:pino :sivu :osio :kortti :laatikko}
     :bootstrap-tila :ei-riippuvuutta
     :kuvaus "Kevyt ohjeteksti kuvakkeella. Käytetään kenttien ja otsikoiden yhteydessä."
     :funktio "harja.ui.yleiset/vihje"
@@ -1060,7 +1084,7 @@
     :korvaa []
     :slotit #{:otsikot-ja-arvot}
     :tilat #{:normaali}
-    :sallitut-vanhemmat #{:sivu :pino :vaaka :osio :ruudukko :panel :kortti}
+    :sallitut-vanhemmat #{:sivu :pino :vaaka :osio :ruudukko :panel :kortti :laatikko}
     :bootstrap-tila :ei-riippuvuutta
     :kuvaus "Geneerinen otsikko-arvo-rivinäkymä. Rivit, joiden arvo on tyhjä, jätetään pois."
     :funktio "harja.ui.yleiset/tietoja"
@@ -1083,7 +1107,7 @@
     :korvaa ["yleiset/tietoja" "yleiset/kaksi-palstaa-otsikkoja-ja-arvoja"]
     :slotit #{:rivit}
     :tilat #{:normaali :tyhja}
-    :sallitut-vanhemmat #{:sivu :sailio :pino :vaaka :osio :ruudukko :kortti :panel}
+    :sallitut-vanhemmat #{:sivu :sailio :pino :vaaka :osio :ruudukko :kortti :panel :laatikko}
     :bootstrap-tila :ei-riippuvuutta
     :kuvaus "Responsiivinen semanttinen otsikko-arvo-lista. Pitkät arvot rivityvät, nil-arvot jätetään pois ja otsikkoleveys valitaan nimetyllä tokenilla."
     :funktio "harja.ui.perus/tietolista"
@@ -1104,7 +1128,7 @@
     :korvaa []
     :slotit #{:otsikot-ja-arvot}
     :tilat #{:normaali}
-    :sallitut-vanhemmat #{:sivu :pino :panel :kortti}
+    :sallitut-vanhemmat #{:sivu :pino :panel :kortti :laatikko}
     :bootstrap-tila :riippuvainen
     :bootstrap-luokat ["container" "row" "col-md-4" "col-md-8"]
     :kuvaus "Vanha kaksipalstainen otsikko-arvo-rivinäkymä Bootstrapin grid-luokilla. Käytössä vain käyttäjän tietojen näkymässä (haku). Uuteen käyttöön tulee :tietoja."
@@ -1120,7 +1144,7 @@
     :korvaa []
     :slotit #{:otsikot-ja-arvot}
     :tilat #{:normaali}
-    :sallitut-vanhemmat #{:sivu :pino :vaaka :osio :ruudukko :panel :kortti}
+    :sallitut-vanhemmat #{:sivu :pino :vaaka :osio :ruudukko :panel :kortti :laatikko}
     :bootstrap-tila :ei-riippuvuutta
     :kuvaus "Otsikko-arvo-rivit taulukkona. Rivit, joiden arvo on tyhjä, jätetään pois."
     :funktio "harja.ui.yleiset/taulukkotietonakyma"
@@ -1157,7 +1181,7 @@
     :tilat #{:normaali}
     :variantit #{:varoitus :onnistunut :neutraali :vahva-ilmoitus :huolto}
     :yhteiset-variantit {:onnistui :onnistunut :info :neutraali :varoitus :varoitus}
-    :sallitut-vanhemmat #{:sivu :pino :vaaka :osio :ruudukko :panel :kortti}
+    :sallitut-vanhemmat #{:sivu :pino :vaaka :osio :ruudukko :panel :kortti :laatikko}
     :bootstrap-tila :ei-riippuvuutta
     :kuvaus "Tyypitelty ilmoitus ensisijaisella ja toissijaisella viestillä. Sulkeminen on valinnainen."
     :funktio "harja.ui.yleiset/info-laatikko"

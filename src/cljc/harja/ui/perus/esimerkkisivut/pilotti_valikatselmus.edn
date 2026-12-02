@@ -24,7 +24,7 @@
                                                             :otsikkotaso 1
                                                             :vali :pieni
                                                             :data-cy "pilotti-valikatselmus-otsikko"}
-                                                :lapset [{:komponentti :teksti
+                                                :lapset [{:komponentti :tekstirooli
                                                           :asetukset {:teksti "Raahen MHU 2023-2028"
                                                                       :tyyli :alaotsikko
                                                                       :data-cy "pilotti-valikatselmus-urakka"}}]}
@@ -142,7 +142,7 @@
                                                                               {:otsikko "Tavoitepalkkio (30 %)"
                                                                                :arvo "0,00"
                                                                                :korostettu? true}]}}
-                                                         {:komponentti :teksti
+                                                         {:komponentti :tekstirooli
                                                           :asetukset {:teksti "max. 3% hoitovuoden alun indeksikorjatusta tavoitehinnasta."
                                                                       :data-cy "pilotti-valikatselmus-alitus-ohje"}}
                                                          {:komponentti :pino
@@ -194,7 +194,7 @@
                                                             :merkki {:teksti "Avoin"
                                                                      :savy :varoitus
                                                                      :muoto :tunniste}}
-                                                :lapset [{:komponentti :teksti
+                                                :lapset [{:komponentti :tekstirooli
                                                           :asetukset {:teksti "Tarkista, että seuraavien raporttien luvut ovat oikein ja liitä raportit välikatselmuspöytäkirjaan. Hoitovuoden raportointi lukitaan 31.12.2027."
                                                                       :data-cy "pilotti-valikatselmus-raporttiohje"}}
                                                          {:komponentti :pino

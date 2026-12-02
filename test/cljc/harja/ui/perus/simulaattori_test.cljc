@@ -311,16 +311,37 @@
                          :merkki {:teksti "Avoin" :muoto :neliö}
                          :merkki-sijainti :satunnainen}}]))))
 
-(deftest kortti-ja-teksti-hylkaavat-tuntemattomat-nimetyt-tyylit
+(deftest kortti-ja-tekstirooli-hylkaavat-tuntemattomat-nimetyt-tyylit
   (is (= ["kortti: asetus :reuna sisältää tuntemattoman arvon :mainos"]
          (simulaattori/virheet
            [{:komponentti :kortti
              :asetukset {:data-cy "kortti"
                          :reuna :mainos}}])))
-  (is (= ["teksti: asetus :tyyli sisältää tuntemattoman arvon :mainos"]
+  (is (= ["tekstirooli: asetus :tyyli sisältää tuntemattoman arvon :mainos"]
          (simulaattori/virheet
-           [{:komponentti :teksti
+           [{:komponentti :tekstirooli
              :asetukset {:teksti "Urakka" :tyyli :mainos}}]))))
+
+(deftest tekstirooli-hylkaa-tuntemattoman-elementin
+  (is (= ["tekstirooli: asetus :elementti sisältää tuntemattoman arvon :otsikko"]
+         (simulaattori/virheet
+           [{:komponentti :tekstirooli
+             :asetukset {:teksti "Urakka"
+                         :elementti :otsikko}}]))))
+
+(deftest laatikko-hylkaa-tuntemattomat-nimetyt-arvot
+  (is (= ["laatikko: asetus :leveys sisältää tuntemattoman arvon :massiivinen"]
+         (simulaattori/virheet
+           [{:komponentti :laatikko
+             :asetukset {:leveys :massiivinen}}]))))
+
+(deftest laatikko-sallii-tekstirooli-lapsen
+  (is (empty?
+        (simulaattori/virheet
+          [{:komponentti :laatikko
+            :asetukset {:data-cy "kuvaus"}
+            :lapset [{:komponentti :tekstirooli
+                      :asetukset {:teksti "Sisältö"}}]}]))))
 
 (deftest simulaattori-hylkaa-tuntemattoman-ikoni-tunnuksen
   (doseq [[komponentti asetukset]
