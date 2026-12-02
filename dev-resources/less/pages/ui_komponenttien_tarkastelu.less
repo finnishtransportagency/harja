@@ -70,7 +70,7 @@
 
 .ui-tarkastelu-tyopoyta {
   display: grid;
-  grid-template-columns: 14rem minmax(0, 1fr) 16rem;
+  grid-template-columns: 14rem minmax(0, 1fr);
   align-items: start;
   gap: 1rem;
   margin-top: 2rem;
@@ -317,6 +317,9 @@
 }
 
 .ui-tarkastelu-sopimus {
+  grid-column: 1 / -1;
+  overflow-wrap: anywhere;
+
   dl {
     margin: 1rem 0 0;
   }
@@ -331,6 +334,11 @@
 
   dd {
     margin: 0.25rem 0 0;
+  }
+
+  table {
+    width: 100%;
+    table-layout: fixed;
   }
 }
 
