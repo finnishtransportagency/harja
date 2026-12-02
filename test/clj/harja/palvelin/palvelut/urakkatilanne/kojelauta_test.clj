@@ -6,6 +6,7 @@
             [harja.pvm :as pvm]
             [harja [testi :refer :all]]
             [harja.kyselyt.kojelauta :as kojelauta-kyselyt]
+            [harja.kyselyt.tieturvallisuuspeitto :as tieturvallisuuspeitto-kyselyt]
             [harja.kyselyt.urakat :as urakka-kyselyt]
             [harja.kyselyt.paatos-kyselyt :as paatos-kyselyt]
             [harja.palvelin.komponentit.tietokanta :as tietokanta]
@@ -357,6 +358,161 @@
     (u (str "DELETE FROM tieturvallisuuden_tarkastuspeitto
               WHERE urakka = " urakka-id
             " AND jakso_alku = TIMESTAMP '2024-10-01'"))))
+
+(deftest tieturvallisuuspeiton-diagnostiikka-vertaa-tallennettua-nykyiseen
+  (let [urakka-id (hae-kajaanin-maanteiden-hoitourakan-2025-2030-id)
+        kayttaja-id (:id +kayttaja-jvh+)
+        jakso-alku #inst "2025-10-01T00:00:00.000-00:00"
+        jakso-loppu #inst "2025-10-15T00:00:00.000-00:00"
+        kanoninen (first
+                    (tieturvallisuuspeitto-kyselyt/laske-urakan-jakso
+                      (:db jarjestelma)
+                      {:urakka_id urakka-id
+                       :jakso_alku jakso-alku
+                       :jakso_loppu jakso-loppu
+                       :diagnostiikka false}))]
+    (try
+      (i (format
+           "INSERT INTO tieturvallisuuden_tarkastuspeitto
+              (urakka, jakso_alku, jakso_loppu,
+               vaadittu_pituus, tarkka_pituus, toleroitu_pituus,
+               tarkka_pois_suljettu_pituus, toleroitu_pois_suljettu_pituus,
+               tarkastuksia, api_tarkastuksia, ui_tarkastuksia,
+               puutteellisia_tarkastuksia, laskennan_tila,
+               laskentaversio, verkko_luotu, luoja, muokkaaja)
+            VALUES
+              (%s, TIMESTAMP '2025-10-01', TIMESTAMP '2025-10-15',
+               1, 1, 1, 0, 0, 1, 1, 0, 0, 'valmis',
+               99, TIMESTAMP '2025-09-30', %s, %s)"
+           urakka-id kayttaja-id kayttaja-id))
+      (let [vastaus (kutsu-palvelua
+                      (:http-palvelin jarjestelma)
+                      :hae-tieturvallisuuspeiton-diagnostiikka
+                      +kayttaja-jvh+
+                      {:urakka-id urakka-id
+                       :jakso-alku jakso-alku})]
+        (is (= 99 (:laskentaversio vastaus)))
+        (is (= 1M (get-in vastaus [:tallennettu :vaadittu-pituus])))
+        (is (= (:vaadittu_pituus kanoninen)
+              (get-in vastaus [:nykyinen :vaadittu-pituus])))
+        (is (= (:tarkka_pituus kanoninen)
+              (get-in vastaus [:nykyinen :tarkka-pituus])))
+        (is (= (:toleroitu_pois_suljettu_pituus kanoninen)
+              (some #(when (= :pois-suljettu-verkko (:tunniste %))
+                       (:pituus %))
+                (:tasot vastaus)))
+          "20 000-sarjan taso näyttää tarkastusreittien osuman, ei koko verkkoa")
+        (is (true? (:vanhentunut? vastaus)))
+        (is (= #{:vaadittu-verkko :tarkastusreitit :tarkka-peitto
+                 :toleroitu-peitto :kattamaton-verkko :pois-suljettu-verkko}
+              (into #{} (map :tunniste) (:tasot vastaus))))
+        (is (< (count (pr-str vastaus)) 5000000)
+          "Yhden pysyvän fixturen vastaus pysyy 5 Mt:n rajassa"))
+      (finally
+        (u (str "DELETE FROM tieturvallisuuden_tarkastuspeitto
+                 WHERE urakka = " urakka-id
+               " AND jakso_alku = TIMESTAMP '2025-10-01'
+               AND laskentaversio = 99"))))))
+
+(deftest tieturvallisuuspeiton-diagnostiikka-validoi-haun
+  (is (thrown-with-msg?
+        clojure.lang.ExceptionInfo
+        #"diagnostiikkahaku"
+        (kutsu-palvelua
+          (:http-palvelin jarjestelma)
+          :hae-tieturvallisuuspeiton-diagnostiikka
+          +kayttaja-jvh+
+          {:urakka-id "ei-numero"
+           :jakso-alku "2025-10-01"}))))
+
+(deftest tieturvallisuuspeiton-diagnostiikka-vaatii-urakkatilanneoikeuden
+  (is (thrown?
+        clojure.lang.ExceptionInfo
+        (kutsu-palvelua
+          (:http-palvelin jarjestelma)
+          :hae-tieturvallisuuspeiton-diagnostiikka
+          +kayttaja-urakan-vastuuhenkilo+
+          {:urakka-id 1
+           :jakso-alku #inst "2025-10-01T00:00:00.000-00:00"}))))
+
+(deftest tieturvallisuuspeiton-diagnostiikka-hylkaa-puuttuvan-jakson
+  (is (thrown-with-msg?
+        clojure.lang.ExceptionInfo
+        #"jakso puuttuu"
+        (kutsu-palvelua
+          (:http-palvelin jarjestelma)
+          :hae-tieturvallisuuspeiton-diagnostiikka
+          +kayttaja-jvh+
+          {:urakka-id (hae-raahen-maanteiden-hoitourakan-2023-2028-id)
+           :jakso-alku #inst "2099-10-01T00:00:00.000-00:00"}))))
+
+(deftest tieturvallisuuspeiton-diagnostiikka-hylkaa-virheellisen-kyselytuloksen
+  (with-redefs [tieturvallisuuspeitto-kyselyt/hae-diagnostiikka-jakso
+                (fn [_ _] [{}])]
+    (is (thrown-with-msg?
+          clojure.lang.ExceptionInfo
+          #"diagnostinen jakso ei vastaa"
+          (kojelauta/hae-tieturvallisuuspeiton-diagnostiikka
+            (:db jarjestelma)
+            +kayttaja-jvh+
+            {:urakka-id 1
+             :jakso-alku #inst "2025-10-01T00:00:00.000-00:00"})))))
+
+(deftest tieturvallisuuspeiton-diagnostiikka-palauttaa-tyhjat-geometriat-tilana
+  (let [laskenta-parametrit (atom nil)]
+    (with-redefs [tieturvallisuuspeitto-kyselyt/hae-diagnostiikka-jakso
+                  (fn [_ _]
+                    [{:urakka-id 1
+                      :urakka-nimi "Tyhjä urakka"
+                      :evk-id 2
+                      :evk-nimi "Testikeskus"
+                      :jakso-alku #inst "2025-10-01T00:00:00.000-00:00"
+                      :jakso-loppu #inst "2025-10-15T00:00:00.000-00:00"
+                      :vaadittu-pituus 0M
+                      :tarkka-pituus 0M
+                      :toleroitu-pituus 0M
+                      :tarkka-pois-suljettu-pituus 0M
+                      :toleroitu-pois-suljettu-pituus 0M
+                      :tarkastuksia 0
+                      :api-tarkastuksia 0
+                      :ui-tarkastuksia 0
+                      :puutteellisia-tarkastuksia 0
+                      :laskennan-tila "ei-vaadittua-verkkoa"
+                      :laskentaversio 1
+                      :verkko-luotu nil
+                      :laskettu #inst "2025-10-16T00:00:00.000-00:00"}])
+                  tieturvallisuuspeitto-kyselyt/laske-urakan-jakso
+                  (fn [_ parametrit]
+                    (reset! laskenta-parametrit parametrit)
+                    [{:vaadittu_pituus 0M
+                      :tarkka_pituus 0M
+                      :toleroitu_pituus 0M
+                      :tarkka_pois_suljettu_pituus 0M
+                      :toleroitu_pois_suljettu_pituus 0M
+                      :tarkastuksia 0
+                      :api_tarkastuksia 0
+                      :ui_tarkastuksia 0
+                      :puutteellisia_tarkastuksia 0
+                      :laskennan_tila "ei-vaadittua-verkkoa"
+                      :verkko_luotu nil
+                      :tarkastusreitit_pituus 0M
+                      :kattamaton_verkko_pituus 0M
+                      :pois_suljettu_verkko_pituus 0M
+                      :geometrioiden_srid 3067
+                      :tarkastusten_muutos nil}])]
+      (let [vastaus (kojelauta/hae-tieturvallisuuspeiton-diagnostiikka
+                      (:db jarjestelma)
+                      +kayttaja-jvh+
+                      {:urakka-id 1
+                       :jakso-alku #inst "2025-10-01T00:00:00.000-00:00"})]
+        (is (= "ei-vaadittua-verkkoa" (get-in vastaus [:nykyinen :laskennan-tila])))
+        (is (every? nil? (map :geometria (:tasot vastaus))))
+        (is (= {:urakka_id 1
+                :jakso_alku #inst "2025-10-01T00:00:00.000-00:00"
+                :jakso_loppu #inst "2025-10-15T00:00:00.000-00:00"
+                :diagnostiikka true}
+              @laskenta-parametrit))
+        (is (false? (:vanhentunut? vastaus)))))))
 
 (deftest oulun-mhu-kojelautaan-aloittamatta
   (let [urakka-id (hae-urakan-id-nimella "Oulun MHU 2019-2024")

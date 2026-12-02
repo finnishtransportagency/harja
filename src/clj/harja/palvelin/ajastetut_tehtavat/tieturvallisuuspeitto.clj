@@ -93,7 +93,8 @@
                          (q/laske-urakan-jakso
                            db {:urakka_id urakka-id
                                :jakso_alku jakso-alku
-                               :jakso_loppu jakso-loppu})))]
+                               :jakso_loppu jakso-loppu
+                               :diagnostiikka false})))]
            (q/tallenna-urakan-jakso!
              db
              (merge tulos

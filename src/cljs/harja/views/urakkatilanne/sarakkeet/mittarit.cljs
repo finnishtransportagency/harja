@@ -92,7 +92,18 @@
           :on-click (fn [event]
                       (.preventDefault event)
                       (e! (tiedot/->LataaTieturvallisuusErittely (:id rivi))))}
-         (ikonit/livicon-download) " Lataa erittely"]])]))
+         (ikonit/livicon-download) " Lataa erittely"]
+        (when (pos? (or (:tieturvallisuuspeitto_jaksoja rivi) 0))
+          [:a.klikattava.alleviivaa
+           {:href "#"
+            :data-cy "avaa-tieturvallisuuspeiton-diagnostiikka"
+            :title "Avaa peittojakson diagnostiikkakartta"
+            :on-click (fn [event]
+                        (.preventDefault event)
+                        (e! (tiedot/->AvaaTieturvallisuusDiagnostiikka
+                              (:id rivi)
+                              (:nimi rivi))))}
+           (ikonit/kartta-24 12 12) " Avaa kartalla"])])]))
 
 (defn tarkastuspeitto-yhteenveto [urakat]
   (let [tarkka (urakkatilanne/peitto-yhteenveto urakat tarkka-avain)

@@ -174,21 +174,46 @@ puskurit AS MATERIALIZED (
         r.puutteellisia_tarkastuksia
     FROM tarkastusreitit r
 ),
+geometriat AS (
+    SELECT
+        v.geometria AS vaadittu_verkko,
+        CASE
+            WHEN :diagnostiikka IS NOT TRUE OR
+                 p.geometria IS NULL OR r.toleranssipuskuri IS NULL THEN NULL
+            WHEN ST_CoveredBy(p.geometria, r.toleranssipuskuri) THEN p.geometria
+            WHEN ST_Disjoint(p.geometria, r.toleranssipuskuri) THEN
+                ST_GeomFromText('LINESTRING EMPTY', 3067)
+            ELSE ST_Intersection(p.geometria, r.toleranssipuskuri)
+        END AS pois_suljettu_verkko,
+        r.reitti AS tarkastusreitit,
+        CASE
+            WHEN v.geometria IS NULL OR r.tarkka_puskuri IS NULL THEN NULL
+            WHEN ST_CoveredBy(v.geometria, r.tarkka_puskuri) THEN v.geometria
+            WHEN ST_Disjoint(v.geometria, r.tarkka_puskuri) THEN
+                ST_GeomFromText('LINESTRING EMPTY', 3067)
+            ELSE ST_Intersection(v.geometria, r.tarkka_puskuri)
+        END AS tarkka_peitto,
+        CASE
+            WHEN v.geometria IS NULL OR r.toleranssipuskuri IS NULL THEN NULL
+            WHEN ST_CoveredBy(v.geometria, r.toleranssipuskuri) THEN v.geometria
+            WHEN ST_Disjoint(v.geometria, r.toleranssipuskuri) THEN
+                ST_GeomFromText('LINESTRING EMPTY', 3067)
+            ELSE ST_Intersection(v.geometria, r.toleranssipuskuri)
+        END AS toleroitu_peitto,
+        CASE
+            WHEN :diagnostiikka IS NOT TRUE OR v.geometria IS NULL THEN NULL
+            WHEN r.toleranssipuskuri IS NULL THEN v.geometria
+            ELSE ST_Difference(v.geometria, r.toleranssipuskuri)
+        END AS kattamaton_verkko
+    FROM urakka_verkko v
+    CROSS JOIN pois_suljettu_verkko p
+    CROSS JOIN puskurit r
+),
 laskenta AS (
     SELECT
         COALESCE(ST_Length(v.geometria), 0) AS vaadittu_pituus,
-        CASE
-            WHEN v.geometria IS NULL OR r.reitti IS NULL THEN 0
-            WHEN ST_CoveredBy(v.geometria, r.tarkka_puskuri) THEN ST_Length(v.geometria)
-            WHEN ST_Disjoint(v.geometria, r.tarkka_puskuri) THEN 0
-            ELSE ST_Length(ST_Intersection(v.geometria, r.tarkka_puskuri))
-        END AS tarkka_pituus,
-        CASE
-            WHEN v.geometria IS NULL OR r.reitti IS NULL THEN 0
-            WHEN ST_CoveredBy(v.geometria, r.toleranssipuskuri) THEN ST_Length(v.geometria)
-            WHEN ST_Disjoint(v.geometria, r.toleranssipuskuri) THEN 0
-            ELSE ST_Length(ST_Intersection(v.geometria, r.toleranssipuskuri))
-        END AS toleroitu_pituus,
+        COALESCE(ST_Length(g.tarkka_peitto), 0) AS tarkka_pituus,
+        COALESCE(ST_Length(g.toleroitu_peitto), 0) AS toleroitu_pituus,
         CASE
             WHEN p.geometria IS NULL OR r.reitti IS NULL THEN 0
             WHEN ST_CoveredBy(p.geometria, r.tarkka_puskuri) THEN ST_Length(p.geometria)
@@ -205,12 +230,41 @@ laskenta AS (
         COALESCE(r.api_tarkastuksia, 0) AS api_tarkastuksia,
         COALESCE(r.ui_tarkastuksia, 0) AS ui_tarkastuksia,
         COALESCE(r.puutteellisia_tarkastuksia, 0) AS puutteellisia_tarkastuksia,
+        COALESCE(ST_Length(g.tarkastusreitit), 0) AS tarkastusreitit_pituus,
+        COALESCE(ST_Length(g.kattamaton_verkko), 0) AS kattamaton_verkko_pituus,
+        COALESCE(ST_Length(g.pois_suljettu_verkko), 0) AS pois_suljettu_verkko_pituus,
+        CASE
+            WHEN :diagnostiikka IS TRUE THEN
+                ST_SetSRID(ST_SimplifyPreserveTopology(g.vaadittu_verkko, 1), 3067)
+        END AS vaadittu_verkko_geometria,
+        CASE
+            WHEN :diagnostiikka IS TRUE THEN
+                ST_SetSRID(ST_SimplifyPreserveTopology(g.tarkastusreitit, 1), 3067)
+        END AS tarkastusreitit_geometria,
+        CASE
+            WHEN :diagnostiikka IS TRUE THEN
+                ST_SetSRID(ST_SimplifyPreserveTopology(g.tarkka_peitto, 1), 3067)
+        END AS tarkka_peitto_geometria,
+        CASE
+            WHEN :diagnostiikka IS TRUE THEN
+                ST_SetSRID(ST_SimplifyPreserveTopology(g.toleroitu_peitto, 1), 3067)
+        END AS toleroitu_peitto_geometria,
+        CASE
+            WHEN :diagnostiikka IS TRUE THEN
+                ST_SetSRID(ST_SimplifyPreserveTopology(g.kattamaton_verkko, 1), 3067)
+        END AS kattamaton_verkko_geometria,
+        CASE
+            WHEN :diagnostiikka IS TRUE THEN
+                ST_SetSRID(ST_SimplifyPreserveTopology(g.pois_suljettu_verkko, 1), 3067)
+        END AS pois_suljettu_verkko_geometria,
+        3067 AS geometrioiden_srid,
         tm.tarkastusten_muutos,
         v.luotu AS verkko_luotu
     FROM urakka_verkko v
     CROSS JOIN pois_suljettu_verkko p
     CROSS JOIN puskurit r
     CROSS JOIN tarkastusten_uusin_muutos tm
+    CROSS JOIN geometriat g
 )
 SELECT
     vaadittu_pituus,
@@ -222,6 +276,16 @@ SELECT
     api_tarkastuksia,
     ui_tarkastuksia,
     puutteellisia_tarkastuksia,
+    tarkastusreitit_pituus,
+    kattamaton_verkko_pituus,
+    pois_suljettu_verkko_pituus,
+    vaadittu_verkko_geometria,
+    tarkastusreitit_geometria,
+    tarkka_peitto_geometria,
+    toleroitu_peitto_geometria,
+    kattamaton_verkko_geometria,
+    pois_suljettu_verkko_geometria,
+    geometrioiden_srid,
     tarkastusten_muutos,
     verkko_luotu,
     CASE
@@ -231,6 +295,35 @@ SELECT
         ELSE 'valmis'
     END AS laskennan_tila
 FROM laskenta;
+
+-- name: hae-diagnostiikka-jakso
+SELECT
+    tp.urakka AS "urakka-id",
+    COALESCE(u.lyhyt_nimi, u.nimi) AS "urakka-nimi",
+    o.id AS "evk-id",
+    o.nimi AS "evk-nimi",
+    tp.jakso_alku AS "jakso-alku",
+    tp.jakso_loppu AS "jakso-loppu",
+    tp.vaadittu_pituus AS "vaadittu-pituus",
+    tp.tarkka_pituus AS "tarkka-pituus",
+    tp.toleroitu_pituus AS "toleroitu-pituus",
+    tp.tarkka_pois_suljettu_pituus AS "tarkka-pois-suljettu-pituus",
+    tp.toleroitu_pois_suljettu_pituus AS "toleroitu-pois-suljettu-pituus",
+    tp.tarkastuksia,
+    tp.api_tarkastuksia AS "api-tarkastuksia",
+    tp.ui_tarkastuksia AS "ui-tarkastuksia",
+    tp.puutteellisia_tarkastuksia AS "puutteellisia-tarkastuksia",
+    tp.laskennan_tila AS "laskennan-tila",
+    tp.laskentaversio,
+    tp.verkko_luotu AS "verkko-luotu",
+    tp.luotu AS "laskettu"
+FROM tieturvallisuuden_tarkastuspeitto tp
+JOIN urakka u ON u.id = tp.urakka
+JOIN organisaatio o ON o.id = u.elinvoimakeskus_id
+WHERE tp.urakka = :urakka_id
+  AND tp.jakso_alku::DATE = :jakso_alku::DATE
+ORDER BY tp.laskentaversio DESC
+LIMIT 1;
 
 -- name: hae-erittely
 SELECT

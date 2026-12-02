@@ -72,3 +72,16 @@
               :tieturvallisuuspeitto_vaadittu_pituus nil
               :tieturvallisuuspeitto_tarkka_pituus nil}]
             :tieturvallisuuspeitto_tarkka_pituus)))))
+
+(deftest diagnostiikan-jaksot-ovat-valitun-urakan-aikajarjestyksessa
+  (is (= [#inst "2025-10-01T00:00:00.000-00:00"
+          #inst "2025-10-15T00:00:00.000-00:00"]
+        (mapv :jakso-alku
+          (urakkatilanne/diagnostiikka-jaksot
+              [{:urakka-id 44
+                :jakso-alku #inst "2025-10-15T00:00:00.000-00:00"}
+               {:urakka-id 45
+                :jakso-alku #inst "2025-09-17T00:00:00.000-00:00"}
+               {:urakka-id 44
+                :jakso-alku #inst "2025-10-01T00:00:00.000-00:00"}]
+              44)))))

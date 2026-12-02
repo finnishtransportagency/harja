@@ -209,10 +209,15 @@
                   (:db jarjestelma)
                   {:urakka_id urakka-id
                    :jakso_alku #inst "2025-10-01T00:00:00.000-00:00"
-                   :jakso_loppu #inst "2025-10-15T00:00:00.000-00:00"}))]
+                   :jakso_loppu #inst "2025-10-15T00:00:00.000-00:00"
+                   :diagnostiikka false}))]
     (is (pos? (:vaadittu_pituus tulos)))
     (is (pos? (:tarkka_pituus tulos)))
     (is (pos? (:toleroitu_pituus tulos)))
+    (is (> (:toleroitu_pituus tulos) (:tarkka_pituus tulos))
+      "100 metrin toleranssi peittää API-reitin 50 m poikkeaman")
+    (is (pos? (- (:vaadittu_pituus tulos) (:toleroitu_pituus tulos)))
+      "Kattamatonta vaadittua verkkoa jää diagnostiikkaan")
     (is (>= (:vaadittu_pituus tulos) (:toleroitu_pituus tulos)))
     (is (>= (:toleroitu_pituus tulos) (:tarkka_pituus tulos)))
     (is (= 2 (:tarkastuksia tulos)))

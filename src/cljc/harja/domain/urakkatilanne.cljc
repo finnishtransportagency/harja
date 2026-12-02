@@ -52,3 +52,12 @@
          :vaadittu-pituus vaadittu-pituus
          :prosentti (when-not (zero? vaadittu-pituus)
                       (* 100.0 (/ peitetty-pituus vaadittu-pituus)))}))))
+
+(defn diagnostiikka-jaksot [rivit urakka-id]
+  (when-not (pos-int? urakka-id)
+    (throw (ex-info "Diagnostiikan urakka-id ei ole kelvollinen"
+                    {:urakka-id urakka-id})))
+  (->> rivit
+    (filter #(= urakka-id (:urakka-id %)))
+    (sort-by :jakso-alku)
+    vec))

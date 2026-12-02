@@ -2,10 +2,15 @@
   (:require [harja.fmt :as fmt]
             [harja.math :as math]
             [harja.pvm :as pvm]
+            [cljs.spec.alpha :as s]
             [clojure.string :as str]
+            [harja.domain.urakkatilanne :as urakkatilanne]
+            [harja.geo :as geo]
+            [harja.tiedot.kartta :as kartta-tiedot]
             [harja.ui.viesti :as viesti]
             [harja.ui.protokollat :as protokollat]
             [harja.ui.yleiset :as yleiset]
+            [harja.views.kartta.tasot :as karttatasot]
             [reagent.core :refer [atom] :as reagent]
             [harja.tiedot.navigaatio :as nav]
             [tuck.core :as tuck]
@@ -29,6 +34,8 @@
 
 (def tila (atom {:urakat []
                  :tieturvallisuus-erittely-haku? false
+                 :tieturvallisuus-diagnostiikka {:tila :suljettu
+                                                 :nakyvat-tasot #{}}
                  :valinnat {:urakkatyyppi {:nimi "Hoito" :arvo :hoito}
                             :evkt []
                             :urakat #{}
@@ -170,6 +177,135 @@
 (defrecord LataaTieturvallisuusErittely [urakka-id])
 (defrecord LataaTieturvallisuusErittelyOnnistui [vastaus])
 (defrecord LataaTieturvallisuusErittelyEpaonnistui [vastaus])
+(defrecord AvaaTieturvallisuusDiagnostiikka [urakka-id urakka-nimi])
+(defrecord TieturvallisuusDiagnostiikanJaksotOnnistui [vastaus])
+(defrecord TieturvallisuusDiagnostiikanJaksotEpaonnistui [vastaus])
+(defrecord ValitseTieturvallisuusDiagnostiikanJakso [jakso])
+(defrecord HaeTieturvallisuusDiagnostiikka [])
+(defrecord TieturvallisuusDiagnostiikkaOnnistui [vastaus])
+(defrecord TieturvallisuusDiagnostiikkaEpaonnistui [vastaus])
+(defrecord VaihdaTieturvallisuusDiagnostiikanTaso [tunniste])
+(defrecord SuljeTieturvallisuusDiagnostiikka [])
+
+(s/def ::tunniste
+  #{:vaadittu-verkko :tarkastusreitit :tarkka-peitto
+    :toleroitu-peitto :kattamaton-verkko :pois-suljettu-verkko})
+(s/def ::geometria (s/nilable :harja.geo/geometria))
+(s/def ::pituus (s/nilable number?))
+(s/def ::lahde string?)
+(s/def ::srid #(= 3067 %))
+(s/def ::diagnostiikkataso
+  (s/keys :req-un [::tunniste ::geometria ::pituus ::lahde ::srid]))
+(s/def ::tasot
+  (s/and
+    (s/every ::diagnostiikkataso :min-count 6 :max-count 6)
+    #(= (count %) (count (into #{} (map :tunniste) %)))))
+(s/def ::vaadittu-pituus (s/and number? #(<= 0 %)))
+(s/def ::tarkka-pituus ::vaadittu-pituus)
+(s/def ::toleroitu-pituus ::vaadittu-pituus)
+(s/def ::tarkka-prosentti (s/nilable number?))
+(s/def ::toleroitu-prosentti (s/nilable number?))
+(s/def ::tarkka-pois-suljettu-pituus ::vaadittu-pituus)
+(s/def ::toleroitu-pois-suljettu-pituus ::vaadittu-pituus)
+(s/def ::tarkastuksia nat-int?)
+(s/def ::api-tarkastuksia nat-int?)
+(s/def ::ui-tarkastuksia nat-int?)
+(s/def ::puutteellisia-tarkastuksia nat-int?)
+(s/def ::verkko-luotu (s/nilable pvm/pvm?))
+(s/def ::laskennan-tila string?)
+(s/def ::diagnostiikkakooste
+  (s/keys :req-un [::vaadittu-pituus ::tarkka-pituus ::toleroitu-pituus
+                   ::tarkka-prosentti ::toleroitu-prosentti
+                   ::tarkka-pois-suljettu-pituus
+                   ::toleroitu-pois-suljettu-pituus
+                   ::tarkastuksia ::api-tarkastuksia ::ui-tarkastuksia
+                   ::puutteellisia-tarkastuksia ::laskennan-tila
+                   ::verkko-luotu]))
+(s/def ::urakka-id pos-int?)
+(s/def ::jakso-alku pvm/pvm?)
+(s/def ::jakso-loppu pvm/pvm?)
+(s/def ::urakka-nimi string?)
+(s/def ::urakka (s/keys :req-un [::urakka-id ::urakka-nimi]))
+(s/def ::jakso (s/keys :req-un [::jakso-alku ::jakso-loppu]))
+(s/def ::laskentaversio pos-int?)
+(s/def ::tallennettu ::diagnostiikkakooste)
+(s/def ::nykyinen ::diagnostiikkakooste)
+(s/def ::vanhentunut? boolean?)
+(s/def ::diagnostiikkavastaus
+  (s/keys :req-un [::urakka ::jakso ::laskentaversio ::tallennettu
+                   ::nykyinen ::tasot ::srid ::vanhentunut?]))
+
+(def +diagnostiikkatasot+
+  {:vaadittu-verkko {:otsikko "Vaadittu verkko"
+                    :vari "#404040"
+                    :leveys 2
+                    :katkoviiva [10 5]}
+   :tarkastusreitit {:otsikko "Raakatarkastusreitit"
+                    :vari "#005eb8"
+                    :leveys 5}
+   :tarkka-peitto {:otsikko "Tarkka peitto"
+                  :vari "#007a3d"
+                  :leveys 6}
+   :toleroitu-peitto {:otsikko "Toleranssipeitto"
+                     :vari "#f28e00"
+                     :leveys 7
+                     :katkoviiva [3 4]}
+   :kattamaton-verkko {:otsikko "Kattamaton verkko"
+                     :vari "#d8292f"
+                     :leveys 4
+                     :katkoviiva [8 4]}
+   :pois-suljettu-verkko {:otsikko "20 000-sarjan pois suljettu verkko"
+                         :vari "#6f2c91"
+                         :leveys 4
+                         :katkoviiva [2 3]}})
+
+(def +diagnostiikkatasojen-tunnisteet+ (set (keys +diagnostiikkatasot+)))
+
+(defn- diagnostiikka-geometria [taso tarkastustiedot]
+  (let [{:keys [tunniste geometria pituus lahde]} taso
+        {:keys [otsikko vari leveys katkoviiva]} (+diagnostiikkatasot+ tunniste)
+        {:keys [tarkastuksia api-tarkastuksia ui-tarkastuksia]} tarkastustiedot]
+    {:type tunniste
+     :nimi (str otsikko ". "
+             (fmt/pituus-opt pituus) ". Lähde: " lahde
+             ". Tarkastuksia " tarkastuksia
+             " (API " api-tarkastuksia ", UI " ui-tarkastuksia ").")
+     :alue (cond-> (assoc geometria
+                     :stroke {:color vari
+                              :width leveys})
+             katkoviiva (assoc-in [:stroke :dash] katkoviiva))}))
+
+(defn- nayta-diagnostiikkatasot! [vastaus nakyvat-tasot]
+  (doseq [tunniste +diagnostiikkatasojen-tunnisteet+]
+    (karttatasot/poista-geometria! tunniste))
+  (doseq [{:keys [tunniste geometria] :as taso} (:tasot vastaus)
+          :when (and geometria (contains? nakyvat-tasot tunniste))]
+    (karttatasot/nayta-geometria!
+      tunniste
+      (diagnostiikka-geometria taso (:nykyinen vastaus))))
+  (when-let [geometriat (seq (keep :geometria (:tasot vastaus)))]
+    (kartta-tiedot/keskita-kartta-alueeseen!
+      (-> (geo/extent-monelle geometriat)
+        (geo/laajenna-extent-prosentilla [0.05 0.05 0.05 0.05])))))
+
+(defn- poista-diagnostiikkatasot! []
+  (doseq [tunniste +diagnostiikkatasojen-tunnisteet+]
+    (karttatasot/poista-geometria! tunniste)))
+
+(defn- palauta-diagnostiikkakartta! [diagnostiikka]
+  (poista-diagnostiikkatasot!)
+  (swap! karttatasot/nakyman-geometriat merge (:vanhat-geometriat diagnostiikka))
+  (when-let [koko (:kartankoko-ennen diagnostiikka)]
+    (nav/vaihda-kartan-koko! koko))
+  (when-let [extent (:kartan-extent-ennen diagnostiikka)]
+    (reset! nav/kartan-extent extent)))
+
+(defn siivoa-diagnostiikkakartta! []
+  (palauta-diagnostiikkakartta!
+    (:tieturvallisuus-diagnostiikka @tila))
+  (swap! tila assoc :tieturvallisuus-diagnostiikka
+    {:tila :suljettu
+     :nakyvat-tasot #{}}))
 
 (defn- erittelyparametrit
   ([app]
@@ -282,4 +418,104 @@
   LataaTieturvallisuusErittelyEpaonnistui
   (process-event [_ app]
     (viesti/nayta-toast! "Tieturvallisuuspeiton erittelyn haku epäonnistui" :varoitus)
-    (assoc app :tieturvallisuus-erittely-haku? false)))
+    (assoc app :tieturvallisuus-erittely-haku? false))
+
+  AvaaTieturvallisuusDiagnostiikka
+  (process-event [{:keys [urakka-id urakka-nimi]} app]
+    (palauta-diagnostiikkakartta!
+      (:tieturvallisuus-diagnostiikka app))
+    (tuck-apurit/post! :hae-tieturvallisuuspeiton-erittely
+      (erittelyparametrit app urakka-id)
+      {:onnistui ->TieturvallisuusDiagnostiikanJaksotOnnistui
+       :epaonnistui ->TieturvallisuusDiagnostiikanJaksotEpaonnistui})
+    (assoc app :tieturvallisuus-diagnostiikka
+      {:tila :jaksot-ladataan
+       :urakka-id urakka-id
+       :urakka-nimi urakka-nimi
+       :jaksot []
+       :nakyvat-tasot #{}
+       :kartankoko-ennen @nav/kartan-koko
+       :kartan-extent-ennen @nav/kartan-extent
+       :vanhat-geometriat
+       (select-keys @karttatasot/nakyman-geometriat
+         +diagnostiikkatasojen-tunnisteet+)}))
+
+  TieturvallisuusDiagnostiikanJaksotOnnistui
+  (process-event [{:keys [vastaus]} app]
+    (let [urakka-id (get-in app [:tieturvallisuus-diagnostiikka :urakka-id])
+          jaksot (urakkatilanne/diagnostiikka-jaksot vastaus urakka-id)]
+      (assoc-in app [:tieturvallisuus-diagnostiikka]
+        (assoc (:tieturvallisuus-diagnostiikka app)
+          :tila (if (seq jaksot) :jakso-valittava :tyhja)
+          :jaksot jaksot
+          :valittu-jakso nil
+          :virhe nil))))
+
+  TieturvallisuusDiagnostiikanJaksotEpaonnistui
+  (process-event [_ app]
+    (viesti/nayta-toast! "Diagnostiikan jaksojen haku epäonnistui" :varoitus)
+    (assoc-in app [:tieturvallisuus-diagnostiikka :tila] :virhe))
+
+  ValitseTieturvallisuusDiagnostiikanJakso
+  (process-event [{:keys [jakso]} app]
+    (assoc-in app [:tieturvallisuus-diagnostiikka :valittu-jakso] jakso))
+
+  HaeTieturvallisuusDiagnostiikka
+  (process-event [_ app]
+    (let [diagnostiikka (:tieturvallisuus-diagnostiikka app)]
+      (if-let [jakso (:valittu-jakso diagnostiikka)]
+        (do
+          (tuck-apurit/post! :hae-tieturvallisuuspeiton-diagnostiikka
+            {:urakka-id (:urakka-id diagnostiikka)
+             :jakso-alku (:jakso-alku jakso)}
+            {:onnistui ->TieturvallisuusDiagnostiikkaOnnistui
+             :epaonnistui ->TieturvallisuusDiagnostiikkaEpaonnistui})
+          (poista-diagnostiikkatasot!)
+          (-> app
+            (assoc-in [:tieturvallisuus-diagnostiikka :tila] :ladataan)
+            (assoc-in [:tieturvallisuus-diagnostiikka :vastaus] nil)))
+        app)))
+
+  TieturvallisuusDiagnostiikkaOnnistui
+  (process-event [{:keys [vastaus]} app]
+    (if (s/valid? ::diagnostiikkavastaus vastaus)
+      (let [nakyvat-tasot +diagnostiikkatasojen-tunnisteet+]
+        (nav/vaihda-kartan-koko! :M)
+        (nayta-diagnostiikkatasot! vastaus nakyvat-tasot)
+        (assoc-in app [:tieturvallisuus-diagnostiikka]
+          (assoc (:tieturvallisuus-diagnostiikka app)
+            :tila (if (some :geometria (:tasot vastaus))
+                    :valmis
+                    :ei-geometriaa)
+            :vastaus vastaus
+            :nakyvat-tasot nakyvat-tasot
+            :virhe nil)))
+      (do
+        (viesti/nayta-toast! "Diagnostiikkarajapinnan vastaus on virheellinen" :varoitus)
+        (assoc-in app [:tieturvallisuus-diagnostiikka :tila] :virhe))))
+
+  TieturvallisuusDiagnostiikkaEpaonnistui
+  (process-event [{:keys [vastaus]} app]
+    (poista-diagnostiikkatasot!)
+    (viesti/nayta-toast! "Tieturvallisuuspeiton diagnostiikan haku epäonnistui" :varoitus)
+    (assoc-in app [:tieturvallisuus-diagnostiikka]
+      (assoc (:tieturvallisuus-diagnostiikka app)
+        :tila :virhe
+        :virhe vastaus)))
+
+  VaihdaTieturvallisuusDiagnostiikanTaso
+  (process-event [{:keys [tunniste]} app]
+    (let [diagnostiikka (:tieturvallisuus-diagnostiikka app)
+          nakyvat (if (contains? (:nakyvat-tasot diagnostiikka) tunniste)
+                    (disj (:nakyvat-tasot diagnostiikka) tunniste)
+                    (conj (:nakyvat-tasot diagnostiikka) tunniste))]
+      (nayta-diagnostiikkatasot! (:vastaus diagnostiikka) nakyvat)
+      (assoc-in app [:tieturvallisuus-diagnostiikka :nakyvat-tasot] nakyvat)))
+
+  SuljeTieturvallisuusDiagnostiikka
+  (process-event [_ app]
+    (palauta-diagnostiikkakartta!
+      (:tieturvallisuus-diagnostiikka app))
+    (assoc app :tieturvallisuus-diagnostiikka
+      {:tila :suljettu
+       :nakyvat-tasot #{}})))
