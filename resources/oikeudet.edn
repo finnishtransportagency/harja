@@ -1639,7 +1639,7 @@
    "Tilaajan_Asiantuntija" #{"R*"},
    "Tilaajan_Rakennuttajakonsultti" #{"R" "W"},
    "Tilaajan_Urakanvalvoja" #{"R*" "W"},
-   "vastuuhenkilo" #{"R"}}}
+   "vastuuhenkilo" #{"R" "W"}}}
  {:sym urakat-kustannukset,
   :osio "Urakat",
   :nakyma "Kustannukset",
