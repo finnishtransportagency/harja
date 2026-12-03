@@ -1,25 +1,27 @@
 (ns harja.palvelin.integraatiot.velho.varusteet-test
-  (:require [com.stuartsierra.component :as component]
+  (:require [clojure.string :as str]
+            [clojure.test :refer :all]
+            [com.stuartsierra.component :as component]
             [clojure.data.json :as json]
             [clojure.java.jdbc :as jdbc]
-            [clojure.string :as str]
-            [clojure.test :refer :all]
             [org.httpkit.fake :refer [with-fake-http]]
+
+            [harja.pvm :as pvm]
             [harja.kyselyt.velho-nimikkeistot :as q-nimikkeistot]
             [harja.palvelin.integraatiot.velho.varusteet :as varusteet]
             [harja.palvelin.integraatiot.velho.velho-komponentti :as velho-integraatio]
             [harja.palvelin.integraatiot.velho.yhteiset :as velho-yhteiset]
             [harja.palvelin.integraatiot.velho.yhteiset-test :as yhteiset-test]
-            [harja.pvm :as pvm]
-            [harja.testi :refer [i jarjestelma laajenna-integraatiojarjestelmafixturea q-map u
+
+            [harja.testi :refer [i jarjestelma q-map u
+                                 laajenna-integraatiojarjestelmafixturea
                                  hae-oulun-maanteiden-hoitourakan-2019-2024-id]])
   (:import (net.postgis.jdbc PGgeometry)))
 
 (def kayttaja "jvh")
-
 (def +velho-paallystystoteumat-url+ "http://localhost:1234/paallystystoteumat")
-(def +velho-token-url+ "http://localhost:1234/token")
 
+(def +velho-token-url+ "http://localhost:1234/token")
 (def +velho-api-juuri+ "http://localhost:1234")
 
 (def +velho-toimenpiteet-oid-url+ (re-pattern (str +velho-api-juuri+ "/toimenpiderekisteri/api/v1/tunnisteet/[^/]+/[^/]+")))

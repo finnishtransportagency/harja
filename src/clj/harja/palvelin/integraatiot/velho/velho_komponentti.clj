@@ -1,9 +1,10 @@
 (ns harja.palvelin.integraatiot.velho.velho-komponentti
   (:require [taoensso.timbre :as log]
             [com.stuartsierra.component :as component]
+
+            [harja.palvelin.tyokalut.lukot :as lukko]
             [harja.palvelin.integraatiot.velho.varusteet :as varusteet]
-            [harja.palvelin.tyokalut.ajastettu-tehtava :as ajastettu-tehtava]
-            [harja.palvelin.tyokalut.lukot :as lukko]))
+            [harja.palvelin.tyokalut.ajastettu-tehtava :as ajastettu-tehtava]))
 
 
 (defprotocol VarustetoteumaHaku
@@ -53,7 +54,7 @@
 (comment
   (def j harja.palvelin.main/harja-jarjestelma)
   (varusteet/hae-urakan-varustetoteumat
-    (get-in j [:velho-integraatio]) 
+    (get-in j [:velho-integraatio])
     {:urakka-id 35 ;; Oulun MHU 2019-2024 lokaalissa kannassa
      :kohdeluokat #{"aidat"}
      :varustetyypit []
@@ -64,5 +65,5 @@
      :losa nil
      :leta nil
      :hoitovuoden-kuukausi nil
-     :hoitokauden-alkuvuosi 2021 
+     :hoitokauden-alkuvuosi 2021
      :toimenpide nil}))
