@@ -191,6 +191,8 @@ SELECT paivita_paallystys_ja_paikkausurakoiden_geometriat();
 
 -- MHU-urakoiden sanktiot ja bonukset
 \i testidata/sanktiot_bonukset_mhu.sql
+-- VHU-urakoiden sanktiot ja bonukset
+\i testidata/sanktiot_bonukset_vhu.sql
 
 -- Tarkastukset
 \i testidata/tarkastukset.sql
