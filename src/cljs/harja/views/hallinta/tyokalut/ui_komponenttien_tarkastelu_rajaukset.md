@@ -192,7 +192,7 @@ Esimerkit ladataan käännösaikaisella makrolla, joten EDN-muutos ei laukaise a
   - `ruudukko`: samankaltaiset kohteet useassa sarakkeessa, esimerkiksi kortit.
   - `osio`: nimetty sisältöalue otsikolla (`:id` ja `:otsikko` pakollisia). Omistaa lastensa välin.
   - `sailio`: ei välejä eikä otsikkoa. Rajaa leveyden ja sisäreunan, ja sisällä valitaan pino, vaaka tai osio.
-- Vaikutusten kokeilu: Layout-leikkikenttä (valikon kohta "Layout-leikkikenttä") näyttää rakenteen, välin ja tasauksen ja kopioitavan koodin.
+- Vaikutusten kokeilu: Layout-leikkikenttä (valikon kohta "Layout-leikkikenttä") ehdottaa käyttötarkoituksen perusteella yleisen komponenttiyhdistelmän, näyttää sen esikatselussa ja tuottaa kopioitavan rakenteen. Samalla sivulla voi edelleen kokeilla yksittäisen komponentin asetuksia ja vertailla eri layout-komponentteja.
 - `:sivuleveys` tarjoaa `:pieni`, `:keski`, `:suuri` ja `:taysi` -arvot. `:taysi` käyttää vanhemman koko käytettävissä olevan leveyden.
 - `:kenttaleveys` tarjoaa `:pieni`, `:keski`, `:suuri`, `:sisalto` ja `:taysi` -arvot. `:sisalto` käyttää `fit-content`-leveyttä tuotannon sisällön mittaiseen kontrolliin; pikseliarvoa ei lisätä käyttöpaikkaan.
 - `:tekstintasaus` tarjoaa `:alku`, `:keskelle` ja `:loppu` -arvot. `tietolista` käyttää sitä `:arvojen-tasaus`-asetuksen kautta ja palauttaa tasauksen kapealla näytöllä alkuun.

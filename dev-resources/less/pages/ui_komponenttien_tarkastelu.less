@@ -180,7 +180,6 @@
 }
 
 .ui-tarkastelu-leikkikentta-koodi {
-  margin: 1rem 0 0;
   padding: 0.75rem;
   background: @gray245;
   border-radius: 0.25rem;
@@ -192,23 +191,42 @@
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
   gap: 1rem;
-  margin-top: 1.5rem;
 }
 
 .ui-tarkastelu-leikkikentta-vertailu-kortti {
+  display: flex;
+  flex-direction: column;
+  gap: @ui-vali-pieni;
   padding: 0.75rem;
   border: 1px solid @gray200;
   border-radius: 0.25rem;
 
   h4 {
-    margin: 0 0 0.5rem;
+    margin: 0;
     font-weight: 700;
   }
 
-  p {
-    margin: 0 0 0.5rem;
+  .ui-tarkastelu-variaatio-esimerkki {
+    min-width: 0;
+  }
+
+  > div {
     font-size: 0.85rem;
   }
+}
+
+.ui-tarkastelu-leikkikentta-yksittainen {
+  display: flex;
+  flex-direction: column;
+  gap: @ui-vali-keski;
+
+  h3 {
+    margin: 0;
+  }
+}
+
+.ui-tarkastelu-leikkikentta-polku {
+  color: @gray25;
 }
 
 .ui-tarkastelu-sopimus {
