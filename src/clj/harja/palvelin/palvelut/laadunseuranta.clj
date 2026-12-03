@@ -29,12 +29,14 @@
             [harja.kyselyt.kommentit :as kommentit]
             [harja.kyselyt.liitteet :as liitteet]
             [harja.kyselyt.sanktiot :as sanktiot]
+            [harja.kyselyt.toimenpideinstanssit :as tpi-q]
             [harja.palvelin.palvelut.laadunseuranta.bonus-konfiguraatio :as bonus-konfiguraatio]
             [harja.palvelin.palvelut.laadunseuranta.sanktio-konfiguraatio :as sanktio-konfiguraatio]
             [harja.palvelin.komponentit.pdf-vienti :as pdf-vienti]
             [harja.palvelin.komponentit.excel-vienti :as excel-vienti]
             [harja.palvelin.palvelut.laadunseuranta.viestinta :as viestinta]
             [harja.palvelin.palvelut.laadunseuranta.yhteiset :as yhteiset]
+            [harja.kyselyt.budjettisuunnittelu :as budjettisuunnittelu-q]
             [harja.palvelin.palvelut.laadunseuranta.laadunseuranta-tulosteet :as laadunseuranta-tulosteet]
             [harja.palvelin.raportointi.pdf :as raportointi-pdf]
             [harja.palvelin.raportointi.excel :as raportointi-excel]
@@ -259,7 +261,8 @@
     (throw (SecurityException. "Talvisuolan ylityksen ehdot eivät täyttyneet: Urakka ei ole teidenhoidon hoitourakka, tai sanktion perintäpäivä ei ole urakan viimeisen hoitovuoden aikana."))))
 
 (defn- vaadi-sallittu-aktiivisessa-sanktio-konfiguraatiossa
-  [db {:keys [urakka-id urakan-alkupvm paivamaara soveltuvuuskonteksti laji sanktiotyyppi-id]}]
+  [db {:keys [urakka-id urakan-alkupvm paivamaara soveltuvuuskonteksti laji sanktiotyyppi-id
+              sanktio-id poistettu]}]
   (when (and laji
           (not= :yllapidon_bonus laji)
           (not= :lupaussanktio laji)
@@ -270,7 +273,9 @@
        :hoitovuosi (pvm/paivamaara->mhu-hoitovuosi-nro urakan-alkupvm paivamaara)
        :soveltuvuuskonteksti soveltuvuuskonteksti
        :laji laji
-       :sanktiotyyppi-id sanktiotyyppi-id})))
+       :sanktiotyyppi-id sanktiotyyppi-id
+       :sanktio-id sanktio-id
+       :poistettu poistettu})))
 
 (defn- tarkista-sanktion-lukitus
   [db urakka-id urakan-tiedot sanktio paivamaara]
@@ -319,6 +324,16 @@
   (when (id-olemassa? id) (laatupoikkeamat-q/vaadi-sanktio-kuuluu-urakkaan db urakka id))
 
   (let [urakan-tiedot (first (urakat/hae-urakka db urakka))
+        toimenpideinstanssi (if (= "vesivayla-hoito" (:tyyppi urakan-tiedot))
+                              (some-> (tpi-q/hae-urakan-toimenpideinstanssi-toimenpidekoodilla
+                                        db {:urakka urakka :koodi "VV111"})
+                                first
+                                :id)
+                              toimenpideinstanssi)
+        _ (when (and (= "vesivayla-hoito" (:tyyppi urakan-tiedot))
+                  (nil? toimenpideinstanssi))
+            (throw (IllegalStateException.
+                     "Vesiväyläurakalta puuttuu Urakan yhteiset kustannukset -toimenpideinstanssi (VV111).")))
         olemassa-oleva-sanktio (when (id-olemassa? id)
                                  (first (sanktiot/hae-suorasanktion-tiedot db {:id id})))
         _ (when (= :talvisuolan_ylitys laji) (vaadi-talvisuolan-ylitys-ehto urakan-tiedot kasittelyaika))
@@ -354,11 +369,37 @@
                         :paivamaara paivamaara
                         :soveltuvuuskonteksti soveltuvuuskonteksti
                         :laji laji
-                        :sanktiotyyppi-id sanktiotyyppi})
+                        :sanktiotyyppi-id sanktiotyyppi
+                        :sanktio-id (when (id-olemassa? id) id)
+                        :poistettu poistettu})
         sama-profiilirivi? (= (:sanktio_profiili_rivi olemassa-oleva-sanktio)
                               (get-in profiilirivi [:profiilirivi :id]))
         profiilin-summamaaritykset (:profiilirivi profiilirivi)
         laskettu-maaritys (sanktion-laskenta/laskettu-summamaaritys profiilin-summamaaritykset)
+        portaittainen-laskenta? (sanktion-laskenta/portaittainen-kertakohtainen-summa? laskettu-maaritys)
+        tavoitehinta-laskenta? (sanktion-laskenta/vuosittaisesta-tavoitehinnasta-laskettava? laskettu-maaritys)
+        aikajakso-prosenttilaskenta? (sanktion-laskenta/prosentti-vuosittaisesta-tavoitehinnasta-alkavalta-aikajaksolta?
+                                      laskettu-maaritys)
+
+        tavoitehinta (when tavoitehinta-laskenta?
+                       (some-> (budjettisuunnittelu-q/budjettitavoite-vuodelle
+                                 db urakka (pvm/hoitokauden-alkuvuosi (pvm/joda-date-timeksi paivamaara)))
+                         :tarjous-tavoitehinta))
+        _ (when (and tavoitehinta-laskenta? (not (number? tavoitehinta)))
+            (throw (IllegalStateException.
+                     (str "Sanktion hoitovuodelta puuttuu tarjouksen mukainen tavoitehinta: "
+                       (pvm/hoitokauden-alkuvuosi paivamaara)))))
+        laskennan-syote (cond
+                          aikajakso-prosenttilaskenta? laskettava-syote
+                          tavoitehinta-laskenta? tavoitehinta
+                          portaittainen-laskenta?
+                          (sanktio-konfiguraatio/seuraava-sanktionumero
+                            db
+                            {:urakka-id urakka
+                             :paivamaara paivamaara
+                             :profiilirivi (:profiilirivi profiilirivi)
+                             :sanktio-id (when (id-olemassa? id) id)})
+                          :else laskettava-syote)
         maaritystapa (if laskettu-maaritys
                        :laskettu
                        (some-> profiilin-summamaaritykset :summamaaritykset first :maaritystapa))
@@ -403,15 +444,29 @@
                                (= "laskettu" (:maaritystapa olemassa-oleva-sanktio))
                                (sanktion-laskenta/snapshot-vastaa-maaritysta?
                                  (:laskennan-syote olemassa-oleva-sanktio) laskettu-maaritys)
-                               (sanktion-laskenta/syote-vastaa-snapshotia?
-                                 (:laskennan-syote olemassa-oleva-sanktio) laskettava-syote)
+                               (or portaittainen-laskenta?
+                                 (sanktion-laskenta/syote-vastaa-snapshotia?
+                                   (:laskennan-syote olemassa-oleva-sanktio) laskennan-syote))
+                               (or (not aikajakso-prosenttilaskenta?)
+                                 (let [snapshot-tavoitehinta
+                                       (get-in olemassa-oleva-sanktio
+                                         [:laskennan-syote :vuosittainen-tavoitehinta])]
+                                   (and (number? snapshot-tavoitehinta)
+                                     (zero? (compare
+                                              (bigdec (str snapshot-tavoitehinta))
+                                              (bigdec (str tavoitehinta)))))))
                                (number? (:normaalimaara olemassa-oleva-sanktio))
                                (number? (:summa olemassa-oleva-sanktio)))
                          {:summa (:normaalimaara olemassa-oleva-sanktio)
                           :laskennan-syote (:laskennan-syote olemassa-oleva-sanktio)})
         laskenta (when laskettu-maaritys
                    (or vanha-laskenta
-                     (sanktion-laskenta/laske-sanktion-summa laskettu-maaritys laskettava-syote)))
+                     (sanktion-laskenta/laske-sanktion-summa
+                       laskettu-maaritys
+                       laskennan-syote
+                       (cond-> {}
+                         aikajakso-prosenttilaskenta?
+                         (assoc :vuosittainen-tavoitehinta tavoitehinta)))))
         normaalimaara (if laskenta
                         (:summa laskenta)
                         (if (and tilannekuvan-automaattinen-maara?

@@ -30,6 +30,7 @@
 
 (defonce valitun-urakan-sanktio-konfiguraation-haku-kaynnissa? (atom false))
 (defonce valitun-urakan-sanktio-konfiguraation-pyynto-id (atom 0))
+(defonce valitun-urakan-sanktio-konfiguraation-paivitys (atom 0))
 
 (defn hae-urakan-sanktio-konfiguraatio
   [urakka-id hoitovuosi soveltuvuuskonteksti]
@@ -68,7 +69,7 @@
     (first mahdolliset-sanktiolajit)
 
     (u-domain/vesivaylaurakkatyyppi? urakkatyyppi)
-    :vesivayla_sakko
+    (first mahdolliset-sanktiolajit)
 
     :else
     :yllapidon_sakko))
@@ -78,7 +79,8 @@
                urakan-alkupvm (:alkupvm @nav/valittu-urakka)
                ls-sivu (nav/valittu-valilehti :laadunseuranta)
                vv-ls-sivu (nav/valittu-valilehti :laadunseuranta-vesivaylat)
-               valittu-hoitokausi @urakka/valittu-hoitokausi]
+               valittu-hoitokausi @urakka/valittu-hoitokausi
+               _ @valitun-urakan-sanktio-konfiguraation-paivitys]
     {:nil-kun-haku-kaynnissa? true}
     (let [soveltuvuuskonteksti (sanktio-konfiguraation-soveltuvuuskonteksti ls-sivu vv-ls-sivu)
           hoitovuosi (when (and urakan-alkupvm valittu-hoitokausi)
@@ -286,6 +288,7 @@
           (reset! valittu-sanktio nil)
           ;; Haetaan onnistuneen tallennuksen jälkeen uusiksi sanktiot & bonukset listan tiedot
           (paivita-sanktiot-ja-bonukset!)
+          (swap! valitun-urakan-sanktio-konfiguraation-paivitys inc)
           (when (fn? onnistui-fn) (onnistui-fn))))
       vastaus)))
 
@@ -303,6 +306,7 @@
           (reset! valittu-sanktio nil)
           ;; Haetaan onnistuneen poiston jälkeen uusiksi sanktiot & bonukset listan tiedot
           (paivita-sanktiot-ja-bonukset!)
+          (swap! valitun-urakan-sanktio-konfiguraation-paivitys inc)
           (when (fn? onnistui-fn) (onnistui-fn))))
       vastaus)))
 

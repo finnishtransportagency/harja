@@ -76,11 +76,25 @@
   (normaalimäärä, omailmoitus ja summa tai nil), `:laskettu-maaritys` ja
   `:c-ryhman-maaritys` (manuaalisen viitesumman tiedot tai nil)."
   [{:keys [laji omailmoitettu aktiivinen-tyyppi]}]
-  {:kiintea-profiilisumma? (summamaaritys/sanktiotyypilla-kiintea-automaattinen-summamaaritys? aktiivinen-tyyppi)
-   :omailmoitus-sallittu? (boolean (:voi-puolittaa-omailmoituksella aktiivinen-tyyppi))
-   :kiintea-summamalli (summamaaritys/kiintea-summamalli aktiivinen-tyyppi omailmoitettu)
-   :laskettu-maaritys (sanktion-laskenta/laskettu-summamaaritys aktiivinen-tyyppi)
-   :c-ryhman-maaritys (summamaaritys/c-ryhman-manuaalinen-maaritys laji aktiivinen-tyyppi)})
+  (let [laskettu-maaritys (sanktion-laskenta/laskettu-summamaaritys aktiivinen-tyyppi)
+        portaittainen? (sanktion-laskenta/portaittainen-kertakohtainen-summa? laskettu-maaritys)]
+    {:kiintea-profiilisumma? (summamaaritys/sanktiotyypilla-kiintea-automaattinen-summamaaritys? aktiivinen-tyyppi)
+     :omailmoitus-sallittu? (boolean (:voi-puolittaa-omailmoituksella aktiivinen-tyyppi))
+     :kiintea-summamalli (summamaaritys/kiintea-summamalli aktiivinen-tyyppi omailmoitettu)
+     :laskettu-maaritys laskettu-maaritys
+     :laskettu-summa (:laskettu-summa aktiivinen-tyyppi)
+     :vuosittainen-tavoitehinta (:vuosittainen-tavoitehinta aktiivinen-tyyppi)
+     :laskettava-sanktionumero (when portaittainen?
+                                (inc (or (get-in aktiivinen-tyyppi [:kirjausrajoitus :kaytetty]) 0)))
+     :c-ryhman-maaritys (summamaaritys/c-ryhman-manuaalinen-maaritys laji aktiivinen-tyyppi)}))
+
+(defn kirjausten-maara
+  "Palauttaa lomakkeella näytettävän sanktion kertaluvun aktiivisen hoitovuoden kirjauksista."
+  [sanktio {:keys [kaytetty]}]
+  (when (integer? kaytetty)
+    (if (:id sanktio)
+      kaytetty
+      (inc kaytetty))))
 
 (declare hoitovuodet)
 
@@ -113,6 +127,10 @@
   (if salli-arvonvahennys?
     sanktiolajit
     (vec (remove #(= :arvonvahennyssanktio %) sanktiolajit))))
+
+(defn nayta-sanktiolaji?
+  [sanktiolajit]
+  (> (count sanktiolajit) 1))
 
 (defn lukutila?
   "Laatupoikkeaman kautta tehdyn sanktion lukutila välitetään sanktion tiedoissa.
@@ -228,8 +246,14 @@
   MHU25-urakoissa kohdistus rajataan hoidon johtoon; muilla urakoilla vaihtoehdot
   suodatetaan sanktiotyypin nimen perusteella."
   [toimenpideinstanssit urakan-alkuvuosi urakkatyyppi sanktion-tyyppi]
-  (if (mhu25-kohdistus? urakan-alkuvuosi urakkatyyppi)
+  (cond
+    (= :vesivayla-hoito urakkatyyppi)
+    (filter #(= "VV111" (:t3_koodi %)) toimenpideinstanssit)
+
+    (mhu25-kohdistus? urakan-alkuvuosi urakkatyyppi)
     (filter #(= "23150" (:t2_koodi %)) toimenpideinstanssit)
+
+    :else
     (case sanktion-tyyppi
       "Muut hoitourakan tehtäväkokonaisuudet" (remove
                                                 #(str/includes? (str/lower-case (:tpi_nimi %)) "talvi")
@@ -407,7 +431,8 @@
         laskutus-ilman-laskutuskelpoisuutta? (or laskutus-ilman-laskutuskelpoisuutta?
                                                (= :laskutus_ilman_laskutuskelpoisuutta laji))
         perusteluton? (sanktiotyyppi-domain/perusteluton-sanktio? laji tyyppi)
-        nayta-tyyppi? (not (or yllapitourakka? vesivaylaurakka?
+        nayta-tyyppi? (not (or yllapitourakka?
+                             vesivaylaurakka?
                              asiakirjamerkinta?
                              laskutus-ilman-laskutuskelpoisuutta?
                              laskutusrajan-ylitys?
@@ -423,7 +448,7 @@
      :nayta-laskutuskuukausi-teksti? (not yllapitourakka?)
      :nayta-indeksi? (and (:nayta-indeksi? aikakausikonteksti)
                        (not= :muistutus laji))
-     :nayta-manuaalinen-summa? (and (not= :muistutus laji)
+     :nayta-manuaalinen-summa? (and (not= :muistutus laji) (not= :kirjallinen_muistutus laji)
                                  (not= :laskutus_yli_laskutusrajan laji)
                                  (or (not nayta-tyyppi?) (some? (:id tyyppi))))
      :nayta-perustelu? (not perusteluton?)
@@ -483,7 +508,7 @@
        :urakan-alkupvm (:alkupvm urakka)
        :lukitustiedot lukitustiedot
        :toimenpideinstanssit toimenpideinstanssit
-      :urakkatyyppi (:tyyppi urakka)
+       :urakkatyyppi (:tyyppi urakka)
        :kulun-kohdistukset kulun-kohdistukset
        :hoidonjohtopalkkio-tr (hoidonjohtopalkkio-tehtavaryhma tehtavaryhmat)
        :laskutuskuukaudet laskutuskuukaudet

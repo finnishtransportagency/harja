@@ -43,7 +43,7 @@
 (defn- sanktion-laji-ja-tyyppikentat
   [{:keys [sanktio lomake lukutila? sanktiolajit tyyppi-valinnat
            urakan-alkuvuosi urakkatyyppi toimenpideinstanssit kulun-kohdistukset]}]
-  [(when-not (:vesivaylaurakka? lomake) ;; Vesiväylässä lajeina on vain sakko
+  [(when (sanktion-lomake-domain/nayta-sanktiolaji? sanktiolajit)
      {:otsikko "Sanktion laji" :tyyppi :valinta :pakollinen? true
       ::lomake/col-luokka "col-xs-12"
       :uusi-rivi? true :nimi :laji
@@ -189,15 +189,39 @@
      :teksti "Kyseessä on urakoitsijan itse ilmoittama laadunalitus tai tehtävän laiminlyönti, joka alentaa sanktiota 50 %"}))
 
 (defn- summan-maarityksen-kentat
-  [{:keys [lomake summa lukutila? indeksi-kaytossa? urakan-indeksi]}]
-  (let [{:keys [laskettu-maaritys c-ryhman-maaritys kiintea-profiilisumma? kiintea-summamalli]} summa
+  [{:keys [sanktio lomake summa lukutila? indeksi-kaytossa? urakan-indeksi tyyppi-valinnat alkuperainen-laji
+           alkuperainen-sanktiotyyppi-id]}]
+  (let [{:keys [laskettu-maaritys laskettu-summa vuosittainen-tavoitehinta
+                laskettava-sanktionumero c-ryhman-maaritys
+                kiintea-profiilisumma? kiintea-summamalli]} summa
         laskentaparametrit (:laskentaparametrit laskettu-maaritys)
+        syotekentta-kaytossa? (some? (:syoteavain laskentaparametrit))
+        valittu-tyyppi-id (get-in sanktio [:tyyppi :id])
+        valittu-tyyppi (or (some #(when (= valittu-tyyppi-id (:id %)) %)
+                             tyyppi-valinnat)
+                         (when (= 1 (count tyyppi-valinnat))
+                           (first tyyppi-valinnat)))
+        kirjausrajoitus (:kirjausrajoitus valittu-tyyppi)
+        kirjausten-maara (sanktion-lomake-domain/kirjausten-maara sanktio kirjausrajoitus)
+        sanktiotyyppi-muuttui? (and (or (:nayta-tyyppi? lomake)
+                                      (some? alkuperainen-sanktiotyyppi-id))
+                                 (not= alkuperainen-sanktiotyyppi-id (:id valittu-tyyppi)))
+        kirjausrajoitus-taynna? (and (or (nil? (:id sanktio))
+                                       (not= alkuperainen-laji (:laji sanktio))
+                                       sanktiotyyppi-muuttui?)
+                                  (some? (:maksimi kirjausrajoitus))
+                                  (>= (:kaytetty kirjausrajoitus)
+                                    (:maksimi kirjausrajoitus)))
         otsikot (sanktion-laskenta/laskettavan-sanktion-otsikot laskentaparametrit)]
     (apply lomake/ryhma {:rivi? (not laskettu-maaritys)}
-      (keep identity [(when laskettu-maaritys
-                        {:otsikko (:syotteen-otsikko otsikot)
+      (keep identity [(when syotekentta-kaytossa?
+                        {:otsikko (if (= "viive_vuorokausina" (:syoteavain laskentaparametrit))
+                                    "Myöhästyminen (vrk)"
+                                    (:syotteen-otsikko otsikot))
                          :nimi :laskettava-syote
-                         :tyyppi :euro
+                         :tyyppi (if (= "€" (:yksikko laskentaparametrit))
+                                   :euro
+                                   :positiivinen-numero)
                          :max-desimaalit (:desimaalit laskentaparametrit)
                          :data-cy "sanktio-laskettava-syote"
                          ::lomake/col-luokka "col-xs-3"
@@ -206,15 +230,28 @@
                          :pakollinen? true :uusi-rivi? true
                          :validoi [(fn [arvo _rivi _taulukko]
                                      (sanktion-laskenta/syotteen-virhe laskentaparametrit arvo))]})
+                      (when kirjausten-maara
+                        {:otsikko "Sanktio määrätty"
+                         :nimi :kirjausten_maara
+                         :tyyppi :string
+                         :muokattava? (constantly false)
+                         :uusi-rivi? false
+                         ::lomake/col-luokka "col-xs-4"
+                         :hae (constantly (str kirjausten-maara ". kerta"))})
                       (when laskettu-maaritys
                         {:otsikko (:tuloksen-otsikko otsikot)
                          :nimi :laskettu-sanktion-maara
                          :tyyppi :euro
                          :kentan-arvon-luokka "fontti-14"
                          :muokattava? (constantly false)
-                         :uusi-rivi? true
-                         ::lomake/col-luokka "col-xs-12"
-                         :hae #(sanktion-laskenta/laskettu-tulos laskettu-maaritys %)})
+                         :uusi-rivi? (if (or kirjausten-maara syotekentta-kaytossa?) false true)
+                         ::lomake/col-luokka "col-xs-4"
+                         :hae #(sanktion-laskenta/laskettu-tulos
+                                 laskettu-maaritys
+                                 (assoc %
+                                   :laskettava-sanktionumero laskettava-sanktionumero
+                                   :laskettu-summa laskettu-summa
+                                   :vuosittainen-tavoitehinta vuosittainen-tavoitehinta))})
                       (when (and (:nayta-manuaalinen-summa? lomake)
                               (not laskettu-maaritys))
                         {:otsikko "Sanktion suuruus"
@@ -249,10 +286,11 @@
                          :valinta-nayta #(or % "Ei indeksiä")})]))))
 
 (defn- kulun-kohdistus-kentta
-  [{:keys [sanktio aikakausi lukutila? kulun-kohdistukset
+  [{:keys [sanktio lomake aikakausi lukutila? kulun-kohdistukset
            hoidonjohtopalkkio-tr toimenpideinstanssit kohdistusratkaisu]}]
   ;; Kulunkohdistusvalikkoa ei näytetä muistutuksille, jos niiden tyyppinä on jotain Talvihoitoon liittyvää.
-  (when (sanktion-lomake-domain/kulun-kohdistus-nakyvissa? sanktio)
+  (when (and (not (:vesivaylaurakka? lomake))
+          (sanktion-lomake-domain/kulun-kohdistus-nakyvissa? sanktio))
     (let [kohdistusvirhe (when (:maaraystapa? aikakausi) (:virhe kohdistusratkaisu))
           kulun-kohdistus {:otsikko (toimenpide-valikon-nimi (get-in sanktio [:tyyppi :nimi])) ; "Kulun kohdistus"
                            :pakollinen? true
@@ -558,7 +596,9 @@
 (defn sanktio-lomake
   [_sivupaneeli-auki?-atom _lukutila? _voi-muokata? & [_asetukset]]
   (let [laskutuskuukausi-id (str "laskutuskuukausi-dropdown-" (gensym))
-        liitteet-id (str "liiteet-element-id-" (gensym))]
+        liitteet-id (str "liiteet-element-id-" (gensym))
+        alkuperainen-laji (:laji @tiedot/valittu-sanktio)
+        alkuperainen-sanktiotyyppi-id (get-in @tiedot/valittu-sanktio [:tyyppi :id])]
     (fn [sivupaneeli-auki?-atom lukutila-parametri voi-muokata? & [{:keys [tallenna-fn lukitustiedot]}]]
       (let [muokattu tiedot/valittu-sanktio
             urakka-id (:id @nav/valittu-urakka)
@@ -569,7 +609,10 @@
                                       (sanktion-lomake-domain/kulun-kohdistus-nakyvissa? @muokattu))
                                 (sanktion-lomake-domain/kohdistusratkaisu
                                   (:kulun-kohdistukset peruskonteksti)))
-            konteksti (assoc peruskonteksti :kohdistusratkaisu kohdistusratkaisu)
+            konteksti (assoc peruskonteksti
+                        :kohdistusratkaisu kohdistusratkaisu
+                        :alkuperainen-laji alkuperainen-laji
+                        :alkuperainen-sanktiotyyppi-id alkuperainen-sanktiotyyppi-id)
             {:keys [lukutila? sanktiolajit]} konteksti
             ;; Laatupoikkeaman kautta tehdyn (ei-suora)sanktion poisto vaatii erillisen "poisto"-oikeuden.
             ;; Suorasanktion poisto riittää kirjoitusoikeudella (voi-muokata?), joten sille tämä on aina tosi.

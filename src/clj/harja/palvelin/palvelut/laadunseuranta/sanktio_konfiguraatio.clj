@@ -1,8 +1,12 @@
 (ns harja.palvelin.palvelut.laadunseuranta.sanktio-konfiguraatio
   (:require [clojure.string :as str]
+            [harja.pvm :as pvm]
             [harja.domain.laadunseuranta.sanktio :as sanktio-domain]
+            [harja.domain.laadunseuranta.sanktion-laskenta :as sanktion-laskenta]
             [harja.domain.oikeudet :as oikeudet]
+            [harja.kyselyt.budjettisuunnittelu :as budjettisuunnittelu-q]
             [harja.kyselyt.sanktio-konfiguraatio :as q]
+            [harja.kyselyt.urakat :as urakat-q]
             [slingshot.slingshot :refer [throw+]]))
 
 (def ^:private sallitut-soveltuvuuskontekstit
@@ -23,11 +27,14 @@
                                 :bonus? (boolean (sanktio-domain/bonuslaji->teksti laji))}))
 
 (defn- muodosta-sanktiotyyppi-dto
-  [{:keys [sanktiotyyppi profiilirivi]}]
+  [{:keys [sanktiotyyppi profiilirivi] :as rivi}]
   (assoc sanktiotyyppi
+    :laskettu-summa (:laskettu-summa rivi)
+    :vuosittainen-tavoitehinta (:vuosittainen-tavoitehinta rivi)
     :voi-puolittaa-omailmoituksella (boolean (:voi-puolittaa-omailmoituksella profiilirivi))
     :summamaaritykset (vec (:summamaaritykset profiilirivi))
-    :lukitut-summat (vec (:lukitut-summat profiilirivi))))
+    :lukitut-summat (vec (:lukitut-summat profiilirivi))
+    :kirjausrajoitus (:kirjausrajoitus profiilirivi)))
 
 (defn- sanktio-lajin-nayttonimi
   [rivit]
@@ -81,6 +88,8 @@
              :voi-puolittaa-omailmoituksella (boolean (get-in rivi [:profiilirivi :voi-puolittaa-omailmoituksella]))
              :summamaaritykset (vec (get-in rivi [:profiilirivi :summamaaritykset]))
              :lukitut-summat (vec (get-in rivi [:profiilirivi :lukitut-summat]))
+             :kirjausten-maksimimaara-hoitovuodessa (get-in rivi [:profiilirivi :kirjausten-maksimimaara-hoitovuodessa])
+             :kirjausten_maksimimaara_hoitovuodessa_virhe (get-in rivi [:profiilirivi :kirjausten_maksimimaara_hoitovuodessa_virhe])
              :soveltuvuuskonteksti soveltuvuuskonteksti
              :sanktiotyyppi (muodosta-sanktiotyyppi-dto rivi)}))))
 
@@ -185,6 +194,90 @@
 
   rivit)
 
+(defn- muunna-hoitovuosi
+  [db urakka-id hoitovuosi]
+  (+ (urakat-q/hae-urakan-alkuvuosi db urakka-id)
+    (dec hoitovuosi)))
+
+(defn- taydenna-kirjausrajoitukset
+  [db urakka-id hoitovuosi rivit]
+  (mapv
+    (fn [rivi]
+      (let [maksimi (get-in rivi [:profiilirivi :kirjausten-maksimimaara-hoitovuodessa])
+            maaritykset (get-in rivi [:profiilirivi :summamaaritykset])
+            portaittainen? (some sanktion-laskenta/portaittainen-kertakohtainen-summa? maaritykset)]
+        (if (or maksimi portaittainen?)
+          (let [hoitokauden-alkuvuosi (muunna-hoitovuosi db urakka-id hoitovuosi)
+                kaytetty (:maara
+                           (first
+                             (case (get-in rivi [:profiilirivi :laskenta_aika_akseli])
+                               "urakka"
+                               (q/laske-sanktio-kirjaukset-urakassa
+                                 db
+                                 {:urakka_id urakka-id
+                                  :sanktio_profiili_rivi_id (get-in rivi [:profiilirivi :id])
+                                  :sanktio_id nil})
+
+                               "hoitovuosi"
+                               (q/laske-sanktio-kirjaukset-hoitovuodessa
+                                 db
+                                 {:urakka_id urakka-id
+                                  :hoitokauden-alkupvm (pvm/hoitokauden-alkupvm hoitokauden-alkuvuosi)
+                                  :hoitokauden-loppupvm (pvm/hoitokauden-loppupvm (inc hoitokauden-alkuvuosi))
+                                  :sanktio_profiili_rivi_id (get-in rivi [:profiilirivi :id])
+                                  :sanktio_id nil}))))]
+            (assoc-in rivi [:profiilirivi :kirjausrajoitus]
+              (cond-> {:kaytetty kaytetty}
+                maksimi
+                (assoc :maksimi maksimi)
+                (get-in rivi [:profiilirivi :kirjausten_maksimimaara_hoitovuodessa_virhe])
+                (assoc :kirjausten_maksimimaara_hoitovuodessa_virhe
+                  (get-in rivi [:profiilirivi :kirjausten_maksimimaara_hoitovuodessa_virhe])))))
+          rivi)))
+    rivit))
+
+(defn- taydenna-lasketut-summat
+  [tavoitehinta rivit]
+  (mapv
+    (fn [rivi]
+      (let [maaritys (sanktion-laskenta/laskettu-summamaaritys (:profiilirivi rivi))
+            tavoitehinta-aikajakso-prosenttilaskenta? (sanktion-laskenta/prosentti-vuosittaisesta-tavoitehinnasta-alkavalta-aikajaksolta? maaritys)]
+        (if (and (number? tavoitehinta)
+              (sanktion-laskenta/vuosittaisesta-tavoitehinnasta-laskettava? maaritys))
+          (if tavoitehinta-aikajakso-prosenttilaskenta?
+            (assoc rivi :vuosittainen-tavoitehinta tavoitehinta)
+            (assoc rivi :laskettu-summa
+              (:summa (sanktion-laskenta/laske-sanktion-summa maaritys tavoitehinta))))
+          rivi)))
+    rivit))
+
+(defn seuraava-sanktionumero
+  [db {:keys [urakka-id paivamaara profiilirivi sanktio-id]}]
+  (let [kaytetty (:maara
+                   (first
+                     (case (:laskenta_aika_akseli profiilirivi)
+                       "urakka"
+                       (q/laske-sanktio-kirjaukset-urakassa
+                         db
+                         {:urakka_id urakka-id
+                          :sanktio_profiili_rivi_id (:id profiilirivi)
+                          :sanktio_id sanktio-id})
+
+                       "hoitovuosi"
+                       (let [hoitokauden-alkuvuosi (pvm/hoitokauden-alkuvuosi paivamaara)]
+                         (q/laske-sanktio-kirjaukset-hoitovuodessa
+                           db
+                           {:urakka_id urakka-id
+                            :hoitokauden-alkupvm (pvm/hoitokauden-alkupvm hoitokauden-alkuvuosi)
+                            :hoitokauden-loppupvm (pvm/hoitokauden-loppupvm (inc hoitokauden-alkuvuosi))
+                            :sanktio_profiili_rivi_id (:id profiilirivi)
+                            :sanktio_id sanktio-id}))
+
+                       (throw (IllegalStateException.
+                                (str "Sanktioprofiilin laskenta-aika-akseli on virheellinen: "
+                                  (pr-str (:laskenta_aika_akseli profiilirivi))))))))]
+    (inc kaytetty)))
+
 (defn- hae-sanktio-profiilin-rivit-kontekstissa
   [db {:keys [urakka-id hoitovuosi soveltuvuuskonteksti]}]
   (let [soveltuvuuskonteksti (vaadi-kelvollinen-soveltuvuuskonteksti soveltuvuuskonteksti)
@@ -200,13 +293,14 @@
                      db
                      {:sanktio_profiili_id (:id profiili)
                       :soveltuvuuskonteksti (name soveltuvuuskonteksti)})
-                (vaadi-profiililla-rivit profiili soveltuvuuskonteksti))]
+                (vaadi-profiililla-rivit profiili soveltuvuuskonteksti)
+                (taydenna-kirjausrajoitukset db urakka-id hoitovuosi))]
     {:profiili profiili
      :soveltuvuuskonteksti soveltuvuuskonteksti
      :rivit rivit}))
 
 (defn vaadi-sallittu-sanktiokonfiguraatiorivi
-  [db {:keys [urakka-id hoitovuosi soveltuvuuskonteksti laji sanktiotyyppi-id]}]
+  [db {:keys [urakka-id hoitovuosi soveltuvuuskonteksti laji sanktiotyyppi-id sanktio-id poistettu]}]
   (let [{:keys [rivit]} (hae-sanktio-profiilin-rivit-kontekstissa
                           db
                           {:urakka-id urakka-id
@@ -214,39 +308,60 @@
                            :soveltuvuuskonteksti soveltuvuuskonteksti})
         lajin-rivit (filterv #(= laji (get-in % [:laji :koodi])) rivit)
         sentinel-rivi (first (filter #(= 0 (get-in % [:sanktiotyyppi :koodi])) lajin-rivit))]
-    (cond
-      (empty? lajin-rivit)
-      (heita-sanktio-kirjausvirhe!
-        :sanktiolaji-ei-sallittu
-        (str "Sanktiolaji " (name laji) " ei ole sallittu urakan sanktio-konfiguraatiossa.")
-        {:urakka-id urakka-id
-         :hoitovuosi hoitovuosi
-         :soveltuvuuskonteksti soveltuvuuskonteksti
-         :laji laji
-         :sanktiotyyppi-id sanktiotyyppi-id})
+    (let [rivi (cond
+                 (empty? lajin-rivit)
+                 (heita-sanktio-kirjausvirhe!
+                   :sanktiolaji-ei-sallittu
+                   (str "Sanktiolaji " (name laji) " ei ole sallittu urakan sanktio-konfiguraatiossa.")
+                   {:urakka-id urakka-id
+                    :hoitovuosi hoitovuosi
+                    :soveltuvuuskonteksti soveltuvuuskonteksti
+                    :laji laji
+                    :sanktiotyyppi-id sanktiotyyppi-id})
 
-      (nil? sanktiotyyppi-id)
-      (if (and sentinel-rivi (= 1 (count lajin-rivit)))
-        sentinel-rivi
-        (heita-sanktio-kirjausvirhe!
-          :sanktiotyyppi-puuttuu
-          (str "Sanktiotyyppi puuttuu lajille " (name laji) ".")
-          {:urakka-id urakka-id
-           :hoitovuosi hoitovuosi
-           :soveltuvuuskonteksti soveltuvuuskonteksti
-           :laji laji}))
+                 (nil? sanktiotyyppi-id)
+                 (if (and sentinel-rivi (= 1 (count lajin-rivit)))
+                   sentinel-rivi
+                   (heita-sanktio-kirjausvirhe!
+                     :sanktiotyyppi-puuttuu
+                     (str "Sanktiotyyppi puuttuu lajille " (name laji) ".")
+                     {:urakka-id urakka-id
+                      :hoitovuosi hoitovuosi
+                      :soveltuvuuskonteksti soveltuvuuskonteksti
+                      :laji laji}))
 
-      :else
-      (or (some #(when (= sanktiotyyppi-id (get-in % [:sanktiotyyppi :id])) %) lajin-rivit)
-        (heita-sanktio-kirjausvirhe!
-          :sanktiotyyppi-ei-sallittu
-          (str "Sanktiolaji: " (name laji)
-            " ei mahdollinen sanktiotyypille id: " sanktiotyyppi-id)
-          {:urakka-id urakka-id
-           :hoitovuosi hoitovuosi
-           :soveltuvuuskonteksti soveltuvuuskonteksti
-           :laji laji
-           :sanktiotyyppi-id sanktiotyyppi-id})))))
+                 :else
+                 (or (some #(when (= sanktiotyyppi-id (get-in % [:sanktiotyyppi :id])) %) lajin-rivit)
+                   (heita-sanktio-kirjausvirhe!
+                     :sanktiotyyppi-ei-sallittu
+                     (str "Sanktiolaji: " (name laji)
+                       " ei mahdollinen sanktiotyypille id: " sanktiotyyppi-id)
+                     {:urakka-id urakka-id
+                      :hoitovuosi hoitovuosi
+                      :soveltuvuuskonteksti soveltuvuuskonteksti
+                      :laji laji
+                      :sanktiotyyppi-id sanktiotyyppi-id})))]
+      (when-let [maksimi (when-not poistettu
+                           (get-in rivi [:profiilirivi :kirjausten-maksimimaara-hoitovuodessa]))]
+        (let [hoitokauden-alkuvuosi (muunna-hoitovuosi db urakka-id hoitovuosi)
+              kaytetty (:maara
+                         (first
+                           (q/laske-sanktio-kirjaukset-hoitovuodessa
+                             db
+                             {:urakka_id urakka-id
+                              :hoitokauden-alkupvm (pvm/hoitokauden-alkupvm hoitokauden-alkuvuosi)
+                              :hoitokauden-loppupvm (pvm/hoitokauden-loppupvm (inc hoitokauden-alkuvuosi))
+                              :sanktio_profiili_rivi_id (get-in rivi [:profiilirivi :id])
+                              :sanktio_id sanktio-id})))]
+          (when (>= kaytetty maksimi)
+            (heita-sanktio-kirjausvirhe!
+              :kirjausraja-taynna
+              (str "Sanktio voidaan kirjata enintään " maksimi " kertaa hoitovuodessa.")
+              {:laji laji
+               :sanktiotyyppi-id sanktiotyyppi-id
+               :maksimi maksimi
+               :kaytetty kaytetty}))))
+      rivi)))
 
 (defn hae-urakan-sanktio-konfiguraatio
   [db user {:keys [urakka-id hoitovuosi soveltuvuuskonteksti]}]
@@ -255,10 +370,28 @@
                                                         db
                                                         {:urakka-id urakka-id
                                                          :hoitovuosi hoitovuosi
-                                                         :soveltuvuuskonteksti soveltuvuuskonteksti})]
+                                                         :soveltuvuuskonteksti soveltuvuuskonteksti})
+        hoitokauden-alkuvuosi (muunna-hoitovuosi db urakka-id hoitovuosi)
+        ;; Joillakin sanktioilla sanktion summa perustuu prosentteihin urakan tavoitehinnasta. Lasketaan se täällä valmiiksi.
+        tavoitehinta-laskenta? (boolean
+                                 (some (fn [rivi]
+                                         (sanktion-laskenta/vuosittaisesta-tavoitehinnasta-laskettava?
+                                           (sanktion-laskenta/laskettu-summamaaritys (:profiilirivi rivi))))
+                                   rivit))
+        tavoitehinta-aikajakso-prosenttilaskenta? (boolean
+                                                    (some (fn [rivi]
+                                                            (let [maaritys (sanktion-laskenta/laskettu-summamaaritys (:profiilirivi rivi))]
+                                                              (sanktion-laskenta/prosentti-vuosittaisesta-tavoitehinnasta-alkavalta-aikajaksolta? maaritys)))
+                                                      rivit))
+        tavoitehinta (when (or tavoitehinta-aikajakso-prosenttilaskenta? tavoitehinta-laskenta?)
+                       (some-> (budjettisuunnittelu-q/budjettitavoite-vuodelle
+                                 db urakka-id hoitokauden-alkuvuosi)
+                         :tarjous-tavoitehinta))]
     {:profiili profiili
      :soveltuvuuskonteksti soveltuvuuskonteksti
-     :sanktio-lajit (muodosta-sanktio-lajit rivit)}))
+     :sanktio-lajit (->> rivit
+                      (taydenna-lasketut-summat tavoitehinta)
+                      muodosta-sanktio-lajit)}))
 
 (defn hae-sanktio-profiilit-admin
   [db user]

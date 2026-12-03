@@ -92,6 +92,7 @@
                      :yllapidon_muistutus [5]
 
                      :vesivayla_sakko [6]
+                     :kirjallinen_muistutus [24]
                      ;; Näitä ei ollut sanktiotyyppi-tietokantataulussa tuotannossa käytössä, joten disabloituna tässä
                      #_#_:vesivayla_bonus []
                      #_#_:vesivayla_muistutus []
@@ -260,6 +261,25 @@
     :vastuuhenkilon_tenttipistemaara_alentuminen "Vastuuhenkilön tenttipistemäärän alentuminen"
     :vastuuhenkilon_vaihto "Vastuuhenkilön vaihto"
 
+    :kirjallinen_muistutus "Kirjallinen muistutus"
+    :sopimuksen_vastainen_toiminta "Sopimuksen vastainen toiminta"
+    :kilpailuttamisvelvoitteen_laiminlyonti "Kilpailuttamisvelvoitteen laiminlyönti"
+    :ymparistoasioiden_laiminlyonnit "Ympäristöasioihin liittyvät laiminlyönnit"
+    :pistokokeessa_havaittu_laadunalitus "Tilaajan pistokokeessa havaittu laadunalitus, jota urakoitsija ei ole osoittanut ennen koetta"
+    :raportin_tosiasioita_vastaamattomat_tiedot "Raporteissa tosiasioita vastaamattomat tiedot"
+    :koontiraportin_toimittamisen_viivastyminen "Koontiraportin (14 vrk:n aikana tehdyistä töistä) toimittamisen viivästyminen"
+    :tyoturvallisuus_sanktio_6 "Työturvallisuuteen liittyvät vakavat puutteet, laiminlyönnit tai riskinotot (Sanktio 6)"
+    :tyoturvallisuus_sanktio_7 "Työturvallisuuteen liittyvät muut puutteet, laiminlyönnit tai riskinotot (Sanktio 7)"
+    :liikenteenhoitoon_liittyva_vakava_puute "Liikenteenhoitoon, liikennejärjestelyihin tai niistä tiedottamiseen liittyvä vakava puute tai laiminlyönti"
+    :laatuaineistojen_puutteet "Laatuaineistojen puutteet: tilaaja joutuu tarkastamaan yli kaksi kertaa"
+    :toimenpiteiden_kirjausten_puutteet "Toimenpiteiden ja komponenttien kirjauksissa on puutteita ja virheellisyyksiä, joista on tilaajan puolelta jouduttu huomauttamaan enemmän kuin kerran"
+    :kauppamerenkulun_turvalaitteen_vasteajan_ylitys "Kauppamerenkulun turvalaitevian vasteajan ylitys"
+    :muun_vaylan_turvalaitteen_vasteajan_ylitys "Muun väylän turvalaitevian vasteajan ylitys"
+    :vuositarkastuksen_viivastyminen "Vuositarkastusten viivästyminen"
+    :nouto_ylittaa_vasteajan "Irronneen viitan nouto ylittää vasteajan"
+    :laskutuksen_virheellisyys "Laskutuksen virheellisyys, jonka takia laskua ei ole voitu hyväksyä"
+    :vastuuhenkilon_vaihto_tai_patevyys "Vastuuhenkilöön vaihtamiseen tai koulutus- ja kokemustasoon liittyvä sanktio"
+
     :lupaussanktio "Lupaussanktio"
     :yllapidon_muistutus "Muistutus"
     :yllapidon_sakko "Sakko"
@@ -272,6 +292,8 @@
     :alihankintabonus "Bonus alihankintasopimusten maksuehdoista"
     :asiakastyytyvaisyysbonus "Bonus tienkäyttäjien hyvästä palvelusta ja urakoitsijan innovatiivisuudesta"
     :liikennevahinkojen_aiheuttajien_selvitysbonus "Bonus liikennevahinkojen aiheuttajien selvittämisestä"
+    :biohajoavan_oljyn_kayttobonus "Bonus biohajoavan hydrauliöljyn käytöstä viittatöiden nostokalustossa"
+    :korjausaikabonus "Bonus turvalaitevikojen korjausajasta"
     :muu-bonus "Muu bonus (vahingonkorvaus, liikennevahingot jne.)"
     nil))
 
@@ -283,6 +305,10 @@
     :liikennevahinkojen_aiheuttajien_selvitysbonus "Bonus liikennevahinkojen aiheuttajien selvittämisestä"
     :muu-bonus "Muu bonus (vahingonkorvaus, liikennevahingot jne.)"
     :alihankintabonus "Bonus alihankintasopimusten maksuehdoista"
+    :alihankkijatyytyvaisyyskyselybonus "Bonus alihankkijatyytyväisyyden kyselytutkimuksen tuloksesta"
+    :maaraaikaan_tehtavien_toiden_aiempi_toteutusbonus "Bonus määräaikaan tehtävien töiden aiemmasta toteutuksesta"
+    :biohajoavan_oljyn_kayttobonus "Bonus biohajoavan hydrauliöljyn käytöstä viittatöiden nostokalustossa"
+    :korjausaikabonus "Bonus turvalaitevikojen korjausajasta"
     :tavoitepalkkio "Tavoitepalkkio"
     :lupausbonus "Lupausbonus"
     ;; Hox: Ylläpitourakoilla on aina vain yksi "bonustyyppi" vaihtoehtona, joka on poikkeuksellisesti sanktio.
@@ -341,6 +367,7 @@
   (or
     (= :vesivayla_muistutus (:laji rivi))
     (= :muistutus (:laji rivi))
+    (= :kirjallinen_muistutus (:laji rivi))
     (= :yllapidon_muistutus (:laji rivi))))
 
 (defn rivin-tyyppi [rivi]

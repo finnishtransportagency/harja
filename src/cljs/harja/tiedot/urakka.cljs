@@ -510,8 +510,8 @@
               (urakka-domain/yllapitourakka? urakkatyyppi))))
 
 (def vesivaylaurakka?
-  (reaction (when-let [urakkatyyppi (:tyyppi @nav/valittu-urakka)]
-              (urakka-domain/vesivaylaurakka? urakkatyyppi))))
+  (reaction (when-let [urakka @nav/valittu-urakka]
+              (urakka-domain/vesivaylaurakka? urakka))))
 
 (def mh-tai-hoitourakka?
   (reaction (when-let [urakkatyyppi (:tyyppi @nav/valittu-urakka)]
