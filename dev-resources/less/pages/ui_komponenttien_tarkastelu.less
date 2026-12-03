@@ -171,6 +171,46 @@
   min-width: 0;
 }
 
+.ui-tarkastelu-leikkikentta-lapsi {
+  padding: 0.5rem 0.75rem;
+  background: @gray245;
+  border: 1px dashed @gray200;
+  border-radius: 0.25rem;
+  color: @gray25;
+}
+
+.ui-tarkastelu-leikkikentta-koodi {
+  margin: 1rem 0 0;
+  padding: 0.75rem;
+  background: @gray245;
+  border-radius: 0.25rem;
+  color: @gray25;
+  white-space: pre-wrap;
+}
+
+.ui-tarkastelu-leikkikentta-vertailu {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
+  gap: 1rem;
+  margin-top: 1.5rem;
+}
+
+.ui-tarkastelu-leikkikentta-vertailu-kortti {
+  padding: 0.75rem;
+  border: 1px solid @gray200;
+  border-radius: 0.25rem;
+
+  h4 {
+    margin: 0 0 0.5rem;
+    font-weight: 700;
+  }
+
+  p {
+    margin: 0 0 0.5rem;
+    font-size: 0.85rem;
+  }
+}
+
 .ui-tarkastelu-sopimus {
   grid-column: 1 / -1;
   overflow-wrap: anywhere;

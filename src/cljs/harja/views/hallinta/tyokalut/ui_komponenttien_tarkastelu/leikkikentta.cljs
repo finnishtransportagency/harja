@@ -20,12 +20,25 @@
     ^{:key i}
     [:div.ui-tarkastelu-leikkikentta-lapsi (str "Lapsi " i)]))
 
+(def ^:private vertailun-ohjeet
+  {:sailio {:kayta-kun "Rajaat leveyden ja keskität sisällön, esim. lomakkeen tai kortin"
+            :ala-kayta-kun "Elementtejä pitää pinota tai ryhmitellä otsikon alle"}
+   :osio {:kayta-kun "Ryhmittelet sisältöä otsikon alle, esim. lomakeosion"
+          :ala-kayta-kun "Tarvitset vain välin elementtien väliin"}
+   :pino {:kayta-kun "Asetat elementit päällekkäin yhtä väliä käyttäen"
+          :ala-kayta-kun "Elementtien pitää olla riviin"}
+   :vaaka {:kayta-kun "Asetat elementit riviin ja haluat tasata ne"
+           :ala-kayta-kun "Sisältö on pitkä lista, joka ei mahdu riviin"}
+   :ruudukko {:kayta-kun "Jaat sisällön tasaisiin palstoihin"
+              :ala-kayta-kun "Sisältö on vain yksi rivi tai pino"}})
+
 (defn- esikatselu-hiccup
-  "Esikatselu renderöidään samasta tilasta kuin kopioitava koodi."
-  [{:keys [rakenne vali tasaus palstoja]}]
+  "Esikatselu renderöidään samasta tilasta kuin kopioitava koodi. `tunnus` erottaa
+  id-arvot, kun sama komponentti näytetään useaan kertaan."
+  [{:keys [rakenne vali tasaus palstoja]} tunnus]
   (case rakenne
     :sailio (into [ui/sailio {}] (lapset))
-    :osio (into [ui/osio {:id "leikkikentta-osio"
+    :osio (into [ui/osio {:id (str tunnus "-osio")
                           :otsikko "Osion otsikko"
                           :vali vali}]
             (lapset))
@@ -75,6 +88,21 @@
                   :vaihtoehdot palstamaarat}
         #(swap! asetukset assoc :palstoja (js/parseInt % 10))])]))
 
+(defn- vertailu
+  "Renderöi jokaisen rakenteen samalla lapsijoukolla oletusasetuksin, jotta erot näkyvät rinnakkain."
+  []
+  [:div.ui-tarkastelu-leikkikentta-vertailu
+   {:data-cy "ui-komponenttien-tarkastelu-leikkikentta-vertailu"}
+   (for [rakenne rakenteet]
+     (let [ohje (get vertailun-ohjeet rakenne)]
+       ^{:key rakenne}
+       [:div.ui-tarkastelu-leikkikentta-vertailu-kortti
+        [:h4 (name rakenne)]
+        [:p [:strong "Käytä kun: "] (:kayta-kun ohje)]
+        [:p [:strong "Älä käytä kun: "] (:ala-kayta-kun ohje)]
+        [:div.ui-tarkastelu-variaatio-esimerkki
+         (esikatselu-hiccup (assoc oletukset :rakenne rakenne) (str "vertailu-" (name rakenne)))]]))])
+
 (defn sivu
   "Layout-leikkikentän näkymä. Tila on paikallinen, joten se ei vuoda muihin tarkastelusivun näkymiin."
   []
@@ -85,7 +113,8 @@
        [ohjaimet asetukset]
        [:div.ui-tarkastelu-variaatio-esimerkki
         {:data-cy "ui-komponenttien-tarkastelu-leikkikentta-esikatselu"}
-        (esikatselu-hiccup tila)]
+        (esikatselu-hiccup tila "leikkikentta")]
        [:pre.ui-tarkastelu-leikkikentta-koodi
         {:data-cy "ui-komponenttien-tarkastelu-leikkikentta-koodi"}
-        (koodi-teksti tila)]])))
+        (koodi-teksti tila)]
+       [vertailu]])))
