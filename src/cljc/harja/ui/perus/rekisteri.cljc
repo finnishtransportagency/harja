@@ -542,6 +542,38 @@
                 :elementti {:tyyppi :keyword :arvot #{:kappale :rivi} :pakollinen? false :oletus :kappale :kuvaus "Tekstin semanttinen elementti: kappale (p) tai rivi (span)."}
                 :data-cy {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "E2E-testien tunniste."}
                 :luokka {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "Lisäluokka juurielementille."}}}
+   {:id :koodi
+    :nimi "Koodi"
+    :ryhma :lomakkeet
+    :luonne :shared-komponentti
+    :rooli :sisalto
+    :suositus :uuteen-ui
+    :korvaa ["Sivukohtainen pre/code-lohko"]
+    :slotit #{}
+    :tilat #{:normaali}
+    :sallitut-vanhemmat #{:sivu :sailio :pino :vaaka :osio :ruudukko :kortti :laatikko}
+    :bootstrap-tila :ei-riippuvuutta
+    :kuvaus "Esilaskettu teksti monospace-lohkossa. Pitkät rivit rullautuvat lohkon sisällä, eikä teksti tulkita HTML:nä."
+    :funktio "harja.ui.perus/koodi"
+    :asetukset {:teksti {:tyyppi :merkkijono :pakollinen? true :oletus nil :kuvaus "Näytettävä kooditeksti."}
+                :data-cy {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "E2E-testien tunniste."}
+                :luokka {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "Lisäluokka juurielementille."}}}
+   {:id :puu
+    :nimi "Puu"
+    :ryhma :lomakkeet
+    :luonne :shared-komponentti
+    :rooli :sisalto
+    :suositus :uuteen-ui
+    :korvaa ["Sivukohtainen ul/li-puu"]
+    :slotit #{}
+    :tilat #{:normaali}
+    :sallitut-vanhemmat #{:sivu :sailio :pino :vaaka :osio :ruudukko :kortti :laatikko}
+    :bootstrap-tila :ei-riippuvuutta
+    :kuvaus "Sisäkkäinen luettelo solmuista. Solmu on {:teksti \"...\" :lapset [...]}, jossa :teksti on ei-tyhjä merkkijono ja :lapset on valinnainen lista samassa muodossa. Virheellinen solmumuoto keskeyttää renderöinnin."
+    :funktio "harja.ui.perus/puu"
+    :asetukset {:solmut {:tyyppi :vektori :pakollinen? true :oletus nil :kuvaus "Solmut muodossa {:teksti ... :lapset [...]}."}
+                :data-cy {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "E2E-testien tunniste."}
+                :luokka {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "Lisäluokka juurielementille."}}}
    {:id :laatikko
     :nimi "Laatikko"
     :ryhma :layout

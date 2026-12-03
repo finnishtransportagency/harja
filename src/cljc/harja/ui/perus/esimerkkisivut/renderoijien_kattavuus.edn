@@ -90,4 +90,13 @@
         :asetukset {:otsikko "Vanha panel-rakenne"}
         :lapset [{:komponentti :info-laatikko
                   :asetukset {:tyyppi :neutraali
-                              :ensisijainen-viesti "Paneli renderöidään turvallisena legacy-esimerkkinä."}}]}]}
+                              :ensisijainen-viesti "Paneli renderöidään turvallisena legacy-esimerkkinä."}}]}
+       {:komponentti :koodi
+        :asetukset {:teksti "{:komponentti :tilaviesti :asetukset {:tila :onnistui}}"
+                    :data-cy "renderoijien-kattavuus-koodi"}}
+       {:komponentti :puu
+        :asetukset {:solmut [{:teksti ":pino"
+                              :lapset [{:teksti ":tilaviesti"}
+                                       {:teksti ":vaaka"
+                                        :lapset [{:teksti ":merkki"}]}]}]
+                    :data-cy "renderoijien-kattavuus-puu"}}]}

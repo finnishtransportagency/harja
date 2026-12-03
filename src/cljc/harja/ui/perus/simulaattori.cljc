@@ -327,6 +327,8 @@
                   (sivutusvirheet komponentti asetukset)))
         (when (and (= :tietolista komponentti) (map? asetukset))
           (tietolistavirheet komponentti asetukset))
+        (when (and (= :puu komponentti) (map? asetukset) (contains? asetukset :solmut))
+          (ui/puun-virheet (:solmut asetukset)))
         (when lapset-kunnossa?
           (mapcat #(tarkista-solmu % komponentti) lapset))))))
 

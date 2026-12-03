@@ -34,7 +34,6 @@
       [kehys/kehys
        {:otsikko "UI-komponenttien tarkastelu"
         :kuvaus "Aloita tästä: säiliö → osio → kortti, ruudukko tai lomake. Tarkista rekisterin suositus ennen käyttöä."
-        :simulaattori? simulaattori?
         :koko-levea? @simulaattori-koko-levea?}
        [:div
         [kehys/navigaatio

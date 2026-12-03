@@ -660,6 +660,39 @@
 (register! :tekstirooli {:esikatselu tekstirooli
                         :renderoi tekstirooli-simulaattorissa})
 
+(defn- koodi [komponentti]
+  (let [ankkuri (kehys/ankkuri komponentti)]
+    [kehys/kortti komponentti
+     [:p "Esilaskettu teksti monospace-lohkossa. HTML:ää ei tulkita."]
+     [ui/koodi {:teksti "{:komponentti :tilaviesti :asetukset {:tila :onnistui}}"
+                :data-cy (str ankkuri "-esimerkki")}]]))
+
+(defn- koodi-simulaattorissa [solmu _tila _lapsi-fn]
+  [ui/koodi
+   (merge {:data-cy "ui-simulaattori-koodi"}
+          (select-keys (:asetukset solmu) [:teksti :data-cy :luokka]))])
+
+(register! :koodi {:esikatselu koodi
+                   :renderoi koodi-simulaattorissa})
+
+(defn- puu [komponentti]
+  (let [ankkuri (kehys/ankkuri komponentti)]
+    [kehys/kortti komponentti
+     [:p "Sisäkkäinen luettelo: lapsisolmut sisennetään vanhemman alle."]
+     [ui/puu {:solmut [{:teksti ":pino"
+                        :lapset [{:teksti ":tilaviesti"}
+                                 {:teksti ":vaaka"
+                                  :lapset [{:teksti ":merkki"}]}]}]
+              :data-cy (str ankkuri "-esimerkki")}]]))
+
+(defn- puu-simulaattorissa [solmu _tila _lapsi-fn]
+  [ui/puu
+   (merge {:data-cy "ui-simulaattori-puu-solmu"}
+          (select-keys (:asetukset solmu) [:solmut :data-cy :luokka]))])
+
+(register! :puu {:esikatselu puu
+                 :renderoi puu-simulaattorissa})
+
 (defn- laatikko [komponentti]
   (let [ankkuri (kehys/ankkuri komponentti)]
     [kehys/kortti komponentti

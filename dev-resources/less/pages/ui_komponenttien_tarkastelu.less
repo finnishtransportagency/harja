@@ -171,151 +171,6 @@
   min-width: 0;
 }
 
-.ui-simulaattori-tyopoyta {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 1rem;
-}
-
-.ui-simulaattori-tyokalurivi {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 1rem;
-  flex-wrap: wrap;
-}
-
-.ui-simulaattori-paneeli {
-  min-width: 0;
-  padding: 1.25rem;
-  background: @white-default;
-  border: 1px solid @gray220;
-  border-radius: 0.25rem;
-}
-
-.ui-simulaattori-lahde {
-  min-width: 0;
-  padding: 1.25rem;
-  background: @white-default;
-  border: 1px solid @gray220;
-  border-radius: 0.25rem;
-}
-
-.ui-simulaattori-paneelin-otsake {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 1rem;
-  margin-bottom: 1rem;
-
-  h3,
-  p {
-    margin: 0;
-  }
-}
-
-.ui-simulaattori-merkki {
-  flex: 0 0 auto;
-  padding: 0.25rem 0.5rem;
-  border-radius: 0.25rem;
-  color: @blue-darker;
-  background: @blue-lighter;
-  font-size: 0.7rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
-.ui-simulaattori-merkki-tulos {
-  color: @green-darker;
-  background: @green-lighter;
-}
-
-.ui-simulaattori-kuvaus {
-  margin: 0 0 1rem;
-  color: @gray100;
-  font-size: 0.875rem;
-}
-
-.ui-simulaattori-syote {
-  box-sizing: border-box;
-  width: 100%;
-  min-width: 0;
-  margin-bottom: 0.75rem;
-  font-family: monospace;
-  font-size: 0.8rem;
-  line-height: 1.5;
-}
-
-.ui-simulaattori-koodi {
-  max-height: 13rem;
-  margin: 0;
-  padding: 0.875rem;
-  overflow: auto;
-  background: @gray245;
-  border: 1px solid @gray220;
-  border-radius: 0.25rem;
-  color: @gray100;
-  font-size: 0.8rem;
-  line-height: 1.5;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-
-.ui-simulaattori-puu {
-  margin-top: 1.25rem;
-
-  h4 {
-    margin: 0 0 0.5rem;
-    color: @gray100;
-    font-size: 0.75rem;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-  }
-
-  ul {
-    margin: 0;
-    padding-left: 1.25rem;
-  }
-
-  li {
-    padding: 0.2rem 0;
-  }
-
-  code {
-    color: @blue-darker;
-  }
-}
-
-.ui-simulaattori-esikatselu {
-  grid-column: 1 / -1;
-  min-height: 38rem;
-
-  > .ui-pino {
-    padding: 1rem;
-    background: @gray245;
-    border: 1px solid @gray220;
-    border-radius: 0.25rem;
-  }
-}
-
-.ui-simulaattori-validointi {
-  grid-column: 1 / -1;
-  padding: 0.75rem 1rem;
-  background: @green-lighter;
-  border-left: 0.25rem solid @green-default;
-
-  .ui-tilaviesti {
-    margin: 0;
-  }
-}
-
-.ui-simulaattori-tila {
-  margin: 0;
-  color: @gray100;
-  font-size: 0.875rem;
-}
-
 .ui-tarkastelu-sopimus {
   grid-column: 1 / -1;
   overflow-wrap: anywhere;
@@ -342,12 +197,6 @@
   }
 }
 
-.ui-tarkastelu-simulaattori {
-  .ui-tarkastelu-tyopoyta {
-    grid-template-columns: 14rem minmax(0, 1fr);
-  }
-}
-
 .ui-tarkastelu-koko-levea {
   padding-inline: 0;
 
@@ -367,26 +216,10 @@
     padding: 0;
     border: 0;
   }
-
-  .ui-simulaattori-tyokalurivi,
-  .ui-simulaattori-paneelin-otsake,
-  .ui-simulaattori-kuvaus {
-    margin-inline: 2rem;
-  }
-
-  .ui-simulaattori-paneeli {
-    padding: 0;
-    border: 0;
-    border-radius: 0;
-  }
 }
 
 @media (max-width: 60rem) {
   .ui-tarkastelu-tyopoyta {
-    grid-template-columns: 12rem minmax(0, 1fr);
-  }
-
-  .ui-tarkastelu-simulaattori .ui-tarkastelu-tyopoyta {
     grid-template-columns: 12rem minmax(0, 1fr);
   }
 
@@ -404,10 +237,6 @@
     display: block;
   }
 
-  .ui-simulaattori-tyokalurivi {
-    align-items: stretch;
-  }
-
   .ui-tarkastelu-navigaatio {
     max-height: 16rem;
   }
@@ -415,14 +244,5 @@
   .ui-tarkastelu-sisalto,
   .ui-tarkastelu-sopimus {
     margin-top: 1rem;
-  }
-
-  .ui-simulaattori-tyopoyta {
-    display: flex;
-    flex-direction: column;
-  }
-
-  .ui-simulaattori-validointi {
-    width: auto;
   }
 }

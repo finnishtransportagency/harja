@@ -40,9 +40,8 @@
       (get-in rekisteri/legacy-paatokset [paatos teksti-avain])])))
 
 (defn kehys
-  [{:keys [otsikko kuvaus simulaattori? koko-levea?]} navigaatio sisalto sopimus]
+  [{:keys [otsikko kuvaus koko-levea?]} navigaatio sisalto sopimus]
   [:div {:class (str "ui-tarkastelu"
-                     (when simulaattori? " ui-tarkastelu-simulaattori")
                      (when koko-levea? " ui-tarkastelu-koko-levea"))
          :data-cy "ui-komponenttien-tarkastelu-sivu"}
    [:header.ui-tarkastelu-otsake
