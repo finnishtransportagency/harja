@@ -5,7 +5,8 @@
             [jeesql.core :refer [defqueries]]))
 
 (declare hae-urakan-sanktio-profiilit hae-sanktio-profiilit-admin hae-sanktio-profiili-admin
-  hae-sanktio-profiilin-rivit hae-sanktio-profiilin-rivit-admin)
+  hae-sanktio-profiilin-rivit hae-sanktio-profiilin-rivit-admin laske-sanktio-kirjaukset-hoitovuodessa
+  laske-sanktio-kirjaukset-urakassa)
 
 (defn- muunna-urakkatyyppi
   [rivi avainpolku]
@@ -53,10 +54,16 @@
 (defn- normalisoi-summamaaritys
   [{:keys [laskentaversio laskentaparametrit] :as summamaaritys}]
   (let [maaritystapa (normalisoi-maaritystapa (:maaritystapa summamaaritys))
-        perusrivi {:maaritystapa maaritystapa
-                   :summa-euroina (normalisoi-euromaara (:summa_euroina summamaaritys))
-                   :ohjeteksti (:ohjeteksti summamaaritys)
-                   :jarjestys (:jarjestys summamaaritys)}]
+        summaportaat (mapv (fn [porras]
+                             {:sanktionumero (:sanktionumero porras)
+                              :summa-euroina (normalisoi-euromaara (:summa_euroina porras))})
+                       (:summaportaat summamaaritys))
+        perusrivi (cond-> {:maaritystapa maaritystapa
+                           :summa-euroina (normalisoi-euromaara (:summa_euroina summamaaritys))
+                           :ohjeteksti (:ohjeteksti summamaaritys)
+                           :jarjestys (:jarjestys summamaaritys)}
+                    (seq summaportaat)
+                    (assoc :summaportaat summaportaat))]
     (if (= :laskettu maaritystapa)
       (let [laskentatapa (laskentatapa-avaimeksi (:laskentatapa summamaaritys))
             laskettu {:laskentatapa laskentatapa
@@ -99,6 +106,12 @@
   [rivi]
   (let [voi-puolittaa-omailmoituksella (or (get-in rivi [:profiilirivi :voi-puolittaa-omailmoituksella])
                                          (get-in rivi [:profiilirivi :voi :puolittaa :omailmoituksella]))
+        kirjausten-maksimimaara-hoitovuodessa
+        (or (get-in rivi [:profiilirivi :kirjausten-maksimimaara-hoitovuodessa])
+          (get-in rivi [:profiilirivi :kirjausten :maksimimaara :hoitovuodessa]))
+        kirjausten-maksimimaara-hoitovuodessa-virhe (get-in rivi [:profiilirivi :kirjausten_maksimimaara_hoitovuodessa_virhe])
+        laskenta-aika-akseli (or (get-in rivi [:profiilirivi :laskenta_aika_akseli])
+                                (get-in rivi [:profiilirivi :laskenta :aika :akseli]))
         summamaaritykset (normalisoi-summamaaritykset (get-in rivi [:profiilirivi :summamaaritykset]))
         lukitut-summat (or (get-in rivi [:profiilirivi :lukitut-summat])
                          (get-in rivi [:profiilirivi :lukitut :summat])
@@ -107,6 +120,17 @@
     (cond-> rivi
       (some? voi-puolittaa-omailmoituksella)
       (assoc-in [:profiilirivi :voi-puolittaa-omailmoituksella] voi-puolittaa-omailmoituksella)
+
+      (some? kirjausten-maksimimaara-hoitovuodessa)
+      (assoc-in [:profiilirivi :kirjausten-maksimimaara-hoitovuodessa]
+        kirjausten-maksimimaara-hoitovuodessa)
+
+      (some? kirjausten-maksimimaara-hoitovuodessa-virhe)
+      (assoc-in [:profiilirivi :kirjausten_maksimimaara_hoitovuodessa_virhe]
+        kirjausten-maksimimaara-hoitovuodessa-virhe)
+
+      (some? laskenta-aika-akseli)
+      (assoc-in [:profiilirivi :laskenta_aika_akseli] laskenta-aika-akseli)
 
       (some? summamaaritykset)
       (assoc-in [:profiilirivi :summamaaritykset] summamaaritykset)
@@ -118,7 +142,13 @@
       (update :profiilirivi dissoc :voi)
 
       (get-in rivi [:profiilirivi :lukitut])
-      (update :profiilirivi dissoc :lukitut))))
+      (update :profiilirivi dissoc :lukitut)
+
+      (get-in rivi [:profiilirivi :kirjausten])
+      (update :profiilirivi dissoc :kirjausten)
+
+      (get-in rivi [:profiilirivi :laskenta])
+      (update :profiilirivi dissoc :laskenta))))
 
 (defn muunna-sanktio-konfiguraatiorivi
   [{:as rivi}]
@@ -143,4 +173,3 @@
       (update-in [:laji :koodi] keyword))))
 
 (defqueries "harja/kyselyt/sanktio_konfiguraatio.sql")
-

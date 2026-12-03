@@ -420,7 +420,9 @@
                    :hoitovuosi (pvm/paivamaara->mhu-hoitovuosi-nro (:alkupvm urakan-tiedot) pvm)
                    :toimenpideinstanssi-id toimenpideinstanssi
                    :bonuslaji bonuslaji
-                   :rahasumma rahasumma}))
+                   :rahasumma rahasumma
+                   :bonus-id (when (id/id-olemassa? id) id)
+                   :poistettu poistettu}))
             parametrit {:tyyppi tyyppi
                         :urakka urakka-id
                         :sopimus sopimus

@@ -754,7 +754,10 @@
         A-tyyppikoodit-2021-tai-jalkeen (sanktio-domain/sanktiolaji->sanktiotyyppi-koodi :A (pvm/hoitokauden-alkupvm 2021))
         B-tyyppikoodit-ennen-2021 (sanktio-domain/sanktiolaji->sanktiotyyppi-koodi :B (pvm/hoitokauden-alkupvm 2020))
         B-tyyppikoodit-2021-tai-jalkeen (sanktio-domain/sanktiolaji->sanktiotyyppi-koodi :B (pvm/hoitokauden-alkupvm 2021))
-        lupaussanktio (sanktio-domain/sanktiolaji->sanktiotyyppi-koodi :lupaussanktio (pvm/hoitokauden-alkupvm 2020))]
+        lupaussanktio (sanktio-domain/sanktiolaji->sanktiotyyppi-koodi :lupaussanktio (pvm/hoitokauden-alkupvm 2020))
+        kirjallinen-muistutus (sanktio-domain/sanktiolaji->sanktiotyyppi-koodi
+                                :kirjallinen_muistutus
+                                (pvm/hoitokauden-alkupvm 2023))]
 
     (is (= [13 14 15 16 10] muistutus-tyyppikoodit-ennen-2021)
       "Muistutus sanktiotyypit urakoissa ennen 2020")
@@ -767,7 +770,9 @@
       "A ja B lajien sanktiotyypit urakoissa 2020 tai sen jälkeen")
 
     (is (= [0] lupaussanktio)
-      "Lupaussanktio")))
+      "Lupaussanktio")
+    (is (= [24] kirjallinen-muistutus)
+      "Vesiväyläurakan kirjallinen muistutus")))
 
 (deftest sanktiotyypin-nimi-toistaa-lajin-nimen-kun-tyyppia-ei-ole
   (testing "Sanktiotyypin koodi 0 käyttää sanktiolajin nimeä"
@@ -917,6 +922,27 @@
    :ohjeteksti nil
    :jarjestys 1})
 
+(def ^:private tavoitehinta-prosentti-maaritys
+  {:maaritystapa :laskettu
+   :laskentaversio 1
+   :laskentatapa :prosentti-urakan-vuosittaisesta-tavoitehinnasta
+   :laskentaparametrit {:prosentti 2
+                        :maksimi 5000}
+   :ohjeteksti nil
+   :jarjestys 1})
+
+(def ^:private tavoitehinta-prosentti-aikajakso-maaritys
+  {:maaritystapa :laskettu
+   :laskentaversio 1
+   :laskentatapa :prosentti-vuosittaisesta-tavoitehinnasta-alkavalta-aikajaksolta
+   :laskentaparametrit {:syoteavain "viive_vuorokausina"
+                        :yksikko "vrk"
+                        :desimaalit 0
+                        :prosentti 0.2
+                        :jakson_pituus 1}
+   :ohjeteksti nil
+   :jarjestys 1})
+
 (deftest laskentaversio-kuuluu-snapshotin-vastaavuuteen
   (let [maaritys (assoc tiekm-maaritys :laskentaversio 2)
         snapshot {:laskentaversio 1
@@ -970,6 +996,40 @@
   (testing "Kokonaisluku ja BigDecimal kelpaavat"
     (is (= 200.00M (:summa (sanktion-laskenta/laske-sanktion-summa prosenttiosuus-maaritys 1000))))
     (is (= 200.00M (:summa (sanktion-laskenta/laske-sanktion-summa prosenttiosuus-maaritys 1000.00M))))))
+
+(deftest laske-sanktion-summa-prosentti-vuosittaisesta-tavoitehinnasta
+  (testing "Sanktio on määritetty prosenttiosuus tarjouksen tavoitehinnasta"
+    (is (= 4000.00M
+           (:summa (sanktion-laskenta/laske-sanktion-summa
+                     tavoitehinta-prosentti-maaritys
+                     200000M)))))
+  (testing "Sanktion enimmäissumma rajoittaa laskettua prosenttiosuutta"
+    (is (= 5000.00M
+           (:summa (sanktion-laskenta/laske-sanktion-summa
+                     tavoitehinta-prosentti-maaritys
+                     300000M)))))
+  (testing "Puuttuva tavoitehinta hylätään"
+    (is (thrown-with-msg? IllegalArgumentException #"vuosittainen_tavoitehinta"
+          (sanktion-laskenta/laske-sanktion-summa tavoitehinta-prosentti-maaritys nil)))))
+
+(deftest laske-sanktion-summa-prosentti-tavoitehinnasta-alkavalta-aikajaksolta
+  (let [tulos (sanktion-laskenta/laske-sanktion-summa
+                tavoitehinta-prosentti-aikajakso-maaritys
+                3
+                {:vuosittainen-tavoitehinta 500000M})]
+    (is (= 3000.00M (:summa tulos)))
+    (is (= 3M (get-in tulos [:laskennan-syote :syote])))
+    (is (= 500000M (get-in tulos [:laskennan-syote :vuosittainen-tavoitehinta])))
+    (is (= 1000.00M
+           (sanktion-laskenta/laskettu-tulos
+             tavoitehinta-prosentti-aikajakso-maaritys
+             {:laskettava-syote 1
+              :vuosittainen-tavoitehinta 500000M})))
+    (is (thrown-with-msg? IllegalArgumentException #"vuosittainen_tavoitehinta"
+          (sanktion-laskenta/laske-sanktion-summa
+            tavoitehinta-prosentti-aikajakso-maaritys
+            3
+            {})))))
 
 (deftest snapshot-vastaa-maaritysta-ja-syotetta
   (let [laskennan-syote {:syoteavain "tiekm"
@@ -1057,6 +1117,25 @@
 (deftest laskettavan-sanktion-otsikot-sallii-puuttuvan-maarityksen
   (is (nil? (sanktion-laskenta/laskettavan-sanktion-otsikot nil))))
 
+(deftest portaittainen-kertakohtainen-summa-valitaan-sanktionumeron-mukaan
+  (let [maaritys {:laskentatapa :portaittainen-kertakohtainen-summa
+                  :laskentaversio 1
+                  :laskentaparametrit {}
+                  :summaportaat [{:sanktionumero 1 :summa-euroina 2000M}
+                                 {:sanktionumero 2 :summa-euroina 4000M}
+                                 {:sanktionumero 3 :summa-euroina 5000M}]}]
+    (is (= 2000M (sanktion-laskenta/portaittainen-summa maaritys 1)))
+    (is (= 4000M (sanktion-laskenta/portaittainen-summa maaritys 2)))
+    (is (= 5000M (sanktion-laskenta/portaittainen-summa maaritys 4)))
+    (is (= {:syotteen-otsikko nil
+            :tuloksen-otsikko "Sanktion suuruus"}
+           (sanktion-laskenta/laskettavan-sanktion-otsikot {})))
+    (let [{:keys [laskennan-syote]} (sanktion-laskenta/laske-sanktion-summa maaritys 2)]
+      (is (true? (sanktion-laskenta/snapshot-vastaa-maaritysta? laskennan-syote maaritys)))
+      (is (false? (sanktion-laskenta/snapshot-vastaa-maaritysta?
+                    laskennan-syote
+                    (assoc-in maaritys [:summaportaat 1 :summa-euroina] 4500M)))))))
+
 (deftest syotteen-virhe-esitarkistaa-syotteen-profiilin-saannoilla
   (let [parametrit (:laskentaparametrit tiekm-maaritys)
         rajattu (assoc parametrit :minimi 0.5 :maksimi 100)]
@@ -1095,12 +1174,34 @@
     (testing "Muokattu syöte esikatsellaan profiilin laskentatavalla"
       (is (== 4000 (sanktion-laskenta/laskettu-tulos tiekm-maaritys (assoc luettu-rivi :laskettava-syote 20))))
       (is (== 246.91 (sanktion-laskenta/laskettu-tulos prosenttiosuus-maaritys {:laskettava-syote 1234.56}))))
+    (testing "Uusi tavoitehintasanktio käyttää hoitovuoden tavoitehintaa esikatselussa"
+      (is (== 1.8 (sanktion-laskenta/laskettu-tulos
+                    tavoitehinta-prosentti-maaritys
+                    {:laskettu-summa 1.8}))))
     (testing "Virheellisestä tai puuttuvasta syötteestä ei näytetä tulosta"
       (is (nil? (sanktion-laskenta/laskettu-tulos tiekm-maaritys (assoc luettu-rivi :laskettava-syote 1.234))))
       (is (nil? (sanktion-laskenta/laskettu-tulos tiekm-maaritys (assoc luettu-rivi :laskettava-syote nil)))))
     (testing "Uusi rivi ilman syötettä ei näytä tulosta"
       (is (nil? (sanktion-laskenta/laskettu-tulos tiekm-maaritys {:summa 500}))
         "Vanha käsin syötetty summa ei ole laskettu tulos"))))
+
+(deftest portaittainen-tulos-esikatsellaan-uudella-rivilla
+  (let [maaritys {:laskentatapa :portaittainen-kertakohtainen-summa
+                  :laskentaparametrit {}
+                  :summaportaat [{:sanktionumero 1 :summa-euroina 2000M}
+                                 {:sanktionumero 2 :summa-euroina 4000M}
+                                 {:sanktionumero 3 :summa-euroina 5000M}]}
+        uusi-rivi {:laskettava-sanktionumero 1}]
+    (is (= 2000M (sanktion-laskenta/laskettu-tulos maaritys uusi-rivi)))))
+
+(deftest sanktion-kirjausten-maara-nayttaa-nykyisen-tai-seuraavan-kerran
+  (testing "Uusi rivi näyttää seuraavan kerran"
+    (is (= 1 (sanktion-lomake-domain/kirjausten-maara {} {:kaytetty 0})))
+    (is (= 2 (sanktion-lomake-domain/kirjausten-maara {} {:kaytetty 1}))))
+  (testing "Olemassa oleva rivi näyttää oman kertaluvun"
+    (is (= 2 (sanktion-lomake-domain/kirjausten-maara {:id 10} {:kaytetty 2}))))
+  (testing "Puuttuva kirjausrajoitus ei näytä lukua"
+    (is (nil? (sanktion-lomake-domain/kirjausten-maara {} {})))))
 
 (deftest manuaalinen-laskettavan-sisartyyppi-tunnistetaan-profiilin-rakenteesta
   (let [laskettava {:id 22 :summamaaritykset [tiekm-maaritys]}
@@ -1182,6 +1283,7 @@
                                             :summa-euroina 6000M
                                             :ohjeteksti nil}]}
         laskettava-tyyppi {:id 9
+                           :laskettu-summa 1.80M
                            :summamaaritykset [{:maaritystapa :laskettu
                                                :laskentatapa :tiekm-yksikkohinta
                                                :laskentaversio 1
@@ -1193,6 +1295,7 @@
                      {:laji :A :omailmoitettu false :aktiivinen-tyyppi laskettava-tyyppi})
         tallennettu (sanktion-lomake-domain/sanktion-tallennusmuoto
                       lomake kiintea {:laji :A :tyyppi {:id 7} :omailmoitettu true})]
+    (is (= 1.80M (:laskettu-summa laskettava)))
     (is (= {:normaalimaara 6000M :omailmoitettu true :summa 3000M}
            (select-keys tallennettu [:normaalimaara :omailmoitettu :summa])))
     (let [tallennettu-laskettava (sanktion-lomake-domain/sanktion-tallennusmuoto
@@ -1312,6 +1415,23 @@
             (sanktion-laskenta/laskentamaarityksen-virhe
               (assoc maaritys :laskentatapa nil) "tiekm_typo"))))))
 
+(deftest yksikkohinta-alkavalta-aikajaksolta-lasketaan-ylospain
+  (let [maaritys {:laskentatapa :yksikkohinta-alkavalta-aikajaksolta
+                  :laskentaversio 1
+                  :laskentaparametrit {:syoteavain "viive_vuorokausina"
+                                      :yksikko "vrk"
+                                      :desimaalit 0
+                                      :yksikkohinta 100M
+                                      :jakson_pituus 7}}]
+    (is (nil? (sanktion-laskenta/laskentamaarityksen-virhe maaritys)))
+    (is (= 100.00M (sanktion-laskenta/laske-summa maaritys 1)))
+    (is (= 100.00M (sanktion-laskenta/laske-summa maaritys 7)))
+    (is (= 200.00M (sanktion-laskenta/laske-summa maaritys 8)))
+    (is (= 300.00M (sanktion-laskenta/laske-summa maaritys 20)))
+    (is (re-find #"jakson_pituus"
+          (sanktion-laskenta/laskentamaarityksen-virhe
+            (update maaritys :laskentaparametrit dissoc :jakson_pituus))))))
+
 (deftest aikakausikonteksti-sisaltaa-hoitovuodet-kun-loppupvm-annetaan
   (testing "Ilman loppupäivää kontekstissa ei ole hoitovuosia"
     (is (not (contains? (sanktion-lomake-domain/aikakausikonteksti 2025 2025 :teiden-hoito) :hoitovuodet))))
@@ -1330,6 +1450,20 @@
     (is (= lajit
            (sanktion-lomake-domain/sallitut-sanktiolajit {:salli-arvonvahennys? true} lajit)))
     (is (= [] (sanktion-lomake-domain/sallitut-sanktiolajit {:salli-arvonvahennys? false} nil)))))
+
+(deftest sanktiolaji-naytetaan-vain-useamman-valinnan-joukossa
+  (is (false? (sanktion-lomake-domain/nayta-sanktiolaji? nil)))
+  (is (false? (sanktion-lomake-domain/nayta-sanktiolaji? [:sopimuksen_vastainen_toiminta])))
+  (is (true? (sanktion-lomake-domain/nayta-sanktiolaji?
+               [:kirjallinen_muistutus :sopimuksen_vastainen_toiminta]))))
+
+(deftest vhu-sanktion-kohdistus-ratkaistaan-urakan-yhteisiin-kustannuksiin
+  (let [toimenpiteet [{:tpi_id 1 :t3_koodi "VV112" :tpi_nimi "Kauppamerenkulun kustannukset TP"}
+                      {:tpi_id 2 :t3_koodi "VV113" :tpi_nimi "Muun vesiliikenteen kustannukset TP"}
+                      {:tpi_id 3 :t3_koodi "VV111" :tpi_nimi "Urakan yhteiset kustannukset TP"}]]
+    (is (= [{:tpi_id 3 :t3_koodi "VV111" :tpi_nimi "Urakan yhteiset kustannukset TP"}]
+          (vec (sanktion-lomake-domain/mahdolliset-kulun-kohdistukset
+                 toimenpiteet 2023 :vesivayla-hoito "Vesiväylän hoidon sanktio"))))))
 
 (deftest lukutila-valitetaan-vain-laatupoikkeaman-sanktiolle-sanktion-tiedoissa
   (testing "Suorasanktion lukutila tulee aina parametrista"

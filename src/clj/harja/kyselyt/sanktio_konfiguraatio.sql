@@ -99,12 +99,23 @@ SELECT sp.id                    AS profiili_id,
        spr.id                   AS profiilirivi_id,
        spr.jarjestys            AS profiilirivi_jarjestys,
        spr.voi_puolittaa_omailmoituksella AS profiilirivi_voi_puolittaa_omailmoituksella,
+       spr.kirjausten_maksimimaara_hoitovuodessa AS profiilirivi_kirjausten_maksimimaara_hoitovuodessa,
+       spr.kirjausten_maksimimaara_hoitovuodessa_virhe AS profiilirivi_kirjausten_maksimimaara_hoitovuodessa_virhe,
+       spr.laskenta_aika_akseli AS profiilirivi_laskenta_aika_akseli,
        COALESCE((SELECT JSONB_AGG(JSONB_BUILD_OBJECT('maaritystapa', sprsm.maaritystapa,
                                                      'summa_euroina', sprsm.summa_euroina,
                                                      'ohjeteksti', sprsm.ohjeteksti,
                                                      'laskentatapa', sprsm.laskentatapa,
                                                      'laskentaversio', sprsm.laskentaversio,
                                                      'laskentaparametrit', sprsm.laskentaparametrit,
+                                                     'summaportaat', COALESCE(
+                                                       (SELECT JSONB_AGG(JSONB_BUILD_OBJECT(
+                                                           'sanktionumero', sporr.sanktionumero,
+                                                           'summa_euroina', sporr.summa_euroina
+                                                       ) ORDER BY sporr.sanktionumero)
+                                                          FROM sanktio_profiili_rivi_summaporras sporr
+                                                         WHERE sporr.sanktio_profiili_rivi_summamaaritys_id = sprsm.id),
+                                                       '[]'::JSONB),
                                                      'jarjestys', sprsm.jarjestys)
                                  ORDER BY sprsm.jarjestys)
                    FROM sanktio_profiili_rivi_summamaaritys sprsm
@@ -158,12 +169,23 @@ SELECT sp.id                    AS profiili_id,
        spr.id                   AS profiilirivi_id,
        spr.jarjestys            AS profiilirivi_jarjestys,
        spr.voi_puolittaa_omailmoituksella AS profiilirivi_voi_puolittaa_omailmoituksella,
+       spr.kirjausten_maksimimaara_hoitovuodessa AS profiilirivi_kirjausten_maksimimaara_hoitovuodessa,
+       spr.kirjausten_maksimimaara_hoitovuodessa_virhe AS profiilirivi_kirjausten_maksimimaara_hoitovuodessa_virhe,
+       spr.laskenta_aika_akseli AS profiilirivi_laskenta_aika_akseli,
        COALESCE((SELECT JSONB_AGG(JSONB_BUILD_OBJECT('maaritystapa', sprsm.maaritystapa,
                                                      'summa_euroina', sprsm.summa_euroina,
                                                      'ohjeteksti', sprsm.ohjeteksti,
                                                      'laskentatapa', sprsm.laskentatapa,
                                                      'laskentaversio', sprsm.laskentaversio,
                                                      'laskentaparametrit', sprsm.laskentaparametrit,
+                                                     'summaportaat', COALESCE(
+                                                       (SELECT JSONB_AGG(JSONB_BUILD_OBJECT(
+                                                           'sanktionumero', sporr.sanktionumero,
+                                                           'summa_euroina', sporr.summa_euroina
+                                                       ) ORDER BY sporr.sanktionumero)
+                                                          FROM sanktio_profiili_rivi_summaporras sporr
+                                                         WHERE sporr.sanktio_profiili_rivi_summamaaritys_id = sprsm.id),
+                                                       '[]'::JSONB),
                                                      'jarjestys', sprsm.jarjestys)
                                  ORDER BY sprsm.jarjestys)
                    FROM sanktio_profiili_rivi_summamaaritys sprsm
@@ -196,3 +218,22 @@ SELECT sp.id                    AS profiili_id,
           sl.jarjestys,
           spr.jarjestys,
           st.koodi;
+
+-- name: laske-sanktio-kirjaukset-hoitovuodessa
+SELECT COUNT(*) AS maara
+  FROM sanktio s
+       JOIN laatupoikkeama lp ON lp.id = s.laatupoikkeama
+ WHERE lp.urakka = :urakka_id
+   AND s.sanktio_profiili_rivi = :sanktio_profiili_rivi_id
+   AND s.perintapvm BETWEEN :hoitokauden-alkupvm::DATE AND :hoitokauden-loppupvm::DATE
+   AND s.poistettu IS NOT TRUE
+   AND (:sanktio_id::INTEGER IS NULL OR s.id <> :sanktio_id::INTEGER);
+
+-- name: laske-sanktio-kirjaukset-urakassa
+SELECT COUNT(*) AS maara
+  FROM sanktio s
+       JOIN laatupoikkeama lp ON lp.id = s.laatupoikkeama
+ WHERE lp.urakka = :urakka_id
+   AND s.sanktio_profiili_rivi = :sanktio_profiili_rivi_id
+   AND s.poistettu IS NOT TRUE
+   AND (:sanktio_id::INTEGER IS NULL OR s.id <> :sanktio_id::INTEGER);

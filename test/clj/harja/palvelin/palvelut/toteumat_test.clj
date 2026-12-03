@@ -5,6 +5,7 @@
              [pvm :as pvm]
              [testi :refer :all]]
             [harja.kyselyt.paatos-kyselyt :as paatos-kyselyt]
+            [harja.kyselyt.bonus-konfiguraatio :as bonus-konfiguraatio-q]
             [harja.kyselyt.konversio :as konv]
             [harja.kyselyt.toteumat :as toteumat-q]
             [harja.palvelin.komponentit.tietokanta :as tietokanta]
@@ -329,6 +330,112 @@
     (is (= toimenpideinstanssi-id (:toimenpideinstanssi tallennettu)) "Sallittu bonus tallentuu oikeaan toimenpideinstanssiin")
     (is (= lisatieto (:lisatieto tallennettu)) "Sallittu bonus palautuu write-pathilta ennallaan")
     (u (format "DELETE FROM erilliskustannus WHERE id = %s" (:id tallennettu)))))
+
+(deftest vhu-bonuksen-kirjausrajoitus-hyvaksyy-muokkauksen-mutta-estaa-ylimaaraisen
+  (let [urakka-id (hae-urakan-id-nimella "Rentoselän urakka")
+        sopimus-id (ffirst
+                     (q (str "SELECT id FROM sopimus WHERE urakka = " urakka-id
+                          " AND paasopimus IS NULL")))
+        tpi-id (ffirst
+                 (q (str "SELECT id FROM toimenpideinstanssi
+                           WHERE urakka = " urakka-id "
+                             AND nimi = 'Kauppamerenkulun kustannukset TP'
+                           LIMIT 1")))
+        lisatieto-etuliite "VHU bonuskirjausrajan testi"
+        bonus-pohja (-> (luo-testi-bonus
+                          urakka-id sopimus-id tpi-id
+                          lisatieto-etuliite
+                          "biohajoavan_oljyn_kayttobonus"
+                          5000.0)
+                      (assoc :pvm (pvm/->pvm "15.10.2024")
+                        :laskutuskuukausi (pvm/->pvm "15.10.2024")))]
+    (try
+      (let [ensimmainen (tallenna-erilliskustannus
+                          (:db jarjestelma)
+                          +kayttaja-jvh+
+                          (assoc bonus-pohja :lisatieto (str lisatieto-etuliite " 1")))
+            toinen (tallenna-erilliskustannus
+                     (:db jarjestelma)
+                     +kayttaja-jvh+
+                     (assoc bonus-pohja :lisatieto (str lisatieto-etuliite " 2")))]
+        (is (some? (:id ensimmainen)))
+        (is (some? (:id toinen)))
+        (is (= 2 (ffirst
+                   (q (format "SELECT COUNT(*) FROM erilliskustannus
+                               WHERE urakka = %s
+                                 AND tyyppi = 'biohajoavan_oljyn_kayttobonus'
+                                 AND poistettu IS NOT TRUE
+                                 AND lisatieto LIKE '%s%%'"
+                        urakka-id lisatieto-etuliite)))))
+        (let [profiilirivi (first
+                             (bonus-konfiguraatio-q/hae-bonus-profiilin-rivit
+                               (:db jarjestelma)
+                               {:bonus_profiili_id (ffirst
+                                                     (q "SELECT id FROM bonus_profiili WHERE nimi = 'vhu26'"))
+                                :urakka_id urakka-id
+                                :toimenpideinstanssi_id tpi-id}))]
+          (is (= 2
+                (get-in profiilirivi [:profiilirivi :kirjausten-maksimimaara-hoitovuodessa]))))
+        (is (= 2
+              (:maara
+                (first
+                  (bonus-konfiguraatio-q/laske-bonus-kirjaukset-hoitovuodessa
+                    (:db jarjestelma)
+                    {:urakka_id urakka-id
+                     :hoitokauden-alkupvm (pvm/hoitokauden-alkupvm 2024)
+                     :hoitokauden-loppupvm (pvm/hoitokauden-loppupvm 2025)
+                     :bonustyyppi "biohajoavan_oljyn_kayttobonus"
+                     :bonus_id nil})))))
+        (is (= 2
+              (pvm/paivamaara->mhu-hoitovuosi-nro
+                (pvm/->pvm "01.10.2023")
+                (:pvm bonus-pohja))))
+        (tallenna-erilliskustannus
+          (:db jarjestelma)
+          +kayttaja-jvh+
+          (assoc bonus-pohja
+            :id (:id ensimmainen)
+            :palauta-tallennettu? true
+            :lisatieto (str lisatieto-etuliite " 1 muokattu")))
+        (is (= (str lisatieto-etuliite " 1 muokattu")
+              (ffirst
+                (q (format "SELECT lisatieto FROM erilliskustannus WHERE id = %s"
+                     (:id ensimmainen))))))
+        (try+
+          (tallenna-erilliskustannus
+            (:db jarjestelma)
+            +kayttaja-jvh+
+            (assoc bonus-pohja :lisatieto (str lisatieto-etuliite " 3")))
+          (is false "Kolmannen saman hoitovuoden bioöljybonuksen kirjaamisen pitäisi epäonnistua")
+          (catch [:type :bonus-kirjausvirhe] {:keys [bonus-kirjausvirhe]}
+            (is (= :bonus-kirjausvirhe/kirjausraja-taynna
+                  (:koodi bonus-kirjausvirhe)))
+            (is (= 2 (:maksimi bonus-kirjausvirhe)))
+            (is (= 2 (:kaytetty bonus-kirjausvirhe)))))
+        (tallenna-erilliskustannus
+          (:db jarjestelma)
+          +kayttaja-jvh+
+          (assoc bonus-pohja
+            :tyyppi "korjausaikabonus"
+            :rahasumma 1000.0
+            :lisatieto (str lisatieto-etuliite " korjausaika 1")))
+        (try+
+          (tallenna-erilliskustannus
+            (:db jarjestelma)
+            +kayttaja-jvh+
+            (assoc bonus-pohja
+              :tyyppi "korjausaikabonus"
+              :rahasumma 1000.0
+              :lisatieto (str lisatieto-etuliite " korjausaika 2")))
+          (is false "Toisen saman hoitovuoden korjausaikabonuksen kirjaamisen pitäisi epäonnistua")
+          (catch [:type :bonus-kirjausvirhe] {:keys [bonus-kirjausvirhe]}
+            (is (= :bonus-kirjausvirhe/kirjausraja-taynna
+                  (:koodi bonus-kirjausvirhe)))
+            (is (= 1 (:maksimi bonus-kirjausvirhe)))
+            (is (= 1 (:kaytetty bonus-kirjausvirhe))))))
+      (finally
+        (u (format "DELETE FROM erilliskustannus WHERE urakka = %s AND lisatieto LIKE '%s%%'"
+             urakka-id lisatieto-etuliite))))))
 
 (deftest mhu-bonuksen-kirjaus-muokkaus-ja-poisto-estyy-lukitussa-hoitovuodessa
   (let [urakka-id (hae-iin-maanteiden-hoitourakan-2021-2026-id)

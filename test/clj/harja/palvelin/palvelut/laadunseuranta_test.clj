@@ -620,9 +620,152 @@
             :hoitovuosi 1
             :soveltuvuuskonteksti :urakka
             :laji :A
-            :sanktiotyyppi-id sanktiotyyppi-id}
+            :sanktiotyyppi-id sanktiotyyppi-id
+            :sanktio-id nil
+            :poistettu nil}
            @validointikutsu)
       "Suorasanktion tallennuksen pitää validoida aktiivinen sanktio-konfiguraatio oikeassa kontekstissa")))
+
+(deftest tallenna-vhu-portaittainen-sanktio-laskee-summan-jarjestysnumerolla
+  (let [urakka-id (hae-urakan-id-nimella "Rentoselän urakka")
+        perustelu "VHU portaittainen sopimussanktio"
+        sanktiotyyppi-id (ffirst (q "SELECT id FROM sanktiotyyppi WHERE koodi = 24"))
+        sanktio {:suorasanktio true
+                 :laji :sopimuksen_vastainen_toiminta
+                 :tyyppi {:id sanktiotyyppi-id}
+                 :perintapvm (pvm/->pvm "15.11.2024")}
+        laatupoikkeama {:tekijanimi "Järjestelmä Vastaava"
+                        :paatos {:paatos "sanktio"
+                                 :kasittelyaika (pvm/->pvm-aika "15.11.2024 08:00:00")
+                                 :kasittelytapa :kommentit
+                                 :perustelu perustelu}
+                        :aika (pvm/->pvm-aika "14.11.2024 08:00:00")
+                        :urakka urakka-id
+                        :yllapitokohde nil}
+        hk-alkupvm (pvm/->pvm "01.10.2024")
+        hk-loppupvm (pvm/->pvm "30.09.2025")]
+    (try
+      (dotimes [_ 2]
+        (palvelukutsu-tallenna-suorasanktio
+          +kayttaja-jvh+ sanktio laatupoikkeama hk-alkupvm hk-loppupvm))
+      (is (= [4000.00M 5000.00M]
+            (mapv :summa
+              (q-map
+                (str "SELECT s.maara AS summa
+                        FROM sanktio s
+                        JOIN laatupoikkeama lp ON lp.id = s.laatupoikkeama
+                       WHERE lp.perustelu = '" perustelu "'
+                       ORDER BY s.id")))))
+      (is (= ["Urakan yhteiset kustannukset TP"]
+            (mapv :nimi
+              (q-map
+                (str "SELECT DISTINCT tpi.nimi
+                       FROM sanktio s
+                        JOIN laatupoikkeama lp ON lp.id = s.laatupoikkeama
+                        JOIN toimenpideinstanssi tpi ON tpi.id = s.toimenpideinstanssi
+                       WHERE lp.perustelu = '" perustelu "'")))))
+      (finally
+        (testidatan-kaytto/poista-sanktio-perustelulla perustelu)))))
+
+(deftest tallenna-vhu-kirjallinen-muistutus-johtaa-tyypin-lajista
+  (let [urakka-id (hae-urakan-id-nimella "Rentoselän urakka")
+        perustelu "VHU kirjallisen muistutuksen tyyppi johdetaan lajista"
+        sanktio {:suorasanktio true
+                 :laji :kirjallinen_muistutus
+                 :summa nil
+                 :perintapvm (pvm/->pvm "15.11.2024")}
+        laatupoikkeama {:tekijanimi "Järjestelmä Vastaava"
+                        :paatos {:paatos "sanktio"
+                                 :kasittelyaika (pvm/->pvm-aika "15.11.2024 08:00:00")
+                                 :kasittelytapa :kommentit
+                                 :perustelu perustelu}
+                        :aika (pvm/->pvm-aika "14.11.2024 08:00:00")
+                        :urakka urakka-id
+                        :yllapitokohde nil}
+        hk-alkupvm (pvm/->pvm "01.10.2024")
+        hk-loppupvm (pvm/->pvm "30.09.2025")]
+    (try
+      (let [sanktio-id (palvelukutsu-tallenna-suorasanktio
+                         +kayttaja-jvh+ sanktio laatupoikkeama hk-alkupvm hk-loppupvm)]
+        (is (= 24
+              (ffirst
+                (q (str "SELECT st.koodi
+                           FROM sanktio s
+                           JOIN sanktiotyyppi st ON st.id = s.tyyppi
+                          WHERE s.id = " sanktio-id))))))
+      (finally
+        (testidatan-kaytto/poista-sanktio-perustelulla perustelu)))))
+
+(deftest suorasanktion-kirjausrajoitus-estaa-ylimaaraisen-mutta-sallii-muokkauksen
+  (let [urakka-id (hae-iin-maanteiden-hoitourakan-2021-2026-id)
+        perustelu "Sanktion kirjausrajoitustesti"
+        tpi-id (ffirst
+                 (q "SELECT id FROM toimenpideinstanssi
+                     WHERE nimi = 'Iin MHU 2021-2026 Talvihoito TP'"))
+        sanktiotyyppi-id (ffirst (q "SELECT id FROM sanktiotyyppi WHERE koodi = 13"))
+        profiilirivi-id (ffirst
+                          (q (str "SELECT spr.id
+                                     FROM sanktio_profiili_rivi spr
+                                          JOIN sanktio_profiili sp ON sp.id = spr.sanktio_profiili_id
+                                          JOIN sanktio_laji sl ON sl.id = spr.sanktio_laji_id
+                                     WHERE sp.nimi = 'teiden-hoito-2021-ja-uudemmat'
+                                       AND sl.koodi = 'A'
+                                       AND spr.sanktiotyyppi_id = " sanktiotyyppi-id "
+                                       AND spr.soveltuvuuskonteksti = 'urakka'")))
+        sanktio {:suorasanktio true
+                 :laji :A
+                 :summa 777
+                 :toimenpideinstanssi tpi-id
+                 :perintapvm #inst "2021-10-02T21:00:00.000-00:00"
+                 :tyyppi {:id sanktiotyyppi-id
+                          :nimi "Talvihoito, päätiet"
+                          :toimenpidekoodi 618}}
+        laatupoikkeama {:tekijanimi "Max Power"
+                        :paatos {:paatos "sanktio"
+                                 :kasittelyaika (pvm/->pvm-aika "2.10.2021 22:00:00")
+                                 :kasittelytapa :kommentit
+                                 :perustelu perustelu}
+                        :aika (pvm/->pvm-aika "1.10.2021 08:00:00")
+                        :urakka urakka-id}
+        hk-alkupvm (pvm/->pvm "1.10.2021")
+        hk-loppupvm (pvm/->pvm "30.9.2022")]
+    (u (format "UPDATE sanktio_profiili_rivi
+                   SET kirjausten_maksimimaara_hoitovuodessa = 1
+                 WHERE id = %s"
+         profiilirivi-id))
+    (try
+      (let [sanktio-id (palvelukutsu-tallenna-suorasanktio
+                         +kayttaja-jvh+ sanktio laatupoikkeama hk-alkupvm hk-loppupvm)]
+        (let [konfiguraatio (ls-sanktio-konfiguraatio/hae-urakan-sanktio-konfiguraatio
+                              (:db jarjestelma)
+                              +kayttaja-jvh+
+                              {:urakka-id urakka-id
+                               :hoitovuosi 1
+                               :soveltuvuuskonteksti :urakka})
+              rajoitus (some (fn [tyyppi]
+                               (when (= sanktiotyyppi-id (:id tyyppi))
+                                 (:kirjausrajoitus tyyppi)))
+                         (:sanktiotyypit
+                           (first (filter #(= :A (:laji %))
+                                    (:sanktio-lajit konfiguraatio)))))]
+          (is (= {:maksimi 1 :kaytetty 1} rajoitus)))
+        (palvelukutsu-tallenna-suorasanktio
+          +kayttaja-jvh+ (assoc sanktio :id sanktio-id :summa 778)
+          laatupoikkeama hk-alkupvm hk-loppupvm)
+        (try+
+          (palvelukutsu-tallenna-suorasanktio
+            +kayttaja-jvh+ sanktio laatupoikkeama hk-alkupvm hk-loppupvm)
+          (is false "Toisen saman hoitovuoden sanktion kirjaamisen pitäisi epäonnistua")
+          (catch [:type :sanktio-kirjausvirhe] {:keys [sanktio-kirjausvirhe]}
+            (is (= :kirjausraja-taynna (:koodi sanktio-kirjausvirhe)))
+            (is (= 1 (:maksimi sanktio-kirjausvirhe)))
+            (is (= 1 (:kaytetty sanktio-kirjausvirhe))))))
+      (finally
+        (u (format "UPDATE sanktio_profiili_rivi
+                       SET kirjausten_maksimimaara_hoitovuodessa = NULL
+                     WHERE id = %s"
+             profiilirivi-id))
+        (testidatan-kaytto/poista-sanktio-perustelulla perustelu)))))
 
 (deftest tallenna-mhu26-a-sanktio-kayttaa-profiilin-automaattista-summaa
   (let [urakka-id (ffirst (q "SELECT id FROM urakka WHERE nimi = 'Sodankylän MHU 2026-2031'"))
@@ -1754,6 +1897,8 @@
             :hoitovuosi 1
             :soveltuvuuskonteksti :laatupoikkeama
             :laji :A
+            :poistettu nil
+            :sanktio-id nil
             :sanktiotyyppi-id sanktiotyyppi-id}
            @validointikutsu)
       "Laatupoikkeaman sanktion tallennuksen pitää validoida aktiivinen sanktio-konfiguraatio laatupoikkeama-kontekstissa")))
@@ -2578,6 +2723,66 @@
     (is (= [13 14 17 10]
            (mapv :koodi (:sanktiotyypit muistutus))))))
 
+(deftest hae-vhu-urakan-sanktio-konfiguraatio-palauttaa-vhu-lajit
+  (let [urakka-id (hae-urakan-id-nimella "Rentoselän urakka")
+        urakka-konteksti (ls-sanktio-konfiguraatio/hae-urakan-sanktio-konfiguraatio
+                           (:db jarjestelma)
+                           +kayttaja-jvh+
+                           {:urakka-id urakka-id
+                            :hoitovuosi 1
+                            :soveltuvuuskonteksti :urakka})
+        lajit (into {} (map (juxt :laji identity) (:sanktio-lajit urakka-konteksti)))
+        summamaaritykset (fn [laji]
+                           (get-in lajit [laji :sanktiotyypit 0 :summamaaritykset]))]
+    (is (= :vesivayla-hoito (get-in urakka-konteksti [:profiili :urakkatyyppi])))
+    (is (= #{:kirjallinen_muistutus
+             :sopimuksen_vastainen_toiminta
+             :kilpailuttamisvelvoitteen_laiminlyonti
+             :ymparistoasioiden_laiminlyonnit
+             :pistokokeessa_havaittu_laadunalitus
+             :raportin_tosiasioita_vastaamattomat_tiedot
+             :koontiraportin_toimittamisen_viivastyminen
+             :tyoturvallisuus_sanktio_6
+             :tyoturvallisuus_sanktio_7
+             :liikenteenhoitoon_liittyva_vakava_puute
+             :laatuaineistojen_puutteet
+             :toimenpiteiden_kirjausten_puutteet
+             :kauppamerenkulun_turvalaitteen_vasteajan_ylitys
+             :muun_vaylan_turvalaitteen_vasteajan_ylitys
+             :vuositarkastuksen_viivastyminen
+             :laskutuksen_virheellisyys
+             :vastuuhenkilon_vaihto_tai_patevyys}
+           (set (map :laji (:sanktio-lajit urakka-konteksti)))))
+    (is (every? #(= [24] (mapv :koodi (:sanktiotyypit %)))
+          (:sanktio-lajit urakka-konteksti)))
+    (is (= :portaittainen-kertakohtainen-summa
+          (get-in (summamaaritykset :sopimuksen_vastainen_toiminta) [0 :laskentatapa])))
+    (is (= 1
+          (get-in lajit [:sopimuksen_vastainen_toiminta
+                         :sanktiotyypit 0 :kirjausrajoitus :kaytetty])))
+    (is (= [2000M 4000M 5000M]
+          (mapv :summa-euroina
+            (get-in (summamaaritykset :sopimuksen_vastainen_toiminta)
+              [0 :summaportaat]))))
+    (is (= :portaittainen-kertakohtainen-summa
+          (get-in (summamaaritykset :kilpailuttamisvelvoitteen_laiminlyonti) [0 :laskentatapa])))
+    (is (thrown-with-msg? IllegalArgumentException
+          #"puuttuu rivit soveltuvuuskontekstiin :laatupoikkeama"
+          (ls-sanktio-konfiguraatio/hae-urakan-sanktio-konfiguraatio
+            (:db jarjestelma)
+            +kayttaja-jvh+
+            {:urakka-id urakka-id
+             :hoitovuosi 1
+             :soveltuvuuskonteksti :laatupoikkeama})))
+    (is (thrown-with-msg? IllegalArgumentException
+          #"Sanktio-profiilia ei loytynyt"
+          (ls-sanktio-konfiguraatio/hae-urakan-sanktio-konfiguraatio
+            (:db jarjestelma)
+            +kayttaja-jvh+
+            {:urakka-id urakka-id
+             :hoitovuosi 99
+             :soveltuvuuskonteksti :urakka})))))
+
 (deftest hae-urakan-sanktio-konfiguraatio-validoi-soveltuvuuskontekstin
   (let [urakka-id (hae-iin-maanteiden-hoitourakan-2021-2026-id)]
     (testing "Virheellinen soveltuvuuskonteksti aiheuttaa eksplisiittisen validointivirheen"
@@ -2911,6 +3116,40 @@
           (mapv #(get-in % [:summamaaritys :summa-euroina])
             (:bonus-lajit vastaus))))))
 
+(deftest hae-vhu-urakan-bonus-konfiguraatio-palauttaa-vhu26-mallin
+  (let [urakka-id (hae-urakan-id-nimella "Rentoselän urakka")
+        toimenpideinstanssi-id (ffirst
+                                 (q (str "SELECT id
+                                           FROM toimenpideinstanssi
+                                          WHERE urakka = " urakka-id "
+                                          ORDER BY id
+                                          LIMIT 1")))
+        vastaus (ls-bonus-konfiguraatio/hae-urakan-bonus-konfiguraatio
+                  (:db jarjestelma)
+                  +kayttaja-jvh+
+                  {:urakka-id urakka-id
+                   :hoitovuosi 1
+                   :toimenpideinstanssi-id toimenpideinstanssi-id})
+        bonuslajit (:bonus-lajit vastaus)]
+    (is (= :vesivayla-hoito (:urakkatyyppi (:profiili vastaus))))
+    (is (= [:biohajoavan_oljyn_kayttobonus
+            :korjausaikabonus]
+           (mapv :laji bonuslajit)))
+    (is (= [5000.00M nil]
+           (mapv #(get-in % [:summamaaritys :summa-euroina]) bonuslajit)))
+    (is (= [2 1]
+          (mapv #(get-in % [:kirjausrajoitus :maksimi]) bonuslajit)))
+    (is (= [1 0]
+          (mapv #(get-in % [:kirjausrajoitus :kaytetty]) bonuslajit)))
+    (is (thrown-with-msg? IllegalArgumentException
+          #"Bonus-profiilia ei loytynyt"
+          (ls-bonus-konfiguraatio/hae-urakan-bonus-konfiguraatio
+            (:db jarjestelma)
+            +kayttaja-jvh+
+            {:urakka-id urakka-id
+             :hoitovuosi 99
+             :toimenpideinstanssi-id toimenpideinstanssi-id})))))
+
 (deftest hae-urakan-sanktiot-ja-bonukset-palauttaa-mhu26-bonuksen-aktiivisen-profiilin-nimen
   (let [urakka-id (hae-urakan-id-nimella "Sodankylän MHU 2026-2031")
         vastaus (kutsu-palvelua (:http-palvelin jarjestelma)
@@ -3098,6 +3337,21 @@
       (catch [:type :bonus-kirjausvirhe] {:keys [bonus-kirjausvirhe]}
         (is (= :bonus-kirjausvirhe/profiilin-automaattinen-summa
                (:koodi bonus-kirjausvirhe)))))))
+
+(deftest taydenna-kirjausrajoitukset-muuntaa-hoitovuoden-kalenterivuodeksi
+  (let [kyselyparametrit (atom nil)
+        rivit [{:laji {:koodi :asiakastyytyvaisyysbonus}
+               :profiilirivi {:kirjausten-maksimimaara-hoitovuodessa 1}}]]
+    (with-redefs [urakat/hae-urakan-alkuvuosi (fn [_ _] 2023)
+                 bonus-konfig-q/laske-bonus-kirjaukset-hoitovuodessa
+                 (fn [_ parametrit]
+                   (reset! kyselyparametrit parametrit)
+                   [{:maara 0}])]
+      (#'ls-bonus-konfiguraatio/taydenna-kirjausrajoitukset nil 123 4 rivit))
+    (is (= (pvm/hoitokauden-alkupvm 2026)
+        (:hoitokauden-alkupvm @kyselyparametrit)))
+    (is (= (pvm/hoitokauden-loppupvm 2027)
+        (:hoitokauden-loppupvm @kyselyparametrit)))))
 
 (deftest vaadi-sallittu-aktiivisessa-bonus-konfiguraatiossa-heittaa-paikallisen-ei-profiilia-domain-virheen
   (try+
