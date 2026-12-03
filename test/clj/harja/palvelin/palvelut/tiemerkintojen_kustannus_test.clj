@@ -596,6 +596,34 @@
       (finally
         (poista-kohteet! [kohde-id toisen-urakan-kohde-id])))))
 
+(deftest tiemerkintakustannusten-excel-tuonti-hylkaa-liian-suuren-numeerisen-idn
+  (let [db (:db jarjestelma)
+        vuosi (pvm/vuosi (pvm/nyt))
+        urakka-id (hae-urakan-id-nimella excel-testiurakka)
+        kohde-id (luo-paallystyskohde! urakka-id vuosi "Excel-testikohde" "LK2")]
+    (try
+      (is (= ["Rivi 2: HARJA-ID ei ole kelvollinen"]
+            (:virheet (tm-excel/tuo-tiemerkintakustannukset-excelista db +kayttaja-jvh+
+                        (tuonti-workbook [(tuontirivi 1e20 1.0 1.0 1.0 1.0)])
+                        urakka-id vuosi))))
+      (finally
+        (poista-kohteet! [kohde-id])))))
+
+(deftest tiemerkintakustannusten-excel-tuonti-ei-katkea-kohteeseen-nimelta-yhteensa
+  (let [db (:db jarjestelma)
+        vuosi (pvm/vuosi (pvm/nyt))
+        urakka-id (hae-urakan-id-nimella excel-testiurakka)
+        kohde-id (luo-paallystyskohde! urakka-id vuosi "Yhteensä:" nil)
+        rivi (assoc (vec (tuontirivi kohde-id 1.0 2.0 3.0 4.0)) 4 "Yhteensä:")]
+    (try
+      (is (= {:tallennettu 1}
+            (tm-excel/tuo-tiemerkintakustannukset-excelista db +kayttaja-jvh+
+              (tuonti-workbook [rivi]) urakka-id vuosi)))
+      (is (= {:linjamerkinnat 1.00M :pienmerkinnat 2.00M :jyrsinnat 3.00M :muut_kustannukset 4.00M}
+            (kohteen-kustannukset kohde-id)))
+      (finally
+        (poista-kohteet! [kohde-id])))))
+
 (deftest tiemerkintakustannusten-excel-tuonti-vaatii-kirjoitusoikeuden
   (let [vuosi (pvm/vuosi (pvm/nyt))
         urakka-id (hae-urakan-id-nimella excel-testiurakka)]

@@ -115,7 +115,12 @@
 
 (defn- lue-kohde-id [arvo]
   (cond
-    (and (number? arvo) (== arvo (Math/floor (double arvo)))) (long arvo)
+    (and (number? arvo) (== arvo (Math/floor (double arvo))))
+    (try
+      (long arvo)
+      (catch IllegalArgumentException _
+        ;; Liian suuri Long-arvoksi, tulkitaan virheelliseksi tunnisteeksi
+        nil))
     (and (string? arvo) (re-matches #"\d+" arvo))
     (try
       (Long/parseLong arvo)
@@ -123,6 +128,12 @@
         ;; Liian suuri Long-arvoksi, tulkitaan virheelliseksi tunnisteeksi
         nil))
     :else nil))
+
+(defn- yhteenvetorivi?
+  "Yhteenvetorivillä ei ole HARJA-ID:tä. Kohde, jonka nimi on yhteenvetoteksti, luetaan normaalisti."
+  [rivi]
+  (and (nil? (lue-solu rivi 0))
+    (= yhteenvetoteksti (lue-solu rivi yhteenvetosarake))))
 
 (defn- lue-summa
   "Palauttaa [summa virhe]. Tyhjä solu tulkitaan nollaksi."
@@ -178,7 +189,7 @@
     (if (not= otsikot luetut-otsikot)
       {:virheet ["Tiedoston rakenne ei vastaa mallipohjaa. Lataa pohja Lataa Excel -napista."]}
       {:rivit (into []
-                (comp (take-while #(not= yhteenvetoteksti (lue-solu % yhteenvetosarake)))
+                (comp (take-while (complement yhteenvetorivi?))
                       (keep parsi-rivi))
                 (rest (drop-while #(not= otsikkorivi %) rivit)))})))
 
