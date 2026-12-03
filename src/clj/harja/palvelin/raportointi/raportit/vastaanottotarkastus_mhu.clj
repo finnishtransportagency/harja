@@ -475,15 +475,18 @@
       (taulukot-tyomaakokous-vuosittain vuosidata urakan-alkuvuosi))))
 
 (defn muodosta-tavoitehintaan-kuuluvat-kustannukset-taulukko
-  "Taulukossa ei ole erikseen kohtaa arvonvähennyksille tai muille kuluille, kuten Välikatselmuksessa. Tässä ne lisätään hankintakustannuksiin, kuten rahanvarauksetkin."
+  "Taulukossa ei ole erikseen kohtaa arvonvähennyksille tai muille kuluille, kuten Välikatselmuksessa. 
+  Tässä ne lisätään hankintakustannuksiin, kuten rahanvarauksetkin. Samoin edellisen vuoden siirrot."
   [db urakan-tiedot hoitokaudet kasittelija]
   (let [urakka-id (:id urakan-tiedot)
         rivit (mapv (fn [hoitokausi]
                       (let [{:keys [alkupvm loppupvm]} hoitokausi
                             vuosi (pvm/vuosi alkupvm)
                             kustannukset (:taulukon-rivit (valikatselmus-palvelu/hae-kustannukset-jarjestettyna db urakka-id vuosi alkupvm loppupvm))
-                            hankintakustannukset (+ (or (:hankintakustannukset-toteutunut kustannukset) 0)
-                                                   (or (:rahavaraukset-toteutunut kustannukset) 0))
+                            hankintakustannukset (+
+                                                   (or (:hankintakustannukset-toteutunut kustannukset) 0)
+                                                   (or (:rahavaraukset-toteutunut kustannukset) 0)
+                                                   (or (:siirto-toteutunut kustannukset) 0))
                             arvonvahennykset (or (:arvonvahennykset-toteutunut kustannukset) 0)
                             muut-kulut (or (:muukulu-tavoitehintainen-toteutunut kustannukset) 0)
                             erilliskustannukset (or (:erillishankinnat-toteutunut kustannukset) 0)
