@@ -193,8 +193,7 @@
          :varuste-tuonti-suoritusaika nil
          :varuste-salasana #=(eval (some->
                                      (slurp "../.harja/velho-varuste-salasana")
-                                     (clojure.string/trim-newline)))
-         :oid-tuonti-suoritusaika nil}
+                                     (clojure.string/trim-newline)))}
 
  ;; SMS-integraatio tekstiviestien lähetykseen
  :sms {:url "https://api.testivaylapilvi.fi/harja/sms/"

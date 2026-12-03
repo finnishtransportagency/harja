@@ -518,11 +518,11 @@
                                              (str/capitalize (name toimenpide)))
     (log/error "Yritettiin hakea valimaisia-varustetoimenpiteitä tuntemattomalla varustetoimenpiteellä" (name toimenpide))))
 
-(defn- tee-muutoksen-lahde-oid-parametri [oid]
+(defn- tee-muutoksen-lahde-id-parametri [urakkakoodi]
   ["kohdeluokka" "yleiset/perustiedot"
    ["joukossa"
-    ["yleiset/perustiedot" "muutoksen-lahde-oid"]
-    [oid]]])
+    ["yleiset/perustiedot" "muutoksen-lahde-id"]
+    [(str "urakkakoodi/" urakkakoodi)]]])
 
 (defn- tee-varusteen-oid-parametri [oidit]
   ["joukossa"
@@ -538,6 +538,7 @@
 (defn muodosta-varusteen-historian-palautettavat-kentat [lahde]
   (let [kohdeluokka-polku (kohdeluokan-polku lahde)]
     [["yleiset/perustiedot" "oid"]
+     ["yleiset/perustiedot" "muutoksen-lahde-id"]
      ["yleiset/perustiedot" "muutoksen-lahde-oid"]
      ["yleiset/perustiedot" "alkaen"]
      ["yleiset/perustiedot" "paattyen"]
@@ -660,14 +661,14 @@
         vastaus (:osumat (json/read-str vastaus-str :key-fn keyword))]
     vastaus))
 
-(defn hae-urakan-valimaiset-varustetoimenpiteet [db http-asetukset konteksti urakka-velho-oid alkuaika-parametri loppuaika-parametri tieosoite-parametri toimenpide]
+(defn hae-urakan-valimaiset-varustetoimenpiteet [db http-asetukset konteksti urakkakoodi alkuaika-parametri loppuaika-parametri tieosoite-parametri toimenpide]
   (let [toimenpide-rajaus (when toimenpide (tee-valimainen-toimenpide-parametri db toimenpide))
         payload {:asetukset {:tyyppi "kohdeluokkahaku"
                              :liitoshaku false}
                  :kohdeluokat ["toimenpiteet/valimaiset-varustetoimenpiteet"]
                  :lauseke (keep identity
                             ["ja"
-                             (tee-muutoksen-lahde-oid-parametri urakka-velho-oid)
+                             (tee-muutoksen-lahde-id-parametri urakkakoodi)
                              toimenpide-rajaus
                              tieosoite-parametri
                              alkuaika-parametri
@@ -708,9 +709,13 @@
   (integraatiotapahtuma/suorita-integraatio db integraatioloki "velho" "varustetoteumien-haku" nil
     (fn [konteksti]
       (let [{:keys [urakka-id kohdeluokat varustetyypit kuntoluokat tie aosa aeta losa leta
-        hoitovuoden-kuukausi hoitokauden-alkuvuosi toimenpide]}
-      (normalisoi-hoitovuosirajaus tiedot)
-      virheet (atom #{})
+                    hoitovuoden-kuukausi hoitokauden-alkuvuosi toimenpide]}
+            (normalisoi-hoitovuosirajaus tiedot)
+            virheet (atom #{})
+            urakkakoodi (q-urakat/hae-urakan-urakkanro db {:id urakka-id})
+            _ (when (str/blank? urakkakoodi)
+                (throw (ex-info "Urakalta puuttuu varustetoteumien haussa tarvittava urakkakoodi."
+                         {:urakka-id urakka-id})))
             {:keys [token-url
                     varuste-kayttajatunnus
                     varuste-salasana
@@ -726,11 +731,6 @@
                 http-asetukset {:metodi :POST
                                 :otsikot otsikot
                                 :url (str varuste-api-juuri-url velho-yhteiset/hakupalvelu-url)}
-                urakka-velho-oid (q-urakat/hae-urakan-velho-oid db {:id urakka-id})
-                _ (when-not urakka-velho-oid
-                    (swap! virheet conj (str "Urakalle ei löytynyt vastaavaa Velho-oidia. Urakan id: " urakka-id))
-                    (log/error "Urakalle ei löytynyt vastaavaa Velho-oidia. Urakan id: " urakka-id))
-
                 varustetyypit (group-by :kohdeluokka varustetyypit)
 
                 varustetyypit-parametri (when (seq varustetyypit)
@@ -787,7 +787,7 @@
                                           db
                                           http-asetukset
                                           konteksti
-                                          urakka-velho-oid
+                                          urakkakoodi
                                           alkuaika-parametri
                                           loppuaika-parametri
                                           tieosoite-parametri
@@ -807,7 +807,7 @@
                          :kohdeluokat (mapv (comp #(str/join "/" %) (juxt :nimiavaruus :kohdeluokka)) kohdeluokat)
                          :lauseke (keep identity
                                     ["ja"
-                                     (tee-muutoksen-lahde-oid-parametri urakka-velho-oid)
+                                     (tee-muutoksen-lahde-id-parametri urakkakoodi)
                                      varustetyypit-parametri
                                      tieosoite-parametri
                                      kuntoluokat-parametri
@@ -1043,106 +1043,4 @@
                                oidit])}
           {vastaus-str :body} (integraatiotapahtuma/laheta konteksti :http http-asetukset (json/write-str payload))
           vastaus (:osumat (json/read-str vastaus-str :key-fn keyword))]
-      vastaus))) 
-  
-  ;; Tarvitsetko urakoita joista löytyy välimäisiä varusteita testaukseen - Hyödynnä näitä apu funktioita suoraan replissä
-  (comment 
-    (defn test-hae-urakan-nimi-oideilla [oidit http-asetukset konteksti]
-      (let [payload {:asetukset {:tyyppi "kohdeluokkahaku"
-                                 :liitoshaku false
-                                 :palautettavat-kentat [["yleiset/perustiedot" "oid"]
-                                                        ["urakka/urakka" "ominaisuudet" "nimi"]]}
-                     :kohdeluokat ["urakka/maanteiden-hoitourakka"]
-                     :lauseke (keep identity
-                                ["joukossa"
-                                 ["yleiset/perustiedot"
-                                  "oid"]
-                                 oidit])}
-            {vastaus-str :body} (integraatiotapahtuma/laheta konteksti :http http-asetukset (json/write-str payload))
-            vastaus (:osumat (json/read-str vastaus-str :key-fn keyword))]
-        vastaus))
-    (defn test-hae-varusteet-oideille [oidit http-asetukset konteksti]
-      (let [payload {:asetukset {:tyyppi "kohdeluokkahaku"
-                                 :liitoshaku false
-                                 :palautettavat-kentat [["yleiset/perustiedot" "muutoksen-lahde-oid"]]}
-                     :kohdeluokat ["varusteet/aidat"
-                                   "varusteet/kaiteet"
-                                   "varusteet/reunapaalut"
-                                   "varusteet/reunatuet"]
-                     :lauseke (keep identity
-                                ["joukossa"
-                                 ["yleiset/perustiedot"
-                                  "oid"]
-                                 oidit])}
-            {vastaus-str :body} (integraatiotapahtuma/laheta konteksti :http http-asetukset (json/write-str payload))
-            vastaus (:osumat (json/read-str vastaus-str :key-fn keyword))]
-        vastaus))
-    
-    (defn hae-urakat-valimaisilla-toimenpiteilla
-      "Hakee urakat joissa on välimäisiä varustetoimenpiteitä.
-             1. Hakee kaikki välimäiset toimenpiteet
-             2. Poimii varuste-OID:t
-             3. Hakee varusteet OID:eilla ja saa niiden muutoksen-lahde-oid:n (urakka-OID)
-             4. Hakee urakkojen nimet
-             
-             Palauttaa listan urakkoja: [{:oid '...' :nimi '...'}]"
-      [http-asetukset konteksti]
-      (let [;; 1. Hae kaikki välimäiset toimenpiteet
-            toimenpiteet (test-hae-kaikki-valimaiset-varuste-toimenpiteet http-asetukset konteksti)
-            _ (log/info "DEBUG: Haettiin" (count toimenpiteet) "toimenpidettä")
-            _ (when (seq toimenpiteet)
-                (log/info "DEBUG: Ensimmäinen toimenpide:" (clojure.pprint/pprint (first toimenpiteet))))
-    
-            ;; 2. Poimii varuste-OID:t
-            varuste-oidit (distinct (keep #(get-in % [:ominaisuudet :toimenpiteen-kohde]) toimenpiteet))
-            _ (log/info "DEBUG: Löydettiin" (count varuste-oidit) "varustetta välimäisillä toimenpiteillä")
-            _ (when (seq varuste-oidit)
-                (log/info "DEBUG: Ensimmäinen varuste-OID:" (first varuste-oidit)))
-    
-            ;; 3. Hae varusteet ja niiden muutoksen-lahde-oid (urakka-OID)
-            varusteet (when (seq varuste-oidit)
-                        (test-hae-varusteet-oideille varuste-oidit http-asetukset konteksti))
-            _ (log/info "DEBUG: Haettiin" (count varusteet) "varustetta")
-            _ (when (seq varusteet)
-                (log/info "DEBUG: Ensimmäinen varuste:" (pr-str (first varusteet))))
-    
-            ;; Suodatetaan vain maanteiden hoitourakan OID:t (alkavat 1.2.246.578.8.1.) - voi olla inventoiteja tai projekteja
-            urakka-oidit (distinct (keep (fn [varuste]
-                                           (let [oid (:muutoksen-lahde-oid varuste)]
-                                             (when (and oid (str/starts-with? oid "1.2.246.578.8.1."))
-                                               oid)))
-                                         varusteet))
-            _ (log/info "DEBUG: Löydettiin" (count urakka-oidit) "maanteiden hoitourakan OID:a") 
-
-            _ (when (seq urakka-oidit)
-                (log/info "DEBUG: Ensimmäinen urakka-OID:" (first urakka-oidit)))
-            _ (log/info "DEBUG: oidit urakoille" urakka-oidit "urakkaa")] 
-        urakka-oidit))
-    
-    (defn hae-urakat-valimaisilla-toimenpiteilla-wrapper []
-      (let [varusteet-integraatio (:velho-integraatio harja.palvelin.main/harja-jarjestelma)]
-        (integraatiotapahtuma/suorita-integraatio 
-          (:db varusteet-integraatio)
-          (:integraatioloki varusteet-integraatio)
-          "velho"
-          "urakoiden-haku"  ;; Käytetään olemassa olevaa nimeä!
-          nil  ;; ulkoinen-id (voi olla nil)
-          (fn [konteksti]  ;; tyonkulku-fn - saa kontekstin parametrina
-            (let [asetukset (:asetukset varusteet-integraatio)
-                  token (velho-yhteiset/hae-velho-token 
-                          (:token-url asetukset)
-                          (:varuste-kayttajatunnus asetukset)
-                          (:varuste-salasana asetukset)
-                          konteksti
-                          (fn [x] (log/error "Token-virhe" x)))
-                  http-asetukset {:metodi :POST
-                                  :otsikot (velho-yhteiset/velho-otsikot token)
-                                  :url (str (:varuste-api-juuri-url asetukset)
-                                            velho-yhteiset/hakupalvelu-url)}]
-              (hae-urakat-valimaisilla-toimenpiteilla http-asetukset konteksti))))))
-    
-    ;; Käytä hakua tästä - evaluoi kaikki muut funktiot ensin
-    (def urakat (hae-urakat-valimaisilla-toimenpiteilla-wrapper))
-    (clojure.pprint/pprint urakat))
-  
-
+      vastaus)))
