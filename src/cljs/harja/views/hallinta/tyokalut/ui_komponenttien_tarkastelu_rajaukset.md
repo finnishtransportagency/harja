@@ -47,6 +47,93 @@ näkymäkohtaisella CSS:llä.
 - Olemassa olevaa legacy-käyttöpaikkaa ei muuteta, ellei ticketissä ole erillistä
   porttaus- tai migraatioviipaletta.
 
+## 10 minuutin käyttösivu: näin teen uuden lomakeosion
+
+### 1. Hae rekisteristä (1 min)
+
+```bash
+lein komponenttirekisteri :id lomake
+lein komponenttirekisteri :id kenttaryhma
+lein komponenttirekisteri :ryhma lomakkeet
+```
+
+Tarkista `:suositus`: käytä `:uuteen-ui`-komponentteja. Vältä `:ei-suositusta`-komponentteja,
+kuten `livi-pudotusvalikko`, ja käytä niiden sijaan `tekstikentta`-syötettä.
+
+### 2. Valitse rakenne (1 min)
+
+`osio` → `lomake` → `kenttaryhma` (sisältää rekisteröidyn syötteen) → `toimintoryhma`
+(painikkeet) → `tilaviesti` (palaute). Näkymä omistaa arvon, tallennuksen ja tilan.
+Komponentti omistaa DOM:in ja `data-cy`-ankkurit.
+
+### 3. Kopioi esimerkki (5 min)
+
+Kopioi alla oleva koodi tiedostoon `src/cljs/harja/views/esimerkki/uusi_lomakeosio.cljs`.
+Namespace vastaa tiedoston polkua.
+
+```clojure
+(ns harja.views.esimerkki.uusi-lomakeosio
+  (:require [reagent.core :as r]
+            [harja.ui.kentat :as kentat]
+            [harja.ui.napit :as napit]
+            [harja.ui.perus :as ui]))
+
+(defn uusi-lomakeosio []
+  (r/with-let [nimi (r/atom "")
+               virhe? (r/atom false)
+               tallennettu? (r/atom false)]
+    (let [tallenna! (fn []
+                      (let [kelvollinen? (seq @nimi)]
+                        (reset! virhe? (not kelvollinen?))
+                        (reset! tallennettu? (boolean kelvollinen?))))]
+      [ui/osio {:id "uusi-lomakeosio"
+                :otsikko "Muokkaa nimeä"
+                :vali :keski}
+       [ui/lomake {:id "uusi-lomakeosio-lomake"
+                   :submit-fn tallenna!
+                   :vali :keski
+                   :data-cy "uusi-lomakeosio-lomake"}
+        [ui/kenttaryhma {:otsikko "Nimi"
+                         :id "uusi-lomakeosio-nimi"
+                         :ohje "Anna vähintään yksi merkki."
+                         :virhe (when @virhe? "Nimi puuttuu")
+                         :pakollinen? true}
+         (fn [{:keys [id disabled?]}]
+           [kentat/tee-kentta {:tyyppi :string
+                               :elementin-id id
+                               :disabled? disabled?
+                               :placeholder "Esimerkiksi Harja"}
+            nimi])]
+        [ui/toimintoryhma {:data-cy "uusi-lomakeosio-toiminnot"}
+         [napit/nappi "Tallenna" tallenna!
+          {:data-cy "uusi-lomakeosio-tallenna"}]]
+        [ui/tilaviesti {:tila (if @virhe? :virhe :onnistui)
+                        :viesti (cond @virhe? "Tallennus epäonnistui, tarkista lomake"
+                                      @tallennettu? "Nimi tallennettu")
+                        :data-cy "uusi-lomakeosio-tila"}]]])))
+```
+
+Huomioita esimerkistä:
+
+- Kenttä ei aseta omia ulkomarginaaleja. Väli tulee `osio`- ja `lomake`-rakenteen `:vali`-arvosta.
+- `kenttaryhma` antaa kentälle `:id`, `:aria-describedby`, `:aria-invalid`, `:aria-required` ja
+  `:disabled?`. Kentän pitää käyttää annettua `:id`:tä.
+- Syötteen arvo on käyttöpaikan atomi (`nimi`), ei komponentin callback-sopimus.
+
+### 4. Validoi (3 min)
+
+Aja rekisterihaku ja perus-testit. Ne kattavat rekisterin, sopimukset, simulaattorin,
+esimerkkisivut, bootstrap-luokat ja valinnat:
+
+```bash
+lein test harja.ui.perus-test harja.ui.perus.rekisteri-test harja.ui.perus.simulaattori-test harja.ui.perus.esimerkkisivut-test harja.ui.perus.bootstrap-luokat-test harja.ui.perus.valit-test
+```
+
+Jos muutat CSS:ää, aja `npm run build-css`. Jos muutat ClojureScriptiä, aja `lein compile-dev`.
+Selainvalidointi tehdään Playwrightilla, kun UI-polku vaatii sen.
+
+Lisää esimerkkisivu vasta, kun komponentti ja sen sopimus ovat rekisterissä ja testit vihreinä.
+
 ## Rakenne
 
 | Osa | Sijainti |
