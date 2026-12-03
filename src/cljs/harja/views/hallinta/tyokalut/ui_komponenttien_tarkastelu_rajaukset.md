@@ -186,13 +186,15 @@ Esimerkit ladataan käännösaikaisella makrolla, joten EDN-muutos ei laukaise a
 - Pudotusvalikon valinta välitetään `:valitse-fn`:lle täsmälleen samassa muodossa kuin vaihtoehto annettiin.
 - **Välisääntö:** komponentit eivät aseta ulkomarginaaleja. Lasten välin omistaa aina vanhempi `gap`-ominaisuudella ja nimetyllä tokenilla (`:pieni`, `:keski`, `:suuri`): `pino`, `vaaka`, `ruudukko`, `osio` ja `kortti` sekä niiden sisältö-wrapperit (`.ui-osio-sisalto`, `.ui-kortti-sisalto`). Jos lapset ovat kiinni toisissaan, korjaa vanhemman gap. Älä lisää lapselle marginaalia, spacer-CSS:ää, `* + *`-valitsinta tai `:margin`-asetusta API:in. Sivun ylä- ja alareunan tila on vanhemman paddingia. Valinnaisen sisällön ympärille ei tehdä tyhjää wrapperia. `harja.ui.perus.valit-test` valvoo sääntöä (juurielementeillä ei ulkomarginaalia, säiliöiden sisältö-wrapperit omistavat gapin). Legacy-komponenttien omia marginaaleja ei korjata ennen porttausvaihetta.
 - Layout-komponentit käyttävät nimettyjä Väylä-tokeneita (`:pieni`, `:keski`, `:suuri`) eivätkä vapaata CSS:ää. `vaaka` on vaakasuuntainen `flex`, `sailio` rajaa sivusisällön leveyden ja sisäreunan (valinnaisesti `:keskita? true` keskittää sen vaakasuunnassa), `ruudukko` on responsiivinen 1–6-palstainen CSS-grid ja `osio` on semanttinen otsikollinen alue.
-- Valinta layout-komponenttien välillä:
-  - `pino`: lapset peräkkäin pystyssä. Oletusvalinta, kun sisältö on lineaarista.
+- Valitse ensin asettelu:
+  - `pino`: lapset peräkkäin pystyssä. Oletusvalinta, kun yksi sisältövirta.
   - `vaaka`: lapset vierekkäin samalla rivillä. Käytä napeille ja lyhyille tiedoille.
-  - `ruudukko`: samankaltaiset kohteet useassa sarakkeessa, esimerkiksi kortit.
-  - `osio`: nimetty sisältöalue otsikolla (`:id` ja `:otsikko` pakollisia). Omistaa lastensa välin.
-  - `sailio`: ei välejä eikä otsikkoa. Rajaa leveyden ja sisäreunan, ja sisällä valitaan pino, vaaka tai osio.
-- Vaikutusten kokeilu: Layout-leikkikenttä (valikon kohta "Layout-leikkikenttä") ehdottaa käyttötarkoituksen perusteella yleisen komponenttiyhdistelmän, näyttää sen esikatselussa ja tuottaa kopioitavan rakenteen. Samalla sivulla voi edelleen kokeilla yksittäisen komponentin asetuksia ja vertailla eri layout-komponentteja.
+  - `ruudukko`: samankaltaiset kohteet useassa sarakkeessa, esimerkiksi kortit. Pysyvään yhden palstan sisältöön käytä `pino`-komponenttia.
+- Lisää rakenne vain tarvittaessa:
+  - `osio`: nimetty sisältöalue otsikolla (`:id` ja `:otsikko` pakollisia). Osio omistaa lastensa välin, joten sen alle ei lisätä `pino`-komponenttia pelkän välin vuoksi. `pino` tarvitaan vain silloin, kun sisälle rajataan itsenäinen aliryhmä.
+  - `sailio`: ei välejä eikä otsikkoa. Rajaa leveyden ja sisäreunan. Sen sisällä valitaan asettelukomponentti tai otsikollinen `osio`.
+- Yleiset yhdistelmät ovat sivun runko `sailio` → `osio`, lomakeosio `osio`, toimintorivi `vaaka`, korttiryhmä `ruudukko` → `kortti` ja useat sivun osiot `sailio` → `pino` → useita `osio`-komponentteja.
+- Vaikutusten kokeilu: Layout-leikkikenttä (valikon kohta "Layout-leikkikenttä") kysyy ensin käyttötarkoituksen, näyttää suositellun komponenttiyhdistelmän ja tuottaa kopioitavan rakenteen. Vertailu jakaa komponentit asettelu- ja rakennekomponentteihin. Samalla sivulla voi edelleen kokeilla yksittäisen komponentin asetuksia.
 - `:sivuleveys` tarjoaa `:pieni`, `:keski`, `:suuri` ja `:taysi` -arvot. `:taysi` käyttää vanhemman koko käytettävissä olevan leveyden.
 - `:kenttaleveys` tarjoaa `:pieni`, `:keski`, `:suuri`, `:sisalto` ja `:taysi` -arvot. `:sisalto` käyttää `fit-content`-leveyttä tuotannon sisällön mittaiseen kontrolliin; pikseliarvoa ei lisätä käyttöpaikkaan.
 - `:tekstintasaus` tarjoaa `:alku`, `:keskelle` ja `:loppu` -arvot. `tietolista` käyttää sitä `:arvojen-tasaus`-asetuksen kautta ja palauttaa tasauksen kapealla näytöllä alkuun.

@@ -4,7 +4,9 @@
   (:require [reagent.core :as r]
             [harja.ui.perus :as ui]))
 
-(def ^:private rakenteet [:sailio :osio :pino :vaaka :ruudukko])
+(def ^:private asettelukomponentit [:pino :vaaka :ruudukko])
+(def ^:private rakennekomponentit [:sailio :osio])
+(def ^:private rakenteet (into asettelukomponentit rakennekomponentit))
 (def ^:private valit [:pieni :keski :suuri])
 (def ^:private tasaukset [:alku :keskelle :loppu :valiin])
 (def ^:private palstamaarat [1 2 3 4 5 6])
@@ -12,20 +14,36 @@
 (def ^:private kayttotarkoitukset
   [{:id :sivun-runko
     :nimi "Sivun runko"
-    :polku [:sailio :osio :pino]
-    :perustelu "Säiliö rajaa sivun leveyden, osio ryhmittelee sisällön ja pino asettaa sisällöt allekkain."}
+    :polku [:sailio :osio]
+    :perustelu "Säiliö rajaa sivun leveyden ja osio ryhmittelee sisällön. Osio omistaa omien lastensa välin."}
    {:id :lomakeosio
     :nimi "Lomakeosio"
-    :polku [:osio :pino]
-    :perustelu "Osio antaa lomakealueelle otsikon, ja pino omistaa kenttien pystysuuntaisen välin."}
+    :polku [:osio]
+    :perustelu "Osio antaa lomakealueelle otsikon ja omistaa kenttien välisen välin. Pinolle ei ole lisätarvetta."}
    {:id :toimintorivi
     :nimi "Toimintorivi"
     :polku [:vaaka]
     :perustelu "Vaaka asettaa painikkeet tai muut toiminnot riviin ja ohjaa niiden tasausta."}
    {:id :palstasisalto
-    :nimi "Sisältö palstoihin"
+    :nimi "Kortit palstoihin"
     :polku [:ruudukko]
-    :perustelu "Ruudukko jakaa samantyyppiset sisältöalueet tasaisiin palstoihin."}])
+    :lehtikomponentti :kortti
+    :perustelu "Ruudukko jakaa kortit palstoihin. Jokainen kortti omistaa oman sisällönsä välin."}
+   {:id :useita-osioita
+    :nimi "Useita osioita sivulla"
+    :polku [:sailio :pino]
+    :lehtikomponentti :osio
+    :perustelu "Säiliö rajaa sivun leveyden ja pino omistaa itsenäisten osioiden välisen välin."}])
+
+(def ^:private vertailuryhmat
+  [{:id :asettelu
+    :otsikko "1. Valitse asettelu"
+    :kuvaus "Pino, vaaka ja ruudukko ratkaisevat sen, miten lapset sijoittuvat."
+    :komponentit asettelukomponentit}
+   {:id :rakenne
+    :otsikko "2. Lisää rakenne vain tarvittaessa"
+    :kuvaus "Säiliö rajaa sivun mitat. Osio lisää otsikon ja semanttisen sisältöalueen."
+    :komponentit rakennekomponentit}])
 
 (def ^:private oletukset
   {:kayttotarkoitus :lomakeosio
@@ -89,7 +107,7 @@
     :ruudukko {:palstoja palstoja :vali vali}))
 
 (defn- suositus-hiccup
-  [polku tila tunnus]
+  [polku tila tunnus lehtikomponentti]
   (let [[rakenne & loput] polku
         komponentti (case rakenne
                       :sailio ui/sailio
@@ -98,18 +116,47 @@
                       :vaaka ui/vaaka
                       :ruudukko ui/ruudukko)
         sisalto (if (seq loput)
-                  [(suositus-hiccup loput tila tunnus)]
-                  (lapset))]
+                  [(suositus-hiccup loput tila tunnus lehtikomponentti)]
+                  (case lehtikomponentti
+                    :osio (for [i (range 1 3)]
+                            ^{:key i}
+                            [ui/osio {:id (str tunnus "-osio-" i)
+                                      :otsikko (str "Osio " i)
+                                      :vali (:vali tila)}
+                             [:div.ui-tarkastelu-leikkikentta-lapsi (str "Osion " i " sisältö")]])
+                    :kortti (for [i (range 1 4)]
+                              ^{:key i}
+                              [ui/kortti {:id (str tunnus "-kortti-" i)
+                                          :otsikko (str "Kortti " i)}
+                               [:div.ui-tarkastelu-leikkikentta-lapsi (str "Kortin " i " sisältö")]])
+                    (lapset)))]
     (into [komponentti (rakenne-asetukset rakenne tila tunnus)] sisalto)))
 
 (defn- suositus-koodi
-  [polku tila sisennys]
+  [polku tila sisennys lehtikomponentti]
   (let [[rakenne & loput] polku
         asetukset (rakenne-asetukset rakenne tila "suositus")
         sisennys-teksti (apply str (repeat sisennys "  "))
         lapsi (if (seq loput)
-                (str "\n" (suositus-koodi loput tila (inc sisennys)))
-                (str "\n" (apply str (repeat (inc sisennys) "  ")) "...lapset"))]
+                (str "\n" (suositus-koodi loput tila (inc sisennys) lehtikomponentti))
+                (case lehtikomponentti
+                  :osio (str "\n"
+                             (apply str (repeat (inc sisennys) "  "))
+                             "[ui/osio {:id \"osio-1\" :otsikko \"Osio 1\"}\n"
+                             (apply str (repeat (+ 2 sisennys) "  "))
+                             " ...sisalto]\n"
+                             (apply str (repeat (inc sisennys) "  "))
+                             "[ui/osio {:id \"osio-2\" :otsikko \"Osio 2\"}\n"
+                             (apply str (repeat (+ 2 sisennys) "  "))
+                             " ...sisalto]")
+                  :kortti (str "\n"
+                               (apply str (repeat (inc sisennys) "  "))
+                               "[ui/kortti {:id \"kortti-1\" :otsikko \"Kortti 1\"}\n"
+                               (apply str (repeat (+ 2 sisennys) "  "))
+                               " ...sisalto]\n"
+                               (apply str (repeat (inc sisennys) "  "))
+                               "...muut-kortit")
+                  (str "\n" (apply str (repeat (inc sisennys) "  ")) "...lapset")))]
     (str sisennys-teksti
          "[ui/" (name rakenne) " " (pr-str asetukset)
          lapsi
@@ -159,31 +206,40 @@
 (defn- vertailu
   "Renderöi jokaisen rakenteen samalla lapsijoukolla oletusasetuksin, jotta erot näkyvät rinnakkain."
   []
-  [:div.ui-tarkastelu-leikkikentta-vertailu
-   {:data-cy "ui-komponenttien-tarkastelu-leikkikentta-vertailu"}
-   (for [rakenne rakenteet]
-     (let [ohje (get vertailun-ohjeet rakenne)]
-       ^{:key rakenne}
-       [:div.ui-tarkastelu-leikkikentta-vertailu-kortti
-        [:h4 (name rakenne)]
-        [:div [:strong "Käytä kun: "] (:kayta-kun ohje)]
-        [:div [:strong "Älä käytä kun: "] (:ala-kayta-kun ohje)]
-        [:div.ui-tarkastelu-variaatio-esimerkki
-         (esikatselu-hiccup (assoc oletukset :rakenne rakenne) (str "vertailu-" (name rakenne)))]]))])
+  [ui/pino {:vali :suuri
+            :data-cy "ui-komponenttien-tarkastelu-leikkikentta-vertailu"}
+   (for [{:keys [id otsikko kuvaus komponentit]} vertailuryhmat]
+     ^{:key id}
+     [:section.ui-tarkastelu-leikkikentta-vertailuryhma
+      [:h3 otsikko]
+      [:div.ui-tarkastelu-leikkikentta-vertailuryhma-kuvaus kuvaus]
+      [:div.ui-tarkastelu-leikkikentta-vertailu
+       (for [rakenne komponentit]
+         (let [ohje (get vertailun-ohjeet rakenne)]
+           ^{:key rakenne}
+           [:div.ui-tarkastelu-leikkikentta-vertailu-kortti
+            [:h4 (name rakenne)]
+            [:div [:strong "Käytä kun: "] (:kayta-kun ohje)]
+            [:div [:strong "Älä käytä kun: "] (:ala-kayta-kun ohje)]
+            [:div.ui-tarkastelu-variaatio-esimerkki
+             (esikatselu-hiccup (assoc oletukset :rakenne rakenne)
+                                (str "vertailu-" (name rakenne)))]]))]])])
 
 (defn- suositus [tila]
-  (let [{:keys [polku nimi perustelu]} (kayttotarkoitus (:kayttotarkoitus tila))]
+  (let [{:keys [polku nimi perustelu lehtikomponentti]}
+        (kayttotarkoitus (:kayttotarkoitus tila))]
     [ui/kortti {:id "ui-leikkikentta-suositus"
                 :data-cy "ui-komponenttien-tarkastelu-leikkikentta-suositus"
                 :otsikko "Suositus"
                 :kuvaus (str nimi ": " perustelu)}
      [:div.ui-tarkastelu-leikkikentta-polku
       [:strong "Rakenne: "]
-      (interpose " → " (map name polku))]
+      (interpose " → " (map name (cond-> polku
+                                    lehtikomponentti (conj lehtikomponentti))))]
      [:div.ui-tarkastelu-variaatio-esimerkki
-      (suositus-hiccup polku tila "suositus")]
+      (suositus-hiccup polku tila "suositus" lehtikomponentti)]
      [:pre.ui-tarkastelu-leikkikentta-koodi
-      (suositus-koodi polku tila 0)]]))
+      (suositus-koodi polku tila 0 lehtikomponentti)]]))
 
 (defn sivu
   "Layout-leikkikentän näkymä. Tila on paikallinen, joten se ei vuoda muihin tarkastelusivun näkymiin."
@@ -193,6 +249,12 @@
       [:section.ui-tarkastelu-leikkikentta
        {:data-cy "ui-komponenttien-tarkastelu-leikkikentta"}
        [ui/pino {:vali :suuri}
+        [ui/pino {:vali :pieni}
+         [:h2.ui-tarkastelu-leikkikentta-otsikko "Valitse asettelu ennen rakennetta"]
+         [:div.ui-tarkastelu-leikkikentta-valintaohje
+          [:strong "1. Asettelu: "] "pino, vaaka tai ruudukko"]
+         [:div.ui-tarkastelu-leikkikentta-valintaohje
+          [:strong "2. Rakenne: "] "sailio tai osio vain, jos sisällölle tarvitaan rajaus tai otsikollinen semantiikka"]]
         [:div.ui-tarkastelu-variaatiot-ohjaimet
          [kayttotarkoitus-valitsin asetukset]]
         [suositus tila]
