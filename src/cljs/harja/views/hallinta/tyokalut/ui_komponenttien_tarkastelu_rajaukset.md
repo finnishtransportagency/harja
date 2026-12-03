@@ -122,6 +122,19 @@ Esimerkit ladataan käännösaikaisella makrolla, joten EDN-muutos ei laukaise a
 - `:yhteiset-variantit` yhdistää yhteisen palautesanaston (`palaute-variantit`: `:onnistui`, `:info`, `:varoitus`, `:virhe`) komponentin omaan arvoon, esim. viestin `:luokka`-arvoon. Palautekomponentin pitää antaa kartta, ja avainten pitää kuulua yhteiseen sanastoon. Kartassa saa olla vain ne variantit, joille komponentilla on vastine (info-laatikolla ei ole virhevarianttia).
 - Palautekomponentit ovat ryhmässä `:palautteet`. Yhteinen varianttisanasto on `palaute-variantit` (`:onnistui`, `:info`, `:varoitus`, `:virhe`). Komponenttien olemassa olevia variantteja ei ole vielä nimetty uudelleen.
 
+## Tarkastelusivun raakojen kontrollien poikkeukset
+
+Sivusimulaattorin ja tarkastelurungon omat kontrollit käyttävät `harja.ui.napit/nappi`- ja `kentat/tee-kentta`-polkuja aina, kun ne riittävät. Näissä käyttöliittymissä raakoja `[:button]`-, `[:select]`- ja `[:textarea]`-elementtejä saa käyttää vain alla luetelluissa nimetyissä funktioissa. Komponenttiesikatseluissa legacy-komponentteja käytetään tarkoituksella demonstroimaan nykyistä tuotantokäyttöä; ne eivät kuulu tähän poikkeuslistaan. Uusi simulaattorin tai rungon poikkeus lisätään ensin tähän taulukkoon. Selaintodennus tarkistaa shared-kontrollien valinnat, napin callbackin ja renderöidyn tuloksen käyttäjän toimina.
+
+| Funktio | Tiedosto | Raaka elementti | Perustelu |
+| --- | --- | --- | --- |
+| `syotekentta` | `ui_komponenttien_tarkastelu/simulaattori.cljs` | `[:textarea]` | Shared tekstialue (`kentat/tee-kentta :text`) katkaisee muutokset oletuksena 256 merkkiin eikä tue `:data-cy`-asetusta. EDN-lähde ei mahdu siihen. |
+| `koko-levea-tila-nappi` | `ui_komponenttien_tarkastelu/simulaattori.cljs` | `[:button]` | `napit/nappi` ei välitä `aria-pressed`-tilaa, ja koko leveän tilan pitää olla saavutettavasti kerrottu. |
+| `navigaatio` | `ui_komponenttien_tarkastelu/kehys.cljs` | `[:button]` | `napit/nappi` ei välitä `aria-current`-tilaa eikä hyväksy hiccup-lapsia (`legacy-paatos-merkki`). |
+| `variaation-valitsin` | `ui_komponenttien_tarkastelu/kehys.cljs` | `[:select]` | Shared `valinta` on `:vanha` livi-pudotusvalikko. `radio-group` vaihtaisi kontrollin tyypin ja asettelun, joten kumpaakaan ei oteta käyttöön ilman erillistä päätöstä. |
+
+Muut sivusimulaattorin ja tarkastelurungon kontrollit ovat shared-polkuja. "Palauta esimerkki" ja "Palauta oletus" ovat `napit/nappi`-kutsuja. Sivun tilan valinta on `kentat/tee-kentta :radio-group` (`:vayla-tyyli? true`, `:nayta-rivina? true`). Sen ankkuri `ui-simulaattori-sivutila` ja `role="radiogroup"` ovat ympäröivässä `div`-elementissä, koska `radio-group` ei tue `:data-cy`- eikä `:id`-asetusta. Valinta päivittää suoraan `sivutila`-atomin.
+
 ## Livi-pudotusvalikon sopimus
 
 ### Suositus ja vastuut

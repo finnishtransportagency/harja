@@ -6,6 +6,7 @@
   sopimusruudun ankkurit eivät voi erota toisistaan."
   (:require [clojure.string :as str]
             [reagent.core :as r]
+            [harja.ui.napit :as napit]
             [harja.ui.perus :as ui]
             [harja.ui.perus.sanasto :as sanasto]
             [harja.ui.perus.rekisteri :as rekisteri]))
@@ -54,6 +55,8 @@
     sopimus]])
 
 (defn navigaatio
+  "Poikkeus: raa'at napit, koska `napit/nappi` ei välitä `aria-current`-tilaa eikä hyväksy
+  hiccup-lapsia (`legacy-paatos-merkki`)."
   [{:keys [otsikko ryhmat valittu valitse-fn nayta-elinkaaripaatos? data-cy]
     :or {nayta-elinkaaripaatos? true
          data-cy "ui-komponenttien-tarkastelu-komponenttiluettelo"}}]
@@ -98,6 +101,18 @@
                 :luokka "ui-tarkastelu-kortti"}
      (into [ui/pino {}] lapset)]))
 
+(defn- variaation-valitsin
+  "Poikkeus: raaka select. Shared `valinta` on `:vanha` livi-pudotusvalikko, ja `radio-group`
+  muuttaisi kontrollin tyypin ja asettelun, joten kumpaakaan ei oteta käyttöön ilman päätöstä."
+  [{:keys [id data-cy arvo arvot]} muutos-fn]
+  [:select {:id id
+            :data-cy data-cy
+            :value (name arvo)
+            :on-change #(muutos-fn (keyword (.. % -target -value)))}
+   (for [vaihtoehto arvot]
+     ^{:key vaihtoehto}
+     [:option {:value (name vaihtoehto)} (name vaihtoehto)])])
+
 (defn sanastovariaatiot
   "Näyttää komponentin jaettujen sanastojen interaktiiviset variaatiot.
 
@@ -118,18 +133,15 @@
               ^{:key asetus}
               [:label {:for valitsin-id}
                [:span (str (name asetus) " (oletus " (name oletus) ")")]
-               [:select {:id valitsin-id
-                         :data-cy (str (ankkuri komponentti) "-variaatio-" (name asetus))
-                         :value (name (get @valinnat asetus))
-                         :on-change #(swap! valinnat assoc asetus
-                                       (keyword (.. % -target -value)))}
-                (for [arvo arvot]
-                  ^{:key arvo}
-                  [:option {:value (name arvo)} (name arvo)])]]))
-          [:button {:type "button"
-                    :data-cy (str (ankkuri komponentti) "-variaatiot-palauta")
-                    :on-click #(reset! valinnat oletukset)}
-           "Palauta oletus"]]
+               [variaation-valitsin {:id valitsin-id
+                                     :data-cy (str (ankkuri komponentti) "-variaatio-" (name asetus))
+                                     :arvo (get @valinnat asetus)
+                                     :arvot arvot}
+                #(swap! valinnat assoc asetus %)]]))
+          [napit/nappi "Palauta oletus"
+           #(reset! valinnat oletukset)
+           {:variantti :toissijainen
+            :data-cy (str (ankkuri komponentti) "-variaatiot-palauta")}]]
          [:div.ui-tarkastelu-variaatio-esimerkki
           {:data-cy (str (ankkuri komponentti) "-variaatio-esimerkki")}
           [renderoi @valinnat]]]))))

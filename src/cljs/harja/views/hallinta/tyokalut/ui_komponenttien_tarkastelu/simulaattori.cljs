@@ -4,10 +4,11 @@
             [cljs.reader :as reader]
             [clojure.string :as str]
             [reagent.core :as r]
+            [harja.ui.kentat :as kentat]
+            [harja.ui.napit :as napit]
             [harja.ui.perus :as ui]
             [harja.ui.perus.esimerkkisivut :as esimerkkisivut]
             [harja.ui.perus.simulaattori :as sopimus]
-            [harja.ui.yleiset :as yleiset]
             [harja.views.hallinta.tyokalut.ui-komponenttien-tarkastelu.rekisterointi :as rekisterointi]))
 
 (def ^:private oletusesimerkki :lomake-perus)
@@ -54,7 +55,10 @@
     (when esimerkki-id
       (reset! syote (esimerkin-teksti esimerkki-id)))))
 
-(defn- syotekentta []
+(defn- syotekentta
+  "Poikkeus: raaka textarea. Shared tekstialue (`kentat/tee-kentta :text`) katkaisee muutokset
+  oletuksena 256 merkkiin eikä tue `:data-cy`-asetusta, joten EDN-lähde ei mahdu siihen."
+  []
   [:div.ui-simulaattori-syotteet
    [:label {:for "ui-simulaattori-syote"} "EDN-lähde"]
    [:textarea.ui-simulaattori-syote
@@ -64,10 +68,10 @@
      :spell-check false
      :value @syote
      :on-change #(reset! syote (.. % -target -value))}]
-   [:button {:type "button"
-             :data-cy "ui-simulaattori-palauta"
-             :on-click #(valitse-esimerkki! (or @valittu-esimerkki oletusesimerkki))}
-    "Palauta esimerkki"]])
+   [napit/nappi "Palauta esimerkki"
+    #(valitse-esimerkki! (or @valittu-esimerkki oletusesimerkki))
+    {:variantti :toissijainen
+     :data-cy "ui-simulaattori-palauta"}]])
 
 (defn lahde
   []
@@ -107,15 +111,31 @@
                        :data-cy "ui-simulaattori-validointi-tila"}]])))
 
 (defn- sivutilavalinta [sivutila]
-  [yleiset/pudotusvalikko
-   "Sivun tila"
-   {:data-cy "ui-simulaattori-sivutila"
-    :elementin-id "ui-simulaattori-sivutila"
-    :valinta @sivutila
-    :valitse-fn #(reset! sivutila %)
-    :format-fn #(-> % sopimus/sivutila :nimi)
-    :vayla-tyyli? true}
-   (mapv :id sopimus/sivutilat)])
+  [:div {:id "ui-simulaattori-sivutila"
+         :data-cy "ui-simulaattori-sivutila"
+         :role "radiogroup"
+         :aria-labelledby "ui-simulaattori-sivutila-otsikko"}
+   [:p.ui-tarkastelu-ylaotsikko {:id "ui-simulaattori-sivutila-otsikko"} "Sivun tila"]
+   [kentat/tee-kentta
+    {:tyyppi :radio-group
+     :vaihtoehdot (mapv :id sopimus/sivutilat)
+     :vaihtoehto-nayta #(-> % sopimus/sivutila :nimi)
+     :nayta-rivina? true
+     :vayla-tyyli? true}
+    sivutila]])
+
+(defn- koko-levea-tila-nappi
+  "Poikkeus: raaka button, koska `napit/nappi` ei välitä `aria-pressed`-tilaa."
+  [koko-levea?]
+  [:button {:type "button"
+            :class (str "nappi-toissijainen"
+                        (when @koko-levea? " aktiivinen"))
+            :data-cy "ui-simulaattori-koko-levea"
+            :aria-pressed (str @koko-levea?)
+            :on-click #(swap! koko-levea? not)}
+   (if @koko-levea?
+     "Palaa normaalitilaan"
+     "Koko leveä tila")])
 
 (defn- puu [tila]
   (let [{:keys [puu virhe]} @luettu-syote]
@@ -158,15 +178,7 @@
        [ui/pino {:data-cy "ui-simulaattori"}
         [:div.ui-simulaattori-tyokalurivi
          [sivutilavalinta sivutila]
-         [:button {:type "button"
-                   :class (str "nappi-toissijainen"
-                               (when @koko-levea? " aktiivinen"))
-                   :data-cy "ui-simulaattori-koko-levea"
-                   :aria-pressed (str @koko-levea?)
-                   :on-click #(swap! koko-levea? not)}
-          (if @koko-levea?
-            "Palaa normaalitilaan"
-            "Koko leveä tila")]]
+         [koko-levea-tila-nappi koko-levea?]]
         [:div.ui-simulaattori-tyopoyta {:data-cy "ui-simulaattori-tyopoyta"}
          [puu tila-atomi]
          [validointi]]
