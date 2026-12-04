@@ -7,12 +7,12 @@
             [harja.domain.oikeudet :as oikeudet]
             [harja.palvelin.integraatiot.sampo.kasittely.maksuerat :as kasittely-maksuerat]
             [harja.palvelin.komponentit.http-palvelin :refer [julkaise-palvelu poista-palvelut]]
-              [harja.palvelin.tyokalut.jatkuva-ajo :as jatkuva-ajo]
+            [harja.palvelin.tyokalut.jatkuva-ajo :as jatkuva-ajo]
             [harja.pvm :as pvm]
             [clj-time.coerce :as c]
             [taoensso.timbre :as log]
             [harja.kyselyt.ajastetut-tehtavat-kyselyt :as ajastetut-tehtavat-kyselyt]
-              [harja.kyselyt.konversio :as konversio]
+            [harja.kyselyt.konversio :as konversio]
             [harja.kyselyt.maksuerat :as maksuerat-kyselyt]
             [harja.kyselyt.kustannussuunnitelmat :as kustannussuunnitelma-kyselyt]
             [harja.kyselyt.tieturvallisuuspeitto :as tieturvallisuuspeitto-kyselyt]))
@@ -34,7 +34,7 @@
 (s/def ::onnistunut (s/nilable boolean?))
 (s/def ::virheviesti (s/nilable string?))
 (s/def ::tila
-       #{"aloitettu" "kaynnissa" "budjetti-taynna" "pysaytetty" "valmis" "virhe"})
+  #{"aloitettu" "kaynnissa" "budjetti-taynna" "pysaytetty" "valmis" "virhe"})
 (s/def ::rajaus map?)
 (s/def ::virhe-tiedot (s/nilable map?))
 (s/def ::id pos-int?)
@@ -115,28 +115,28 @@
   rivi)
 
 (s/def ::historiatayton-lokirivi
-       (s/keys :req-un [::id ::tila ::kaynnistetty ::valmistunut
-                        ::kasitelty-maara ::maksimikesto-sekunteina
-                        ::onnistunut ::rajaus
-                        ::virhe-tiedot]))
+  (s/keys :req-un [::id ::tila ::kaynnistetty ::valmistunut
+                   ::kasitelty-maara ::maksimikesto-sekunteina
+                   ::onnistunut ::rajaus
+                   ::virhe-tiedot]))
 
 (defn- hae-viimeisin-historiataytto! [db]
-       (when-let [rivi
-                  (first
-                   (ajastetut-tehtavat-kyselyt/hae-viimeisin-jatkuva-ajo
-                    db
-                    {:tyyppi tieturvallisuuspeitto/+historiatayton-ajotyyppi+
-                     :lukon_tunniste tieturvallisuuspeitto/+lukon-tunniste+
-                     :lukon_vanhenemisaika
-                     tieturvallisuuspeitto/+lukon-vanhenemisaika-sekunteina+}))]
-                 (varmista-kyselytulos!
-                  ::historiatayton-lokirivi
-                  (-> rivi
-                    (update :rajaus konversio/jsonb->clojuremap)
-                    (update :virhe-tiedot konversio/jsonb->clojuremap)
-                    (update :virhe-tiedot #(some-> %
-                                                   (select-keys [:tyoyksikko]))))
-                  "Tieturvallisuuspeiton historiatäytön loki ei vastaa odotettua muotoa")))
+  (when-let [rivi
+             (first
+              (ajastetut-tehtavat-kyselyt/hae-viimeisin-jatkuva-ajo
+               db
+               {:tyyppi tieturvallisuuspeitto/+historiatayton-ajotyyppi+
+                :lukon_tunniste tieturvallisuuspeitto/+lukon-tunniste+
+                :lukon_vanhenemisaika
+                tieturvallisuuspeitto/+lukon-vanhenemisaika-sekunteina+}))]
+    (varmista-kyselytulos!
+     ::historiatayton-lokirivi
+     (-> rivi
+         (update :rajaus konversio/jsonb->clojuremap)
+         (update :virhe-tiedot konversio/jsonb->clojuremap)
+         (update :virhe-tiedot #(some-> %
+                                        (select-keys [:tyoyksikko]))))
+     "Tieturvallisuuspeiton historiatäytön loki ei vastaa odotettua muotoa")))
 
 (defn hae-tieturvallisuuspeiton-ajotiedot [db kayttaja]
   (oikeudet/vaadi-kirjoitusoikeus oikeudet/hallinta-toteumatyokalu kayttaja)
@@ -153,17 +153,17 @@
                                (first
                                  (ajastetut-tehtavat-kyselyt/hae-viimeisin-onnistunut-tieturvallisuuspeiton-paivitys
                                    db))
-                                  "Tieturvallisuuspeiton viimeisin onnistunut ajo ei vastaa odotettua muotoa")
-            ajon-rajaukset (hae-ajon-rajaukset! db)]
-           {:urakat (muodosta-urakkavalinnat ajon-rajaukset)
-            :elinvoimakeskukset
-            (->> ajon-rajaukset
-              (map #(select-keys % [:evk-id :evk-nimi]))
-              distinct
-              (sort-by :evk-nimi)
-              vec)
+                              "Tieturvallisuuspeiton viimeisin onnistunut ajo ei vastaa odotettua muotoa")
+        ajon-rajaukset (hae-ajon-rajaukset! db)]
+    {:urakat (muodosta-urakkavalinnat ajon-rajaukset)
+     :elinvoimakeskukset
+     (->> ajon-rajaukset
+          (map #(select-keys % [:evk-id :evk-nimi]))
+          distinct
+          (sort-by :evk-nimi)
+          vec)
      :oletus-erankoko tieturvallisuuspeitto/+oletus-erankoko+
-            :oletus-historiatayton-maksimikesto-sekunteina (* 30 60)
+     :oletus-historiatayton-maksimikesto-sekunteina (* 30 60)
      :laskettavia-yhteensa
      (count
        (tieturvallisuuspeitto-kyselyt/hae-laskettavat-jaksot
@@ -177,12 +177,12 @@
           :hoitovuosi_annettu false
           :hoitokauden_alkuvuosi nil}))
      :viimeisin-yritys viimeisin-yritys
-            :viimeisin-onnistunut viimeisin-onnistunut
-            :viimeisin-historiataytto (hae-viimeisin-historiataytto! db)
-            :historiatayton-minimikesto-sekunteina
-            jatkuva-ajo/+minimi-aikabudjetti-sekunteina+
-            :historiatayton-maksimikesto-sekunteina
-            jatkuva-ajo/+maksimi-aikabudjetti-sekunteina+}))
+     :viimeisin-onnistunut viimeisin-onnistunut
+     :viimeisin-historiataytto (hae-viimeisin-historiataytto! db)
+     :historiatayton-minimikesto-sekunteina
+     jatkuva-ajo/+minimi-aikabudjetti-sekunteina+
+     :historiatayton-maksimikesto-sekunteina
+     jatkuva-ajo/+maksimi-aikabudjetti-sekunteina+}))
 
 (defn aja-tieturvallisuuspeitto [db kayttaja tiedot]
   (oikeudet/vaadi-kirjoitusoikeus oikeudet/hallinta-toteumatyokalu kayttaja)
@@ -199,28 +199,28 @@
        :viesti "Tieturvallisuuspeiton päivitys epäonnistui. Tarkista palvelinloki."})))
 
 (defn aja-tieturvallisuuspeiton-historiataytto [db kayttaja tiedot]
-      (oikeudet/vaadi-kirjoitusoikeus oikeudet/hallinta-toteumatyokalu kayttaja)
-      (tieturvallisuuspeitto/muodosta-historiatayton-aloitus tiedot)
-      (varmista-olemassa-olevat-rajaukset! (hae-ajon-rajaukset! db) tiedot)
-      (future
-       (try
-        (tieturvallisuuspeitto/aja-tieturvallisuuspeiton-historiataytto
-         db tiedot)
-        (catch Exception e
-               (log/error e "Tieturvallisuuspeiton historiatäyttö epäonnistui"
-                          {:rajaus tiedot}))))
-      {:tila :aloitettu})
+  (oikeudet/vaadi-kirjoitusoikeus oikeudet/hallinta-toteumatyokalu kayttaja)
+  (tieturvallisuuspeitto/muodosta-historiatayton-aloitus tiedot)
+  (varmista-olemassa-olevat-rajaukset! (hae-ajon-rajaukset! db) tiedot)
+  (future
+    (try
+      (tieturvallisuuspeitto/aja-tieturvallisuuspeiton-historiataytto
+       db tiedot)
+      (catch Exception e
+        (log/error e "Tieturvallisuuspeiton historiatäyttö epäonnistui"
+                   {:rajaus tiedot}))))
+  {:tila :aloitettu})
 
 (defn pysayta-tieturvallisuuspeiton-historiataytto [db kayttaja]
-      (oikeudet/vaadi-kirjoitusoikeus oikeudet/hallinta-toteumatyokalu kayttaja)
-      (let [ajo (hae-viimeisin-historiataytto! db)]
-           (if (contains? #{"aloitettu" "kaynnissa"} (:tila ajo))
-               (if (pos?
-                    (ajastetut-tehtavat-kyselyt/pyyda-jatkuvan-ajon-pysaytysta!
-                     db {:id (:id ajo)}))
-                   {:tila :pysaytys-pyydetty}
-                   {:tila :ei-kaynnissa})
-               {:tila :ei-kaynnissa})))
+  (oikeudet/vaadi-kirjoitusoikeus oikeudet/hallinta-toteumatyokalu kayttaja)
+  (let [ajo (hae-viimeisin-historiataytto! db)]
+    (if (contains? #{"aloitettu" "kaynnissa"} (:tila ajo))
+      (if (pos?
+           (ajastetut-tehtavat-kyselyt/pyyda-jatkuvan-ajon-pysaytysta!
+            db {:id (:id ajo)}))
+        {:tila :pysaytys-pyydetty}
+        {:tila :ei-kaynnissa})
+      {:tila :ei-kaynnissa})))
 
 (defn- aja-kustannusarviot-toteumiksi
   "Kustannusarvioitu_tyo tauluun tallennetaan budjetoidut kustannukset. Niistä osa generoituu kuukauden vaihteessa
@@ -273,17 +273,17 @@
       (fn [kayttaja tiedot]
         (aja-tieturvallisuuspeitto db kayttaja tiedot))
       {:kysely-spec ::ajon-kysely})
-                  (julkaise-palvelu
-                   http-palvelin
-                   :aja-tieturvallisuuspeiton-historiataytto
-                   (fn [kayttaja tiedot]
-                       (aja-tieturvallisuuspeiton-historiataytto db kayttaja tiedot))
-                   {:kysely-spec ::tieturvallisuuspeitto/historiatayton-rajaus})
-                  (julkaise-palvelu
-                   http-palvelin
-                   :pysayta-tieturvallisuuspeiton-historiataytto
-                   (fn [kayttaja _tiedot]
-                       (pysayta-tieturvallisuuspeiton-historiataytto db kayttaja)))
+    (julkaise-palvelu
+     http-palvelin
+     :aja-tieturvallisuuspeiton-historiataytto
+     (fn [kayttaja tiedot]
+       (aja-tieturvallisuuspeiton-historiataytto db kayttaja tiedot))
+     {:kysely-spec ::tieturvallisuuspeitto/historiatayton-rajaus})
+    (julkaise-palvelu
+     http-palvelin
+     :pysayta-tieturvallisuuspeiton-historiataytto
+     (fn [kayttaja _tiedot]
+       (pysayta-tieturvallisuuspeiton-historiataytto db kayttaja)))
 
     this)
   (stop [{:keys [http-palvelin] :as this}]
@@ -291,7 +291,7 @@
       :aja-kustannusarviot-toteumiksi
       :aja-kasittele-maksuerat
       :hae-tieturvallisuuspeiton-ajotiedot
-                                  :aja-tieturvallisuuspeitto
-                                  :aja-tieturvallisuuspeiton-historiataytto
-                                  :pysayta-tieturvallisuuspeiton-historiataytto)
+                     :aja-tieturvallisuuspeitto
+                     :aja-tieturvallisuuspeiton-historiataytto
+                     :pysayta-tieturvallisuuspeiton-historiataytto)
     this))
