@@ -19,6 +19,8 @@
   - `:bootstrap-tila`: ks. `bootstrap-tilat`. `:ei-riippuvuutta` ei salli `:bootstrap-luokat`-arvoa.
   - `:asetukset`: tuotanto-API. `:asetukset` ja `:slotit` ovat pakollisia avaimia mutta saavat olla
     tyhjiä (esim. `murupolku`). `:tilat` ja `:sallitut-vanhemmat` eivät saa olla tyhjiä.
+    Uudella merkinnällä, jolla on `:id`-asetus, `:data-cy` käyttää sitä oletusarvona.
+    Komponentti ilman `:id`:tä dokumentoi `:data-cy`:n erillisenä, valinnaisena asetuksena.
   - `:sallitut-vanhemmat`: komponenttien id:t (tai `:sivu`), joiden lapsena komponentti saa olla.
     Ryhmä-id tai rooli ei kelpaa. Simulaattori hylkää muut yhdistelmät, joten kun layout-komponentti
     (`pino`, `suodatinrivi`, `toimintoryhma`, `panel`) saa uuden tyypillisen lapsen, lisää

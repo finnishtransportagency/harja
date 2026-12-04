@@ -1,8 +1,9 @@
 # Esimerkkisivut ja simulaattorin dataraja
 
 Esimerkkisivut ovat valmiita, kelvollisia simulaattoripuita. Käyttäjä valitsee
-ne simulaattorin esimerkkivalitsimesta, ja kehittäjä tai agentti kopioi niistä
-rakenteen uuteen sivuun. Komponenttijärjestelmän yleiskuva on
+ne simulaattorin esimerkkivalitsimesta. Kehittäjä tai agentti käyttää niitä
+rakenteen mallina, mutta ei kopioi EDN:ää sellaisenaan tuotantokoodiksi.
+Tuotantonäkymän Hiccup-muoto ja komponenttijärjestelmän yleiskuva ovat
 [README:ssä](../README.md).
 
 ## Tiedosto
@@ -21,6 +22,9 @@ rakenteen uuteen sivuun. Komponenttijärjestelmän yleiskuva on
 EDN sisältää vain komponentteja, dataa ja rekisteröityjä asetuksia. Se ei saa
 sisältää funktioita, atomeja, symboleja, Hiccupia, vapaata CSS:ää tai
 ikoniluokkia. Funktiot, tila ja ikonien ratkaisu kuuluvat rendererille.
+Tuotantonäkymässä komponentti kutsutaan Hiccup-vektorilla, esimerkiksi
+`[ui/kortti {:id "..."} ...]`; simulaattorin solmu
+`{:komponentti :kortti :asetukset {...} :lapset [...]}` on tästä eri tietorakenne.
 
 - Rendererin asetuskäsittely on whitelist: se välittää vain dokumentoidut,
   datana annettavat arvot. Vapaata `:luokka`-, `:class`-, `:style`- tai

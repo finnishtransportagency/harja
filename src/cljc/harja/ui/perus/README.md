@@ -1,8 +1,8 @@
 # Komponenttijärjestelmä (`harja.ui.perus`)
 
 Harjan uusi UI rakennetaan shared-komponenteista. Tämä dokumentti on
-järjestelmän pysyvä sopimus ja review-portti. Se ei sisällä toteutusohjetta,
-komponenttien luetteloa eikä branch- tai viipalekohtaista tilaa.
+järjestelmän pysyvä sopimus ja review-portti. Se ei toista komponenttien
+luetteloa tai branch- tai viipalekohtaista tilaa.
 
 Komponentit, rekisteri ja simulaattori ovat tässä hakemistossa. Tarkastelusivu
 löytyy sovelluksesta: Hallinta → Työkalut → "UI-komponenttien tarkastelu".
@@ -12,17 +12,42 @@ löytyy sovelluksesta: Hallinta → Työkalut → "UI-komponenttien tarkastelu".
 | Kysymys | Lähde |
 | --- | --- |
 | Mikä komponentti valitaan ja miten sivu rakennetaan? | [Skillin](../../../../../.github/skills/komponenttijarjestelma/SKILL.md) "Aloita tästä" -taulukko |
-| Komponentin public API, tila, suositus, Bootstrap-riippuvuus, vanhempisuhteet | `rekisteri.cljc` tai `lein komponenttirekisteri :id <id>` |
+| Komponentin public API, tila, suositus, Bootstrap-riippuvuus, vanhempisuhteet | `rekisteri.cljc` tai `lein komponenttirekisteri :id <id>`; suodatettu kysely palauttaa vain osuvat komponentit |
 | Rekisterimerkinnän kenttien säännöt | `rekisteri.cljc`:n ns-docstring; `rekisteri-test` valvoo niitä |
-| Kopioitava käyttömalli ja simulaattorin dataraja | [`esimerkkisivut/`](./esimerkkisivut/README.md) |
+| Simulaattorin kopioitava rakennemalli ja EDN:n dataraja | [`esimerkkisivut/`](./esimerkkisivut/README.md) |
 | Komponentin toiminta selaimessa | Tarkastelusivu |
 | Komponentin kehittäminen ja validointi | [Skill](../../../../../.github/skills/komponenttijarjestelma/SKILL.md) |
-| Tunnistetut tuotantokorjaukset | [tuotantokorjaukset.md](./tuotantokorjaukset.md) |
 | Livi-pudotusvalikon tavoitesopimus (poistetaan porttauksen jälkeen) | [livi_pudotusvalikko_tavoite.md](./livi_pudotusvalikko_tavoite.md) |
 
 Yksittäinen vanha toteutus ei ole uusi käyttöliittymäsopimus. Älä kopioi
 rekisterin kenttiä, komponenttiluetteloa tai toteutuksen hetkellisiä rajoituksia
 Markdowniin: ne vanhenevat, kun rekisteri muuttuu.
+
+## Pienin tuotantonäkymän käyttöesimerkki
+
+Uusi näkymä käyttää `harja.ui.perus`-facadea. Komponenttien todellinen API tulee
+aina rekisteristä; alla oleva rakenne osoittaa, miten API kääntyy
+tuotantonäkymän Hiccupiksi:
+
+```clojure
+(ns harja.views.urakka.esimerkki-nakyma
+  (:require [harja.ui.perus :as ui]))
+
+(defn yhteenveto [data]
+  [ui/sailio {:leveys :suuri
+              :sisareuna :keski
+              :data-cy "urakka-yhteenveto-sailio"}
+   [ui/osio {:id "urakka-yhteenveto"
+             :otsikko "Urakan yhteenveto"}
+    [ui/pino {:vali :keski}
+     [ui/kortti {:id "urakka-yhteenveto-tila"
+                 :otsikko "Tila"}
+      [:div (str "Toteumia: " (:toteumien-maara data))]]]]])
+```
+
+Näkymä omistaa datan `data`-parametrina eikä siirrä sitä shared-komponenttiin.
+EDN-esimerkkien `{:komponentti ... :lapset [...]}`-muoto on vain
+simulaattoridataa. Älä kopioi sitä sellaisenaan ClojureScript-näkymään.
 
 ## Pysyvät vastuut
 
@@ -35,7 +60,11 @@ Markdowniin: ne vanhenevat, kun rekisteri muuttuu.
 - Uusi UI ei lisää suoraa Bootstrap-markupia, näkymäkohtaista yleis-CSS:ää,
   vapaata pikseliarvoa tai komponentin ulkomarginaaleja.
 - Vanhempi omistaa lasten välin nimetyn `gap`-tokenin avulla.
-- `:data-cy` on oletuksena `:id`. Käyttöpaikka antaa vakaan `:id`:n.
+- Uudessa komponentissa, jolla on `:id`, `:data-cy` on oletuksena `:id`.
+  Komponentti, jolla ei ole `:id`:tä, dokumentoi `:data-cy`:n erillisenä
+  asetuksena.
+- Käyttöpaikka antaa komponentille vakaan `:id`:n, kun komponentin API sisältää
+  sen.
 
 ## Nimiavaruudet
 

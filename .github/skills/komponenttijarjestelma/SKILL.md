@@ -17,9 +17,9 @@ Harjan uusi UI rakennetaan shared-komponenteista (`harja.ui.perus`). Tämä skil
 | Tietosisältö | `kortti` + `tietolista` |
 | Palaute | `tilaviesti`; toteuta flash-ilmoitus `viesti`-API:n kautta |
 
-1. Hae sopimus: `lein komponenttirekisteri :id <id>` tai `:ryhma <ryhma>`. Lue vähintään `:suositus`, `:asetukset`, `:slotit`, `:sallitut-vanhemmat`, `:tilat`, `:sanastot` ja `:bootstrap-tila`. Älä päättele API:a komponentin tyyleistä tai vanhasta käyttöpaikasta.
+1. Hae sopimus: `lein komponenttirekisteri :id <id>` tai `:ryhma <ryhma>`. Suodatettu kysely palauttaa vain osuvat komponentit; koko komponentti- ja esimerkkikatalogi haetaan ilman suodattimia. Lue vähintään `:suositus`, `:asetukset`, `:slotit`, `:sallitut-vanhemmat`, `:tilat`, `:sanastot` ja `:bootstrap-tila`. Älä päättele API:a komponentin tyyleistä tai vanhasta käyttöpaikasta.
 2. `:uuteen-ui` on sallittu lähtökohta. `:kaytossa` edellyttää tunnettua käyttötapausta, `:ei-suositusta` poikkeuksen perustelua ja `:vanha` ei ole uuden näkymän oletus.
-3. Valitse lähin EDN-esimerkki hakemistosta `src/cljc/harja/ui/perus/esimerkkisivut/` ja säilytä sen rakenne, vanhempisuhteet ja `data-cy`-ankkureiden malli. Jos komponentti tai yhdistelmä puuttuu, lisää ensin sopimus rekisteriin. Älä korvaa puuttuvaa rakennetta näkymäkohtaisella CSS:llä.
+3. Valitse lähin EDN-esimerkki hakemistosta `src/cljc/harja/ui/perus/esimerkkisivut/` ja säilytä sen rakenne, vanhempisuhteet ja `data-cy`-ankkureiden malli. EDN on simulaattorin tietorakenne, ei tuotantonäkymän lähdekoodi: käännä se rekisterin API:n mukaisiksi `[ui/komponentti asetukset lapset]`-kutsuiksi. Jos komponentti tai yhdistelmä puuttuu, lisää ensin sopimus rekisteriin. Älä korvaa puuttuvaa rakennetta näkymäkohtaisella CSS:llä.
 
 ### Layoutin valinta
 
@@ -49,7 +49,7 @@ Yleiset yhdistelmät: sivun runko `sailio` → `osio`, useita osioita `sailio` �
 
 ## Rajaus
 
-- Tuotannossa olevia komponentteja (`src/cljs/harja/ui/`, `src/cljs/harja/views/`) ei muokata komponenttijärjestelmän muutoksen yhteydessä. Uusi järjestelmä rakennetaan ja validoidaan erillään niistä. Tunnistetut tuotantokorjaukset kirjataan tiedostoon `src/cljc/harja/ui/perus/tuotantokorjaukset.md` ja tehdään omina muutoksinaan.
+- Tuotannossa olevia komponentteja (`src/cljs/harja/ui/`, `src/cljs/harja/views/`) ei muokata komponenttijärjestelmän muutoksen yhteydessä. Uusi järjestelmä rakennetaan ja validoidaan erillään niistä. Tunnistettu tuotantokorjaus kirjataan omaksi issueksi tai tehtäväksi ja toteutetaan erillään.
 - Bootstrap-käyttöpaikkoja ei porteta tämän skillin perusteella. Tunnista Bootstrap-riippuvuus, kirjaa se rekisterin `:bootstrap-tila`-arvoon ja kerro käyttäjälle. Älä korjaa sitä. Porttaus tehdään erillisenä viipaleena `bootstrap-porttaus`-skillillä.
 - Älä yhdistä samaan muutokseen komponentin rakentamista, Bootstrap-porttausta, laajaa CSS-modernisointia ja nimeämisremonttia.
 - Älä siirrä domain-tilaa, backend-kutsuja tai domain-laskentaa komponenttiin. Näkymä omistaa datan ja päätökset, komponentti omistaa renderöinnin, DOM-rakenteen, saavutettavuuden ja `data-cy`-ankkurit.
@@ -107,8 +107,8 @@ Työjärjestys on pakollinen. Älä aloita toteutuksesta.
 
 - Suomenkielinen, viivapohjainen ja litteä nimeäminen (`ui-kortti-otsikko`). Ei BEM-nimeämistä (`__`, `--`).
 - Uuden merkinnän (`:suositus :uuteen-ui`) asetuksissa: `:luokka` (ei `:class`), `:disabled` (ei `:disabled?`), `:vaihda-fn` (ei `:valitse-fn`/`:valinta-fn`). `-fn`-päätteisen asetuksen tyyppi on `:funktio` ja `?`-päätteisen `:boolean`.
-- Käyttöpaikka antaa `:id`:n. Komponentti ei generoi id:tä renderöinnissä, vaan johtaa siitä `label for`, `<id>-ohje`, `<id>-virhe`, `aria-describedby`, `aria-invalid` ja `aria-required`.
-- `:data-cy` on oletuksena `:id`. `:luokka` lisätään juurielementille.
+- Käyttöpaikka antaa komponentille vakaan `:id`:n, kun komponentin API sisältää sen. Komponentti ei generoi id:tä renderöinnissä, vaan johtaa siitä tarvittavat DOM-yhteydet.
+- Uudessa komponentissa, jolla on `:id`, `:data-cy` on oletuksena `:id`. Komponentti ilman `:id`:tä saa `:data-cy`:n erillisenä asetuksena tarvittaessa. `:luokka` lisätään juurielementille.
 - Valinta välitetään callbackille täsmälleen siinä muodossa kuin vaihtoehto annettiin.
 - Tokenit ovat nimettyjä (`:pieni`, `:keski`, `:suuri`). Vapaata CSS:ää tai pikseliarvoja ei välitetä asetuksina.
 - Simulaattorin EDN ei sisällä Hiccupia tai funktioita. `:ikoni` annetaan rekisterin ikonitunnuksena (`:lisaa`, `:vahvista`, `:peruuta`, `:lataa`, `:raportti`, `:huomio`), ja renderer ratkaisee tunnuksen olemassa olevaan `harja.ui.ikonit`-komponenttiin.

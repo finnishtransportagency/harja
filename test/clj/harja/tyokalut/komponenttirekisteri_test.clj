@@ -25,12 +25,14 @@
 
 (deftest muotoile-suodattaa-id-ja-ryhma
   (testing "Id-suodatin palauttaa vain yhden komponentin"
-    (let [{:keys [tulos]} (komponenttirekisteri/muotoile {:id :nappi})]
-      (is (= [:nappi] (map :id tulos))))
-    (testing "Ryhmä-suodatin palauttaa vain ryhmän komponentit"
-      (let [{:keys [tulos]} (komponenttirekisteri/muotoile {:ryhma :lomakkeet})]
-        (is (seq tulos))
-        (is (every? #(= :lomakkeet (:ryhma %)) tulos))))))
+    (let [{:keys [tulos] :as vastaus} (komponenttirekisteri/muotoile {:id :nappi})]
+      (is (= [:nappi] (map :id tulos)))
+      (is (not (contains? vastaus :esimerkit)))))
+  (testing "Ryhmä-suodatin palauttaa vain ryhmän komponentit"
+    (let [{:keys [tulos] :as vastaus} (komponenttirekisteri/muotoile {:ryhma :lomakkeet})]
+      (is (seq tulos))
+      (is (every? #(= :lomakkeet (:ryhma %)) tulos))
+      (is (not (contains? vastaus :esimerkit))))))
 
 (deftest muotoile-tuntematon-id-antaa-virheen
   (testing "Tuntematon id palauttaa virheen eikä tulosta"
