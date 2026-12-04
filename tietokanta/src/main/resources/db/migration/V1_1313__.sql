@@ -1,3 +1,4 @@
+-- Tieturvallisuustarkastusten verkkopeiton laskentatulokset
 CREATE TABLE tieturvallisuuden_tarkastuspeitto
 (
     id                            SERIAL PRIMARY KEY,
@@ -54,16 +55,27 @@ COMMENT ON TABLE tieturvallisuuden_tarkastuspeitto IS
 COMMENT ON COLUMN tieturvallisuuden_tarkastuspeitto.tarkastusten_muutos IS
     'Jakson tarkastusdatan uusin luonti- tai muokkausaika aikakauden alusta laskettuina mikrosekunteina. Mahdollistaa JDBC-paluukulun säilyttävän vanhentumistarkistuksen.';
 
+-- Ajastettavat tieturvallisuuspeiton tehtävät
 ALTER TYPE ajastettu_tehtava
     ADD VALUE 'tieturvallisuuspeiton_paivitys';
 
+ALTER TYPE ajastettu_tehtava
+    ADD VALUE 'tieturvallisuuspeiton_historiataytto';
+
+-- Ajastettujen tehtävien laskenta- ja suoritustiedot
 ALTER TABLE ajastetut_tehtavat
     ADD COLUMN kaynnistetty          TIMESTAMP,
     ADD COLUMN valmistunut           TIMESTAMP,
     ADD COLUMN kasitelty_maara       INTEGER,
     ADD COLUMN urakka                INTEGER REFERENCES urakka (id),
     ADD COLUMN hoitokauden_alkuvuosi INTEGER,
-    ADD COLUMN elinvoimakeskus       INTEGER REFERENCES organisaatio (id);
+    ADD COLUMN elinvoimakeskus       INTEGER REFERENCES organisaatio (id),
+    ADD COLUMN tila                  TEXT,
+    ADD COLUMN suoritustapa          TEXT,
+    ADD COLUMN maksimikesto_sekunteina INTEGER,
+    ADD COLUMN rajaus                JSONB,
+    ADD COLUMN pysaytys_pyydetty     BOOLEAN NOT NULL DEFAULT FALSE,
+    ADD COLUMN virhe_tiedot          JSONB;
 
 ALTER TABLE ajastetut_tehtavat
     ADD CONSTRAINT ajastetut_tehtavat_kasitelty_maara_check
@@ -71,4 +83,18 @@ ALTER TABLE ajastetut_tehtavat
     ADD CONSTRAINT ajastetut_tehtavat_valmistuminen_check
         CHECK (valmistunut IS NULL OR kaynnistetty IS NOT NULL),
     ADD CONSTRAINT ajastetut_tehtavat_hoitokauden_alkuvuosi_check
-        CHECK (hoitokauden_alkuvuosi IS NULL OR hoitokauden_alkuvuosi >= 2023);
+        CHECK (hoitokauden_alkuvuosi IS NULL OR hoitokauden_alkuvuosi >= 2023),
+    ADD CONSTRAINT ajastetut_tehtavat_tila_check
+        CHECK (tila IS NULL OR tila IN
+               ('aloitettu', 'kaynnissa', 'budjetti-taynna',
+                'pysaytetty', 'valmis', 'virhe')),
+    ADD CONSTRAINT ajastetut_tehtavat_suoritustapa_check
+        CHECK (suoritustapa IS NULL OR
+               suoritustapa IN ('yoajo', 'historiataytto')),
+    ADD CONSTRAINT ajastetut_tehtavat_maksimikesto_check
+        CHECK (maksimikesto_sekunteina IS NULL OR
+               maksimikesto_sekunteina BETWEEN 60 AND 86400);
+
+CREATE INDEX ajastetut_tehtavat_jatkuva_ajo_idx
+    ON ajastetut_tehtavat (tyyppi, luotu DESC)
+    WHERE tila IS NOT NULL;
