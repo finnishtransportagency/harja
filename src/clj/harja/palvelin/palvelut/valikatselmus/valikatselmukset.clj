@@ -87,12 +87,6 @@
                        indeksit)]
     indeksiluvut))
 
-#_(defn- hae-hoitovuoden-lopun-tavoitehinta [db urakkaid valittu-hoitovuosi urakan-alkuvuosi]
-  (when (< urakan-alkuvuosi 2024)
-    (valikatselmus-q/hae-hoitokauden-lopun-indeksikorjaamaton-tavoitehinta
-      db {:urakka-id urakkaid
-          :hoitokauden-alkuvuosi valittu-hoitovuosi})))
-
 (defn- hae-hoitovuoden-alun-tavoitehinta-ilman-indeksitarkistuksia [db urakkaid valittu-hoitovuosi]
   (valikatselmus-q/hae-hoitokauden-alun-indeksikorjaamaton-tavoitehinta
     db {:urakka-id urakkaid
@@ -1021,7 +1015,6 @@
 
           ;; Verrataan tietokannan tavoitehintaa saatuun tavoitehintaan - tässä tavoitehinnassa ei ole tämän vuoden aktiivisia pysyviä muutoksia, mutta menneet pysyvät muutokset on.
           hk-alun-indkorj-tavoitehinta (:tavoitehinta-indeksikorjattu budjettitavoite-vuodelle)
-          _ (println "TIETOKANTA:" hk-alun-indkorj-tavoitehinta "PÄÄTÖS/FRONT:" (:hv_alun_indkorj_tavoitehinta paatos))
           validaatio (if-not (= (konversio/konvertoi->int hk-alun-indkorj-tavoitehinta) (konversio/konvertoi->int (:hv_alun_indkorj_tavoitehinta paatos)))
                        (conj validaatio
                          (str "Hoitovuoden alun indeksikorjattu tavoitehinta ei täsmää suunnitelman kanssa.
