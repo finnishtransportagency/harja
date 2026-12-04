@@ -141,7 +141,12 @@
                                                                              :loppupvm (second valittu-hoitokausi)
                                                                              :hoitokauden-alkuvuosi hoitokauden-alkuvuosi})
         arvonvahennykset-yht (apply + (map #(:maara %) tavoitehintaan-vaikuttavat-arvonvahennykset))
-        hoitovuoden-lopun-tavoitehinta-ilman-indeksikorjausta (+ (or hoitovuoden-alun-tavoitehinta-ilman-indeksikorjausta
+        ;; Jos hv lopun tavoitehinta halutaan laskea ilman hoitovuoden alun indeksikorjausta, niin lasketaan se erikseen
+        ;; Tämä pätee vain vanhoille urakoille. Uudemmille (-25 tai uudemmat) lasketaan erikseen muutenkin
+        hv-lopun-tavoitehinta-ilman-indeksikorjausta (when hoitovuoden-alun-tavoitehinta-ilman-indeksikorjausta
+                                                       (+ hoitovuoden-alun-tavoitehinta-ilman-indeksikorjausta (:oikaisut-summa budjettitavoite-vuodelle)))
+
+        hoitovuoden-lopun-tavoitehinta-ilman-indeksikorjausta (+ (or hv-lopun-tavoitehinta-ilman-indeksikorjausta
                                                                    (:tavoitehinta-oikaistu budjettitavoite-vuodelle)
                                                                    0)
                                                                 muutosvaikutus
