@@ -35,6 +35,7 @@
             [clojure.set :as set]
             [goog.events.EventType :as EventType]
             [goog.events :as events]
+            [reagent.dom :as reagent-dom]
             [harja.asiakas.kommunikaatio :as k]
             [harja.asiakas.tapahtumat :as t]
             [harja.fmt :as fmt]
@@ -201,18 +202,23 @@
   (let [paivita (fn [paikkavaraus]
                   (go (>! paivita-kartan-sijainti paikkavaraus)))
         scroll-kuuntelija (fn [_]
-                            (paivita :scroll))]
+                            (paivita :scroll))
+        ;; Myös sivupalkin avaaminen muuttaa kartan tilaa ilman ikkunan koon muutosta
+        koon-seuranta (js/ResizeObserver. (fn [_ _] (paivita :aseta)))]
+
     (komp/luo
       (komp/kuuntelija :ikkunan-koko-muuttunut
         #(paivita :aseta))
-      {:component-did-mount #(do
-                               (events/listen js/window
-                                 EventType/SCROLL
-                                 scroll-kuuntelija)
-                               (paivita :mount))
+      {:component-did-mount (fn [this]
+                              (.observe koon-seuranta (reagent-dom/dom-node this))
+                              (events/listen js/window
+                                EventType/SCROLL
+                                scroll-kuuntelija)
+                              (paivita :mount))
        :component-did-update #(paivita :aseta)
        :component-will-unmount (fn [this]
                                  ;; jos karttaa ei saa näyttää, asemoidaan se näkyvän osan yläpuolelle
+                                 (.disconnect koon-seuranta)
                                  (events/unlisten js/window EventType/SCROLL scroll-kuuntelija)
                                  (paivita false))}
 
