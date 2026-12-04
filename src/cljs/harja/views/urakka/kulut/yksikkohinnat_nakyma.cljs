@@ -55,7 +55,7 @@
         {:otsikko "Tulevilla urakkavuosilla on jo tietoja"
          :sisalto [:p "Tulevilla urakkavuosilla on jo tietoja. Ylikirjoitetaanko tiedot? Ylikirjoitetut tiedot menetetään pysyvästi"]
          :hyvaksy "Ylikirjoita"
-         :modal-luokka "harja-modal-keskitetty"
+         :modal-luokka "varmistus-modal"
          :luokka "modal-dialog-keskitetty"
          :toiminto-fn tallenna!})
       (tallenna!))))
@@ -63,7 +63,7 @@
 (defn- nayta-tallennusvalinta! [e! app yksikkohintaiset-tyot]
   (modal/nayta!
     {:otsikko "Haluatko tallentaa tiedot vain yhdelle urakkavuodelle?"
-     :modal-luokka "harja-modal-keskitetty"
+     :modal-luokka "varmistus-modal"
      :luokka "modal-dialog-keskitetty-leveampi yksikkohinnat-tallennus-modal"
      :footer
      [:div.yksikkohinnat-tallennus-napit
@@ -149,7 +149,7 @@
          :hyvaksy "Tallenna muutokset"
          :peruuta-txt "Peruuta"
          :napit [:tallenna :peruuta]
-         :modal-luokka "harja-modal-keskitetty"
+         :modal-luokka "varmistus-modal"
          :luokka "modal-dialog-keskitetty-leveampi"
          :toiminto-fn
          #(do
