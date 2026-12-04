@@ -15,7 +15,7 @@
     cat
     [(rivit :komponentit "komponentti"
        [["ylapalkki" "Yläpalkki ja päänavigaatio" "Harjan yläpalkki (harja.views.main/header)"]
-        ["murupolku" "Murupolku ja urakan kontekstivalinta" "Yläpalkin alla (harja.views.murupolku)"]
+        ["murupolku" "Murupolku ja urakoiden rajaukset" "Päänavigaation alla (harja.views.murupolku, harja.views.urakkarajaukset)"]
         ["haku" "Harjan yleinen haku" "Yläpalkki / Hae Harjasta (harja.views.haku)"]
         ["valilehdet" "Välilehdet" "harja.ui.bootstrap/tabs"]
         ["paneeli" "Paneeli" "harja.ui.bootstrap/panel"]

@@ -1,11 +1,38 @@
 (ns harja.ui.bootstrap
   "Common Bootstrap components for Reagent UI."
   (:require [reagent.core :refer [atom]]
-            [harja.loki :refer [log]]
+            [clojure.string :as clj-str]
+
             [harja.ui.dom :as dom]
             [harja.ui.komponentti :as komp]
-            [clojure.string :as clj-str]))
+            [harja.ui.pf-valilehdet :as pf-valilehdet]))
 
+
+(defn- tab-data-cy [classes title]
+  (let [taso (re-find #"tabs-taso\d" (str classes))
+        nimi (-> (str title)
+               (clj-str/replace "ä" "a")
+               (clj-str/replace "ö" "o"))]
+    (str (when taso (str taso "-")) nimi)))
+
+
+(defn- siirry-valilehdelle [event]
+  (let [lista (.-currentTarget event)
+        napit (js/Array.from (.querySelectorAll lista "[role=tab]"))
+        indeksi (.indexOf napit (.-target event))
+        maara (.-length napit)
+        seuraava (case (.-key event)
+                   "ArrowRight" (mod (inc indeksi) maara)
+                   "ArrowLeft" (mod (dec indeksi) maara)
+                   "Home" 0
+                   "End" (dec maara)
+                   nil)]
+
+    (when (some? seuraava)
+      (.preventDefault event)
+      (let [nappi (aget napit seuraava)]
+        (.focus nappi)
+        (.click nappi)))))
 
 
 (defn tabs
@@ -19,7 +46,9 @@ The following keys are supported in the configuration:
               resetting the :active atom. "
 
   [{:keys [active style classes on-change]} & alternating-title-and-component]
-  (let [tarkista-aktiivinen-tabi (fn [active alternating-title-and-component]
+  (let [paneeli-id (str (gensym "valilehtipaneeli-"))
+        tab-id (fn [avain] (str paneeli-id "-" (name avain)))
+        tarkista-aktiivinen-tabi (fn [active alternating-title-and-component]
                                    (let [tab-nimet (keep #(when (not (nil? (nth % 2)))
                                                             (nth % 1))
                                                      (partition 3 alternating-title-and-component))]
@@ -33,12 +62,9 @@ The following keys are supported in the configuration:
       (komp/kun-muuttuu (fn [{:keys [active style classes on-change]} & alternating-title-and-component]
                           (tarkista-aktiivinen-tabi active alternating-title-and-component)))
       (fn [{:keys [active style classes on-change]} & alternating-title-and-component]
-        (let [style-class (case (or style :tabs)
-                            :pills "nav-pills"
-                            :tabs (str "nav-tabs " classes))
-              tabs (filter #(not (nil? (nth % 2)))
+        (let [tabs (filter #(not (nil? (nth % 2)))
                      (partition 3 alternating-title-and-component))
-              [active-tab-title active-tab-keyword active-component]
+              [_ active-tab-keyword active-component]
               (or (first (filter #(= @active (nth % 1)) tabs))
                 (first tabs))
               vaihda-aktiivinen-tabi (fn [keyword event]
@@ -46,29 +72,55 @@ The following keys are supported in the configuration:
                                        (if on-change
                                          (on-change keyword)
                                          (reset! active keyword)))]
-          (if (empty? tabs)
-            [:span "Ei käyttöoikeutta."]
+          (cond
+            (empty? tabs) [:span "Ei käyttöoikeutta."]
+
+            (= style :pills)
             [:span
-             [:ul.nav {:class style-class}
+             [:ul.nav.nav-pills
               (for [[title keyword] tabs]
                 ^{:key title}
                 [:li {:class (when (= keyword active-tab-keyword)
                                "active")}
-                 [:a.klikattava (merge
-                                  {:tabIndex "0"
-                                   :on-click #(vaihda-aktiivinen-tabi keyword %)
-                                   :on-key-down #(when (dom/enter-nappain? %)
-                                                   (vaihda-aktiivinen-tabi keyword %))}
-                                  (let [tabs-taso (re-find #"tabs-taso\d" (str classes))
-                                        cy-title (-> title
-                                                   str
-                                                   (clj-str/replace #"ä" "a")
-                                                   (clj-str/replace #"ö" "o"))]
-                                    (if tabs-taso
-                                      {:data-cy (str tabs-taso "-" cy-title)}
-                                      {:data-cy cy-title})))
+                 [:a.klikattava {:tabIndex "0"
+                                 :data-cy (tab-data-cy classes title)
+                                 :on-click #(vaihda-aktiivinen-tabi keyword %)
+                                 :on-key-down #(when (dom/enter-nappain? %)
+                                                 (vaihda-aktiivinen-tabi keyword %))}
                   title]])]
-             [:div.valilehti active-component]]))))))
+             [:div.valilehti active-component]]
+
+            :else
+            (let [alataso? (= "tabs-taso2" classes)]
+              [:div
+               [pf-valilehdet/vieritettavat-valilehdet
+                {:class (str classes " pf-m-inset-md"
+                          (if alataso? " pf-m-inset-xl-on-md" " pf-m-box pf-m-secondary"))
+                 :active-key active-tab-keyword
+                 :list-attrs {:role "tablist"
+                              :aria-label (if alataso? "Osion välilehdet" "Näkymän välilehdet")
+                              :on-key-down siirry-valilehdelle}}
+                (for [[otsikko avain] tabs
+                      :let [valittu? (= avain active-tab-keyword)]]
+                  ^{:key avain}
+                  [:li.pf-v6-c-tabs__item {:role "presentation"
+                                           :class (when valittu? "pf-m-current")}
+                   [:button.pf-v6-c-tabs__link
+                    {:type "button"
+                     :role "tab"
+                     :id (tab-id avain)
+                     :aria-selected valittu?
+                     :aria-controls paneeli-id
+                     :tab-index (if valittu? 0 -1)
+                     :data-cy (tab-data-cy classes otsikko)
+                     :on-click #(vaihda-aktiivinen-tabi avain %)}
+                    [:span.pf-v6-c-tabs__item-text otsikko]]])]
+               [:div.valilehti {:id paneeli-id
+                                :role "tabpanel"
+                                :tab-index 0
+                                :aria-labelledby (tab-id active-tab-keyword)}
+                active-component]])))))))
+
 
 (defn navbar
   "A Bootstrap navbar component"
@@ -115,6 +167,7 @@ The following keys are supported in the configuration:
                                (:context (meta (first item))))}
                  item])])])]])))
 
+
 (defn ^{:context "dropdown"}
   dropdown
   "A dropdown menu."
@@ -125,7 +178,6 @@ The following keys are supported in the configuration:
    [:ul.dropdown-menu {:role "menu"}
     (for [item items]
       [:li item])]])
-
 
 
 (defn dropdown-panel
@@ -152,6 +204,7 @@ Opts can have the following keys:
        (when @open
          [:div.panel-body
           content])])))
+
 
 (defn panel
   ([options content] (panel options nil content))

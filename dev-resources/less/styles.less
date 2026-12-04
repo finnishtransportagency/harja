@@ -107,52 +107,40 @@ div.valilehti {
   padding: 3px 6px;
 }
 
-// Sivuston headeriin liittyviä tyylejä ---
-
-.harja-ylin-header {
-  // Ylikirjoitetaan default bootstrap navbar-nav tyyli, jota käytetään Harjan headerissa
-  .navbar-nav > li > a {
-    color: @sininen4;
-
-    &:hover {
-      color: @sininen1;
-      text-decoration: underline;
-    }
-
-    &:visited {
-      color: @sininen4;
-    }
-  }
-}
-
-#sivut {
-  margin-top: 5px;
-  padding-top: 0;
-}
-
 #harja-brand-icon {
   position: relative;
   top: 9px;
   height: 32px;
   width: 90px;
 }
-#testiharja {
-  color: @sininen4;
-  font-size: .8 * @fontin-koko-leipateksti;
-  font-weight: bold;
-  position: absolute;
-  top: 3px;
-  left: 48px;
-  text-decoration: none;
+
+// Bootstrapin linkkiväri ei saa ohittaa PatternFly-painikkeen tilaväriä.
+a.pf-v6-c-button:is(:hover, :focus) {
+  color: var(--pf-v6-c-button--Color);
 }
 
-
-.testiharja {
-  background: @green-lighter;
+.murupolku .pf-v6-c-breadcrumb__item {
+  min-width: 0;
+  max-width: 100%;
 }
 
-.aws-testiharja {
-  background: @blue-lighter;
+.harja-pf-valikko {
+  position: relative;
+  min-width: 0;
+
+  > .pf-v6-c-menu {
+    position: absolute;
+    inset-block-start: 100%;
+    inset-inline-start: 0;
+    z-index: @zindex-dropdown;
+    width: ~"min(20rem, calc(100vw - 1rem))";
+    --pf-v6-c-menu--m-scrollable__content--MaxHeight: min(18.75rem, 55vh);
+  }
+
+  .pf-v6-c-menu__item-text {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
 }
 
 .selected {

@@ -34,8 +34,7 @@
   (Math/max
     navigaation-min-korkeus
     (some-> js/document
-      (.getElementsByTagName "nav")
-      (aget 0)
+      (.getElementById "harja-header")
       .-clientHeight)))
 
 (defn luokat

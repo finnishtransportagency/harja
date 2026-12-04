@@ -1,14 +1,16 @@
 .haku {
+    position: relative;
+
     .haku-container {
         margin-top: 0;
     }
     .haku-lista-container {
-        left: 15px;
-        min-width: 500px;
+        left: 0;
+        width: ~"min(500px, calc(100vw - 3.5rem))";
         max-height: 700px;
         overflow-y: auto;
         position: absolute;
-        top: 43px;
+        top: 100%;
         z-index: 950;
     }
 }

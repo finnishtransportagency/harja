@@ -83,11 +83,10 @@
                                  [:span " ennen palautteen lähettämistä?"]]]])))
 
 (defn palaute-linkki []
-  [:a.klikattava {:href "#"
-                  :id "palautelinkki"
-                  :on-click #(do
-                               (.preventDefault %)
-                               (modal/nayta! {:otsikko "Palautteen lähettäminen"
-                                              :luokka "palaute-dialog"}
-                                 [palautelomake]))}
-   [ikonit/ikoni-ja-teksti (ikonit/livicon-kommentti) "Palautetta!"]])
+  [:button.pf-v6-c-button.pf-m-plain
+   {:type "button"
+    :id "palautelinkki"
+    :on-click #(modal/nayta! {:otsikko "Palautteen lähettäminen"
+                              :luokka "palaute-dialog"}
+                 [palautelomake])}
+   [ikonit/ikoni-ja-teksti (ikonit/livicon-kommentti) "Anna palautetta"]])

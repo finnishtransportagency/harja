@@ -15,7 +15,6 @@
    [harja.tiedot.hallintayksikot :as hy]
    [harja.tiedot.istunto :as istunto]
    [harja.tiedot.urakat :as ur]
-   [harja.tiedot.raportit :as raportit]
    [harja.tiedot.navigaatio.reitit :as reitit]
    [harja.tiedot.hallinta.integraatioloki :as integraatioloki]
    [harja.atom :refer-macros [reaction<!]]
@@ -150,15 +149,6 @@
 ;; Suora versio saatavilla erikseen tarvittaessa
 (def aseta-valittu-valilehti-suoraan! reitit/aseta-valittu-valilehti!)
 (def aseta-valittu-valilehti! aseta-valittu-valilehti-varmistuksella!)
-
-(defonce murupolku-nakyvissa? (reaction (and
-                                          (not @raportit/raportit-nakymassa?)
-                                          (not= (@reitit/url-navigaatio :sivu) :tilannekuva)
-                                          (not= (@reitit/url-navigaatio :sivu) :info)
-                                          (not= (@reitit/url-navigaatio :sivu) :tienpidon-luvat)
-                                          (not= (@reitit/url-navigaatio :sivu) :urakoiden-tilanne)
-                                          (not= (@reitit/url-navigaatio :sivu) :about)
-                                          (not= (@reitit/url-navigaatio :sivu) :hallinta))))
 
 (defonce kartan-extent (atom nil))
 

@@ -1,21 +1,21 @@
 (ns harja.views.main
   "Harjan päänäkymä"
   (:require [clojure.string :as str]
-            [harja.ui.bootstrap :as bs]
             [reagent.core :refer [atom]]
             [harja.tiedot.istunto :as istunto]
             [harja.ui.komponentti :as komp]
-            [harja.ui.yleiset :refer [linkki staattinen-linkki-uuteen-valilehteen ajax-loader livi-pudotusvalikko]]
+            [harja.ui.yleiset :refer [ajax-loader livi-pudotusvalikko]]
             [harja.ui.dom :as dom]
             [harja.ui.modal :as modal]
             [harja.ui.palaute :as palaute]
+            [harja.ui.pf-valilehdet :as pf-valilehdet]
             [harja.ui.viesti :refer [viesti-container toast-viesti-container]]
             [harja.tiedot.navigaatio :as nav]
             [harja.tiedot.navigaatio.reitit :as reitit]
-            [harja.loki :refer [log logt]]
             [harja.tiedot.hairioilmoitukset :as hairiotiedot]
-            [harja.views.murupolku :as murupolku]
             [harja.views.haku :as haku]
+            [harja.views.murupolku :as murupolku]
+            [harja.views.urakkarajaukset :as urakkarajaukset]
             [cljs.core.async :refer [put! close! chan timeout]]
 
             [harja.views.urakat :as urakat]
@@ -45,12 +45,10 @@
 
 (defn kayttajatiedot [kayttaja]
   (let [{:keys [etunimi sukunimi]} @kayttaja
-        kayttajainfo [:a.klikattava
-                      {:href "#"
+        kayttajainfo [:button.pf-v6-c-button.pf-m-plain
+                      {:type "button"
                        :id "kayttajatiedot-linkki"
-                       :on-click #(do
-                                    (.preventDefault %)
-                                    (haku/nayta-kayttaja @kayttaja))}
+                       :on-click #(haku/nayta-kayttaja @kayttaja)}
                       [ikonit/ikoni-ja-teksti (ikonit/harja-icon-navigation-user) (str etunimi " " sukunimi)]]]
     (if-not (istunto/testikaytto-mahdollista?)
       kayttajainfo
@@ -69,71 +67,74 @@
                                :valitse-fn istunto/aseta-testikayttaja!}
           (concat [nil] @istunto/testikayttajat)]]))))
 
-(defn harja-info [s]
-  [:a.klikattava
+(defn harja-info [sivu]
+  [:a.pf-v6-c-button.pf-m-plain
    {:id "info"
-    :href "#"
-    :class (str "info-nakyma" (when (= s :info) " aktiivinen"))
+    :href "#info"
+    :aria-current (when (= sivu :info) "page")
     :on-click #(do
                  (.preventDefault %)
                  (nav/vaihda-sivu! :info))}
 
-   [ikonit/ikoni-ja-teksti (ikonit/livicon-info-circle) "INFO"]])
+   [ikonit/ikoni-ja-teksti (ikonit/livicon-info-circle) "Info"]])
 
 (defn- mobiiliselain? []
   (some #(re-matches % (str/lower-case js/window.navigator.userAgent))
     [#".*android.*" #".*ipad.*"]))
 
-(defn header [s]
-  [bs/navbar {:luokka (str/join " "
-                        (cond-> ["harja-ylin-header"]
-                          (k/kehitysymparistossa?) (conj "testiharja")
-                          (k/kehitysymparistossa-aws?) (conj "aws-testiharja")))}
-   [:span
-    [:img#harja-brand-icon {:alt "HARJA"
-                            :src "images/harja_logo_soft.svg"
-                            :on-click #(do
-                                         (.preventDefault %)
-                                         (nav/siirry-sivulle-ja-nollaa-parametrit! :urakat :yleiset))}]
-    (when (k/kehitysymparistossa?)
-      [:span#testiharja (k/kehitysymparisto-nav-tagi)])]
-   [haku/haku]
+(defn- sivulinkki [sivu aktiivinen otsikko ikoni]
+  [:li.pf-v6-c-tabs__item {:class (when (= sivu aktiivinen) "pf-m-current")}
+   [:a.pf-v6-c-tabs__link
+    {:href "#"
+     :aria-current (when (= sivu aktiivinen) "page")
+     :on-click #(do
+                  (.preventDefault %)
+                  (nav/vaihda-sivu! sivu))}
+    [:span.pf-v6-c-tabs__item-icon {:aria-hidden true} [ikoni]]
+    [:span.pf-v6-c-tabs__item-text otsikko]]])
 
-   [:ul#sivut.nav.nav-pills
+(defn header [sivu]
+  [:header
+   [:div.pf-v6-c-masthead.pf-m-inset-md
+    [:div.pf-v6-c-masthead__main
+     [:a.pf-v6-c-masthead__brand
+      {:href "#"
+       :on-click #(do
+                    (.preventDefault %)
+                    (nav/siirry-sivulle-ja-nollaa-parametrit! :urakat :yleiset))}
+      [:img {:src "images/harja_logo_soft.svg" :alt "Harja" :width 96}]]]
+    [:div.pf-v6-c-masthead__content.pf-v6-l-flex.pf-m-align-items-center
+     [haku/haku]
+     (when (k/kehitysymparistossa?)
+       [:span#testiharja.pf-v6-c-label.pf-m-compact
+        {:class (if (k/kehitysymparistossa-aws?) "pf-m-blue" "pf-m-green")}
+        [:span.pf-v6-c-label__content
+         [:span.pf-v6-c-label__text (k/kehitysymparisto-nav-tagi)]]])
+     [:div.pf-v6-l-flex.pf-m-align-right-on-md.pf-m-align-items-center.pf-m-space-items-none
+      [harja-info sivu]
+      [palaute/palaute-linkki]
+      [kayttajatiedot istunto/kayttaja]]]]
 
-    (when (oikeudet/urakat)
-      [:li {:class (when (= s :urakat) "active")}
-       [linkki "Urakat" #(nav/vaihda-sivu! :urakat)]])
-
-    (when (oikeudet/raportit)
-      [:li {:class (when (= s :raportit) "active")}
-       [linkki "Raportit" #(nav/vaihda-sivu! :raportit)]])
-
-    (when (oikeudet/tilannekuva)
-      [:li {:class (when (= s :tilannekuva) "active")}
-       [linkki "Tilannekuva" #(nav/vaihda-sivu! :tilannekuva)]])
-
-    (when (oikeudet/ilmoitukset)
-      [:li {:class (when (= s :ilmoitukset) "active")}
-       [linkki "Ilmoitukset" #(nav/vaihda-sivu! :ilmoitukset)]])
-
-    (when (and (oikeudet/tieluvat)
-            (istunto/ominaisuus-kaytossa? :tienpidon-luvat))
-      [:li {:class (when (= s :tienpidon-luvat) "active")}
-       [linkki "Tienpidon luvat" #(nav/vaihda-sivu! :tienpidon-luvat)]])
-
-    (when (oikeudet/urakkatilanne)
-      [:li {:class (when (= s :urakoiden-tilanne) "active")}
-       [linkki "Urakoiden tilanne" #(nav/vaihda-sivu! :urakoiden-tilanne)]])
-
-    (when (oikeudet/hallinta)
-      [:li {:class (when (= s :hallinta) "active")}
-       [linkki "Hallinta" #(nav/vaihda-sivu! :hallinta)]])]
-
-   :right
-   [harja-info s]
-   [palaute/palaute-linkki]
-   [kayttajatiedot istunto/kayttaja]])
+   [pf-valilehdet/vieritettavat-valilehdet
+    {:as :nav
+     :class "pf-m-fill pf-m-inset-md"
+     :aria-label "Päänavigaatio"
+     :active-key sivu
+     :list-attrs {:id "sivut"}}
+    [(when (oikeudet/urakat)
+       ^{:key :urakat} [sivulinkki :urakat sivu "Urakat" ikonit/harja-icon-navigation-folder])
+     (when (oikeudet/raportit)
+       ^{:key :raportit} [sivulinkki :raportit sivu "Raportit" ikonit/harja-icon-misc-document])
+     (when (oikeudet/tilannekuva)
+       ^{:key :tilannekuva} [sivulinkki :tilannekuva sivu "Tilannekuva" ikonit/harja-icon-misc-map])
+     (when (oikeudet/ilmoitukset)
+       ^{:key :ilmoitukset} [sivulinkki :ilmoitukset sivu "Ilmoitukset" ikonit/harja-icon-navigation-notifications])
+     (when (and (oikeudet/tieluvat) (istunto/ominaisuus-kaytossa? :tienpidon-luvat))
+       ^{:key :tienpidon-luvat} [sivulinkki :tienpidon-luvat sivu "Tienpidon luvat" ikonit/harja-icon-road-road])
+     (when (oikeudet/urakkatilanne)
+       ^{:key :urakoiden-tilanne} [sivulinkki :urakoiden-tilanne sivu "Urakoiden tilanne" ikonit/harja-icon-misc-graph])
+     (when (oikeudet/hallinta)
+       ^{:key :hallinta} [sivulinkki :hallinta sivu "Hallinta" ikonit/harja-icon-navigation-settings])]]])
 
 (defn ladataan []
   [:div {:style {:position "absolute" :top "50%" :left "50%"}}
@@ -214,10 +215,11 @@
        [yhteys-palautunut-ilmoitus])
 
      [:div#harja-header.container
-      [header sivu]]
-
-     [:div.container
-      [murupolku/murupolku]]
+      [header sivu]
+      (when (oikeudet/urakat)
+        [:div.pf-v6-l-flex.pf-m-align-items-center.pf-m-space-items-sm.padding-horizontal-16.padding-vertical-4
+         [murupolku/murupolku]
+         [urakkarajaukset/urakkarajaukset]])]
 
      (when nayta-hairio?
        [hairioilmoitus hairio-ilmoitus {:margin-bottom? (not molemmat-nakyvissa?)}])

@@ -12,6 +12,7 @@
   :format    funktio jolla itemi muutetaan stringiksi, oletus str
   :haku      funktio jolla haetaan itemistä, kenttä jota vasten hakusuodatus (oletus :name)
   :on-select funktio, jolla valinta tehdään (oletuksena reset! valinta-atomille)
+  :hakukentta funktio, joka renderöi hakukentän annetuilla attribuuteilla
   :aputeksti
   :tunniste
   :ryhmittely     funktio jonka mukaan listan itemit ryhmitellään ja aliotsikoidaan (optionaalinen)
@@ -57,9 +58,10 @@
 
             kaikki-kamppeet (if ryhmissa?
                               (mapcat second ryhmat)
-                              itemit)]
+                              itemit)
+            hakukentta (or (:hakukentta opts) (fn [attrs] [:input.haku-input.form-control attrs]))]
         [:div.haku-container
-         [:input.haku-input.form-control
+         (hakukentta
           {:type        "text"
            :value       @term
            :placeholder (:aputeksti opts)
@@ -86,7 +88,7 @@
                             (reset! korostus-idx nil)))
            :on-change   #(do
                            (reset! korostus-idx nil)
-                           (reset! term (.-value (.-target %))))}]
+                           (reset! term (.-value (.-target %))))})
          [:div.haku-lista-container
           (when-let [vinkki-fn (:vinkki opts)]
             (when (vinkki-fn) [:div.haku-vinkki (vinkki-fn)]))
