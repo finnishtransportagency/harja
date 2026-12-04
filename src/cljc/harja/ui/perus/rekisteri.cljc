@@ -3,9 +3,43 @@
 
   Rekisteri on tarkastelusivun kortin, navigaation ja sopimusruudun yhteinen lähde. Uusi
   komponentti lisätään tänne ensin, ja sen esikatselu liitetään samalla `:id`:llä
-  `register!`-kutsulla tarkastelusivun cljs-puolella.
+  `register!`-kutsulla tarkastelusivun cljs-puolella. Jokainen id esiintyy `register!`-kutsussa
+  täsmälleen kerran.
 
-  Rekisterissä ei ole renderöintiä, jotta sen eheys voidaan testata JVM:llä."
+  Rekisterissä ei ole renderöintiä, jotta sen eheys voidaan testata JVM:llä. Järjestelmän
+  yleiskuva ja review-portti ovat tiedostossa `src/cljc/harja/ui/perus/README.md`.
+
+  Merkinnän kentät (`virheet` valvoo kaikkia):
+  - `:suositus`: `:uuteen-ui` (suositeltu oletus), `:kaytossa` (tuettu, tunnettu käyttötapaus),
+    `:vanha` (uusiin käyttökohteisiin kielletty) tai `:ei-suositusta` (avoin päätös tai tunnettu este).
+  - `:korvaa`: tekstivektori vanhoista vastineista, tyhjä jos korvattavaa ei ole. Komponentti ei
+    korvaa itseään. Poistettu API voi säilyä listassa migraatioiden lähdeviitteenä.
+  - `:legacy-paatos`: `:aktiivinen` tai `:legacy`. Ilman päätöstä arvo johdetaan suosituksesta
+    (ks. `legacy-paatos`); eksplisiittinen arvo ohittaa johdetun.
+  - `:bootstrap-tila`: ks. `bootstrap-tilat`. `:ei-riippuvuutta` ei salli `:bootstrap-luokat`-arvoa.
+  - `:asetukset`: tuotanto-API. `:asetukset` ja `:slotit` ovat pakollisia avaimia mutta saavat olla
+    tyhjiä (esim. `murupolku`). `:tilat` ja `:sallitut-vanhemmat` eivät saa olla tyhjiä.
+  - `:sallitut-vanhemmat`: komponenttien id:t (tai `:sivu`), joiden lapsena komponentti saa olla.
+    Ryhmä-id tai rooli ei kelpaa. Simulaattori hylkää muut yhdistelmät, joten kun layout-komponentti
+    (`pino`, `suodatinrivi`, `toimintoryhma`, `panel`) saa uuden tyypillisen lapsen, lisää
+    layout-komponentin id lapsen vanhempiin. `sallitut-lapset` johdetaan tästä eikä sitä ylläpidetä erikseen.
+  - `:simulaattori-asetukset`: korvaa saman avaimen tuotantoasetuksen EDN-muodossa, esimerkiksi
+    `tabs :valilehdet` tai `muokkausgrid :rivit` ilman tuotantoatomia.
+  - `:simulaattori-slotit`: EDN-lapsipuun pakolliset määrärajat, esim. `:kentta {:min 1 :max 1}`.
+    Avaimen pitää kuulua `:slotit`-joukkoon.
+  - `:nimeamispoikkeukset`: joukko asetusnimiä. Sallii uudessa merkinnässä (`:uuteen-ui`) yksittäisen
+    kielletyn asetusnimen, kun se on jo käytössä olevan API:n osa. Turha poikkeus hylätään.
+  - `:yhteiset-variantit`: palautekomponentin `:variantit` yhdistetään yhteiseen sanastoon
+    (`palaute-variantit`) kartalla. Kartta saa olla osittainen.
+
+  Komponentteja, joilla ei ole simulaattorin rendereriä, on tarkoituksella: komponentit, jotka
+  käyttävät globaalia tilaa tai overlayta (`murupolku`, `navbar`, `viesti`, `modal`, `sivupalkki`,
+  `toast-viesti`, `leijuke`, `varmista-kayttajalta`), sekä vanha Bootstrap-rakenne (`dropdown`, `rivi`).
+  Kartta (`harja.ui.openlayers/openlayers`) ei ole rekisterissä lainkaan: se vaatii kutsujalta
+  `mapspec`-argumentin, käyttää jaettua tilaa (`the-kartta`, `komento-ch`, klik- ja hover-käsittelijät),
+  joten instansseja on vain yksi, ja globaali kartta renderöidään kerran `harja.views.main`-näkymässä.
+  Näkymät ohjaavat karttaa `harja.tiedot.navigaatio`-funktioilla (`vaihda-kartan-koko!`,
+  `kartan-edellinen-koko`, `kartta-nakyvissa?`) ja tasoja `kartta-tasot/taso-paalle!`- ja `taso-pois!`-funktioilla."
   (:require [clojure.string :as str]))
 
 (def ankkuri-etuliite "ui-komponenttien-tarkastelu-")
@@ -774,7 +808,7 @@
     :tilat #{:normaali :lataus :virhe :onnistui}
     :sallitut-vanhemmat #{:sivu :pino :vaaka :osio :ruudukko :panel :kortti :laatikko}
     :bootstrap-tila :ei-riippuvuutta
-    :kuvaus "Kokoaa kenttä-, pino-, toiminto- ja tilaviestirakenteet form-elementiksi. Käyttöpaikka omistaa arvot, tallennusehdon ja submit-callbackin; lomake estää selaimen oletuslähetyksen."
+    :kuvaus "Kokoaa kenttä-, pino-, toiminto- ja tilaviestirakenteet form-elementiksi. Käyttöpaikka omistaa arvot, tallennusehdon ja submit-callbackin; lomake estää selaimen oletuslähetyksen. Vanhan `harja.ui.lomake`-skeeman apurit (`ryhma`, `rivi`, `lomake-spacer`, `::lomake/col-luokka`) ovat skeeman osia, eivätkä rekisterikomponentteja. `col-luokka`n oletusarvot ovat Bootstrapin gridluokkia (esim. `col-xs-12 col-sm-6 col-md-5 col-lg-4`), joten uudessa UI:ssa niitä ei käytetä."
     :funktio "harja.ui.perus.lomakkeet.lomake/lomake"
     :sanastot {:vali :vali}
     :asetukset {:id {:tyyppi :merkkijono :pakollinen? true :oletus nil :kuvaus "Vakaa lomakkeen id."}

@@ -1,4 +1,4 @@
-# Livi-pudotusvalikon sopimus
+# Livi-pudotusvalikon tavoitesopimus
 
 Tämä on `livi-pudotusvalikko`-komponentin tavoitesopimus myöhemmälle
 porttausviipaleelle. Rekisteri omistaa komponentin nykyisen suosituksen,

@@ -68,6 +68,7 @@
       [:h2.ui-tarkastelu-ryhma nimi]
       (for [{komponentin-id :id :keys [nimi] :as komponentti} komponentit]
         ^{:key komponentin-id}
+        ;; Raaka button, koska `napit/nappi` ei välitä `aria-current`-tilaa eikä hyväksy hiccup-lapsia.
         [:button
          {:type "button"
           :class (when (= komponentin-id valittu) "aktiivinen")

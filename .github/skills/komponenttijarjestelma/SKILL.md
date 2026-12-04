@@ -5,10 +5,33 @@ description: Harjan komponenttijärjestelmän (harja.ui.perus, komponenttirekist
 
 # Komponenttijärjestelmä
 
-Harjan uusi UI rakennetaan shared-komponenteista (`harja.ui.perus`). Tämä skill kertoo, miten järjestelmää kehitetään ja käytetään. Yksityiskohtainen sopimus on dokumentissa [ui_komponenttien_tarkastelu_rajaukset.md](../../../src/cljs/harja/views/hallinta/tyokalut/ui_komponenttien_tarkastelu_rajaukset.md). Lue se, kun muutat sopimusta, rekisteriä tai simulaattoria.
+Harjan uusi UI rakennetaan shared-komponenteista (`harja.ui.perus`). Tämä skill kertoo, miten järjestelmää kehitetään ja käytetään. Pysyvä sopimus ja review-portti on [README:ssä](../../../src/cljc/harja/ui/perus/README.md); lue se, kun muutat sopimusta, rekisteriä tai simulaattoria. Esimerkkisivun muoto ja simulaattorin dataraja ovat [esimerkkisivut/README.md](../../../src/cljc/harja/ui/perus/esimerkkisivut/README.md)-tiedostossa.
 
-Käyttöönoton alku: käytä rajausdokumentin `Aloita tästä` -taulukkoa ensin.
-Älä toista rinnakkaista käyttöönotto-ohjetta tähän tiedostoon.
+## Aloita tästä
+
+| Käyttötapaus | Aloita rakenteesta |
+| --- | --- |
+| Sivu | `sailio` → `osio` → `pino`, `vaaka`, `ruudukko` tai `kortti` |
+| Lomake | `lomake` → `kenttaryhma` → rekisteröity syöte → `toimintoryhma` |
+| Suodatus ja listaus | `suodatinrivi` → syötteet → `perusgrid` |
+| Tietosisältö | `kortti` + `tietolista` |
+| Palaute | `tilaviesti`; toteuta flash-ilmoitus `viesti`-API:n kautta |
+
+1. Hae sopimus: `lein komponenttirekisteri :id <id>` tai `:ryhma <ryhma>`. Lue vähintään `:suositus`, `:asetukset`, `:slotit`, `:sallitut-vanhemmat`, `:tilat`, `:sanastot` ja `:bootstrap-tila`. Älä päättele API:a komponentin tyyleistä tai vanhasta käyttöpaikasta.
+2. `:uuteen-ui` on sallittu lähtökohta. `:kaytossa` edellyttää tunnettua käyttötapausta, `:ei-suositusta` poikkeuksen perustelua ja `:vanha` ei ole uuden näkymän oletus.
+3. Valitse lähin EDN-esimerkki hakemistosta `src/cljc/harja/ui/perus/esimerkkisivut/` ja säilytä sen rakenne, vanhempisuhteet ja `data-cy`-ankkureiden malli. Jos komponentti tai yhdistelmä puuttuu, lisää ensin sopimus rekisteriin. Älä korvaa puuttuvaa rakennetta näkymäkohtaisella CSS:llä.
+
+### Layoutin valinta
+
+Valitse ensin asettelu käyttötarkoituksen mukaan, lisää rakenne vain tarvittaessa.
+
+- `pino`: lapset peräkkäin pystyssä. Oletus yhdelle sisältövirralle.
+- `vaaka`: samalle riville kuuluva sisältö, esimerkiksi napit ja lyhyet tiedot.
+- `ruudukko`: samankaltaiset kohteet sarakkeissa, esimerkiksi kortit. Pysyvään yhden palstan sisältöön käytä `pino`a. Tukee 7/5-, 5/7- ja 2/1-jakoja; 2/1 on otsake- ja toimintorivin pieni hallittu epäsymmetria, ei vapaa palstaleveys.
+- `osio`: otsikollinen alue, joka omistaa lastensa välin. Älä lisää sen alle `pino`a pelkän välin vuoksi; `pino` tarvitaan vain itsenäisen aliryhmän rajaamiseen.
+- `sailio`: ei välejä eikä otsikkoa, rajaa vain leveyden ja sisäreunan (vastaa yleisen UI-frameworkin `Container`ia). Nimeä `sivu` ei käytetä, koska `:sivu` on simulaattorin komponenttipuun tekninen juurivanhempi.
+
+Yleiset yhdistelmät: sivun runko `sailio` → `osio`, useita osioita `sailio` → `pino` → `osio`-komponentteja, toimintorivi `vaaka`, korttiryhmä `ruudukko` → `kortti`. Tarkastelusivun Layout-leikkikenttä kysyy käyttötarkoituksen ja tuottaa kopioitavan rakenteen.
 
 ## Sijainnit
 
@@ -16,16 +39,17 @@ Käyttöönoton alku: käytä rajausdokumentin `Aloita tästä` -taulukkoa ensin
 | --- | --- |
 | Shared-komponentit | `src/cljc/harja/ui/perus/<ryhma>/<komponentti>.cljc`; facade `src/cljc/harja/ui/perus.cljc` |
 | Jaettujen asetusarvojen sanasto | `src/cljc/harja/ui/perus/sanasto.cljc`, `dev-resources/less/komponentit/sanasto.less` |
-| Rekisteri (data, eheystarkistus) | `src/cljc/harja/ui/perus/rekisteri.cljc` |
+| Rekisteri (data, eheystarkistus, kenttien säännöt ns-docstringissä) | `src/cljc/harja/ui/perus/rekisteri.cljc`; tulostus `lein komponenttirekisteri` |
 | Simulaattori (EDN-puun validointi) | `src/cljc/harja/ui/perus/simulaattori.cljc` |
-| Esimerkkisivut (EDN) | `src/cljc/harja/ui/perus/esimerkkisivut/*.edn` |
+| Esimerkkisivut (EDN) ja niiden ohje | `src/cljc/harja/ui/perus/esimerkkisivut/*.edn`, `esimerkkisivut/README.md` |
+| Sopimus ja review-portti | `src/cljc/harja/ui/perus/README.md` |
 | Tarkastelusivu ja esikatselut | `src/cljs/harja/views/hallinta/tyokalut/ui_komponenttien_tarkastelu/*.cljs` |
 | Tyylit | `dev-resources/less/komponentit/` |
 | Testit | `test/cljc/harja/ui/perus_test.cljc`, `test/cljc/harja/ui/perus/*_test.cljc`, `test/clj/harja/ui/perus/*_test.clj` |
 
 ## Rajaus
 
-- Tuotannossa olevia komponentteja (`src/cljs/harja/ui/`, `src/cljs/harja/views/`) ei muokata, ennen kuin komponenttijärjestelmän ensimmäinen versio on `develop`-haarassa. Uusi järjestelmä rakennetaan ja validoidaan erillään niistä.
+- Tuotannossa olevia komponentteja (`src/cljs/harja/ui/`, `src/cljs/harja/views/`) ei muokata komponenttijärjestelmän muutoksen yhteydessä. Uusi järjestelmä rakennetaan ja validoidaan erillään niistä. Tunnistetut tuotantokorjaukset kirjataan tiedostoon `src/cljc/harja/ui/perus/tuotantokorjaukset.md` ja tehdään omina muutoksinaan.
 - Bootstrap-käyttöpaikkoja ei porteta tämän skillin perusteella. Tunnista Bootstrap-riippuvuus, kirjaa se rekisterin `:bootstrap-tila`-arvoon ja kerro käyttäjälle. Älä korjaa sitä. Porttaus tehdään erillisenä viipaleena `bootstrap-porttaus`-skillillä.
 - Älä yhdistä samaan muutokseen komponentin rakentamista, Bootstrap-porttausta, laajaa CSS-modernisointia ja nimeämisremonttia.
 - Älä siirrä domain-tilaa, backend-kutsuja tai domain-laskentaa komponenttiin. Näkymä omistaa datan ja päätökset, komponentti omistaa renderöinnin, DOM-rakenteen, saavutettavuuden ja `data-cy`-ankkurit.
@@ -95,7 +119,7 @@ Työjärjestys on pakollinen. Älä aloita toteutuksesta.
 
 - Uuteen näkymäkoodiin ei lisätä suoraa Bootstrap-markupia: `.row`, `.col-*`, `.form-group`, `.panel`, `.dropdown`, `.dropdown-menu`. Ei myöskään näkymäkohtaista CSS:ää komponentin sisäisen rakenteen hallintaan eikä marginaaleja lasten välin tekemiseen.
 - Jos sopivaa komponenttia ei ole, tee ensin pieni shared-komponentti ja sen tarkastelukortti. Uuden komponentin sisäinen toteutus saa käyttää vanhaa toteutusta väliaikaisesti, jos API ja DOM-sopimus säilyvät.
-- Sivurakenne: `sailio` (leveys ja sisäreuna) → `osio` (otsikollinen alue, `:vali`) → `kortti`, `pino`, `vaaka`, `ruudukko`. `kortti` ei aseta ulkomarginaalia, joten väli tulee ympäröivältä `osio`lta tai `pino`lta.
+- Sivurakenne: ks. "Layoutin valinta". `kortti` ei aseta ulkomarginaalia, joten väli tulee ympäröivältä `osio`lta tai `pino`lta.
 - Uusi esimerkkisivu lisätään EDN-tiedostona (`esimerkkisivut/<snake_case>.edn`): `{:id ... :nimi ... :kuvaus ... :puu [...]}`. Ei funktioita, symboleja eikä hiccupia. Käytä vain komponentteja, joilla on simulaattorin `:renderoi`. Lähtökohdaksi sopii lähin olemassa oleva esimerkki, ja sen `:data-cy`-ankkurien malli säilytetään.
 - Esimerkit ladataan käännösaikaisella makrolla. EDN-muutos ei laukaise Figwheel-reloadia: kosketa `esimerkkisivut.cljc`-tiedostoa tai käännä uudelleen.
 

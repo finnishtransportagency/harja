@@ -1,7 +1,11 @@
 (ns harja.tyokalut.komponenttirekisteri
   "Tulostaa UI-komponenttirekisterin EDN:nä ilman appia, tietokantaa tai selainta.
-  Tulos sisältää komponentit ja esimerkkisivut.
-  Käyttö: lein komponenttirekisteri [:id nappi] [:ryhma lomakkeet]"
+  Tulos on `{:komponentit [...] :esimerkit [...]}`. Komponentit sisältävät rekisterimerkinnän
+  kaikki avaimet ja lisäksi `:ankkuri`; funktioarvot jätetään pois.
+  Käyttö: lein komponenttirekisteri [:id nappi] [:ryhma lomakkeet]
+  Suodattimet annetaan avain-arvo-pareina ja ne kohdistuvat vain komponentteihin;
+  `:esimerkit` sisältää aina koko katalogin. Tuntematon suodatin, pariton argumenttimäärä sekä
+  tuntematon `:id` tai `:ryhma` tulostavat virheen stderriin ja päättyvät koodilla 1."
   (:require [clojure.string :as str]
             [clojure.walk :as walk]
             [harja.ui.perus.esimerkkisivut :as esimerkkisivut]
