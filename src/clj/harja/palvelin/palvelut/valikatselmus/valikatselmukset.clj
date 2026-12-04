@@ -93,6 +93,11 @@
       db {:urakka-id urakkaid
           :hoitokauden-alkuvuosi valittu-hoitovuosi})))
 
+(defn- hae-hoitovuoden-lopun-tavoitehinta-ilman-indeksitarkistuksia [db urakkaid valittu-hoitovuosi]
+  (valikatselmus-q/hae-hoitokauden-lopun-indeksikorjaamaton-tavoitehinta
+    db {:urakka-id urakkaid
+        :hoitokauden-alkuvuosi valittu-hoitovuosi}))
+
 (defn maarita-hv-lopun-tavoitehinta
   "Useimmat päätökset vaativat tietää hoitovuoden lopun tavoitehinnan.
   Sitä ei ole ikävä kyllä tallennettu kantaan valmiiksi.
@@ -249,9 +254,13 @@
                                        0)
         mahdolliset-paatokset (v-apurit/kaikki-mahdolliset-paatokset mhu-tyyppi urakan-alkuvuosi urakan-loppuvuosi valittu-hoitovuosi)
         hoitovuoden-lopun-tavoitehinta-ilman-indeksikorjausta (hae-hoitovuoden-lopun-tavoitehinta db urakkaid valittu-hoitovuosi urakan-alkuvuosi)
+        hoitovuoden-lopun-tavoitehinta-ilman-indeksitarkistuksia (hae-hoitovuoden-lopun-tavoitehinta-ilman-indeksitarkistuksia db urakkaid valittu-hoitovuosi)
         hv-lopun-tavoitehinta-ilman-indeksia (maarita-hv-lopun-tavoitehinta
                                                db kayttaja valittu-hoitovuosi valittu-hoitokausi urakkaid urakan-alkuvuosi
                                                budjettitavoite-vuodelle hoitovuoden-lopun-tavoitehinta-ilman-indeksikorjausta)
+        hjp-hoitovuoden-lopun-tavoitehinta-ilman-indeksitarkistuksia (maarita-hv-lopun-tavoitehinta
+                                                  db kayttaja valittu-hoitovuosi valittu-hoitokausi urakkaid urakan-alkuvuosi
+                                                  budjettitavoite-vuodelle hoitovuoden-lopun-tavoitehinta-ilman-indeksitarkistuksia)
         arvonvahennykset (valikatselmus-q/hae-tavoitehintaan-vaikuttavat-arvonvahennykset db {:urakka-id urakkaid
                                                                                               :alkupvm (first valittu-hoitokausi)
                                                                                               :loppupvm (second valittu-hoitokausi)
@@ -289,7 +298,7 @@
         mahdolliset-paatokset (paatoskone/valmistele-tavoitehinnan-alituspaatos validoinnit-kaytossa? mahdolliset-paatokset urakan-alkuvuosi urakan-loppuvuosi valittu-hoitovuosi hoitokauden-alun-tavoitehinta hoitovuoden-lopun-indeksikorjattu-tavoitehinta toteutuneet-kustannukset tietokanta-paatokset tavoitehinta-vahvistettu? urakan-parametrit)
         mahdolliset-paatokset (paatoskone/valmistele-tavoitehinnan-ylityspaatos validoinnit-kaytossa? urakkaid mahdolliset-paatokset urakan-alkuvuosi urakan-loppuvuosi valittu-hoitovuosi hoitovuoden-lopun-indeksikorjattu-tavoitehinta lopullinen-hoitovuoden-lopun-kattohinta toteutuneet-kustannukset tietokanta-paatokset tavoitehinta-vahvistettu? urakan-parametrit)
         mahdolliset-paatokset (paatoskone/valmistele-kattohinnan-paatokset validoinnit-kaytossa? urakkaid mahdolliset-paatokset lopullinen-hoitovuoden-lopun-kattohinta toteutuneet-kustannukset valittu-hoitovuosi urakan-alkuvuosi urakan-loppuvuosi tietokanta-paatokset tavoitehinta-vahvistettu? urakan-parametrit)
-        mahdolliset-paatokset (paatoskone/valmistele-hoidonjohtopalkkionmuutospaatos validoinnit-kaytossa? valittu-hoitovuosi mahdolliset-paatokset hv-lopun-tavoitehinta-ilman-indeksia tarjouksen-tavoitehinta hoidonjohtopalkkio tietokanta-paatokset urakan-alkuvuosi)
+        mahdolliset-paatokset (paatoskone/valmistele-hoidonjohtopalkkionmuutospaatos validoinnit-kaytossa? valittu-hoitovuosi mahdolliset-paatokset hjp-hoitovuoden-lopun-tavoitehinta-ilman-indeksitarkistuksia tarjouksen-tavoitehinta hoidonjohtopalkkio tietokanta-paatokset urakan-alkuvuosi)
         mahdolliset-paatokset (paatoskone/valmistele-raporttipaatos validoinnit-kaytossa? valittu-hoitovuosi mahdolliset-paatokset)
 
         ;; Keskeneräiselle tai tulevaisuuden hoitovuodelle näytetään vain tietyt päätökset.
@@ -1007,7 +1016,7 @@
           hk-alun-indkorj-tavoitehinta (valikatselmus-q/hae-hoitokauden-alun-indeksikorjattu-tavoitehinta db {:urakka-id urakka-id
                                                                                                               :hoitokauden-alkuvuosi hoitokauden-alkuvuosi})
 
-          validaatio (if-not (= (konversio/konvertoi->int hk-alun-indkorj-tavoitehinta) (konversio/konvertoi->int (:hv_alun_indkorj_tavoitehinta paatos)))
+          validaatio (if-not (= (round2 2 hk-alun-indkorj-tavoitehinta) (round2 2 (:hv_alun_indkorj_tavoitehinta paatos)))
                        (conj validaatio
                          (str "Hoitovuoden alun indeksikorjattu tavoitehinta ei täsmää suunnitelman kanssa.
                          Suunniteltu hoitokauden alun indeksikorjattu tavoitehinta: " (fmt/euro-opt false false hk-alun-indkorj-tavoitehinta) "€.
@@ -1176,7 +1185,7 @@
                        validaatio)
 
           ;; Verrataan tietokannan tavoitehintaa saatuun tavoitehintaan
-          hoitovuoden-lopun-tavoitehinta-ilman-indeksikorjausta (hae-hoitovuoden-lopun-tavoitehinta db urakkaid hoitokauden-alkuvuosi urakan-alkuvuosi)
+          hoitovuoden-lopun-tavoitehinta-ilman-indeksikorjausta (hae-hoitovuoden-lopun-tavoitehinta-ilman-indeksitarkistuksia db urakkaid hoitokauden-alkuvuosi)
           hoitokauden-lopun-indeksikorjaamaton-tavoitehinta (maarita-hv-lopun-tavoitehinta
                                                               db kayttaja hoitokauden-alkuvuosi valittu-hoitokausi urakkaid urakan-alkuvuosi
                                                               budjettitavoite-vuodelle hoitovuoden-lopun-tavoitehinta-ilman-indeksikorjausta)
