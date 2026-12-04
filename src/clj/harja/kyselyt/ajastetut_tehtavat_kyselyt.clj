@@ -8,5 +8,6 @@
   hae-viimeisin-onnistunut-ajokerta
   aloita-tieturvallisuuspeiton-paivitys<!
   paata-tieturvallisuuspeiton-paivitys!
+  paivita-tieturvallisuuspeiton-paivityksen-edistyminen!
   hae-viimeisin-tieturvallisuuspeiton-yritys
   hae-viimeisin-onnistunut-tieturvallisuuspeiton-paivitys)

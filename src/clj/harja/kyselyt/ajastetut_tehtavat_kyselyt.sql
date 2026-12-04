@@ -35,6 +35,12 @@ UPDATE ajastetut_tehtavat
  WHERE id = :id
    AND tyyppi = 'tieturvallisuuspeiton_paivitys';
 
+-- name: paivita-tieturvallisuuspeiton-paivityksen-edistyminen!
+UPDATE ajastetut_tehtavat
+   SET kasitelty_maara = :kasitelty_maara
+ WHERE id = :id
+   AND tyyppi = 'tieturvallisuuspeiton_paivitys';
+
 -- name: hae-viimeisin-tieturvallisuuspeiton-yritys
 WITH lukon_tila AS (
     SELECT EXISTS (

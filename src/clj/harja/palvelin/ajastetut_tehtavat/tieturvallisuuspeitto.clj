@@ -11,6 +11,7 @@
 
 (def +laskentaversio+ 1)
 (def +lukon-vanhenemisaika-sekunteina+ (* 3 60 60))
+(def +oletus-erankoko+ 25)
 
 (s/def ::pituus (s/and number? #(<= 0 %)))
 (s/def ::maara nat-int?)
@@ -31,10 +32,11 @@
 (s/def ::evk-id pos-int?)
 (s/def ::hoitokauden-alkuvuosi
   (s/and int? #(>= % 2023)))
+(s/def ::erankoko (s/and pos-int? #(<= % 1000)))
 (s/def ::jakso-alku inst?)
 (s/def ::jakso-loppu inst?)
 (s/def ::ajon-rajaus
-  (s/keys :opt-un [::urakka-id ::evk-id ::hoitokauden-alkuvuosi]))
+  (s/keys :opt-un [::urakka-id ::evk-id ::hoitokauden-alkuvuosi ::erankoko]))
 (s/def ::laskentatulos
   (s/keys :req-un [::vaadittu_pituus ::tarkka_pituus ::toleroitu_pituus
                    ::tarkka_pois_suljettu_pituus ::toleroitu_pois_suljettu_pituus
@@ -65,7 +67,11 @@
   ([db laskenta-aika]
    (laske-laskettavat-jaksot db laskenta-aika {}))
   ([db laskenta-aika
-    {:keys [urakka-id evk-id hoitokauden-alkuvuosi] :as rajaus}]
+    rajaus]
+   (laske-laskettavat-jaksot db laskenta-aika rajaus (constantly nil)))
+  ([db laskenta-aika
+    {:keys [urakka-id evk-id hoitokauden-alkuvuosi erankoko] :as rajaus}
+    edistyminen-fn]
    (when-not (instance? java.util.Date laskenta-aika)
      (throw (ex-info "Laskenta-aika ei ole päivämäärä" {:laskenta-aika laskenta-aika})))
    (when-not (s/valid? ::ajon-rajaus rajaus)
@@ -85,25 +91,45 @@
                                  :evk_annettu (some? evk-id)
                                  :evk_id evk-id
                                  :hoitovuosi_annettu (some? hoitokauden-alkuvuosi)
-                                 :hoitokauden_alkuvuosi hoitokauden-alkuvuosi})]
-       (doseq [{:keys [urakka-id jakso-alku jakso-loppu]}
-               (map varmista-laskettava-jakso! laskettavat-jaksot)]
-         (let [tulos (varmista-laskentatulos!
-                       (first
-                         (q/laske-urakan-jakso
-                           db {:urakka_id urakka-id
-                               :jakso_alku jakso-alku
-                               :jakso_loppu jakso-loppu
-                               :karttageometriat false})))]
-           (q/tallenna-urakan-jakso!
-             db
-             (merge tulos
-               {:laskentaversio +laskentaversio+
-                :jakso_alku jakso-alku
-                :jakso_loppu jakso-loppu
-                :urakka_id urakka-id
-                :luoja (:id integraatiokayttaja)}))))
-       (count laskettavat-jaksot)))))
+                                 :hoitokauden_alkuvuosi hoitokauden-alkuvuosi})
+           laskettavia-yhteensa (count laskettavat-jaksot)
+           kasiteltavat-jaksot (cond->> (map varmista-laskettava-jakso! laskettavat-jaksot)
+                                erankoko (take erankoko))]
+       (edistyminen-fn
+         {:kasitelty-maara 0
+          :laskettavia-yhteensa laskettavia-yhteensa
+          :laskettavia-jaljella laskettavia-yhteensa})
+       (doseq [[indeksi {:keys [urakka-id jakso-alku jakso-loppu]}]
+               (map-indexed vector kasiteltavat-jaksot)]
+         (try
+           (let [tulos (varmista-laskentatulos!
+                         (first
+                           (q/laske-urakan-jakso
+                             db {:urakka_id urakka-id
+                                 :jakso_alku jakso-alku
+                                 :jakso_loppu jakso-loppu
+                                 :karttageometriat false})))]
+             (q/tallenna-urakan-jakso!
+               db
+               (merge tulos
+                 {:laskentaversio +laskentaversio+
+                  :jakso_alku jakso-alku
+                  :jakso_loppu jakso-loppu
+                  :urakka_id urakka-id
+                  :luoja (:id integraatiokayttaja)})))
+           (edistyminen-fn
+             {:kasitelty-maara (inc indeksi)
+              :laskettavia-yhteensa laskettavia-yhteensa
+              :laskettavia-jaljella (- laskettavia-yhteensa (inc indeksi))})
+           (catch Exception e
+             (throw
+               (ex-info
+                 "Tieturvallisuuspeiton urakka-jakson laskenta epäonnistui"
+                 {:urakka-id urakka-id
+                  :jakso-alku jakso-alku
+                  :jakso-loppu jakso-loppu}
+                 e)))))
+       (count kasiteltavat-jaksot)))))
 
 (def +lukon-tunniste+ "tieturvallisuuspeiton_laskenta")
 
@@ -127,16 +153,39 @@
                             db
                             {:urakka_id urakka-id
                              :evk_id evk-id
-                             :hoitokauden_alkuvuosi hoitokauden-alkuvuosi}))]
+                             :hoitokauden_alkuvuosi hoitokauden-alkuvuosi}))
+                  edistyminen (atom {:kasitelty-maara 0
+                                     :laskettavia-yhteensa nil
+                                     :laskettavia-jaljella nil})
+                  paivita-edistyminen!
+                  (fn [{:keys [kasitelty-maara] :as uusi-edistyminen}]
+                    (reset! edistyminen uusi-edistyminen)
+                    (when (or (zero? kasitelty-maara)
+                             (zero? (mod kasitelty-maara 10)))
+                      (ajastetut-tehtavat-kyselyt/paivita-tieturvallisuuspeiton-paivityksen-edistyminen!
+                        db
+                        {:id ajo-id
+                         :kasitelty_maara kasitelty-maara})))]
              (try
-               (let [maara (laske-laskettavat-jaksot db (java.util.Date.) rajaus)]
+               (let [maara (laske-laskettavat-jaksot
+                            db
+                            (java.util.Date.)
+                            rajaus
+                            paivita-edistyminen!)]
                  (ajastetut-tehtavat-kyselyt/paata-tieturvallisuuspeiton-paivitys!
                    db
                    {:id ajo-id
                     :onnistunut true
                     :virhe nil
                     :kasitelty_maara maara})
-                 (reset! tulos {:tila :ok :kasitelty-maara maara})
+                 (reset! tulos (merge
+                                 {:tila :ok
+                                  :kasitelty-maara maara}
+                                 (into {}
+                                   (remove (comp nil? val))
+                                   (select-keys @edistyminen
+                                     [:laskettavia-yhteensa
+                                      :laskettavia-jaljella]))))
                  (log/info "Tieturvallisuuspeiton laskenta käsitteli" maara "urakka-jaksoa."))
                (catch Exception e
                  (log/error e "Tieturvallisuuspeiton päivitys epäonnistui")
@@ -145,7 +194,7 @@
                    {:id ajo-id
                     :onnistunut false
                     :virhe (str e)
-                    :kasitelty_maara nil})
+                    :kasitelty_maara (:kasitelty-maara @edistyminen)})
                  (throw e)))))
          +lukon-vanhenemisaika-sekunteina+)
        @tulos
@@ -160,7 +209,7 @@
   (ajastettu-tehtava/ajasta-paivittain
     [2 30 0]
     (fn [_]
-      (aja-tieturvallisuuspeitto db))))
+      (aja-tieturvallisuuspeitto db {:erankoko +oletus-erankoko+}))))
 
 (defrecord TieturvallisuuspeitonLaskenta []
   component/Lifecycle

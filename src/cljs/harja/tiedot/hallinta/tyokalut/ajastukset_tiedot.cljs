@@ -12,6 +12,9 @@
                   :urakat []
                   :valittu-urakka-id nil
                   :valittu-hoitovuosi nil
+                  :erankoko nil
+                  :laskettavia-yhteensa nil
+                  :laskettavia-jaljella nil
                   :viimeisin-yritys nil
                   :viimeisin-onnistunut nil
                   :virheviesti nil}}))
@@ -29,6 +32,7 @@
 (defrecord HaeTieturvallisuuspeitonAjotiedotEpaonnistui [vastaus])
 (defrecord ValitseTieturvallisuuspeitonUrakka [urakka-id])
 (defrecord ValitseTieturvallisuuspeitonHoitovuosi [hoitovuosi])
+(defrecord ValitseTieturvallisuuspeitonErankoko [erankoko])
 (defrecord AjaTieturvallisuuspeitto [])
 (defrecord AjaTieturvallisuuspeittoOnnistui [vastaus])
 (defrecord AjaTieturvallisuuspeittoEpaonnistui [vastaus])
@@ -102,6 +106,9 @@
         {:haku-kaynnissa? false
          :kaynnissa? kaynnissa?
          :urakat (:urakat vastaus)
+         :erankoko (or (get-in app [:tieturvallisuuspeitto :erankoko])
+                       (:oletus-erankoko vastaus))
+         :laskettavia-yhteensa (:laskettavia-yhteensa vastaus)
          :viimeisin-yritys viimeisin-yritys
          :viimeisin-onnistunut (:viimeisin-onnistunut vastaus)
          :virheviesti nil})))
@@ -124,14 +131,19 @@
   (process-event [{:keys [hoitovuosi]} app]
     (assoc-in app [:tieturvallisuuspeitto :valittu-hoitovuosi] hoitovuosi))
 
+  ValitseTieturvallisuuspeitonErankoko
+  (process-event [{:keys [erankoko]} app]
+    (assoc-in app [:tieturvallisuuspeitto :erankoko] erankoko))
+
   AjaTieturvallisuuspeitto
   (process-event [_ app]
-    (let [{:keys [valittu-urakka-id valittu-hoitovuosi]}
+    (let [{:keys [valittu-urakka-id valittu-hoitovuosi erankoko]}
           (:tieturvallisuuspeitto app)]
       (tuck-apurit/post!
         :aja-tieturvallisuuspeitto
         {:urakka-id valittu-urakka-id
-         :hoitokauden-alkuvuosi valittu-hoitovuosi}
+         :hoitokauden-alkuvuosi valittu-hoitovuosi
+         :erankoko erankoko}
         {:onnistui ->AjaTieturvallisuuspeittoOnnistui
          :epaonnistui ->AjaTieturvallisuuspeittoEpaonnistui
          :paasta-virhe-lapi? true})
@@ -146,7 +158,8 @@
       :ok
       (viesti/nayta-toast!
         (str "Tieturvallisuuspeiton päivitys onnistui. "
-             (:kasitelty-maara vastaus) " käsiteltyä jaksoa.")
+             (:kasitelty-maara vastaus) " käsiteltyä jaksoa, "
+             (:laskettavia-jaljella vastaus) " jäljellä.")
         :onnistui)
 
       :lukossa
@@ -163,6 +176,7 @@
       assoc
       :haku-kaynnissa? true
       :kaynnissa? false
+      :laskettavia-jaljella (:laskettavia-jaljella vastaus)
       :virheviesti (:viesti vastaus)))
 
   AjaTieturvallisuuspeittoEpaonnistui

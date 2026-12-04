@@ -22,11 +22,18 @@
                                             urakat
                                             valittu-urakka-id
                                             valittu-hoitovuosi
+                                            erankoko
+                                            laskettavia-yhteensa
+                                            laskettavia-jaljella
                                             viimeisin-yritys
                                             viimeisin-onnistunut
                                             virheviesti]}]
   (let [valittu-urakka (first (filter #(= valittu-urakka-id (:id %)) urakat))
-        voi-ajaa? (and valittu-urakka-id valittu-hoitovuosi (not kaynnissa?))]
+        erankoko-kelvollinen? (<= 1 (or erankoko 0) 1000)
+        voi-ajaa? (and valittu-urakka-id
+                       valittu-hoitovuosi
+                       erankoko-kelvollinen?
+                       (not kaynnissa?))]
     [:section {:data-cy "tieturvallisuuspeiton-paivitys"
                :style {:display "flex"
                        :flex-direction "column"
@@ -57,7 +64,15 @@
         (when-let [viesti (:virheviesti viimeisin-yritys)]
           [:div {:data-cy "tieturvallisuuspeiton-palvelinvirhe"} viesti])
         (when virheviesti
-          [:div {:data-cy "tieturvallisuuspeiton-yleinen-virhe"} virheviesti])])
+          [:div {:data-cy "tieturvallisuuspeiton-yleinen-virhe"} virheviesti])
+        (when (some? laskettavia-yhteensa)
+          [:div {:data-cy "tieturvallisuuspeiton-laskettavat"}
+           [:strong "Laskettavia jaksoja: "]
+           laskettavia-yhteensa])
+        (when (some? laskettavia-jaljella)
+          [:div {:data-cy "tieturvallisuuspeiton-jaljella"}
+           [:strong "Seuraaviin ajoihin jäi: "]
+           laskettavia-jaljella])])
      [:div {:style {:display "flex"
                     :flex-wrap "wrap"
                     :align-items "flex-end"
@@ -86,6 +101,22 @@
          :disabled (or kaynnissa? (nil? valittu-urakka))
          :vayla-tyyli? true}
         (or (:hoitovuodet valittu-urakka) [])]]
+      [:div {:data-cy "tieturvallisuuspeiton-erankoko"
+             :style {:display "flex"
+                     :flex-direction "column"}}
+       [:label "Erän koko"]
+       [:input {:data-cy "tieturvallisuuspeiton-erankoko-kentta"
+                :type "number"
+                :min 1
+                :max 1000
+                :step 1
+                :value (or erankoko "")
+                :disabled kaynnissa?
+                :on-change #(e!
+                              (ajastukset-tiedot/->ValitseTieturvallisuuspeitonErankoko
+                                (let [arvo (.-value (.-target %))]
+                                  (when (seq arvo)
+                                    (js/parseInt arvo 10)))))}]]
       [napit/tallenna
        "Aja päivitys"
        #(e! (ajastukset-tiedot/->AjaTieturvallisuuspeitto))

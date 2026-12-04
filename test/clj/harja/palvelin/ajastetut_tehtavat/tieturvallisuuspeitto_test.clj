@@ -136,6 +136,65 @@
           (:db jarjestelma)
           "2023-10-16"))))
 
+(deftest laskenta-kunnioittaa-erankokoa-ja-raportoi-edistymisen
+  (let [db (:db jarjestelma)
+        jaksot [{:urakka-id 1
+                 :jakso-alku #inst "2023-10-01T00:00:00.000-00:00"
+                 :jakso-loppu #inst "2023-10-15T00:00:00.000-00:00"}
+                {:urakka-id 1
+                 :jakso-alku #inst "2023-10-15T00:00:00.000-00:00"
+                 :jakso-loppu #inst "2023-10-29T00:00:00.000-00:00"}
+                {:urakka-id 1
+                 :jakso-alku #inst "2023-10-29T00:00:00.000-00:00"
+                 :jakso-loppu #inst "2023-11-12T00:00:00.000-00:00"}]
+        tallennetut (atom [])
+        edistyminen (atom nil)
+        tulos {:vaadittu_pituus 0
+               :tarkka_pituus 0
+               :toleroitu_pituus 0
+               :tarkka_pois_suljettu_pituus 0
+               :toleroitu_pois_suljettu_pituus 0
+               :tarkastuksia 0
+               :api_tarkastuksia 0
+               :ui_tarkastuksia 0
+               :puutteellisia_tarkastuksia 0
+               :laskennan_tila "ei-vaadittua-verkkoa"}]
+    (with-redefs [q/hae-laskettavat-jaksot (fn [_db _parametrit] jaksot)
+                  q/laske-urakan-jakso (fn [_db _parametrit] [tulos])
+                  q/tallenna-urakan-jakso!
+                  (fn [_db parametrit]
+                    (swap! tallennetut conj (:jakso_alku parametrit)))]
+      (is (= 2
+            (tieturvallisuuspeitto/laske-laskettavat-jaksot
+              db
+              #inst "2023-12-01T00:00:00.000-00:00"
+              {:erankoko 2}
+              #(reset! edistyminen %))))
+      (is (= 2 (count @tallennetut)))
+      (is (= {:kasitelty-maara 2
+              :laskettavia-yhteensa 3
+              :laskettavia-jaljella 1}
+            @edistyminen)))))
+
+(deftest virhe-osoittaa-epaonnistuneen-urakka-jakson
+  (let [db (:db jarjestelma)
+        jakso {:urakka-id 1
+               :jakso-alku #inst "2023-10-01T00:00:00.000-00:00"
+               :jakso-loppu #inst "2023-10-15T00:00:00.000-00:00"}]
+    (with-redefs [q/hae-laskettavat-jaksot (fn [_db _parametrit] [jakso])
+                  q/laske-urakan-jakso
+                  (fn [_db _parametrit]
+                    (throw (Exception. "PostGIS-laskenta epäonnistui")))]
+      (try
+        (tieturvallisuuspeitto/laske-laskettavat-jaksot
+          db
+          #inst "2023-12-01T00:00:00.000-00:00")
+        (is false "Laskennan piti epäonnistua")
+        (catch clojure.lang.ExceptionInfo e
+          (is (= 1 (:urakka-id (ex-data e))))
+          (is (= (:jakso-alku jakso) (:jakso-alku (ex-data e))))
+          (is (= (:jakso-loppu jakso) (:jakso-loppu (ex-data e)))))))))
+
 (deftest onnistunut-ajo-lokitetaan
   (let [db (:db jarjestelma)]
     (u "DELETE FROM ajastetut_tehtavat
@@ -163,9 +222,13 @@
          WHERE tyyppi = 'tieturvallisuuspeiton_paivitys'")
     (try
       (with-redefs [tieturvallisuuspeitto/laske-laskettavat-jaksot
-                    (fn [& _] (throw (Exception. "testivirhe")))]
+                    (fn [& _]
+                      (throw
+                        (ex-info "testivirhe"
+                          {:urakka-id 44
+                           :jakso-alku #inst "2025-10-01T00:00:00.000-00:00"})))]
         (is (thrown-with-msg?
-              Exception
+              clojure.lang.ExceptionInfo
               #"testivirhe"
               (tieturvallisuuspeitto/aja-tieturvallisuuspeitto db {}))))
       (let [loki (first (q-map
@@ -174,7 +237,8 @@
                             WHERE tyyppi = 'tieturvallisuuspeiton_paivitys'"))]
         (is (false? (:onnistunut loki)))
         (is (re-find #"testivirhe" (:virhe loki)))
-        (is (nil? (:kasitelty_maara loki)))
+        (is (re-find #"urakka-id 44" (:virhe loki)))
+        (is (zero? (:kasitelty_maara loki)))
         (is (instance? java.util.Date (:valmistunut loki))))
       (is (lukot-kyselyt/aseta-lukko?
             db

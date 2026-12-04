@@ -18,8 +18,9 @@
 (s/def ::urakka-id pos-int?)
 (s/def ::evk-id pos-int?)
 (s/def ::hoitokauden-alkuvuosi (s/and int? #(>= % 2023)))
+(s/def ::erankoko (s/and pos-int? #(<= % 1000)))
 (s/def ::ajon-kysely
-  (s/keys :opt-un [::urakka-id ::evk-id ::hoitokauden-alkuvuosi]))
+  (s/keys :opt-un [::urakka-id ::evk-id ::hoitokauden-alkuvuosi ::erankoko]))
 (s/def ::urakka-nimi string?)
 (s/def ::evk-nimi string?)
 (s/def ::rajausrivi
@@ -122,6 +123,19 @@
                                    db))
                                "Tieturvallisuuspeiton viimeisin onnistunut ajo ei vastaa odotettua muotoa")]
     {:urakat (muodosta-urakkavalinnat (hae-ajon-rajaukset! db))
+     :oletus-erankoko tieturvallisuuspeitto/+oletus-erankoko+
+     :laskettavia-yhteensa
+     (count
+       (tieturvallisuuspeitto-kyselyt/hae-laskettavat-jaksot
+         db
+         {:laskenta_aika (java.util.Date.)
+          :laskentaversio tieturvallisuuspeitto/+laskentaversio+
+          :urakka_annettu false
+          :urakka_id nil
+          :evk_annettu false
+          :evk_id nil
+          :hoitovuosi_annettu false
+          :hoitokauden_alkuvuosi nil}))
      :viimeisin-yritys viimeisin-yritys
      :viimeisin-onnistunut viimeisin-onnistunut}))
 
