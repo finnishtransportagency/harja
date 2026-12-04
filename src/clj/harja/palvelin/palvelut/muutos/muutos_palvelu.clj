@@ -798,13 +798,20 @@
         urakka (first (q-urakat/hae-urakka db urakka-id))
         kulut (:kulut muutos)
         liitteet (:liitteet muutos)
-        hk-alkuvuosi (pvm/vuosi (first valittu-hoitokausi))
-        ;; Tehtävien määrämuutokset (per tehtävä)
         maaramuutokset (:tehtavat_ja_maarat muutos)
         tavoitehinnan-muutos (:tavoitehinnan-muutos muutos)
         tyyppi-pysyva? (= (:tyyppi muutos) "pysyva")
         tyyppi-muutostyo? (= (:tyyppi muutos) "muutostyo")
         tyyppi-johto-ja-hallinto? (= (:tyyppi muutos) "johto-ja-hallintokorvaus")
+
+        hk-alkuvuosi (pvm/vuosi (first valittu-hoitokausi))
+        voimassa-alkaen-hoitokausi (some-> (:voimassa_alkaen muutos) (pvm/paivamaaran-hoitokausi))
+
+        ;; Laskutusraja päivitetään voimassa alkaen hoitokauden perusteella
+        tarkistettava-alkuvuosi (if tyyppi-pysyva?
+                                  (some-> voimassa-alkaen-hoitokausi first (pvm/vuosi))
+                                  hk-alkuvuosi)
+
         kustannusvaikutukset (cond
                                ;; Pysyvä muutos 
                                tyyppi-pysyva?
@@ -854,9 +861,15 @@
 
       (let [vanha-muutos (when paivitetaan?
                            (first (muutos-kyselyt/hae-muutos conn {:id (:id muutos)})))
-            tavoitehinta-indeksikorjattu-per-hoitovuosi (urakan-tavoitehinnat-indeksikorjattu db urakka-id)]
+
+            tavoitehinta-indeksikorjattu-per-hoitovuosi (urakan-tavoitehinnat-indeksikorjattu db urakka-id)
+            tarkistettava-hoitokausi (if tyyppi-pysyva?
+                                       voimassa-alkaen-hoitokausi
+                                       valittu-hoitokausi)]
         (cond
-          (muutos-domain/pysyva-muutos-hoitovuoden-paatos-tehty? muokattavat-hoitokaudet valittu-hoitokausi)
+          (and
+            tarkistettava-hoitokausi
+            (muutos-domain/pysyva-muutos-hoitovuoden-paatos-tehty? muokattavat-hoitokaudet tarkistettava-hoitokausi))
           (throw+ {:type virheet/+viallinen-kutsu+
                    :virheet [{:koodi virheet/+sisainen-kasittelyvirhe+
                               :viesti (str
@@ -898,25 +911,33 @@
                       laskutusraja_alkuperainen
                       laskutusrajaa_nostettu?
                       muutokset-yhteensa-kaikki
-                      muutokset-yhteensa-ilman-valittua]} (hae-laskutusrajan-konteksti conn urakka-id hk-alkuvuosi (when paivitetaan? (:id muutos)))
+                      muutokset-yhteensa-ilman-valittua]} (hae-laskutusrajan-konteksti conn urakka-id tarkistettava-alkuvuosi (when paivitetaan? (:id muutos)))
 
               aiempi-muutos (- muutokset-yhteensa-kaikki muutokset-yhteensa-ilman-valittua)
-              summa (:summa (first kustannusvaikutukset))
+
+              ;; Kustannusvaikutukset
+              tarkistettavan-alkuvuoden-kv (some #(when (= tarkistettava-alkuvuosi
+                                                          (:hoitokauden_alkuvuosi %))
+                                                    %)
+                                             kustannusvaikutukset)
+
+              ;; Kirjattu voimassa_alkaen kohdistuvan hoitovuoden summa
+              tarkistettavan-alkuvuoden-summa (or (:summa tarkistettavan-alkuvuoden-kv) 0)
 
               muutosten-prosenttiosuus-tavoitehinnasta-uutta-luotaessa (when (and
                                                                                hoitovuoden-tavoitehinta
-                                                                               summa
+                                                                               tarkistettavan-alkuvuoden-summa
                                                                                (pos? hoitovuoden-tavoitehinta))
                                                                          (tyokalut/pyorista-kahteen-decimaaliin
-                                                                           (* 100.00 (/ (+ muutokset-yhteensa-kaikki summa) (double hoitovuoden-tavoitehinta)))))
+                                                                           (* 100.00 (/ (+ muutokset-yhteensa-kaikki tarkistettavan-alkuvuoden-summa) (double hoitovuoden-tavoitehinta)))))
 
               muutosten-prosenttiosuus-tavoitehinnasta-muokattaessa (when
                                                                       (and
                                                                         hoitovuoden-tavoitehinta
-                                                                        summa
+                                                                        tarkistettavan-alkuvuoden-summa
                                                                         (pos? hoitovuoden-tavoitehinta))
                                                                       (tyokalut/pyorista-kahteen-decimaaliin
-                                                                        (* 100.00 (/ (+ muutokset-yhteensa-ilman-valittua summa) (double hoitovuoden-tavoitehinta)))))]
+                                                                        (* 100.00 (/ (+ muutokset-yhteensa-ilman-valittua tarkistettavan-alkuvuoden-summa) (double hoitovuoden-tavoitehinta)))))]
 
           ;; Tallenna liitteet
           (tallenna-muutoksen-liitteet conn aiti-muutos-id-ja-versio liitteet)
@@ -949,11 +970,12 @@
                                    maaramuutokset)]
               (tallenna-muutoksen-tehtavien-maaramuutokset conn (:id kayttaja) urakka-id aiti-muutos-id-ja-versio maaramuutokset)))
 
-          (when-let [uusi-laskutusraja (muutos-apurit/laske-uusi-laskutusraja paivitetaan? tyyppi-muutostyo? tyyppi-pysyva?
+          (when-let [uusi-laskutusraja (muutos-apurit/laske-uusi-laskutusraja
+                                         paivitetaan? tyyppi-muutostyo? tyyppi-pysyva?
                                          muutosten-prosenttiosuus-tavoitehinnasta-uutta-luotaessa
                                          muutosten-prosenttiosuus-tavoitehinnasta-muokattaessa laskutusrajaa_nostettu?
                                          laskutusraja laskutusraja_alkuperainen
-                                         hoitovuoden-tavoitehinta summa muutokset-yhteensa-kaikki
+                                         hoitovuoden-tavoitehinta tarkistettavan-alkuvuoden-summa muutokset-yhteensa-kaikki
                                          muutokset-yhteensa-ilman-valittua aiempi-muutos)]
             (kulu-kyselyt/paivita-urakan-laskutusraja! conn
               {:urakka-id urakka-id
