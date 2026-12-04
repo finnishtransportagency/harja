@@ -1,0 +1,21 @@
+@import (reference) "muuttujat";
+
+.ui-suodatin,
+.ui-kenttaryhma {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  width: var(--ui-kenttaleveys);
+  max-width: 100%;
+}
+
+.ui-suodatin label,
+.ui-kenttaryhma label {
+  margin: 0;
+}
+
+.ui-suodatin-ilman-otsikkoa > * {
+  display: flex;
+  align-items: center;
+  min-height: 2.25rem;
+}

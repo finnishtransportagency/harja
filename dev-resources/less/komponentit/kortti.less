@@ -1,0 +1,105 @@
+@import (reference) "muuttujat";
+
+.ui-kortti {
+  display: flex;
+  flex-direction: column;
+  overflow: visible;
+  background: var(--ui-pinta);
+  color: var(--ui-pinta-teksti);
+  border: 1px solid var(--ui-kortti-reuna);
+  border-radius: 0.5rem;
+  box-shadow: 0 0.25rem 1rem fade(@black-default, 8%);
+}
+
+.ui-kortti-otsake {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: @ui-vali-keski;
+  padding: @ui-vali-keski @ui-vali-keski 0;
+}
+
+.ui-kortti-otsake-sisalto {
+  min-width: 0;
+}
+
+.ui-kortti-otsikkorivi {
+  display: flex;
+  align-items: center;
+  gap: @ui-vali-keski;
+  min-width: 0;
+}
+
+.ui-kortti-avauspainike {
+  display: inline-flex;
+  align-items: center;
+  gap: @ui-vali-pieni;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ui-kortti-avausikoni {
+  display: inline-flex;
+  flex: 0 0 1.5rem;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  background: @blue-lighter;
+  border-radius: 50%;
+}
+
+.ui-kortti-avausikoni-kuva {
+  display: block;
+  width: 1.25rem;
+  height: 0.875rem;
+}
+
+.ui-kortti-otsikko,
+.ui-kortti-kuvaus {
+  margin: 0;
+}
+
+.ui-kortti-kuvaus {
+  margin-top: 0.25rem;
+  color: @gray100;
+}
+
+.ui-kortti-toiminto {
+  flex: 0 0 auto;
+}
+
+.ui-kortti-sisalto,
+.ui-kortti-alatunniste {
+  padding: @ui-vali-keski;
+}
+
+.ui-kortti-sisalto {
+  display: flex;
+  flex-direction: column;
+  gap: @ui-vali-keski;
+}
+
+.ui-kortti-alatunniste {
+  border-top: 1px solid @gray220;
+}
+
+.ui-kortti-pieni {
+  .ui-kortti-otsake {
+    padding: @ui-vali-pieni @ui-vali-pieni 0;
+  }
+
+  .ui-kortti-sisalto,
+  .ui-kortti-alatunniste {
+    padding: @ui-vali-pieni;
+  }
+
+  .ui-kortti-sisalto {
+    gap: @ui-vali-pieni;
+  }
+}

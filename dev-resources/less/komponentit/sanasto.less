@@ -1,0 +1,170 @@
+@import (reference) "muuttujat";
+
+.ui-vali-pieni {
+  --ui-vali: @ui-vali-pieni;
+}
+
+.ui-vali-keski {
+  --ui-vali: @ui-vali-keski;
+}
+
+.ui-vali-suuri {
+  --ui-vali: @ui-vali-suuri;
+}
+
+.ui-savy-ei {
+  --ui-pinta: transparent;
+  --ui-pinta-teksti: inherit;
+}
+
+.ui-savy-neutraali {
+  --ui-pinta: @gray240;
+  --ui-pinta-teksti: @gray25;
+}
+
+.ui-savy-info {
+  --ui-pinta: @blue-lighter;
+  --ui-pinta-teksti: @blue-darker;
+}
+
+.ui-savy-varoitus {
+  --ui-pinta: @lemon-light;
+  --ui-pinta-teksti: @lemon-dark;
+}
+
+.ui-savy-onnistui {
+  --ui-pinta: @green-lighter;
+  --ui-pinta-teksti: @green-darker;
+}
+
+.ui-savy-virhe {
+  --ui-pinta: @red-lighter;
+  --ui-pinta-teksti: @red-darker;
+}
+
+.ui-kenttaleveys-pieni {
+  --ui-kenttaleveys: 8rem;
+}
+
+.ui-kenttaleveys-sisalto {
+  --ui-kenttaleveys: fit-content;
+}
+
+.ui-kenttaleveys-keski {
+  --ui-kenttaleveys: 12.5rem;
+}
+
+.ui-kenttaleveys-suuri {
+  --ui-kenttaleveys: 20rem;
+}
+
+.ui-kenttaleveys-taysi {
+  --ui-kenttaleveys: 100%;
+}
+
+.ui-tekstintasaus-alku {
+  --ui-tekstintasaus: start;
+}
+
+.ui-tekstintasaus-keskelle {
+  --ui-tekstintasaus: center;
+}
+
+.ui-tekstintasaus-loppu {
+  --ui-tekstintasaus: end;
+}
+
+.ui-tekstityyli-perus {
+  --ui-teksti-koko: inherit;
+  --ui-teksti-paino: inherit;
+  --ui-teksti-rivikorkeus: inherit;
+}
+
+.ui-tekstityyli-alaotsikko {
+  --ui-teksti-koko: 1rem;
+  --ui-teksti-paino: 600;
+  --ui-teksti-rivikorkeus: 1.5rem;
+}
+
+.ui-merkkimuoto-pilleri {
+  --ui-merkki-sisareuna: 0.25rem 0.5rem;
+  --ui-merkki-reunasade: 999rem;
+  --ui-merkki-tekstikoko: 0.875rem;
+  --ui-merkki-paino: 700;
+  --ui-merkki-rivikorkeus: 1.25;
+}
+
+.ui-merkkimuoto-tunniste {
+  --ui-merkki-sisareuna: 0.375rem 0.75rem;
+  --ui-merkki-reunasade: 0.25rem;
+  --ui-merkki-tekstikoko: 0.75rem;
+  --ui-merkki-paino: 400;
+  --ui-merkki-rivikorkeus: 1;
+}
+
+.ui-ruudukkojako-2-1 {
+  --ui-ruudukko-palstat: minmax(0, 2fr) minmax(0, 1fr);
+}
+
+.ui-ruudukkojako-tasainen {
+  --ui-ruudukko-palstat: var(--ui-ruudukko-palstat-tasainen);
+}
+
+.ui-ruudukkojako-5-7 {
+  --ui-ruudukko-palstat: minmax(0, 5fr) minmax(0, 7fr);
+}
+
+.ui-ruudukkojako-7-5 {
+  --ui-ruudukko-palstat: minmax(0, 7fr) minmax(0, 5fr);
+}
+
+.ui-kortti-reuna-ei,
+.ui-kortti-reuna-neutraali {
+  --ui-kortti-reuna: @gray220;
+}
+
+.ui-kortti-reuna-info {
+  --ui-kortti-reuna: @blue-dark;
+}
+
+.ui-kortti-reuna-varoitus {
+  --ui-kortti-reuna: @lemon-dark;
+}
+
+.ui-kortti-reuna-onnistui {
+  --ui-kortti-reuna: @green-dark;
+}
+
+.ui-kortti-reuna-virhe {
+  --ui-kortti-reuna: @red-dark;
+}
+
+.ui-laatikko-reuna-ei {
+  --ui-laatikko-reuna: transparent;
+  --ui-laatikko-reunan-leveys: 0;
+}
+
+.ui-laatikko-reuna-neutraali {
+  --ui-laatikko-reuna: @gray220;
+  --ui-laatikko-reunan-leveys: 0.0625rem;
+}
+
+.ui-laatikko-reuna-info {
+  --ui-laatikko-reuna: @blue-dark;
+  --ui-laatikko-reunan-leveys: 0.0625rem;
+}
+
+.ui-laatikko-reuna-varoitus {
+  --ui-laatikko-reuna: @lemon-dark;
+  --ui-laatikko-reunan-leveys: 0.0625rem;
+}
+
+.ui-laatikko-reuna-onnistui {
+  --ui-laatikko-reuna: @green-dark;
+  --ui-laatikko-reunan-leveys: 0.0625rem;
+}
+
+.ui-laatikko-reuna-virhe {
+  --ui-laatikko-reuna: @red-dark;
+  --ui-laatikko-reunan-leveys: 0.0625rem;
+}
