@@ -87,14 +87,14 @@
                        indeksit)]
     indeksiluvut))
 
-(defn- hae-hoitovuoden-lopun-tavoitehinta [db urakkaid valittu-hoitovuosi urakan-alkuvuosi]
+#_(defn- hae-hoitovuoden-lopun-tavoitehinta [db urakkaid valittu-hoitovuosi urakan-alkuvuosi]
   (when (< urakan-alkuvuosi 2024)
     (valikatselmus-q/hae-hoitokauden-lopun-indeksikorjaamaton-tavoitehinta
       db {:urakka-id urakkaid
           :hoitokauden-alkuvuosi valittu-hoitovuosi})))
 
-(defn- hae-hoitovuoden-lopun-tavoitehinta-ilman-indeksitarkistuksia [db urakkaid valittu-hoitovuosi]
-  (valikatselmus-q/hae-hoitokauden-lopun-indeksikorjaamaton-tavoitehinta
+(defn- hae-hoitovuoden-alun-tavoitehinta-ilman-indeksitarkistuksia [db urakkaid valittu-hoitovuosi]
+  (valikatselmus-q/hae-hoitokauden-alun-indeksikorjaamaton-tavoitehinta
     db {:urakka-id urakkaid
         :hoitokauden-alkuvuosi valittu-hoitovuosi}))
 
@@ -106,7 +106,7 @@
   Budjettitavoite-vuodelle parametrin sisältämä tavoitehinta-oikaistu arvo sisältää mahdolliset tavoitehinnan oikaisut,
   joita on tehty 2024 ja sitä aemmin alkaneille urakoille."
   [db kayttaja hoitokauden-alkuvuosi valittu-hoitokausi urakka-id urakan-alkuvuosi budjettitavoite-vuodelle
-   & [hoitovuoden-lopun-tavoitehinta-ilman-indeksikorjausta]]
+   & [hoitovuoden-alun-tavoitehinta-ilman-indeksikorjausta]]
   (let [urakan-parametrit (first (q-urakat/hae-urakan-parametrit db {:urakkaid urakka-id}))
         ;; Haetaan pysyvät muutokset, jotka vaikuttavat tähän hoitovuoteen
         ;; Haetaan indeksikorjauksen vaatimat tavoitehinnan muutokset
@@ -141,7 +141,7 @@
                                                                              :loppupvm (second valittu-hoitokausi)
                                                                              :hoitokauden-alkuvuosi hoitokauden-alkuvuosi})
         arvonvahennykset-yht (apply + (map #(:maara %) tavoitehintaan-vaikuttavat-arvonvahennykset))
-        hoitovuoden-lopun-tavoitehinta-ilman-indeksikorjausta (+ (or hoitovuoden-lopun-tavoitehinta-ilman-indeksikorjausta
+        hoitovuoden-lopun-tavoitehinta-ilman-indeksikorjausta (+ (or hoitovuoden-alun-tavoitehinta-ilman-indeksikorjausta
                                                                    (:tavoitehinta-oikaistu budjettitavoite-vuodelle)
                                                                    0)
                                                                 muutosvaikutus
@@ -253,14 +253,13 @@
                                        (+ (or kirjallisesti-sovitut-muutokset 0) (or tehtava-ja-maaramuutos-summa 0) (or rahavarausmuutos-summa 0))
                                        0)
         mahdolliset-paatokset (v-apurit/kaikki-mahdolliset-paatokset mhu-tyyppi urakan-alkuvuosi urakan-loppuvuosi valittu-hoitovuosi)
-        hoitovuoden-lopun-tavoitehinta-ilman-indeksikorjausta (hae-hoitovuoden-lopun-tavoitehinta db urakkaid valittu-hoitovuosi urakan-alkuvuosi)
-        hoitovuoden-lopun-tavoitehinta-ilman-indeksitarkistuksia (hae-hoitovuoden-lopun-tavoitehinta-ilman-indeksitarkistuksia db urakkaid valittu-hoitovuosi)
+        hoitovuoden-alun-tavoitehinta-ilman-indeksitarkistuksia (hae-hoitovuoden-alun-tavoitehinta-ilman-indeksitarkistuksia db urakkaid valittu-hoitovuosi)
         hv-lopun-tavoitehinta (maarita-hv-lopun-tavoitehinta
                                                db kayttaja valittu-hoitovuosi valittu-hoitokausi urakkaid urakan-alkuvuosi
-                                               budjettitavoite-vuodelle hoitovuoden-lopun-tavoitehinta-ilman-indeksikorjausta)
+                                               budjettitavoite-vuodelle)
         hjp-hoitovuoden-lopun-tavoitehinta-ilman-indeksitarkistuksia (maarita-hv-lopun-tavoitehinta
                                                                        db kayttaja valittu-hoitovuosi valittu-hoitokausi urakkaid urakan-alkuvuosi
-                                                                       budjettitavoite-vuodelle hoitovuoden-lopun-tavoitehinta-ilman-indeksitarkistuksia)
+                                                                       budjettitavoite-vuodelle hoitovuoden-alun-tavoitehinta-ilman-indeksitarkistuksia)
         arvonvahennykset (valikatselmus-q/hae-tavoitehintaan-vaikuttavat-arvonvahennykset db {:urakka-id urakkaid
                                                                                               :alkupvm (first valittu-hoitokausi)
                                                                                               :loppupvm (second valittu-hoitokausi)
@@ -1184,10 +1183,10 @@
                        validaatio)
 
           ;; Verrataan tietokannan tavoitehintaa saatuun tavoitehintaan
-          hoitovuoden-lopun-tavoitehinta-ilman-indeksikorjausta (hae-hoitovuoden-lopun-tavoitehinta-ilman-indeksitarkistuksia db urakkaid hoitokauden-alkuvuosi)
+          hoitovuoden-alun-tavoitehinta-ilman-indeksikorjausta (hae-hoitovuoden-alun-tavoitehinta-ilman-indeksitarkistuksia db urakkaid hoitokauden-alkuvuosi)
           hoitokauden-lopun-indeksikorjaamaton-tavoitehinta (maarita-hv-lopun-tavoitehinta
                                                               db kayttaja hoitokauden-alkuvuosi valittu-hoitokausi urakkaid urakan-alkuvuosi
-                                                              budjettitavoite-vuodelle hoitovuoden-lopun-tavoitehinta-ilman-indeksikorjausta)
+                                                              budjettitavoite-vuodelle hoitovuoden-alun-tavoitehinta-ilman-indeksikorjausta)
           validaatio (if-not (= (konversio/konvertoi->int hoitokauden-lopun-indeksikorjaamaton-tavoitehinta) (konversio/konvertoi->int (:hv_lopun_indkorjaamaton_tavoitehinta paatos)))
                        (conj validaatio (str "Tavoitehinta ei täsmää suunnitelman kanssa.
                        Suunniteltu tavoitehinta:" (fmt/euro-opt false false hoitokauden-lopun-indeksikorjaamaton-tavoitehinta) "€.
