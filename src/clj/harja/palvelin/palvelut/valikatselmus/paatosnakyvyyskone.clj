@@ -235,7 +235,6 @@
                                  {:kuukausi (str (+ hoitokauden-alkuvuosi 1) " Kesäkuu") :indeksiluku 0}
                                  {:kuukausi (str (+ hoitokauden-alkuvuosi 1) " Heinäkuu") :indeksiluku 0}
                                  {:kuukausi (str (+ hoitokauden-alkuvuosi 1) " Elokuu") :indeksiluku 0}])
-          ;;hv_lopun_tavoitehinta_ennen_indkorj (+ hv_alun_indkorj_tavoitehinta muutosten-summa) ;(+ oikaistu-tavoitehinta taman-vuoden-muutokset-summa)
           ;; Korvataan koneelta saatu päätös tässä valistellulta
           indeksipaatos (-> indeksipaatos
                           (assoc :hv_alun_indkorj_tavoitehinta hv_alun_indkorj_tavoitehinta) ;; = Hoitovuoden alun tavoitehinta

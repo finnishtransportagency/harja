@@ -73,7 +73,7 @@
           [:div
            [:div.flex-row.lista-rivi
             [:div "Hoitovuoden alun indeksikorjattu tavoitehinta"]
-            [:div [:strong (fmt/euro-opt false (:hv_alun_indkorj_tavoitehinta paatos))] (:hv_alun_indkorj_tavoitehinta paatos)]]
+            [:div [:strong (fmt/euro-opt false (:hv_alun_indkorj_tavoitehinta paatos))]]]
 
            [:div.flex-row.lista-rivi-korkeampi
             [:div "Tavoitehinnan muutokset"]
