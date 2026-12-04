@@ -3,7 +3,9 @@
   (:require [harja.ui.debug :as debug]
             [tuck.core :refer [tuck]]
             [harja.domain.oikeudet :as oikeudet]
+              [harja.domain.ajastukset :as ajastukset-domain]
             [harja.pvm :as pvm]
+              [harja.ui.ajon-hallinta :as ajon-hallinta]
             [harja.ui.komponentti :as komp]
             [harja.ui.napit :as napit]
             [harja.ui.yleiset :refer [livi-pudotusvalikko ajax-loader-pieni]]
@@ -17,17 +19,11 @@
     (false? (:onnistunut viimeisin-yritys)) "Epäonnistui"
     :else "Ajo käynnissä"))
 
-(defn- tieturvallisuuspeiton-ajo [e! {:keys [haku-kaynnissa?
-                                            kaynnissa?
-                                            urakat
-                                            valittu-urakka-id
-                                            valittu-hoitovuosi
-                                            erankoko
-                                            laskettavia-yhteensa
-                                            laskettavia-jaljella
-                                            viimeisin-yritys
-                                            viimeisin-onnistunut
-                                            virheviesti]}]
+(defn- tieturvallisuuspeiton-ajo
+  [e! {:keys [haku-kaynnissa? kaynnissa? urakat valittu-urakka-id
+              valittu-hoitovuosi erankoko laskettavia-yhteensa
+              laskettavia-jaljella viimeisin-yritys viimeisin-onnistunut
+              virheviesti]}]
   (let [valittu-urakka (first (filter #(= valittu-urakka-id (:id %)) urakat))
         erankoko-kelvollinen? (<= 1 (or erankoko 0) 1000)
         voi-ajaa? (and valittu-urakka-id
@@ -124,9 +120,141 @@
         :disabled (not voi-ajaa?)
         :tallennus-kaynnissa? kaynnissa?}]]]))
 
+(defn- tieturvallisuuspeiton-historiataytto
+       [e! {:keys [kaynnissa? pysaytys-pyydetty?
+                   kohde valittu-urakka-id valittu-evk-id
+                   valittu-hoitovuosi maksimikesto-minuutteina
+                   urakat elinvoimakeskukset minimikesto-minuutteina
+                   maksimiaika-minuutteina viimeisin-ajo virheviesti]}]
+       (let [valittu-kohde (first (filter #(= kohde (:id %))
+                                          ajastukset-domain/+historiatayton-kohteet+))
+             valittu-urakka (first (filter #(= valittu-urakka-id (:id %)) urakat))
+             valittu-evk (first (filter #(= valittu-evk-id (:evk-id %))
+                                        elinvoimakeskukset))
+             hoitovuodet (ajastukset-domain/historiatayton-hoitovuodet
+                          kohde valittu-urakka-id valittu-evk-id urakat)
+             maksimi-kelvollinen?
+             (ajastukset-domain/historiatayton-maksimiaika-kelvollinen?
+              minimikesto-minuutteina
+              maksimiaika-minuutteina
+              maksimikesto-minuutteina)
+             rajaus-valmis?
+             (ajastukset-domain/historiatayton-rajaus-valmis?
+              kohde valittu-urakka-id valittu-evk-id)]
+            [:section {:data-cy "tieturvallisuuspeiton-historiataytto"
+                       :style {:display "flex"
+                               :flex-direction "column"
+                               :gap "1rem"}}
+             [:h3 "Tieturvallisuuspeiton historiatäyttö"]
+             [:div
+              "Erillinen, jatkettava historiatäyttö. Tavallinen yöajo ei käynnistä sitä automaattisesti."]
+             [ajon-hallinta/tila
+              {:data-cy "tieturvallisuuspeiton-historiatayton-tila"
+               :tila (:tila viimeisin-ajo)
+               :kaynnissa? kaynnissa?}]
+             (when (some? (:kasitelty-maara viimeisin-ajo))
+                   [:div {:data-cy "tieturvallisuuspeiton-historiatayton-edistyminen"}
+                    (:kasitelty-maara viimeisin-ajo) " jaksoa käsitelty"])
+             (when-let [virhe (ajastukset-domain/historiatayton-virhe viimeisin-ajo)]
+                       [:div {:data-cy "tieturvallisuuspeiton-historiatayton-jaksovirhe"}
+                        virhe])
+             (when virheviesti
+                   [:div {:data-cy "tieturvallisuuspeiton-historiatayton-virhe"}
+                    virheviesti])
+             [:div {:style {:display "flex"
+                            :flex-wrap "wrap"
+                            :align-items "flex-end"
+                            :gap "1rem"}}
+              [:div {:data-cy "historiatayton-kohde"}
+               [:label {:style {:display "block"}} "Rajaus"]
+               [livi-pudotusvalikko
+                {:data-cy "historiatayton-kohdevalinta"
+                 :elementin-id "tieturvallisuuspeitto-historia-kohde"
+                 :valinta valittu-kohde
+                 :format-fn :nimi
+                 :valitse-fn #(e!
+                               (ajastukset-tiedot/->ValitseHistoriataytonKohde
+                                (:id %)))
+                 :disabled kaynnissa?
+                 :vayla-tyyli? true}
+                ajastukset-domain/+historiatayton-kohteet+]]
+              (when (= :urakka kohde)
+                    [:div {:data-cy "historiatayton-urakka"}
+                     [:label {:style {:display "block"}} "Urakka"]
+                     [livi-pudotusvalikko
+                      {:data-cy "historiatayton-urakkavalinta"
+                       :elementin-id "tieturvallisuuspeitto-historia-urakka"
+                       :valinta valittu-urakka
+                       :format-fn #(or (:nimi %) "Valitse urakka")
+                       :valitse-fn #(e!
+                                     (ajastukset-tiedot/->ValitseHistoriataytonUrakka
+                                      (:id %)))
+                       :disabled kaynnissa?
+                       :vayla-tyyli? true}
+                      urakat]])
+              (when (= :elinvoimakeskus kohde)
+                    [:div {:data-cy "historiatayton-elinvoimakeskus"}
+                     [:label {:style {:display "block"}} "Elinvoimakeskus"]
+                     [livi-pudotusvalikko
+                      {:data-cy "historiatayton-elinvoimakeskusvalinta"
+                       :elementin-id "tieturvallisuuspeitto-historia-elinvoimakeskus"
+                       :valinta valittu-evk
+                       :format-fn #(or (:evk-nimi %) "Valitse elinvoimakeskus")
+                       :valitse-fn
+                       #(e!
+                         (ajastukset-tiedot/->ValitseHistoriataytonElinvoimakeskus
+                          (:evk-id %)))
+                       :disabled kaynnissa?
+                       :vayla-tyyli? true}
+                      elinvoimakeskukset]])
+              [:div {:data-cy "historiatayton-hoitovuosi"}
+               [:label {:style {:display "block"}} "Hoitovuosi"]
+               [livi-pudotusvalikko
+                {:data-cy "historiatayton-hoitovuosi-valinta"
+                 :elementin-id "tieturvallisuuspeitto-historia-hoitovuosi"
+                 :valinta valittu-hoitovuosi
+                 :format-fn #(if %
+                                 (pvm/hoitokausi-str-alkuvuodesta %)
+                                 "Kaikki hoitovuodet")
+                 :valitse-fn
+                 #(e!
+                   (ajastukset-tiedot/->ValitseHistoriataytonHoitovuosi %))
+                 :disabled kaynnissa?
+                 :vayla-tyyli? true}
+                hoitovuodet]]
+              [:div {:data-cy "historiatayton-maksimiaika"
+                     :style {:display "flex"
+                             :flex-direction "column"}}
+               [:label "Maksimiaika (min)"]
+               [:input {:data-cy "historiatayton-maksimiaika-kentta"
+                        :type "number"
+                        :min minimikesto-minuutteina
+                        :max maksimiaika-minuutteina
+                        :step 1
+                        :value (or maksimikesto-minuutteina "")
+                        :disabled kaynnissa?
+                        :on-change
+                        #(e!
+                          (ajastukset-tiedot/->ValitseHistoriataytonMaksimiaika
+                           (let [arvo (.-value (.-target %))]
+                                (when (seq arvo)
+                                      (js/parseInt arvo 10)))))}]]]
+             [ajon-hallinta/ohjaimet
+              {:data-cy "tieturvallisuuspeiton-historiatayton-ohjaimet"
+               :kaynnissa? kaynnissa?
+               :pysaytys-pyydetty? pysaytys-pyydetty?
+               :voi-kaynnistaa? (and rajaus-valmis? maksimi-kelvollinen?)
+               :kaynnista! #(e!
+                             (ajastukset-tiedot/->AjaTieturvallisuuspeitonHistoriataytto))
+               :pysayta! #(e!
+                           (ajastukset-tiedot/->PysaytaTieturvallisuuspeitonHistoriataytto))
+               :kaynnistysteksti "Käynnistä tai jatka historiatäyttöä"}]]))
+
 (defn ajastukset-listattuna [e! app]
   [:div
    [tieturvallisuuspeiton-ajo e! (:tieturvallisuuspeitto app)]
+       [tieturvallisuuspeiton-historiataytto
+        e! (:tieturvallisuuspeiton-historiataytto app)]
 
    [:div.row
     [:div.col-md-6
@@ -164,8 +292,9 @@
   (if
     (oikeudet/voi-kirjoittaa? oikeudet/hallinta-toteumatyokalu)
     (komp/luo
-      (komp/sisaan
-        #(e! (ajastukset-tiedot/->HaeTieturvallisuuspeitonAjotiedot)))
+        (komp/sisaan-ulos
+         #(e! (ajastukset-tiedot/->AloitaAjastustenTilaseuranta))
+         #(e! (ajastukset-tiedot/->LopetaAjastustenTilaseuranta)))
       (fn [e! app]
         [:div
          [debug/debug app]
