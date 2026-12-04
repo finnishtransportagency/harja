@@ -38,6 +38,9 @@
                   +kayttaja-jvh+
                   {})]
     (is (seq (:urakat vastaus)))
+    (is (= tieturvallisuuspeitto/+oletus-erankoko+
+          (:oletus-erankoko vastaus)))
+    (is (nat-int? (:laskettavia-yhteensa vastaus)))
     (is (contains? vastaus :viimeisin-yritys))
     (is (contains? vastaus :viimeisin-onnistunut))))
 
@@ -61,7 +64,9 @@
 
 (deftest rajattu-ajo-palauttaa-kasitellyn-maaran
   (let [urakka-id (hae-urakan-id-nimella "POP MHU Kajaani 2025-2030")
-        rajaus {:urakka-id urakka-id :hoitokauden-alkuvuosi 2025}]
+        rajaus {:urakka-id urakka-id
+                :hoitokauden-alkuvuosi 2025
+                :erankoko 10}]
     (with-redefs [tieturvallisuuspeitto/aja-tieturvallisuuspeitto
                   (fn [_db saatu-rajaus]
                     (is (= rajaus saatu-rajaus))
@@ -72,6 +77,18 @@
               :aja-tieturvallisuuspeitto
               +kayttaja-jvh+
               rajaus))))))
+
+(deftest virheellinen-erankoko-estetaan
+  (let [urakka-id (hae-urakan-id-nimella "POP MHU Kajaani 2025-2030")]
+    (is (thrown?
+          Exception
+          (kutsu-palvelua
+            (:http-palvelin jarjestelma)
+            :aja-tieturvallisuuspeitto
+            +kayttaja-jvh+
+            {:urakka-id urakka-id
+             :hoitokauden-alkuvuosi 2025
+             :erankoko -1})))))
 
 (deftest onnistuneen-ajon-tiedot-palautuvat-lokin-haussa
   (let [urakka-id (hae-urakan-id-nimella "POP MHU Kajaani 2025-2030")
