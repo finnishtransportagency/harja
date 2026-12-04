@@ -257,7 +257,9 @@
                  :className "pf-v6-u-h-auto pf-v6-u-pb-lg"
                  :style {:minHeight "100dvh"
                          "--pf-v6-c-page__main-container--MaxHeight" "none"
-                         "--pf-v6-c-page__main-container--xs--MaxHeight" "none"}
+                         "--pf-v6-c-page__main-container--xs--MaxHeight" "none"
+                         ;; Sivupohjan yhteinen alaväli koskee myös lasiteeman sivupalkkia.
+                         "--pf-v6-c-page__sidebar-main--MarginBlockEnd--glass" "0"}
                  :masthead (r/as-element ^{:key "ylapalkki"} [header sivu])
                  :sidebar (r/as-element ^{:key "paanavigaatio"} [paanavigaatio sivu])
                  :mainContainerId "paasisalto"

@@ -1,7 +1,7 @@
 (ns harja.views.urakka.valikatselmus.indeksikorjaus
   (:require [clojure.string :as str]
-            [harja.ui.ikonit :as ikonit]
-            [harja.ui.napit :as napit]
+
+            [harja.ui.patternfly :as pf]
             [harja.ui.modal :as modal]
             [harja.ui.yleiset :as yleiset]
             [harja.tiedot.urakka.urakka :as tila]
@@ -12,49 +12,42 @@
 
 (defn- laskenta-modaali [paatos]
   [:div
-     [:div.flex-row
-      [:p.laskenta-rivi "Hoitovuoden päätyttyä lasketaan hoitovuotta edeltävän syyskuun ja hoitovuoden elokuun välisten
+   [:div.flex-row
+    [:p.laskenta-rivi "Hoitovuoden päätyttyä lasketaan hoitovuotta edeltävän syyskuun ja hoitovuoden elokuun välisten
       kuukausien indeksin pistelukujen keskiarvo. Näin laskettua keskiarvoa verrataan hoitovuotta edeltävän elokuun
       indeksin pistelukuun. Mikäli muutos (ylitys/alitus) on"
-       [:strong " suurempi kuin 2,0 %"] ", korjataan hoitovuoden lopun tavoitehintaa 2,0 %:n ylittävällä %-osuudella.
+     [:strong " suurempi kuin 2,0 %"] ", korjataan hoitovuoden lopun tavoitehintaa 2,0 %:n ylittävällä %-osuudella.
        Prosenttiosuus lasketaan 0,1 %:n tarkkuudella."]]
-     [:div.flex-row.laskenta-rivi.laskenta-rivi-lukema
-      [:div "Pisteluku, johon keskiarvoa verrataan (" (:alkuperaisen_pisteluvun_kuukausi paatos) ")"]
-      [:div [:strong (fmt/desimaaliluku-opt (:alkuperainen_pisteluku paatos) 1)]]]
+   [pf/tietorivi [:<> "Pisteluku, johon keskiarvoa verrataan (" (:alkuperaisen_pisteluvun_kuukausi paatos) ")"]
+    [:strong (fmt/desimaaliluku-opt (:alkuperainen_pisteluku paatos) 1)] {:vahva? true}]
 
-     [:div.flex-row.laskenta-rivi-korkeampi
-      [:div "Pistelukujen keskiarvon laskenta"]]
+   [:div.flex-row.laskenta-rivi-korkeampi
+    [:div "Pistelukujen keskiarvon laskenta"]]
 
-     (for* [kuukausi (:hoitokauden_kuukaudet paatos)]
-       [:div.flex-row.kuukausi-rivi
-        [:div (str/join " " (reverse (str/split (:kuukausi kuukausi) #"\s+")))]
-        [:div (fmt/desimaaliluku-opt (:indeksiluku kuukausi) 1)]])
+   (for* [kuukausi (:hoitokauden_kuukaudet paatos)]
+     [pf/tietorivi (str/join " " (reverse (str/split (:kuukausi kuukausi) #"\s+")))
+      (fmt/desimaaliluku-opt (:indeksiluku kuukausi) 1)])
 
-     ;; Jos kaikkia indeksikuukausia ei ole vielä hallintaan lisätty, niin näytetään nolla arvoilla puuttuvat kuukaudet
-     (when (> (count (:puuttuvat_kuukaudet paatos)) 0)
-       (for* [kuukausi (:puuttuvat_kuukaudet paatos)]
-         [:div.flex-row.kuukausi-rivi
-          [:div (str/join " " (reverse (str/split (:kuukausi kuukausi) #"\s+")))]
-          [:div (fmt/desimaaliluku-opt (:indeksiluku kuukausi) 1)]]))
+   ;; Jos kaikkia indeksikuukausia ei ole vielä hallintaan lisätty, niin näytetään nolla arvoilla puuttuvat kuukaudet
+   (when (> (count (:puuttuvat_kuukaudet paatos)) 0)
+     (for* [kuukausi (:puuttuvat_kuukaudet paatos)]
+       [pf/tietorivi (str/join " " (reverse (str/split (:kuukausi kuukausi) #"\s+")))
+        (fmt/desimaaliluku-opt (:indeksiluku kuukausi) 1)]))
 
-     (when (not= 12 (count (:hoitokauden_kuukaudet paatos)))
-       [yleiset/info-laatikko :vahva-ilmoitus
-        "Kaikkien kuukausien indeksin pistelukua ei ole vielä saatavilla."
-        nil nil {:ikoni-fn #(ikonit/harja-icon-status-alert)}])
+   (when (not= 12 (count (:hoitokauden_kuukaudet paatos)))
+     [pf/ilmoitus "warning" "Kaikkien kuukausien indeksin pistelukua ei ole vielä saatavilla."
+      nil])
 
-     [:hr.hr-tiivis]
+   [pf/erotin {:className "pf-v6-u-my-md"}]
 
-     [:div.flex-row.laskenta-rivi
-      [:div [:strong "Keskiarvo"]]
-      [:div [:strong (fmt/desimaaliluku-opt (:kuukausien_keskiarvo paatos) 1)]]]
+   [pf/tietorivi [:strong "Keskiarvo"]
+    [:strong (fmt/desimaaliluku-opt (:kuukausien_keskiarvo paatos) 1)] {:vahva? true}]
 
-     [:div.flex-row.laskenta-rivi-korkeampi [:div "Indeksikorjauksen prosenttiosuuden laskenta"]]
+   [:div.flex-row.laskenta-rivi-korkeampi [:div "Indeksikorjauksen prosenttiosuuden laskenta"]]
 
-     [:div.flex-row.laskenta-avattuna
-      [:div (str "Pistelukujen muutos 0,1 % tarkkuudella") [:br]
-       (str "(" (fmt/desimaaliluku-opt (:kuukausien_keskiarvo paatos) 1)
-            " / " (fmt/desimaaliluku-opt (:alkuperainen_pisteluku paatos) 1) " - 1) * 100 ")]
-      [:div (:pistelukujen_muutos_prosentteina paatos) " %"]]])
+   [pf/tietorivi [:<> (str "Pistelukujen muutos 0,1 % tarkkuudella") [:br] (str "(" (fmt/desimaaliluku-opt (:kuukausien_keskiarvo paatos) 1)
+                                                                             " / " (fmt/desimaaliluku-opt (:alkuperainen_pisteluku paatos) 1) " - 1) * 100 ")]
+    [:<> (:pistelukujen_muutos_prosentteina paatos) " %"]]])
 
 (defn paatos [e! paatos voi-muokata? tallennus-kesken? avatut-paatokset]
   (let [paatos-avain :hoitovuoden-lopun-indeksikorjaus
@@ -62,64 +55,61 @@
         on-oikeudet? (valikatselmus-yhteiset/onko-oikeudet-tehda-paatos? (-> @tila/yleiset :urakka :id))]
 
     ^{:key (str "paatos-" (name paatos-avain))}
-    [:div.paatos-komponentti-reunuksella
+    [pf/kortti {:isExpanded (not (contains? avatut-paatokset paatos-avain))}
 
      [valikatselmus-yhteiset/paatosotsikko-ja-avaus e! "Hoitovuoden lopun indeksikorjaus" paatos-tehty? paatos-avain avatut-paatokset
-      (partial valikatselmus-tiedot/avaa-tai-sulje-haitari) (valikatselmus-tiedot/->AvaaPaatos paatos-avain)]
+      (valikatselmus-tiedot/->AvaaPaatos paatos-avain)]
 
      (when (not (contains? avatut-paatokset paatos-avain))
-       [:div
-        (if-not (:virhe paatos)
-          [:div
-           [:div.flex-row.lista-rivi
-            [:div "Hoitovuoden alun indeksikorjattu tavoitehinta"]
-            [:div [:strong (fmt/euro-opt false (:hv_alun_indkorj_tavoitehinta paatos))]]]
+       [pf/kortin-avautuva-sisalto
+        [pf/kortin-sisalto {:className "pf-v6-l-stack pf-m-gutter"}
+         [:div
+          (if-not (:virhe paatos)
+            [:div
+             [pf/tietorivi "Hoitovuoden alun indeksikorjattu tavoitehinta"
+              [:strong (fmt/euro-opt false (:hv_alun_indkorj_tavoitehinta paatos))] {:vahva? true}]
 
-           [:div.flex-row.lista-rivi-korkeampi
-            [:div "Tavoitehinnan muutokset"]
-            [:div [:strong (fmt/euro-opt false true (:tavoitehinnan_muutokset paatos))]]]
+             [pf/tietorivi "Tavoitehinnan muutokset"
+              [:strong (fmt/euro-opt false true (:tavoitehinnan_muutokset paatos))] {:vahva? true}]
 
-           [:div.flex-row.lista-rivi-korkeampi
-            [:div "Hoitovuoden lopun tavoitehinta ennen indeksikorjausta"]
-            [:div [:strong (fmt/euro-opt false (:hv_lopun_tavoitehinta_ennen_indkorj paatos))]]]
+             [pf/tietorivi "Hoitovuoden lopun tavoitehinta ennen indeksikorjausta"
+              [:strong (fmt/euro-opt false (:hv_lopun_tavoitehinta_ennen_indkorj paatos))] {:vahva? true}]
 
-           [:div.flex-row.lista-rivi-korkeampi
-            [:div "Indeksin pistelukujen muutos"]
-            [:div [:strong (fmt/desimaaliluku (:pistelukujen_muutos_prosentteina paatos) 1 false) "%"]]]
+             [pf/tietorivi "Indeksin pistelukujen muutos"
+              [:strong (fmt/desimaaliluku (:pistelukujen_muutos_prosentteina paatos) 1 false) "%"] {:vahva? true}]
 
-           [:div.flex-row.summa-rivi
-            [:div (str "Indeksikorjauksen prosenttiosuus (2% " (if (> 0 (:pistelukujen_muutos_prosentteina paatos))
-                                                                 "alittava"
-                                                                 "ylittävä") " osa)")]
-            [:div [:strong (fmt/desimaaliluku (:indeksikorotuksen_prosenttiosuus paatos) 1 false) "%"]]]
+             [pf/tietorivi (str "Indeksikorjauksen prosenttiosuus (2% " (if (> 0 (:pistelukujen_muutos_prosentteina paatos))
+                                                                          "alittava"
+                                                                          "ylittävä") " osa)")
+              [:strong (fmt/desimaaliluku (:indeksikorotuksen_prosenttiosuus paatos) 1 false) "%"] {:vahva? true}]
 
-           [:div.flex-row.laskenta-linkki-matalampi
-            [yleiset/linkki "Näytä laskenta"
-             (fn [] (modal/nayta! {:otsikko "Laskenta"
-                                   :otsikko-muotoilut {:font-size "32px"}
-                                   :body-tyyli {:margin-bottom "16px"}
-                                   :content-tyyli {:padding-top "24px" :padding-bottom "24px"}
-                                   :footer [napit/sulje #(modal/piilota!)]
-                                   :footer-tyyli {:text-align "left"}}
-                      [laskenta-modaali paatos]))
-             {:style {:text-decoration :underline}}]]
+             [:div.pf-v6-u-my-md
+              [yleiset/linkki "Näytä laskenta"
+               (fn [] (modal/nayta! {:otsikko "Laskenta"
+                                     :otsikko-muotoilut {:font-size "32px"}
+                                     :body-tyyli {:margin-bottom "16px"}
+                                     :content-tyyli {:padding-top "24px" :padding-bottom "24px"}
+                                     :footer [pf/toimintopainike "secondary" "Sulje" #(modal/piilota!) {}]
+                                     :footer-tyyli {:text-align "left"}}
+                        [laskenta-modaali paatos]))
+               {:luokka "pf-v6-c-button pf-m-link pf-m-inline"}]]
 
-           [:div.flex-row {:aria-live "polite"}
-            ;;Tämä :aria-live on tässä ruudunlukijaa varten, jotta se jätä tätä linkin jälkeen olevaa h3-otsikkoa lukematta (tapahtui ainakin Windowsin Lukija-toiminnolla)
-            [:div.big-text "Hoitovuoden lopun indeksikorjaus"]
-            [:div.big-text.lihavoitu (fmt/euro-opt false (:hoitokauden_lopun_indeksikorjaus paatos))]]
-           [:hr.paatos-hr]
+             [:div {:aria-live "polite"}
+              ;; Säilytetään linkin jälkeisen summan ilmoittaminen ruudunlukijalle.
+              [pf/tietorivi "Hoitovuoden lopun indeksikorjaus"
+               (fmt/euro-opt false (:hoitokauden_lopun_indeksikorjaus paatos)) {:vahva? true}]]
+             [pf/erotin {:className "pf-v6-u-my-md"}]
 
-           (when (:virheet paatos)
-             [:div
-              [yleiset/info-laatikko :vahva-ilmoitus "Et voi vahvistaa päätöstä, sillä osa pohjatiedoista puuttuu"
-               (:virheet paatos) nil {:ikoni-fn #(ikonit/harja-icon-status-alert)}]])
+             (when (:virheet paatos)
+               [:div
+                [pf/ilmoitus "warning" "Et voi vahvistaa päätöstä, sillä osa pohjatiedoista puuttuu"
+                 (:virheet paatos)]])
 
-           [valikatselmus-yhteiset/paatosnapit paatos-tehty? on-oikeudet? paatos tallennus-kesken?
-            (or (not voi-muokata?) (not (:virheet paatos)))
-            ;; Vahvista
-            #(e! (valikatselmus-tiedot/->TallennaHoitovuodenlopunIndeksikorjauspaatos paatos))
-            ;; Peru päätös
-            #(e! (valikatselmus-tiedot/->HaeKetjutetustiKumoutuvatPaatokset
-                   paatos
-                   (fn [] (e! (valikatselmus-tiedot/->PeruValikatselmusPaatos paatos)))))]])])]))
+             [valikatselmus-yhteiset/paatosnapit paatos-tehty? on-oikeudet? paatos tallennus-kesken?
+              (or (not voi-muokata?) (not (:virheet paatos)))
+              ;; Vahvista
+              #(e! (valikatselmus-tiedot/->TallennaHoitovuodenlopunIndeksikorjauspaatos paatos))
+              ;; Peru päätös
+              #(e! (valikatselmus-tiedot/->HaeKetjutetustiKumoutuvatPaatokset
+                     paatos
+                     (fn [] (e! (valikatselmus-tiedot/->PeruValikatselmusPaatos paatos)))))]])]]])]))

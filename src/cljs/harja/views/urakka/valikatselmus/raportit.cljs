@@ -1,6 +1,6 @@
 (ns harja.views.urakka.valikatselmus.raportit
-  (:require [harja.ui.ikonit :as ikonit]
-            [harja.ui.yleiset :as yleiset]
+  (:require [harja.ui.patternfly :as pf]
+            [harja.ui.ikonit :as ikonit]
             [harja.tiedot.urakka.urakka :as tila]
             [harja.tiedot.urakka.valikatselmus.valikatselmus-tiedot :as valikatselmus-tiedot]
             [harja.tiedot.urakka.siirtymat :as siirtymat]
@@ -14,42 +14,39 @@
         voi-muokata? (not (:virhe paatos))]
 
     ^{:key (str "paatos-" (name paatos-avain))}
-    [:div.paatos-komponentti-reunuksella
+    [pf/kortti {:isExpanded (not (contains? avatut-paatokset paatos-avain))}
      [valikatselmus-yhteiset/paatosotsikko-ja-avaus e! "Raportit" paatos-tehty? paatos-avain avatut-paatokset
-      (partial valikatselmus-tiedot/avaa-tai-sulje-haitari) (valikatselmus-tiedot/->AvaaPaatos paatos-avain)]
+      (valikatselmus-tiedot/->AvaaPaatos paatos-avain)]
 
      (when (not (contains? avatut-paatokset paatos-avain))
-       [:div
-
-        [:div.flex-row.raportti-teksti
-         [:p "Tarkista, että seuraavien raporttien luvut ovat oikein ja liitä raportit välikatselmuspöytäkirjaan. Hoitovuoden raportointi lukitaan 31.12." (inc hoitokauden-alkuvuosi)]]
-
-        [:div.flex-row.ilmoitus
+       [pf/kortin-avautuva-sisalto
+        [pf/kortin-sisalto {:className "pf-v6-l-stack pf-m-gutter"}
          [:div
-          [ikonit/livicon-document-full]
-          [harja.ui.yleiset/linkki "Ympäristöraportti"
-           #(siirtymat/avaa-raportti :ymparistoraportti hallintayksikko-id urakkaid hoitokauden-alkuvuosi)
-           {:luokka "klikattava alleviivaa"}]]]
 
-        [:div.flex-row.ilmoitus
-         [:div [ikonit/livicon-document-full]
-          [harja.ui.yleiset/linkki "Laskutusyhteenveto"
-           #(siirtymat/avaa-raportti :laskutusyhteenveto-tyomaa hallintayksikko-id urakkaid hoitokauden-alkuvuosi)
-           {:luokka "klikattava alleviivaa"}]]]
+          [:div.pf-v6-u-mb-md
+           [:p "Tarkista, että seuraavien raporttien luvut ovat oikein ja liitä raportit välikatselmuspöytäkirjaan. Hoitovuoden raportointi lukitaan 31.12." (inc hoitokauden-alkuvuosi)]]
 
-        [:div.flex-row.ilmoitus-matala
-         [:div [ikonit/livicon-document-full]
-          [harja.ui.yleiset/linkki "Tehtävämääräraportti"
-           #(siirtymat/avaa-raportti :tehtavamaarat hallintayksikko-id urakkaid hoitokauden-alkuvuosi)
-           {:luokka "klikattava alleviivaa"}]]]
+          [pf/pino {:hasGutter true}
 
-        [:hr.paatos-hr-matalin]
+           [pf/toimintopainike "secondary" "Ympäristöraportti"
+            #(siirtymat/avaa-raportti :ymparistoraportti hallintayksikko-id urakkaid hoitokauden-alkuvuosi)
+            {:ikoni [ikonit/livicon-document-full]}]
 
-        [:div.muokkaustoiminnot
-         [valikatselmus-yhteiset/paatosnapit paatos-tehty? on-oikeudet? paatos tallennus-kesken? (and voi-muokata? (not virhe))
-          ;; Vahvista
-          #(e! (valikatselmus-tiedot/->TallennaPoytakirjanRaporttiPaatos paatos))
-          ;; Peru päätös 
-          #(e! (valikatselmus-tiedot/->HaeKetjutetustiKumoutuvatPaatokset
-                 paatos
-                 (fn [] (e! (valikatselmus-tiedot/->PeruValikatselmusPaatos paatos)))))]]])]))
+           [pf/toimintopainike "secondary" "Laskutusyhteenveto"
+            #(siirtymat/avaa-raportti :laskutusyhteenveto-tyomaa hallintayksikko-id urakkaid hoitokauden-alkuvuosi)
+            {:ikoni [ikonit/livicon-document-full]}]
+
+           [pf/toimintopainike "secondary" "Tehtävämääräraportti"
+            #(siirtymat/avaa-raportti :tehtavamaarat hallintayksikko-id urakkaid hoitokauden-alkuvuosi)
+            {:ikoni [ikonit/livicon-document-full]}]]
+
+          [pf/erotin {:className "pf-v6-u-my-md"}]
+
+          [:div.pf-v6-u-mt-md
+           [valikatselmus-yhteiset/paatosnapit paatos-tehty? on-oikeudet? paatos tallennus-kesken? (and voi-muokata? (not virhe))
+            ;; Vahvista
+            #(e! (valikatselmus-tiedot/->TallennaPoytakirjanRaporttiPaatos paatos))
+            ;; Peru päätös
+            #(e! (valikatselmus-tiedot/->HaeKetjutetustiKumoutuvatPaatokset
+                   paatos
+                   (fn [] (e! (valikatselmus-tiedot/->PeruValikatselmusPaatos paatos)))))]]]]])]))

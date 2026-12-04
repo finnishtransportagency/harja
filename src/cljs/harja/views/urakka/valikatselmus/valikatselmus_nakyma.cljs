@@ -3,9 +3,7 @@
 
             [harja.fmt :as fmt]
             [harja.pvm :as pvm]
-            [harja.ui.modal :as modal]
-            [harja.ui.napit :as napit]
-            [harja.ui.lomake :as lomake]
+            [harja.ui.patternfly :as pf]
             [harja.ui.ikonit :as ikonit]
             [harja.ui.yleiset :as yleiset]
 
@@ -73,33 +71,30 @@
      hoitokausi-tulevaisuudessa? (onko-hoitokausi-tulevaisuudessa? valittu-hoitokausi (pvm/nyt))
      hoitokausi-menneisyydessa? (valikatselmus-yhteiset/onko-hoitokausi-menneisyydessa? valittu-hoitokausi (pvm/nyt) urakan-alkuvuosi)
      jvh? (roolit/jvh? @istunto/kayttaja)]
-    [:<>
-     [:div.row
-      [:div.col-xs-12.col-md-8.sivu-otsikko
-       [:h1.valikatselmus "Välikatselmus"]
-       [:div.urakan-nimi urakan-nimi]]
-      [:div.col-xs-12.col-md-4.hoitovuosi-valikko
-       [:div
-        [:span.caption-small-strong.alasveto-label "Hoitovuosi"]
-        [yleiset/livi-pudotusvalikko {:valinta (pvm/vuosi (first valittu-hoitokausi))
-                                      :vayla-tyyli? true
-                                      :disabled tallennus-kesken?
-                                      :data-cy "hoitokausi-valinta"
-                                      :valitse-fn #(do (e! (valikatselmus-tiedot/->ValitseHoitokausi (:id @nav/valittu-urakka) %))
-                                                     (e! (t-yhteiset/->NollaaValikatselmuksenPaatokset)))
-                                      :format-fn #(fmt/hoitokauden-jarjestysluku-ja-alku-ja-loppupvm % hoitokaudet "Hoitovuosi")
-                                      :klikattu-ulkopuolelle-params {:tarkista-komponentti? true}}
-         hoitokaudet]]]]
+    
+    [pf/pino {:hasGutter true}
+     [pf/ruudukko {:hasGutter true}
+      [pf/ruutu {:span 12 :md 6}
+       [pf/otsikko {:headingLevel "h1" :size "2xl"} "Välikatselmus"]
+       [pf/sisalto {:component "p" :className "pf-v6-u-mb-0"} urakan-nimi]]
+      [pf/ruutu {:span 12 :md 6}
+       [pf/yksittaisvalinta
+        {:id "valikatselmus-hoitovuosi"
+         :aria-label "Hoitovuosi"
+         :valinta (pvm/vuosi (first valittu-hoitokausi))
+         :disabled? tallennus-kesken?
+         :data-cy "hoitokausi-valinta"
+         :vaihtoehdot hoitokaudet
+         :muotoile #(fmt/hoitokauden-jarjestysluku-ja-alku-ja-loppupvm % hoitokaudet "Hoitovuosi")
+         :valitse! (fn [vuosi]
+                     (e! (valikatselmus-tiedot/->ValitseHoitokausi (:id @nav/valittu-urakka) vuosi))
+                     (e! (t-yhteiset/->NollaaValikatselmuksenPaatokset)))}]]]
 
-     ;; Varoitetaan kaikkia muita paitsi järjestelmävalvojaa, ettei välikatselmusta voida tehdä
+     ;; Varoitetaan kaikkia muita paitsi järjestelmävalvojaa.
      (when (and hoitokausi-tulevaisuudessa? (not jvh?))
-       [:div.valikatselmus-tulevaisuudessa-varoitus
-        [ikonit/harja-icon-status-alert]
-        [:span "Hoitovuodelle ei voi tässä vaiheessa tehdä välikatselmusta."]])
+       [pf/ilmoitus "warning" "Hoitovuodelle ei voi tässä vaiheessa tehdä välikatselmusta." nil])
      (when (and hoitokausi-menneisyydessa? (not jvh?))
-       [:div.valikatselmus-menneisyydessa-varoitus
-        [ikonit/harja-icon-status-alert]
-        [:span "Hoitovuosi on lukittu vuoden vaihteessa ja välikatselmusta ei voi enää muokata."]])]))
+       [pf/ilmoitus "warning" "Hoitovuosi on lukittu vuoden vaihteessa ja välikatselmusta ei voi enää muokata." nil])]))
 
 (defn paatoskomponentit [e! {:keys [valittu-hoitokausi tallennus-kesken? paatokset
                                     kumottava-paatos-nimi tehdyt-kumoutuvat-paatokset nayta-kumoa-modal? peru-fn] :as app}]
@@ -118,50 +113,47 @@
         hoitovuosi-kesken? (pvm/valissa? nykyhetki (first valittu-hoitokausi) (second valittu-hoitokausi))
         hoitokausi-tulevaisuudessa? (onko-hoitokausi-tulevaisuudessa? valittu-hoitokausi (pvm/nyt))]
 
-    [:<>
+    [pf/pino {:hasGutter true}
      (when (or hoitovuosi-kesken? hoitokausi-tulevaisuudessa?)
-       [:div.hoitovuosi-info
+       [pf/pino {:hasGutter true}
         (when hoitovuosi-kesken?
-          [yleiset/info-laatikko :neutraali "Hoitovuosi ei ole vielä päättynyt."
+          [pf/ilmoitus "info" "Hoitovuosi ei ole vielä päättynyt."
            (str "Välikatselmuksen päätökset voi tallentaa 1.10. " (pvm/vuosi (second valittu-hoitokausi)) " alkaen. "
-             (when (<= urakan-alkuvuosi 2024) " Voit lisätä tavoitehinnan muutoksia myös kesken hoitovuoden.")) nil {:luokka "koko-levea"}])
+             (when (<= urakan-alkuvuosi 2024) " Voit lisätä tavoitehinnan muutoksia myös kesken hoitovuoden."))])
         (when hoitokausi-tulevaisuudessa?
-          [yleiset/info-laatikko :neutraali "Hoitovuosi ei ole vielä alkanut." nil nil])])
+          [pf/ilmoitus "info" "Hoitovuosi ei ole vielä alkanut." nil])])
 
-     [:div
-      [modal/modal
-       {:nakyvissa? nayta-kumoa-modal?
-        :sulje-fn #(e! (valikatselmus-tiedot/->SuljePaatosModal))
-        :leveys "567px"
-        :content-tyyli {:margin "0" :padding "16px"}
-        :body-tyyli {:margin "0"}}
-
-       [lomake/lomake
-        {:ei-borderia? true
-         :voi-muokata? true
-         :tarkkaile-ulkopuolisia-muutoksia? true
-         :header [:div.col-md-12
-                  [:h2.header-yhteiset "Haluatko perua päätöksen?"]
-                  (if tallennus-kesken?
-                    [yleiset/ajax-loader-pieni "Haetaan tietoja..."]
-                    [:div.body
-                     [:<>
-                      "“"
-                      [:span.lihavoitu kumottava-paatos-nimi]
-                      "“"
-                      "-päätöksen peruminen peruuttaa  myös automaattiset kulut, 
-                      bonus- tai sanktiomaksut sekä tietojen lukitukset, jotka mahdollisesti syntyivät päätöksestä."]
-
-                     (when (> (count tehdyt-kumoutuvat-paatokset) 0)
-                       [:<>
-                        [:div.padding-top-24 "Päätöksen peruminen peruuttaa myös seuraavat päätökset:"]
-                        (for* [x tehdyt-kumoutuvat-paatokset]
-                          [:div.sisennys "• " (:nimi x)])])])]
-
-         :footer [:<>
-                  [:div.muokkaus-modal-napit.padding-top-16
-                   [napit/tallenna "Kyllä, peru päätös" #(peru-fn) {:disabled tallennus-kesken?}]
-                   [napit/yleinen-toissijainen "Peruuta" #(e! (valikatselmus-tiedot/->SuljePaatosModal)) {:disabled tallennus-kesken?}]]]}]]
+     [pf/pino {:hasGutter true}
+      [pf/modaali {:variant "medium"
+                   :isOpen nayta-kumoa-modal?
+                   :aria-labelledby "valikatselmus-peruminen-otsikko"
+                   :onClose #(e! (valikatselmus-tiedot/->SuljePaatosModal))}
+       ^{:key "otsikko"}
+       [pf/modaalin-otsake {:title "Haluatko perua päätöksen?"
+                            :labelId "valikatselmus-peruminen-otsikko"}]
+       ^{:key "sisalto"}
+       [pf/modaalin-sisalto
+        (if tallennus-kesken?
+          [pf/jousto {:alignItems {:default "alignItemsCenter"}}
+           [pf/lataus {:size "md" :aria-label "Haetaan tietoja..."}]
+           [:span "Haetaan tietoja..."]]
+          [pf/pino {:hasGutter true}
+           [:p "“" [:strong kumottava-paatos-nimi] "“"
+            (str "-päätöksen peruminen peruuttaa myös automaattiset kulut, "
+              "bonus- tai sanktiomaksut sekä tietojen lukitukset, jotka mahdollisesti syntyivät päätöksestä.")]
+           (when (> (count tehdyt-kumoutuvat-paatokset) 0)
+             [:div
+              [:p "Päätöksen peruminen peruuttaa myös seuraavat päätökset:"]
+              [:ul.pf-v6-c-list
+               (for* [x tehdyt-kumoutuvat-paatokset]
+                 [:li (:nimi x)])]])])]
+       ^{:key "toiminnot"}
+       [pf/modaalin-toiminnot
+        [pf/toimintopainike "primary" "Kyllä, peru päätös" #(peru-fn)
+         {:disabled tallennus-kesken?}]
+        [pf/toimintopainike "secondary" "Peruuta"
+         #(e! (valikatselmus-tiedot/->SuljePaatosModal))
+         {:disabled tallennus-kesken?}]]]
 
       (doall
         (for* [paatos paatokset]
@@ -206,36 +198,36 @@
 (defn valikatselmus* [e! app]
   (let [valittu-hoitokausi (or @urakan-tiedot/valittu-hoitokausi (:valittu-hoitokausi app))
         hoitokauden-alkuvuosi (varmista-hoitokauden-alkuvuosi valittu-hoitokausi)]
-   (komp/luo
-     (komp/lippu valikatselmus-tiedot/valikatselmus-nakymassa?)
-     (komp/piirretty (fn [this]
-                       (let [valittu-urakka-id @nav/valittu-urakka-id]
-                         (e! (valikatselmus-tiedot/->HaeValikatselmuksenTiedot
-                               valittu-urakka-id
-                               hoitokauden-alkuvuosi)))))
-     (fn [e! app]
-       (let [nakyma-app (if (nil? (:valittu-hoitokausi app))
-                          (assoc app
-                            :hoitokauden-alkuvuosi hoitokauden-alkuvuosi
-                            :valittu-hoitokausi
-                            [(pvm/hoitokauden-alkupvm hoitokauden-alkuvuosi)
-                             (pvm/paivan-lopussa
-                               (pvm/hoitokauden-loppupvm
-                                 (inc hoitokauden-alkuvuosi)))])
-                          app)]
-         [:div {:id "vayla"}
-          (if (:haku-kaynnissa? nakyma-app)
-            [:div.valikatselmus-haku
-             [yleiset/ajax-loader-pieni "Haetaan välikatselmuksen tietoja..."]]
-            [:div.valikatselmus-container
-             [:div.col-xs-12.col-md-7
-
-              [valikatselmus-otsikko-ja-tiedot e! nakyma-app]
-              [:div.paatokset
-               [paatoskomponentit e! nakyma-app]]]
-             [:div.col-xs-12.col-md-5
-              [:div.yhteenveto-container
-               [yhteevetolaatikko/yhteenvetolaatikko e! nakyma-app]]]])])))))
+    (komp/luo
+      (komp/lippu valikatselmus-tiedot/valikatselmus-nakymassa?)
+      (komp/piirretty (fn [this]
+                        (let [valittu-urakka-id @nav/valittu-urakka-id]
+                          (e! (valikatselmus-tiedot/->HaeValikatselmuksenTiedot
+                                valittu-urakka-id
+                                hoitokauden-alkuvuosi)))))
+      (fn [e! app]
+        (let [nakyma-app (if (nil? (:valittu-hoitokausi app))
+                           (assoc app
+                             :hoitokauden-alkuvuosi hoitokauden-alkuvuosi
+                             :valittu-hoitokausi
+                             [(pvm/hoitokauden-alkupvm hoitokauden-alkuvuosi)
+                              (pvm/paivan-lopussa
+                                (pvm/hoitokauden-loppupvm
+                                  (inc hoitokauden-alkuvuosi)))])
+                           app)]
+          [pf/osio {:hasBodyWrapper false
+                    :isPlain true
+                    :className "harja-pf-nakyma pf-v6-u-font-family-text pf-v6-u-font-size-md pf-v6-u-text-color-regular"}
+           (if (:haku-kaynnissa? nakyma-app)
+             [:div.valikatselmus-haku
+              [yleiset/ajax-loader-pieni "Haetaan välikatselmuksen tietoja..."]]
+             [pf/ruudukko {:hasGutter true}
+              [pf/ruutu {:span 12 :xl 7}
+               [pf/pino {:hasGutter true}
+                [valikatselmus-otsikko-ja-tiedot e! nakyma-app]
+                [paatoskomponentit e! nakyma-app]]]
+              [pf/ruutu {:span 12 :xl 5}
+               [yhteevetolaatikko/yhteenvetolaatikko e! nakyma-app]]])])))))
 
 (defn valikatselmus []
   (tuck/tuck tila/valikatselmus valikatselmus*))

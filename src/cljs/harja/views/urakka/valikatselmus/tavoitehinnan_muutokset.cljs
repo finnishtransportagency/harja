@@ -1,11 +1,12 @@
 (ns harja.views.urakka.valikatselmus.tavoitehinnan-muutokset
   (:require [clojure.set :as set]
-            [harja.tiedot.urakka.siirtymat :as siirtymat]
             [reagent.core :as r :refer [atom]]
+
+            [harja.tiedot.urakka.siirtymat :as siirtymat]
             [harja.domain.kulut.valikatselmus :as valikatselmus]
             [harja.fmt :as fmt]
             [harja.ui.grid :as grid]
-            [harja.ui.napit :as napit]
+            [harja.ui.patternfly :as pf]
             [harja.ui.ikonit :as ikonit]
             [harja.ui.kentat :as kentat]
             [harja.ui.yleiset :as yleiset]
@@ -24,8 +25,8 @@
                         hoitokauden-alkuvuosi
                         hoitokauden-oikaisut-atom
                         voi-muokata? rivilla-tyhja-elementti]
-  [:div.painikkeet
-   [napit/yleinen-toissijainen "Lisää rivi"
+  [:div.pf-v6-l-flex.pf-m-space-items-md.pf-v6-u-mt-md
+   [pf/toimintopainike "secondary" "Lisää rivi"
     #(do
        (reset! tallenna-painettu false)
        (swap! hoitokauden-oikaisut-atom assoc uusi-id
@@ -34,7 +35,7 @@
     {:ikoni (ikonit/livicon-plus)
      :disabled (or tallennus-kesken? (not voi-muokata?))}]
 
-   [napit/yleinen-toissijainen "Tallenna muutokset"
+   [pf/toimintopainike "secondary" "Tallenna muutokset"
     (if (and
           muuttui?
           (empty? @virheet-atom)
@@ -79,14 +80,13 @@
                                       (nil? (::valikatselmus/otsikko rivi))
                                       (nil? (::valikatselmus/summa rivi))))
                                   uudet-simplified)]
-    [:div.tavoitehinnan-muutokset
+    [:div
      [:div
       (when (or (and @tallenna-painettu (not (empty? @virheet-atom)))
               (and @tallenna-painettu (not (empty? rivilla-tyhja-elementti))))
-        [:div.tallennus-varoitus
-         [yleiset/info-laatikko :varoitus
-          "Muutoksia ei voitu tallentaa. Tietoja puuttuu."
-          nil nil {:sulje-nappi-id (gensym)}]])
+        [:div.pf-v6-u-mt-md
+         [pf/ilmoitus "warning" "Muutoksia ei voitu tallentaa. Tietoja puuttuu."
+          nil {:suljettava? true}]])
       [:div
        [grid/muokkaus-grid
         {:tyhja "Ei muutoksia tavoitehintaan"
@@ -102,10 +102,12 @@
          ;; Roskakorinappula rivin päässä
          :toimintonappi-fn (fn [rivi _muokkaa! id]
                              (when (and voi-muokata? (not tallennus-kesken?))
-                               [napit/poista ""
+                               [pf/toimintopainike "plain" ""
                                 #(do
                                    (poista-oikaisu-fn rivi id))
-                                {:luokka "napiton-nappi pelkka-ikoni"}]))
+                                {:ikoni [ikonit/livicon-trash]
+                                 :aria-label "Poista rivi"
+                                 :isDanger true}]))
          :voi-lisata? false ;; Piilotetaan default lisää rivi -nappi. Se on korvattu custom-toiminnolla
          :validoi-uusi-rivi? false
 
@@ -162,11 +164,12 @@
   (let [uusi-kattohinta (atom (if kattohinta kattohinta 0))]
     (if (not paatos-tehty?)
       [:<>
-       [:div.valja
-        [yleiset/info-laatikko :neutraali "Jos tavoitehinnan oikaisun myötä myös kattohinta muuttuu, syötä muuttunut kattohinta." nil nil]]
-       [:div.flex-row
+       [:div.pf-v6-u-mt-lg
+        [pf/ilmoitus "info" "Jos tavoitehinnan oikaisun myötä myös kattohinta muuttuu, syötä muuttunut kattohinta."
+         nil]]
+       [:div.pf-v6-l-flex.pf-m-justify-content-space-between.pf-m-space-items-md
         [kentat/tee-otsikollinen-kentta {:otsikko "Muuttunut kattohinta"
-                                         :otsikon-luokka "caption-small-strong"
+                                         :otsikon-luokka "pf-v6-u-font-weight-bold"
                                          :luokka ""
                                          :kentta-params {:tyyppi :euro
                                                          :koko 20
@@ -180,8 +183,8 @@
                                                                      (e! (valikatselmus-tiedot/->TallennaKattohinnanOikaisu @uusi-kattohinta hoitokauden-alkuvuosi)))}
                                          :arvo-atom uusi-kattohinta}]]]
       [:<>
-       [:div.small-caption.lihavoitu.valja "Muuttunut kattohinta"]
-       [:div.flex-row.alkuun.valistys16
+       [:div.pf-v6-u-font-weight-bold.pf-v6-u-mt-lg "Muuttunut kattohinta"]
+       [:div.pf-v6-l-flex.pf-m-space-items-md
         [:span (fmt/euro-opt false kattohinta)]]])))
 
 (defn tavoitehinnan-muutokset [e! paatos oikeudet-muokata? tallennus-kesken? avatut-paatokset tavoitehinnan-muutokset]
@@ -202,46 +205,48 @@
                                            oikeudet-muokata?
                                            poikkeusvuosi?)]
     ^{:key (str "paatos-" (name paatos-avain))}
-    [:div#tavhinnan-muutokset.paatos-komponentti-reunuksella
+    [pf/kortti {:id "tavhinnan-muutokset"
+                :isExpanded (not (contains? avatut-paatokset paatos-avain))}
 
      [valikatselmus-yhteiset/paatosotsikko-ja-avaus e! "Tavoitehinnan muutokset" paatos-tehty? paatos-avain avatut-paatokset
-      (partial valikatselmus-tiedot/avaa-tai-sulje-haitari) (valikatselmus-tiedot/->AvaaPaatos paatos-avain)]
+      (valikatselmus-tiedot/->AvaaPaatos paatos-avain)]
 
      (when tallennus-kesken?
        [yleiset/ajax-loader-pieni "Tallennetaan tietoja..."])
 
      (when (not (contains? avatut-paatokset paatos-avain))
-       [:div
-        [tavoitehinnan-oikaisut-taulukko e! hoitokauden-oikaisut-atom
-         hoitokauden-alkuvuosi
-         {:voi-muokata? (and on-oikeudet? (not paatos-tehty?))
-          :hoitokauden-alkuvuosi hoitokauden-alkuvuosi
-          :poista-oikaisu-fn #(e! (valikatselmus-tiedot/->PoistaOikaisu %1 %2))}
-         tallennus-kesken?]
+       [pf/kortin-avautuva-sisalto
+        [pf/kortin-sisalto
+         [pf/pino {:hasGutter true}
+          [tavoitehinnan-oikaisut-taulukko e! hoitokauden-oikaisut-atom
+           hoitokauden-alkuvuosi
+           {:voi-muokata? (and on-oikeudet? (not paatos-tehty?))
+            :hoitokauden-alkuvuosi hoitokauden-alkuvuosi
+            :poista-oikaisu-fn #(e! (valikatselmus-tiedot/->PoistaOikaisu %1 %2))}
+           tallennus-kesken?]
 
-        (when (and paatos-tehty? on-oikeudet?)
-          [:div.valja
-           [yleiset/info-laatikko :neutraali
-            "Tavoitehinnan muutokset on päätetty. Voit tehdä muutoksia perumalla päätöksen."
-            nil nil {:ikoni-fn #(ikonit/harja-icon-status-alert)}]])
+          (when (and paatos-tehty? on-oikeudet?)
+            [:div.pf-v6-u-mt-lg
+             [pf/ilmoitus "info" "Tavoitehinnan muutokset on päätetty. Voit tehdä muutoksia perumalla päätöksen."
+              nil]])
 
-        (when kattohinnan-oikaisu-mahdollinen?
-          [kattohinnan-oikaisu e! kattohinta paatos-tehty? hoitokauden-alkuvuosi])
+          (when kattohinnan-oikaisu-mahdollinen?
+            [kattohinnan-oikaisu e! kattohinta paatos-tehty? hoitokauden-alkuvuosi])
 
-        [:div
-         [:hr.paatos-hr]
-         [:div.muokkaustoiminnot
-          (when (:virheet paatos)
-            [yleiset/info-laatikko :vahva-ilmoitus "Et voi vahvistaa päätöstä, sillä osa pohjatiedoista puuttuu"
-             (:virheet paatos) nil {:ikoni-fn #(ikonit/harja-icon-status-alert)}])
-          [valikatselmus-yhteiset/paatosnapit paatos-tehty? on-oikeudet? paatoksen-tiedot tallennus-kesken?
-            (not (:virheet paatos))
-           ;; Vahvista
-           #(e! (valikatselmus-tiedot/->TallennaTavoitehinnanMuutosPaatos paatoksen-tiedot))
-           ;; Peru päätös 
-           #(e! (valikatselmus-tiedot/->HaeKetjutetustiKumoutuvatPaatokset
-                  paatos
-                  (fn [] (e! (valikatselmus-tiedot/->PeruValikatselmusPaatos paatos)))))]]]])]))
+          [:div
+           [pf/erotin]
+           [:div
+            (when (:virheet paatos)
+              [pf/ilmoitus "warning" "Et voi vahvistaa päätöstä, sillä osa pohjatiedoista puuttuu"
+               (:virheet paatos)])
+            [valikatselmus-yhteiset/paatosnapit paatos-tehty? on-oikeudet? paatoksen-tiedot tallennus-kesken?
+             (not (:virheet paatos))
+             ;; Vahvista
+             #(e! (valikatselmus-tiedot/->TallennaTavoitehinnanMuutosPaatos paatoksen-tiedot))
+             ;; Peru päätös 
+             #(e! (valikatselmus-tiedot/->HaeKetjutetustiKumoutuvatPaatokset
+                    paatos
+                    (fn [] (e! (valikatselmus-tiedot/->PeruValikatselmusPaatos paatos)))))]]]]]])]))
 
 (defn tavoitehinnan-muutokset-2025
   "-25 ja myöhemmin alkaville urakoille näytetään täysin erilainen tavoitehinnan muutokset komponentti. Erotetaan se sen vuoksi
@@ -256,79 +261,74 @@
         positiivinen-arvo-fn (fn [avain]
                                (str (if (> (avain paatos) 0) "+" "") (fmt/euro-opt false (avain paatos))))]
     ^{:key (str "paatos-" (name paatos-avain))}
-    [:div#tavhinnan-muutokset.paatos-komponentti-reunuksella
+    [pf/kortti {:id "tavhinnan-muutokset"
+                :isExpanded (not (contains? avatut-paatokset paatos-avain))}
 
      [valikatselmus-yhteiset/paatosotsikko-ja-avaus e! "Tavoitehinnan muutokset" paatos-tehty? paatos-avain avatut-paatokset
-      (partial valikatselmus-tiedot/avaa-tai-sulje-haitari) (valikatselmus-tiedot/->AvaaPaatos paatos-avain)]
+      (valikatselmus-tiedot/->AvaaPaatos paatos-avain)]
 
      (when tallennus-kesken?
        [yleiset/ajax-loader-pieni "Tallennetaan tietoja..."])
 
      (when (not (contains? avatut-paatokset paatos-avain))
-       [:div
-        [:div
-         [:div.flex-row.laskenta-avattuna.semibold
-          [:div "Kirjallisesti sovitut muutokset"]
-          [:div.laskenta-rivi-lukema (positiivinen-arvo-fn :kirjallisesti_sovitut_muutokset)]]
+       [pf/kortin-avautuva-sisalto
+        [pf/kortin-sisalto
+         [pf/pino {:hasGutter true}
+          [:div
+           [pf/tietorivi "Kirjallisesti sovitut muutokset"
+            (positiivinen-arvo-fn :kirjallisesti_sovitut_muutokset) {:vahva? true}]
 
-         [:div.flex-row.summa-rivi
-          [:span.sisennys "• Pysyvät muutokset"]
-          [:span (positiivinen-arvo-fn :pysyvat_muutokset)]]
+           [pf/tietorivi "• Pysyvät muutokset"
+            (positiivinen-arvo-fn :pysyvat_muutokset) {:sisennetty? true}]
 
-         [:div.flex-row.summa-rivi
-          [:span.sisennys "• Johto- ja hallintokorvauksen muutokset"]
-          [:span (positiivinen-arvo-fn :johto_ja_hallintakorvaus_muutokset)]]
+           [pf/tietorivi "• Johto- ja hallintokorvauksen muutokset"
+            (positiivinen-arvo-fn :johto_ja_hallintakorvaus_muutokset) {:sisennetty? true}]
 
-         [:div.flex-row.summa-rivi
-          [:span.sisennys "• Muutostyöt (erillisrahoitetut)"]
-          [:span (positiivinen-arvo-fn :muutostyo_muutokset)]]
+           [pf/tietorivi "• Muutostyöt (erillisrahoitetut)"
+            (positiivinen-arvo-fn :muutostyo_muutokset) {:sisennetty? true}]
 
-         [:div.flex-row.laskenta-avattuna.semibold
-          [:div "Toteumiin perustuvat tavoitehintamuutokset"]
-          [:div.laskenta-rivi-lukema (positiivinen-arvo-fn :toteumiin_perustuvat_muutokset)]]
+           [pf/tietorivi "Toteumiin perustuvat tavoitehintamuutokset"
+            (positiivinen-arvo-fn :toteumiin_perustuvat_muutokset) {:vahva? true}]
 
-         [:div.flex-row.summa-rivi
-          [:span.sisennys "• Tehtävä- ja määrätoteumiin perustuvat tavoitehintamuutokset"]
-          [:span (positiivinen-arvo-fn :tehtava_ja_maaratoteumamuutokset)]]
+           [pf/tietorivi "• Tehtävä- ja määrätoteumiin perustuvat tavoitehintamuutokset"
+            (positiivinen-arvo-fn :tehtava_ja_maaratoteumamuutokset) {:sisennetty? true}]
 
-         [:div.flex-row.summa-rivi
-          [:span.sisennys "• Rahavarausten muutokset"]
-          [:span (positiivinen-arvo-fn :rahavarausten_muutokset)]]
+           [pf/tietorivi "• Rahavarausten muutokset"
+            (positiivinen-arvo-fn :rahavarausten_muutokset) {:sisennetty? true}]
 
-         [:div.flex-row.laskenta-rivi.semibold
-          [:div "Arvonvähennysten tavoitehintamuutokset"]
-          [:div.laskenta-rivi-lukema (positiivinen-arvo-fn :arvonvahennysten_muutokset)]]
+           [pf/tietorivi "Arvonvähennysten tavoitehintamuutokset"
+            (positiivinen-arvo-fn :arvonvahennysten_muutokset) {:vahva? true}]
 
-         [:hr.paatos-hr {:style {:padding-bottom "0.5rem"}}]
+           [pf/erotin]
 
-         [:div.flex-row {:aria-live "polite"}
-          [:div.big-text "Tavoitehinnan muutokset yhteensä"]
-          [:div.big-text.lihavoitu (positiivinen-arvo-fn :tavoitehinnan_muutokset_yhteensa)]]]
+           [:div {:aria-live "polite"}
+            [pf/tietorivi "Tavoitehinnan muutokset yhteensä"
+             (positiivinen-arvo-fn :tavoitehinnan_muutokset_yhteensa) {:vahva? true}]]]
 
-        [:div.siirtyma-linkit
-         [:p "Tavoitehintamuutosten kirjaaminen"
-          [yleiset/linkki " siirry Muutokset -sivulle."
-           #(siirtymat/siirry-annettuun-valilehteen @nav/valittu-hallintayksikko-id (-> @tila/yleiset :urakka :id)
-              {:taso1 :urakat :taso2 :mhu-muutokset :taso3 nil})]]
+          [:div.pf-v6-c-content
+           [:p "Tavoitehintamuutosten kirjaaminen"
+            [yleiset/linkki " siirry Muutokset -sivulle."
+             #(siirtymat/siirry-annettuun-valilehteen @nav/valittu-hallintayksikko-id (-> @tila/yleiset :urakka :id)
+                {:taso1 :urakat :taso2 :mhu-muutokset :taso3 nil})]]
 
-         [:p "Arvonvähennysten kirjaaminen"
-          [yleiset/linkki " siirry Sanktiot ja bonukset -sivulle."
-           #(siirtymat/siirry-annettuun-valilehteen @nav/valittu-hallintayksikko-id (-> @tila/yleiset :urakka :id)
-              {:taso1 :urakat :taso2 :laadunseuranta :taso3 :sanktiot})]]]
+           [:p "Arvonvähennysten kirjaaminen"
+            [yleiset/linkki " siirry Sanktiot ja bonukset -sivulle."
+             #(siirtymat/siirry-annettuun-valilehteen @nav/valittu-hallintayksikko-id (-> @tila/yleiset :urakka :id)
+                {:taso1 :urakat :taso2 :laadunseuranta :taso3 :sanktiot})]]]
 
-        [:div
-         [:hr.paatos-hr]
+          [:div
+           [pf/erotin]
 
-         [::div.muokkaustoiminnot
-          (when (:virheet paatos)
-            [yleiset/info-laatikko :vahva-ilmoitus "Et voi vahvistaa päätöstä, sillä osa pohjatiedoista puuttuu"
-             (:virheet paatos) nil {:ikoni-fn #(ikonit/harja-icon-status-alert)}])
+           [:div
+            (when (:virheet paatos)
+              [pf/ilmoitus "warning" "Et voi vahvistaa päätöstä, sillä osa pohjatiedoista puuttuu"
+               (:virheet paatos)])
 
-          [valikatselmus-yhteiset/paatosnapit paatos-tehty? on-oikeudet? paatoksen-tiedot tallennus-kesken?
-           (and (not (:virheet paatos)) voi-muokata?)
-           ;; Vahvista
-           #(e! (valikatselmus-tiedot/->TallennaTavoitehinnanPysyvaMuutosPaatos paatoksen-tiedot))
-           ;; Peru päätös 
-           #(e! (valikatselmus-tiedot/->HaeKetjutetustiKumoutuvatPaatokset
-                  paatos
-                  (fn [] (e! (valikatselmus-tiedot/->PeruValikatselmusPaatos paatos)))))]]]])]))
+            [valikatselmus-yhteiset/paatosnapit paatos-tehty? on-oikeudet? paatoksen-tiedot tallennus-kesken?
+             (and (not (:virheet paatos)) voi-muokata?)
+             ;; Vahvista
+             #(e! (valikatselmus-tiedot/->TallennaTavoitehinnanPysyvaMuutosPaatos paatoksen-tiedot))
+             ;; Peru päätös 
+             #(e! (valikatselmus-tiedot/->HaeKetjutetustiKumoutuvatPaatokset
+                    paatos
+                    (fn [] (e! (valikatselmus-tiedot/->PeruValikatselmusPaatos paatos)))))]]]]]])]))

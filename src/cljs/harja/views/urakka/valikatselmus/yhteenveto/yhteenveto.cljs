@@ -1,5 +1,7 @@
 (ns harja.views.urakka.valikatselmus.yhteenveto.yhteenveto
-  (:require [harja.domain.laadunseuranta.sanktio :as sanktiot-domain]
+  (:require [reagent.core :as r]
+
+            [harja.domain.laadunseuranta.sanktio :as sanktiot-domain]
             [harja.fmt :as fmt]
             [harja.asiakas.kommunikaatio :as k]
             [harja.tiedot.urakka :as tiedot-urakka]
@@ -7,7 +9,7 @@
             [harja.pvm :as pvm]
 
             [harja.ui.ikonit :as ikonit]
-            [harja.ui.napit :as napit]
+            [harja.ui.patternfly :as pf]
 
             [harja.tiedot.navigaatio :as nav]
             [harja.tiedot.urakka.urakka :as tila]
@@ -16,6 +18,12 @@
             [harja.views.urakka.valikatselmus.yhteenveto.luvut :as luvut]
             [harja.views.urakka.valikatselmus.yhteenveto.sanktiot-ja-bonukset :as bonukset]))
 
+(defn- tulosotsikko [otsikko summa vari korosta?]
+  [:span.pf-v6-l-flex.pf-m-justify-content-space-between.pf-m-align-items-center
+   [:span otsikko]
+   (if korosta?
+     [pf/merkinta {:color vari} summa]
+     [:strong summa])])
 
 (defn osio-lopun-tavoite-ja-katto
   [{:keys [urakan-parametrit hoitokauden-alkuvuosi]}
@@ -31,17 +39,15 @@
         ;; Tavoitehinnan muutokset -24 urakoille ja 2026 vuonna -24 urakoille
         tavoitehinnan-muutokset-yhteenveto-24 (+ tavoitehinnan-oikaisut-24-urakoille thv-arvonvahennykset-yht)]
 
-    ;; Tämä :aria-live on tässä ruudunlukijaa varten, jotta se jätä tätä DOM:ssa 
+    ;; Tämä :aria-live on tässä ruudunlukijaa varten, jotta se jätä tätä DOM:ssa
     ;; linkin jälkeen olevaa h3-otsikkoa lukematta (tapahtui ainakin Windowsin Lukija-toiminnolla)
-    [:<>
-     [:div.row {:style {:display "flex"
-                        :padding-bottom "8px"
-                        :align-items "center"}}
-      [:div.col-md-6 {:style {:padding-left "0"}}
-       [:h2.yhteenveto "Yhteenveto"]]
-      [:div.col-md-6 {:style {:padding-right "0"}}
-       [:form.pull-right {:target "_blank" :method "POST"
-                          :action (k/pdf-url :raportointi)}
+    [pf/pino {:hasGutter true}
+     [pf/pinon-osa
+      [pf/jousto {:justifyContent {:default "justifyContentSpaceBetween"}
+                  :alignItems {:default "alignItemsCenter"}}
+       [pf/otsikko {:headingLevel "h2" :size "xl"} "Yhteenveto"]
+       [:form {:target "_blank" :method "POST"
+               :action (k/pdf-url :raportointi)}
         [:input {:type "hidden" :name "parametrit"
                  :value (t/clj->transit {:nimi :valikatselmusraportti
                                          :konteksti "urakka"
@@ -50,81 +56,64 @@
                                                       :loppupvm (pvm/paivan-lopussa
                                                                   (pvm/hoitokauden-loppupvm
                                                                     (inc hoitokauden-alkuvuosi)))}})}]
-        [napit/tallenna "Tallenna PDF" (constantly true)
-         {:ikoni (ikonit/harja-icon-action-download) :luokka "nappi-toissijainen" :type "submit"
-          :esta-prevent-default? true}]]]]
-     [:div.valikatselmus-yhteenveto.osio {:aria-live "polite"}
+        [pf/painike {:variant "secondary"
+                     :type "submit"
+                     :icon (r/as-element [ikonit/harja-icon-action-download])}
+         "Tallenna PDF"]]]]
+     [pf/pinon-osa
+      [pf/kortti {:component "section" :aria-live "polite"}
+       [pf/kortin-otsake
+        [pf/kortin-nimi
+         [pf/otsikko {:headingLevel "h3" :size "lg"} "Hoitovuoden lopun tavoite- ja kattohinta"]]]
 
+       [pf/kortin-sisalto
+        [pf/tietorivi "Hoitovuoden alun indeksikorjattu tavoitehinta"
+         (fmt/euro-opt false hoitovuoden-alun-indeksikorjattu-tavoitehinta)]
 
-      [:h3.padding-bottom-16 "Hoitovuoden lopun tavoite- ja kattohinta"]
+        (when menneet-pysyvat-muutokset
+          [pf/tietorivi "• Edellisten hoitovuosien pysyvien muutosten osuus (indeksikorjattu)"
+           (fmt/euro-opt false menneet-pysyvat-muutokset) {:sisennetty? true}])
 
-      [:div.flex-row.summa-rivi-ylin
-       [:span "Hoitovuoden alun indeksikorjattu tavoitehinta"]
-       [:span (fmt/euro-opt false hoitovuoden-alun-indeksikorjattu-tavoitehinta)]]
+        (if (:muutosten_hallinta urakan-parametrit)
+          ;; ----------------------------------------------------
+          ;; Uudemmat urakat
+          ;; Pysyvät muutokset ja toteutumiin perustuvat muutokset
+          [:<>
+           [pf/tietorivi "Tavoitehinnan muutokset" (str (when (> tavoitehinnan-muutokset-yhteenveto-25 0) "+")
+                                                     (fmt/euro-opt false tavoitehinnan-muutokset-yhteenveto-25))]
 
-      (when menneet-pysyvat-muutokset
-        [:div.flex-row.summa-rivi
-         [:span.sisennys "• Edellisten hoitovuosien pysyvien muutosten osuus (indeksikorjattu)"]
-         [:span (fmt/euro-opt false menneet-pysyvat-muutokset)]])
+           (when kirjallisesti-sovitut-muutokset
+             [pf/tietorivi "• Kirjallisesti sovitut muutokset" (str (when (> kirjallisesti-sovitut-muutokset 0) "+")
+                                                                 (fmt/euro-opt false kirjallisesti-sovitut-muutokset)) {:sisennetty? true}])
 
-      (if (:muutosten_hallinta urakan-parametrit)
-        ;; ----------------------------------------------------
-        ;; Uudemmat urakat
-        ;; Pysyvät muutokset ja toteutumiin perustuvat muutokset
-        [:<>
-         [:div.flex-row.summa-rivi
-          [:span "Tavoitehinnan muutokset"]
-          [:span (str (when (> tavoitehinnan-muutokset-yhteenveto-25 0) "+")
-                   (fmt/euro-opt false tavoitehinnan-muutokset-yhteenveto-25))]]
+           [pf/tietorivi "• Toteumiin perustuvat muutokset" (str (when (> toteumiin-perustuvat-muutokset-yht 0) "+")
+                                                              (fmt/euro-opt false toteumiin-perustuvat-muutokset-yht)) {:sisennetty? true}]
 
-         (when kirjallisesti-sovitut-muutokset
-           [:div.flex-row.summa-rivi
-            [:span.sisennys "• Kirjallisesti sovitut muutokset"]
-            [:span (str (when (> kirjallisesti-sovitut-muutokset 0) "+")
-                     (fmt/euro-opt false kirjallisesti-sovitut-muutokset))]])
+           ;; MHU 25
+           ;; Vanhemmilla urakoilla tämä näkyy sanktiot osiossa
+           (when nayta-arvonvahennykset?
+             [pf/tietorivi "• Arvonvähennysten tavoitehintamuutokset"
+              (fmt/euro-opt false thv-arvonvahennykset-yht) {:sisennetty? true}])]
 
-         [:div.flex-row.summa-rivi
-          [:span.sisennys "• Toteumiin perustuvat muutokset"]
-          [:span (str (when (> toteumiin-perustuvat-muutokset-yht 0) "+")
-                   (fmt/euro-opt false toteumiin-perustuvat-muutokset-yht))]]
+          ;; ----------------------------------------------------
+          ;; Vanhemmat urakat
+          ;; Käsin kirjatut tavoitehinnan oikaisut
+          [:<>
+           [pf/tietorivi "Tavoitehinnan muutokset" (str (when (> tavoitehinnan-muutokset-yhteenveto-24 0) "+")
+                                                     (fmt/euro-opt false tavoitehinnan-muutokset-yhteenveto-24))]
 
-         ;; MHU 25
-         ;; Vanhemmilla urakoilla tämä näkyy sanktiot osiossa
-         (when nayta-arvonvahennykset?
-           [:div.flex-row.summa-rivi
-            [:span.sisennys "• Arvonvähennysten tavoitehintamuutokset"]
-            [:span (fmt/euro-opt false thv-arvonvahennykset-yht)]])]
+           (when nayta-arvonvahennykset?
+             [pf/tietorivi "• Arvonvähennysten tavoitehintamuutokset" (fmt/euro-opt false thv-arvonvahennykset-yht)])])
 
+        [pf/tietorivi "Hoitovuoden lopun indeksikorjaus" (fmt/euro-opt false hoitokauden_lopun_indeksikorjaus)]
 
-        ;; ----------------------------------------------------
-        ;; Vanhemmat urakat
-        ;; Käsin kirjatut tavoitehinnan oikaisut
-        [:<>
-         [:div.flex-row.summa-rivi
-          [:span "Tavoitehinnan muutokset"]
-          [:span (str (when (> tavoitehinnan-muutokset-yhteenveto-24 0) "+")
-                   (fmt/euro-opt false tavoitehinnan-muutokset-yhteenveto-24))]]
+        [pf/erotin {:className "pf-v6-u-my-md"}]
 
-         (when nayta-arvonvahennykset?
-           [:div.flex-row.summa-rivi
-            [:span "• Arvonvähennysten tavoitehintamuutokset"]
-            [:span (fmt/euro-opt false thv-arvonvahennykset-yht)]])])
+        [pf/tietorivi "Hoitovuoden lopun tavoitehinta"
+         (fmt/euro-opt false hoitovuoden-lopun-tavoitehinta) {:vahva? true}]
 
-
-      [:div.flex-row.summa-rivi
-       [:span "Hoitovuoden lopun indeksikorjaus"]
-       [:span (fmt/euro-opt false hoitokauden_lopun_indeksikorjaus)]]
-
-      [:hr]
-
-      [:div.flex-row.summa-rivi
-       [:span.laskenta-rivi-lukema "Hoitovuoden lopun tavoitehinta"]
-       [:span.laskenta-rivi-lukema (fmt/euro-opt false hoitovuoden-lopun-tavoitehinta)]]
-
-      [:div.flex-row.summa-rivi
-       [:span.laskenta-rivi-lukema "Hoitovuoden lopun kattohinta"]
-       [:span.laskenta-rivi-lukema (fmt/euro-opt false hoitovuoden-lopun-kattohinta)]]]]))
-
+        [pf/tietorivi "Hoitovuoden lopun kattohinta"
+         (fmt/euro-opt false hoitovuoden-lopun-kattohinta) {:vahva? true}]]]]]))
 
 (defn osio-toteutuneet-kustannukset
   [{:keys [paatokset hoitokauden-alkuvuosi urakan-parametrit]}
@@ -142,9 +131,9 @@
                                0)
         erillishankinnat (or (get-in yhteenvedon-tiedot [:kustannukset :erillishankinnat-toteutunut]) 0)
         johto-ja-hallintokorvaus (or (get-in yhteenvedon-tiedot [:kustannukset :johto-ja-hallintokorvaus-toteutunut]) 0)
-        ;; Muutosten jjh-muutos tyyppiset kulut eivät kuulu kustannusten seurannassa 
+        ;; Muutosten jjh-muutos tyyppiset kulut eivät kuulu kustannusten seurannassa
         ;; johto-ja-hallintokorvauksiin ja sen vuoksi ne eivät ole tässä mukana.
-        ;; Välikatselmuksen yhteenvedossa niille ei kuitenkaan ole muuta paikkaa, 
+        ;; Välikatselmuksen yhteenvedossa niille ei kuitenkaan ole muuta paikkaa,
         ;; niin ne yhdistetään tässä johto-ja-hallintokorvauksiin
         muutokset (get-in yhteenvedon-tiedot [:kustannukset :muutokset])
         jjh-muutokset (or (:toimenpide-toteutunut-summa (first (filter #(= (:toimenpide %) "Johto- ja hallintokorvauksen muutokset") muutokset))) 0)
@@ -204,123 +193,80 @@
                                   (not= 0 tavoitehinnan-alitus)))
 
         kattohinnan-ylitys? (> kattohinnan-ylitys 0)
-        ympyra-class (if (or tavoitehinnan-ylitys? kattohinnan-ylitys?) "punainen" "vihrea")
         ;; Täällä näytetään arvonvähennykset, jos ne kuuluvat tavoitehintaan
         nayta-arvonvahennykset? (sanktiot-domain/arvonvahennykset-vaikuttaa-tavoitehintaan? @nav/valittu-urakka @tiedot-urakka/valittu-hoitokausi)]
 
+    [pf/kortti {:component "section" :aria-live "polite"}
+     [pf/kortin-otsake
+      [pf/kortin-nimi
+       [pf/otsikko {:headingLevel "h3" :size "lg"} "Tavoitehintaan kuuluvat toteutuneet kustannukset"]]]
+     [pf/kortin-sisalto
+      [pf/pino {:hasGutter true}
+       [pf/pinon-osa
+        [pf/tietorivi "Hankintakustannukset" (fmt/euro-opt false hankintakustannukset)]
 
-    [:div.valikatselmus-yhteenveto.osio {:aria-live "polite"}
-     [:h3 "Tavoitehintaan kuuluvat toteutuneet kustannukset"]
+        [pf/tietorivi "Erillishankinnat" (fmt/euro-opt false erillishankinnat)]
 
-     [:div.flex-row.summa-rivi-ylin
-      [:span "Hankintakustannukset"]
-      [:span (fmt/euro-opt false hankintakustannukset)]]
+        [pf/tietorivi "Johto- ja hallintokorvaus" (fmt/euro-opt false johto-ja-hallintokorvaus)]
 
-     [:div.flex-row.summa-rivi
-      [:span "Erillishankinnat"]
-      [:span (fmt/euro-opt false erillishankinnat)]]
+        [pf/tietorivi "Hoidonjohtopalkkio" (fmt/euro-opt false hoidonjohtopalkkio)]
 
-     [:div.flex-row.summa-rivi
-      [:span "Johto- ja hallintokorvaus"]
-      [:span (fmt/euro-opt false johto-ja-hallintokorvaus)]]
+        (when (:muutosten_hallinta urakan-parametrit)
+          [pf/tietorivi "Muutostyöt (erillisrahoitetut)" (fmt/euro-opt false muutokset-toteutunut)])
 
-     [:div.flex-row.summa-rivi
-      [:span "Hoidonjohtopalkkio"]
-      [:span (fmt/euro-opt false hoidonjohtopalkkio)]]
+        (when nayta-arvonvahennykset?
+          [pf/tietorivi "Arvonvähennykset" (fmt/euro-opt false thv-arvonvahennykset-yht)])
 
-     (when (:muutosten_hallinta urakan-parametrit)
-       [:div.flex-row.summa-rivi-ylin
-        [:span "Muutostyöt (erillisrahoitetut)"]
-        [:span (fmt/euro-opt false muutokset-toteutunut)]])
+        (when (> muut-kulut 0)
+          [pf/tietorivi "Muut kulut" (fmt/euro-opt false muut-kulut)])
 
-     (when nayta-arvonvahennykset?
-       [:div.flex-row.summa-rivi
-        [:span "Arvonvähennykset"]
-        [:span (fmt/euro-opt false thv-arvonvahennykset-yht)]])
+        [pf/erotin {:className "pf-v6-u-my-md"}]
 
-     (when (> muut-kulut 0)
-       [:div.flex-row.summa-rivi
-        [:span "Muut kulut"]
-        [:span (fmt/euro-opt false muut-kulut)]])
+        [pf/tietorivi "Toteutuma yhteensä" (fmt/euro-opt false toteuma-yht) {:vahva? true}]]
 
-     [:hr]
+       (when tavoitehinnan-ylitys?
+         [pf/pinon-osa
+          [pf/ilmoitus "danger"
+           [tulosotsikko "Tavoitehinnan ylitys" (fmt/euro-opt false tavoitehinnan-ylitys)
+            "red" (> tavoitehinnan-ylitys 0)]
+           [:<>
+            [pf/tietorivi (str "• Urakoitsija maksaa (" (:urakoitsijan_prosentti tavoitehinnan-ylityspaatos) "%)")
+             (fmt/euro-opt false (:urakoitsija_maksaa tavoitehinnan-ylityspaatos)) {:sisennetty? true}]
+            [pf/tietorivi (str "• Tilaaja maksaa (" (:tilaajan_prosentti tavoitehinnan-ylityspaatos) "%)")
+             (fmt/euro-opt false (:tilaaja_maksaa tavoitehinnan-ylityspaatos)) {:sisennetty? true}]]]])
 
-     [:div.flex-row.summa-rivi-ylin
-      [:span.laskenta-rivi-lukema "Toteutuma yhteensä"]
-      [:span.laskenta-rivi-lukema (fmt/euro-opt false toteuma-yht)]]
+       (when tavoitehinnan-alitus?
+         [pf/pinon-osa
+          [pf/ilmoitus "success"
+           [tulosotsikko "Tavoitehinnan alitus" (fmt/euro-opt false tavoitehinnan-alitus) "green" false]
+           [:<>
+            [pf/tietorivi "• Tavoitepalkkio" (fmt/euro-opt false tavoitepalkkio) {:sisennetty? true}]
+            [pf/tietorivi "• Siirto seuraavan vuoden hankintakustannuksiin"
+             (fmt/euro-opt false tavoitehinnan-alennus-siirto) {:sisennetty? true}]]]])
 
-
-     ;; ----------------------------------------------------
-     ;; Tavoitehinnan ylitys
-     [:div {:class (when (or tavoitehinnan-ylitys? tavoitehinnan-alitus?) (str "toteutuneet-kustannukset " ympyra-class))}
-      ;; Ei näytetä tavoitehinnan ylitystä, mikäli ei ole ylitystä
-      (when tavoitehinnan-ylitys?
-        [:<>
-         [:div.flex-row.summa-rivi
-          [:h3 {:class (when (> tavoitehinnan-ylitys 0)
-                         "negatiivinen-numero")} "Tavoitehinnan ylitys"]
-
-          [:h3.pilleri {:class (when (> tavoitehinnan-ylitys 0)
-                                 "negatiivinen-numero")} (fmt/euro-opt false tavoitehinnan-ylitys)]]
-
-         [:div.flex-row.summa-rivi
-          [:span.sisennys (str "• Urakoitsija maksaa (" (:urakoitsijan_prosentti tavoitehinnan-ylityspaatos) "%)")]
-          [:span (fmt/euro-opt false (:urakoitsija_maksaa tavoitehinnan-ylityspaatos))]]
-
-         [:div.flex-row.summa-rivi
-          [:span.sisennys (str "• Tilaaja maksaa (" (:tilaajan_prosentti tavoitehinnan-ylityspaatos) "%)")]
-          [:span (fmt/euro-opt false (:tilaaja_maksaa tavoitehinnan-ylityspaatos))]]])
-
-
-      ;; ----------------------------------------------------
-      ;; Tavoitehinnan alitus 
-      (when tavoitehinnan-alitus?
-        [:<>
-         [:div.flex-row.summa-rivi
-          [:h3 {:class (when (< 0 tavoitehinnan-alitus)
-                         "positiivinen-numero")} "Tavoitehinnan alitus"]
-
-          [:h3 {:class (when (< 0 tavoitehinnan-alitus)
-                         "positiivinen-numero summa")} (fmt/euro-opt false tavoitehinnan-alitus)]]
-
-         [:div.flex-row.summa-rivi
-          [:span.sisennys "• Tavoitepalkkio"]
-          [:span (fmt/euro-opt false tavoitepalkkio)]]
-
-         [:div.flex-row.summa-rivi
-          [:span.sisennys "• Siirto seuraavan vuoden hankintakustannuksiin"]
-          [:span (fmt/euro-opt false tavoitehinnan-alennus-siirto)]]])]
-
-
-     ;; ----------------------------------------------------
-     ;; Kattohinnan ylitys
-     (when kattohinnan-ylitys?
-       ;; Näille erillinen border himmeli
-       [:div {:class (str "toteutuneet-kustannukset " ympyra-class)}
-
-        [:div.flex-row.summa-rivi
-         [:h3 {:class (when (and kattohinnan-ylitys (> kattohinnan-ylitys 0))
-                        "negatiivinen-numero")} "Kattohinnan ylitys"]
-
-         [:h3.pilleri {:class (when (and kattohinnan-ylitys (> kattohinnan-ylitys 0))
-                                "negatiivinen-numero summa")} (fmt/euro-opt false kattohinnan-ylitys)]]
-
-        [:div.flex-row.summa-rivi
-         [:span.sisennys "• Urakoitsija maksaa"]
-         [:span (fmt/euro-opt false (:urakoitsija_maksaa kattohinnan-ylityspaatos))]]
-
-        ;; Ei tarvitse näyttää siirtoja viimeisenä hoitovuonna
-        (when-not viimeinen-hoitovuosi?
-          [:div.flex-row.summa-rivi
-           [:span.sisennys "• Siirto seuraavan vuoden hankintakustannuksiin"]
-           [:span (fmt/euro-opt false kattohinnan-ylitys-siirto)]])])]))
-
+       (when kattohinnan-ylitys?
+         [pf/pinon-osa
+          [pf/ilmoitus "danger"
+           [tulosotsikko "Kattohinnan ylitys" (fmt/euro-opt false kattohinnan-ylitys)
+            "red" (and kattohinnan-ylitys (> kattohinnan-ylitys 0))]
+           [:<>
+            [pf/tietorivi "• Urakoitsija maksaa"
+             (fmt/euro-opt false (:urakoitsija_maksaa kattohinnan-ylityspaatos)) {:sisennetty? true}]
+            ;; Ei tarvitse näyttää siirtoja viimeisenä hoitovuonna.
+            (when-not viimeinen-hoitovuosi?
+              [pf/tietorivi "• Siirto seuraavan vuoden hankintakustannuksiin"
+               (fmt/euro-opt false kattohinnan-ylitys-siirto) {:sisennetty? true}])]]])]]]))
 
 (defn yhteenvetolaatikko [_e! app]
   (let [luvut (luvut/yhteenveto-luvut app)]
-    [:div.valikatselmus-yhteenveto-wrapper
-     (osio-lopun-tavoite-ja-katto app luvut)
-     (osio-toteutuneet-kustannukset app luvut)
-     (bonukset/osio-bonukset app luvut)
-     (bonukset/osio-sanktiot app luvut)
-     (bonukset/osio-hoidonjohtopalkkio app luvut)]))
+    [pf/pino {:hasGutter true}
+     [pf/pinon-osa
+      (osio-lopun-tavoite-ja-katto app luvut)]
+     [pf/pinon-osa
+      (osio-toteutuneet-kustannukset app luvut)]
+     [pf/pinon-osa
+      (bonukset/osio-bonukset app luvut)]
+     [pf/pinon-osa
+      (bonukset/osio-sanktiot app luvut)]
+     [pf/pinon-osa
+      (bonukset/osio-hoidonjohtopalkkio app luvut)]]))

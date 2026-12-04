@@ -14,8 +14,8 @@
     "nodemon": "^3.1.11"
   },
   "scripts": {
-    "build-css": "npm run build-css:teemakuvat && lessc dev-resources/less/application.less resources/public/css/application.css && lessc dev-resources/less/laadunseuranta/laadunseuranta.less resources/public/css/laadunseuranta.css",
-    "build-css:teemakuvat": "mkdir -p resources/public/assets/images && cp node_modules/@patternfly/patternfly/assets/images/*-Bkg-Generic-*.svg resources/public/assets/images/",
+    "build-css": "npm run build-css:patternfly && lessc dev-resources/less/application.less resources/public/css/application.css && lessc dev-resources/less/laadunseuranta/laadunseuranta.less resources/public/css/laadunseuranta.css",
+    "build-css:patternfly": "mkdir -p resources/public/assets/images resources/public/css/assets && cp node_modules/@patternfly/patternfly/assets/images/*-Bkg-Generic-*.svg resources/public/assets/images/ && cp -R node_modules/@patternfly/patternfly/assets/fonts resources/public/css/assets/",
     "less": "nodemon --watch dev-resources/less -e less --exec \"npm run build-css\""
   }
 }

@@ -5,16 +5,17 @@
 
 // Yhteinen pinta antaa läpinäkyville välilehdille ja paneeleille saman taustan.
 .pf-v6-theme-glass #harja-header,
-.pf-v6-theme-glass .sisalto {
+.pf-v6-theme-glass .sisalto:not(:has(.harja-pf-nakyma)) {
   background-color: var(--pf-t--global--background--color--glass--primary--default);
 }
 
 // Vanhat näkymät tarvitsevat vaalean pinnan kiinteille teksti- ja lomakeväreille.
-.pf-v6-theme-dark .row-sisalto {
+// PatternFly-näkymät saavat pinnan ja tekstivärin suoraan teemasta.
+.pf-v6-theme-dark .row-sisalto:not(:has(.harja-pf-nakyma)) {
   background-color: @harjan-taustavari;
 }
 
-.pf-v6-theme-dark .row-sisalto .pf-v6-c-tabs {
+.pf-v6-theme-dark .row-sisalto:not(:has(.harja-pf-nakyma)) .pf-v6-c-tabs {
   background-color: var(--pf-t--global--background--color--floating--default);
 }
 

@@ -1,6 +1,5 @@
 (ns harja.views.urakka.valikatselmus.hoidonjohtopalkkio
-  (:require [harja.ui.ikonit :as ikonit]
-            [harja.ui.napit :as napit]
+  (:require [harja.ui.patternfly :as pf]
             [harja.ui.modal :as modal]
             [harja.ui.yleiset :as yleiset]
             [harja.tiedot.urakka.urakka :as tila]
@@ -14,23 +13,20 @@
     [:p.yla-selite-korkea "Hoidonjohtopalkkioon tehdään muutos, jos hoitovuoden lopun tavoitehinta ilman indeksitarkistuksia muuttuu"
      [:span.laskenta-rivi-lukema " > 5% "] "tarjouksen mukaisen tavoitehintaan verrattuna."]]
 
-   [:div.flex-row.laskenta-rivi-matalampi
-    [:div "Hoitovuoden lopun tavoitehinta ilman indeksitarkistuksia"]
-    [:div.laskenta-rivi-lukema (fmt/euro-opt (:hv_lopun_indkorjaamaton_tavoitehinta paatos))]]
+   [pf/tietorivi "Hoitovuoden lopun tavoitehinta ilman indeksitarkistuksia"
+    (fmt/euro-opt (:hv_lopun_indkorjaamaton_tavoitehinta paatos)) {:vahva? true}]
 
-   [:div.flex-row.laskenta-rivi-matalampi
-    [:div "Tarjouksen mukainen tavoitehinta"]
-    [:div.laskenta-rivi-lukema (fmt/euro-opt (:tarjouksen_tavoitehinta paatos))]]
+   [pf/tietorivi "Tarjouksen mukainen tavoitehinta"
+    (fmt/euro-opt (:tarjouksen_tavoitehinta paatos)) {:vahva? true}]
 
-   [:div.flex-row.laskenta-rivi-matalampi
-    [:div (str "Muutosprosentti (" (fmt/euro-opt (:hv_lopun_indkorjaamaton_tavoitehinta paatos)) " / "
-            (fmt/euro-opt (:tarjouksen_tavoitehinta paatos)) " - 1) * 100")]
-    [:div.laskenta-rivi-lukema (fmt/desimaaliluku (:muutosprosentti paatos) 1) "%"]]
+   [pf/tietorivi (str "Muutosprosentti ("
+                   (fmt/euro-opt (:hv_lopun_indkorjaamaton_tavoitehinta paatos)) " / "
+                   (fmt/euro-opt (:tarjouksen_tavoitehinta paatos)) " - 1) * 100")
+    [:<> (fmt/desimaaliluku (:muutosprosentti paatos) 1) "%"] {:vahva? true}]
 
    (when-not (= 0 (:hoidonjohtopalkkio_muutos paatos))
-     [:div.flex-row.laskenta-rivi-matalampi
-      [:div "Hoitovuoden indeksikorjattu hoidonjohtopalkkio"]
-      [:div.laskenta-rivi-lukema (fmt/euro-opt (:hoidonjohtopalkkio paatos))]])
+     [pf/tietorivi "Hoitovuoden indeksikorjattu hoidonjohtopalkkio"
+      (fmt/euro-opt (:hoidonjohtopalkkio paatos)) {:vahva? true}])
 
    (when-not (= 0 (:hoidonjohtopalkkio_muutos paatos))
      [:div.row.laskenta-kaava
@@ -46,56 +42,59 @@
         paatos-tehty? (some? (:id paatos))
         on-oikeudet? (valikatselmus-yhteiset/onko-oikeudet-tehda-paatos? (-> @tila/yleiset :urakka :id))]
     ^{:key (str "paatos-" (name paatos-avain))}
-    [:div.paatos-komponentti-reunuksella
+    [pf/kortti {:isExpanded (not (contains? avatut-paatokset paatos-avain))}
      [valikatselmus-yhteiset/paatosotsikko-ja-avaus e! "Hoidonjohtopalkkion muutos" paatos-tehty? paatos-avain avatut-paatokset
-      (partial valikatselmus-tiedot/avaa-tai-sulje-haitari) (valikatselmus-tiedot/->AvaaPaatos paatos-avain)]
+      (valikatselmus-tiedot/->AvaaPaatos paatos-avain)]
      (when (and (:hoitovuosi-kesken? paatos) (not (contains? avatut-paatokset paatos-avain)))
-       [:p "Sisältö nähtävillä vasta, kun hoitokausi päättyy."])
+       [pf/kortin-avautuva-sisalto
+        [pf/kortin-sisalto {:className "pf-v6-l-stack pf-m-gutter"}
+         [:p "Sisältö nähtävillä vasta, kun hoitokausi päättyy."]]])
 
      (when (and (not (:hoitovuosi-kesken? paatos)) (not (contains? avatut-paatokset paatos-avain)))
-       [:div
-        [:p.yla-selite "Hoidonjohtopalkkioon tehdään muutos, jos hoitovuoden lopun tavoitehinta ilman indeksitarkistuksia muuttuu"
-         [:span.laskenta-rivi-lukema " > 5% "] "tarjouksen mukaisen tavoitehintaan verrattuna."]
-
-        [:div
-         [:div.flex-row.prosentti-rivi
-          [:div "Muutosprosentti"]
-          [:div.rivi-lukema (fmt/desimaaliluku (:muutosprosentti paatos) 1) "%"]]
-
-         [:div.flex-row
-          [:div.big-text "Hoidonjohtopalkkion muutos"]
-          [:div.big-text.lihavoitu (fmt/euro-opt false (:hoidonjohtopalkkio_muutos paatos))]]
-
-         [:div.flex-row.laskenta-linkki
-          [yleiset/linkki "Näytä laskenta"
-           (fn [] (modal/nayta! {:otsikko "Laskenta"
-                                 :otsikko-muotoilut {:font-size "32px"}
-                                 :body-tyyli {:margin-bottom "24px"}
-                                 :content-tyyli {:padding-top "24px" :padding-bottom "24px"}
-                                 :footer [napit/sulje #(modal/piilota!)]
-                                 :footer-tyyli {:text-align "left"}}
-                    [laskenta-modaali paatos]))
-           {:style {:text-decoration :underline}}]]
-
-         [:hr.paatos-hr-korkeampi]
-
-
-
+       [pf/kortin-avautuva-sisalto
+        [pf/kortin-sisalto {:className "pf-v6-l-stack pf-m-gutter"}
          [:div
-          [:div [yleiset/info-laatikko :neutraali (str
-                                                    (if (= 0 (:hoidonjohtopalkkio_muutos paatos))
-                                                      "Tavoitehinnan muutos on pienempi kuin 5%. Ei muuteta hoidonjohtopalkkiota."
-                                                      "Päätöksen tallentaminen luo kulun Harjaan. Kulua ei lasketa tavoitehintaan.")) nil nil]]
+          [:p.pf-v6-u-mb-md "Hoidonjohtopalkkioon tehdään muutos, jos hoitovuoden lopun tavoitehinta ilman indeksitarkistuksia muuttuu"
+           [:strong " > 5% "] "tarjouksen mukaisen tavoitehintaan verrattuna."]
 
-          [valikatselmus-yhteiset/paatosnapit paatos-tehty? on-oikeudet? paatos tallennus-kesken? (and (not (:virheet paatos)) voi-muokata?)
-           ;; Vahvista
-           #(e! (valikatselmus-tiedot/->TallennaHoidonjohtopalkkionMuutospaatos paatos))
-           ;; Peru päätös 
-           #(e! (valikatselmus-tiedot/->HaeKetjutetustiKumoutuvatPaatokset
-                  paatos
-                  (fn [] (e! (valikatselmus-tiedot/->PeruValikatselmusPaatos paatos)))))]
+          [:div
+           [pf/tietorivi "Muutosprosentti"
+            [:<> (fmt/desimaaliluku (:muutosprosentti paatos) 1) "%"] {:vahva? true}]
 
-          (when (:virheet paatos)
-            [:div.muokkaustoiminnot
-             [yleiset/info-laatikko :vahva-ilmoitus "Et voi vahvistaa päätöstä, sillä osa pohjatiedoista puuttuu"
-              (:virheet paatos) nil {:ikoni-fn #(ikonit/harja-icon-status-alert)}]])]]])]))
+           [pf/tietorivi "Hoidonjohtopalkkion muutos"
+            (fmt/euro-opt false (:hoidonjohtopalkkio_muutos paatos)) {:vahva? true}]
+
+           [:div.pf-v6-u-my-md
+            [yleiset/linkki "Näytä laskenta"
+             (fn [] (modal/nayta! {:otsikko "Laskenta"
+                                   :otsikko-muotoilut {:font-size "32px"}
+                                   :body-tyyli {:margin-bottom "24px"}
+                                   :content-tyyli {:padding-top "24px" :padding-bottom "24px"}
+                                   :footer [pf/toimintopainike "secondary" "Sulje" #(modal/piilota!) {}]
+                                   :footer-tyyli {:text-align "left"}}
+                      [laskenta-modaali paatos]))
+             {:luokka "pf-v6-c-button pf-m-link pf-m-inline"}]]
+
+           [pf/erotin {:className "pf-v6-u-my-md"}]
+
+
+
+           [:div
+            [:div [pf/ilmoitus "info" (str
+                                        (if (= 0 (:hoidonjohtopalkkio_muutos paatos))
+                                          "Tavoitehinnan muutos on pienempi kuin 5%. Ei muuteta hoidonjohtopalkkiota."
+                                          "Päätöksen tallentaminen luo kulun Harjaan. Kulua ei lasketa tavoitehintaan."))
+                   nil]]
+
+            [valikatselmus-yhteiset/paatosnapit paatos-tehty? on-oikeudet? paatos tallennus-kesken? (and (not (:virheet paatos)) voi-muokata?)
+             ;; Vahvista
+             #(e! (valikatselmus-tiedot/->TallennaHoidonjohtopalkkionMuutospaatos paatos))
+             ;; Peru päätös
+             #(e! (valikatselmus-tiedot/->HaeKetjutetustiKumoutuvatPaatokset
+                    paatos
+                    (fn [] (e! (valikatselmus-tiedot/->PeruValikatselmusPaatos paatos)))))]
+
+            (when (:virheet paatos)
+              [:div.pf-v6-u-mt-md
+               [pf/ilmoitus "warning" "Et voi vahvistaa päätöstä, sillä osa pohjatiedoista puuttuu"
+                (:virheet paatos)]])]]]]])]))

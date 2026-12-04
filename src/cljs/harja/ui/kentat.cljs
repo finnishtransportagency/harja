@@ -367,10 +367,13 @@
 
 ;; desimaalien-maara asettaa min-desimaalit ja max-desimaalit samaan arvoon
 ;; ks. harja.fmt/desimaali-fmt
-(defmethod tee-kentta :numero [{:keys [elementin-id oletusarvo validoi-kentta-fn koko input-luokka
-                                       desimaalien-maara min-desimaalit max-desimaalit on-key-down
-                                       veda-oikealle? luokka teksti-oikealla data-cy aria-label]
-                                :as kentta} data]
+(defn numerokentta
+  "Numerokentän yhteinen toteutus. :syotteen-esitys vaihtaa vain syötteen näkymän;
+  jäsennys, osittaisen syötteen tila ja tapahtumankäsittelijät säilyvät yhteisinä."
+  [{:keys [elementin-id oletusarvo validoi-kentta-fn koko input-luokka
+           desimaalien-maara min-desimaalit max-desimaalit on-key-down
+           veda-oikealle? luokka teksti-oikealla data-cy aria-label]
+    :as kentta} data]
   (let [fmt-fn (or (numero-fmt kentta) str)
         teksti (atom nil)
         kokonaisosan-maara (or (:kokonaisosan-maara kentta) 10)
@@ -379,7 +382,8 @@
       (komp/nimi "Numerokenttä")
       (komp/piirretty #(when (and oletusarvo (nil? @data)) (reset! data oletusarvo)))
       (fn [{:keys [lomake? kokonaisluku? vaadi-ei-negatiivinen? vaadi-negatiivinen? toiminta-f on-blur on-focus elementin-id
-                   disabled? vayla-tyyli? virhe? yksikko validoi-kentta-fn salli-whitespace? disabloi-autocomplete? muokattu?] :as kentta} data]
+                   disabled? vayla-tyyli? virhe? yksikko validoi-kentta-fn salli-whitespace? disabloi-autocomplete? muokattu?
+                   syotteen-esitys] :as kentta} data]
         (let [yksikko (if-not yksikko teksti-oikealla yksikko)
               nykyinen-data @data
               nykyinen-teksti (or @teksti
@@ -409,8 +413,10 @@
                                              desimaalien-maara
                                              "})?"))]
 
-          [:span.numero
-           [:input (merge {:id (or elementin-id generoitu-id)
+          [(if syotteen-esitys :span :span.numero)
+           ;; Esitystavan vaihto säilyttää numeron jäsennyksen ja kaikki tapahtumankäsittelijät.
+           ((or syotteen-esitys (fn [syote _] syote))
+            [:input (merge {:id (or elementin-id generoitu-id)
                            :class (cond-> nil
                                     (and lomake?
                                       (not vayla-tyyli?)) (str "form-control ")
@@ -486,10 +492,14 @@
                                                     (when toiminta-f (toiminta-f numero)))))))))}
                      (when data-cy {:data-cy data-cy})
                      (when aria-label {:aria-label aria-label}))]
+            kentta)
            (when (and yksikko vayla-tyyli?)
              [:span.sisainen-label.black-lighter {:style
                                                   {:margin-left (* -1 (+ 25 (* (- (count yksikko) 2) 5)))
                                                    :margin-top "10px"}} yksikko])])))))
+
+(defmethod tee-kentta :numero [kentta data]
+  (numerokentta kentta data))
 
 (defmethod nayta-arvo :numero [{:keys [jos-tyhja salli-whitespace? yksikko] :as kentta} data]
   (let [fmt (or (numero-fmt kentta) #(fmt/desimaaliluku-opt % +desimaalin-oletus-tarkkuus+))]
@@ -514,18 +524,22 @@
 (defmethod nayta-arvo :positiivinen-numero [kentta data]
   [nayta-arvo (assoc kentta :tyyppi :numero) data])
 
-(defmethod tee-kentta :euro [{:keys [fmt teksti-oikealla nayta-plus ei-yksikkoa? vaadi-ei-negatiivinen? vaadi-negatiivinen? virhe?] :as kentta} data]
-  [tee-kentta (assoc kentta
-                :tyyppi :numero
-                :fmt (or fmt (partial fmt/euro-opt false nayta-plus))
-                :salli-whitespace? true
-                :yksikko (when-not ei-yksikkoa? (or teksti-oikealla "€"))
-                :desimaalien-maara 2
-                :veda-oikealle? true
-                :vaadi-ei-negatiivinen? (or vaadi-ei-negatiivinen? false)
-                :vaadi-negatiivinen? (or vaadi-negatiivinen? false)
-                :virhe? virhe?)
-   data])
+(defn eurokentta-asetukset
+  "Eurokentän numeromuotoilu ja syöterajaukset molemmille esitystavoille."
+  [{:keys [fmt teksti-oikealla nayta-plus ei-yksikkoa? vaadi-ei-negatiivinen? vaadi-negatiivinen? virhe?] :as kentta}]
+  (assoc kentta
+    :tyyppi :numero
+    :fmt (or fmt (partial fmt/euro-opt false nayta-plus))
+    :salli-whitespace? true
+    :yksikko (when-not ei-yksikkoa? (or teksti-oikealla "€"))
+    :desimaalien-maara 2
+    :veda-oikealle? true
+    :vaadi-ei-negatiivinen? (or vaadi-ei-negatiivinen? false)
+    :vaadi-negatiivinen? (or vaadi-negatiivinen? false)
+    :virhe? virhe?))
+
+(defmethod tee-kentta :euro [kentta data]
+  [tee-kentta (eurokentta-asetukset kentta) data])
 
 (defmethod nayta-arvo :euro [{:keys [fmt] :as kentta} data]
   [nayta-arvo (assoc kentta

@@ -1,5 +1,6 @@
 (ns harja.views.urakka.valikatselmus.yhteenveto.sanktiot-ja-bonukset
   (:require [harja.fmt :as fmt]
+            [harja.ui.patternfly :as pf]
             [harja.domain.laadunseuranta.sanktio :as sanktiot-domain]
             [harja.tiedot.navigaatio :as nav]
             [harja.tiedot.urakka :as tiedot-urakka]
@@ -24,20 +25,17 @@
                                         0))
                                  (:bonukset yhteenvedon-tiedot)))]
 
-    [:div.valikatselmus-yhteenveto.osio {:aria-live "polite"}
-     [:h3 "Bonukset"]
+    [pf/kortti {:component "section" :aria-live "polite"}
+     [pf/kortin-otsake
+      [pf/kortin-nimi
+       [pf/otsikko {:headingLevel "h3" :size "lg"} "Bonukset"]]]
+     [pf/kortin-sisalto
+      [pf/tietorivi "Lupausbonus" (fmt/euro-opt false lupausbonus)]
 
-     [:div.flex-row.summa-rivi-ylin
-      [:span "Lupausbonus"]
-      [:span (fmt/euro-opt false lupausbonus)]]
+      [pf/tietorivi "Bonus tienkäyttäjien hyvästä palvelusta ja urakoitsijan innovatiivisuudesta"
+       (fmt/euro-opt false asiakastyytyvaisyysbonus)]
 
-     [:div.flex-row.summa-rivi
-      [:span "Bonus tienkäyttäjien hyvästä palvelusta ja urakoitsijan innovatiivisuudesta"]
-      [:span (fmt/euro-opt false asiakastyytyvaisyysbonus)]]
-
-     [:div.flex-row.summa-rivi
-      [:span "Muut bonukset"]
-      [:span (fmt/euro-opt false muut-bonukset)]]]))
+      [pf/tietorivi "Muut bonukset" (fmt/euro-opt false muut-bonukset)]]]))
 
 
 (defn osio-sanktiot [{:keys [paatokset urakan-parametrit hoitokauden-alkuvuosi]}
@@ -73,40 +71,35 @@
         ;; Jos arvonvähennykset vaikuttaa tavoitehintaan, niin niitä ei näytetä enää tässä.
         nayta-arvonvahennykset? (not (sanktiot-domain/arvonvahennykset-vaikuttaa-tavoitehintaan? @nav/valittu-urakka @tiedot-urakka/valittu-hoitokausi))]
 
-    [:div.valikatselmus-yhteenveto.osio {:aria-live "polite"}
-     [:h3 "Sanktiot"]
+    [pf/kortti {:component "section" :aria-live "polite"}
+     [pf/kortin-otsake
+      [pf/kortin-nimi
+       [pf/otsikko {:headingLevel "h3" :size "lg"} "Sanktiot"]]]
+     [pf/kortin-sisalto
+      [pf/tietorivi "Lupaussanktio" (fmt/euro-opt false lupaussanktio)]
 
-     [:div.flex-row.summa-rivi-ylin
-      [:span "Lupaussanktio"]
-      [:span (fmt/euro-opt false lupaussanktio)]]
+      ;; Laskutusraja sanktiot ovat vain uudemmille urakoille
+      (when (true? (:laskutusraja_kaytossa urakan-parametrit))
+        [pf/tietorivi "Laskutus yli laskutusrajan -sanktiot" (fmt/euro-opt false laskutusrajan-ylitys-sanktiot)])
 
-     ;; Laskutusraja sanktiot ovat vain uudemmille urakoille
-     (when (true? (:laskutusraja_kaytossa urakan-parametrit))
-       [:div.flex-row.summa-rivi-ylin
-        [:span "Laskutus yli laskutusrajan -sanktiot"]
-        [:span (fmt/euro-opt false laskutusrajan-ylitys-sanktiot)]])
+      [pf/tietorivi "Muut sanktiot" (fmt/euro-opt false muut-sanktiot)]
 
-     [:div.flex-row.summa-rivi
-      [:span "Muut sanktiot"]
-      [:span (fmt/euro-opt false muut-sanktiot)]]
-
-     ;; Vanhemmat urakat, arvovähennykset tulee tänne
-     ;; 26 eteenpäin näkyy taas ylemmässä yhteenvedossa
-     (when nayta-arvonvahennykset?
-       [:div.flex-row.summa-rivi
-        [:span "Arvonvähennykset"]
-        [:span (fmt/euro-opt false arvonvahennykset-yht)]])]))
+      ;; Vanhemmat urakat, arvovähennykset tulee tänne
+      ;; 26 eteenpäin näkyy taas ylemmässä yhteenvedossa
+      (when nayta-arvonvahennykset?
+        [pf/tietorivi "Arvonvähennykset" (fmt/euro-opt false arvonvahennykset-yht)])]]))
 
 
 (defn osio-hoidonjohtopalkkio [{:keys [paatokset]} _luvut]
   (let [hoidonjohtopalkkiopaatos (valikatselmus-tiedot/ota-paatos paatokset :hoidonjohtopalkkion-muutos)
         hoidonjohtopalkkion-muutos (or (luvut/arvo-paatoksesta hoidonjohtopalkkiopaatos :hoidonjohtopalkkio_muutos) 0)]
 
-    [:div.valikatselmus-yhteenveto.osio {:aria-live "polite"}
-     [:h3 "Hoidonjohtopalkkion muutos"]
-     ;; Jos hoidonjohtopalkkio on positiivinen, niin se on urakoitsijan saatavia.
-     ;; Jos hoitovuoden lopun tavoitehinta ilman indeksitarkastuksia on enemmmän kuin 5% suurempi kuin tarjouksen tavoitehinta
-     ;; niin hoidonjohtopalkkiota muutetaan. Jos se ei ole muuttunut yli 5%, niin muutos on nolla ja silloin näytetään nollaa.
-     [:div.flex-row.summa-rivi
-      [:span "Hoidonjohtopalkkion muutos"]
-      [:span (fmt/euro-opt false (or hoidonjohtopalkkion-muutos 0))]]]))
+    [pf/kortti {:component "section" :aria-live "polite"}
+     [pf/kortin-otsake
+      [pf/kortin-nimi
+       [pf/otsikko {:headingLevel "h3" :size "lg"} "Hoidonjohtopalkkion muutos"]]]
+     [pf/kortin-sisalto
+      ;; Jos hoidonjohtopalkkio on positiivinen, niin se on urakoitsijan saatavia.
+      ;; Jos hoitovuoden lopun tavoitehinta ilman indeksitarkastuksia on enemmmän kuin 5% suurempi kuin tarjouksen tavoitehinta
+      ;; niin hoidonjohtopalkkiota muutetaan. Jos se ei ole muuttunut yli 5%, niin muutos on nolla ja silloin näytetään nollaa.
+      [pf/tietorivi "Hoidonjohtopalkkion muutos" (fmt/euro-opt false (or hoidonjohtopalkkion-muutos 0))]]]))

@@ -1,7 +1,6 @@
 (ns harja.views.urakka.valikatselmus.yhteiset
-  (:require [harja.ui.napit :as napit]
+  (:require [harja.ui.patternfly :as pf]
             [harja.ui.ikonit :as ikonit]
-            [harja.ui.dom :as dom]
             [harja.tiedot.istunto :as istunto]
             [harja.domain.oikeudet :as oikeudet]))
 
@@ -32,56 +31,46 @@
         false)))
 
 
-(defn paatosotsikko-ja-avaus [e! otsikko paatos-tehty? paatos-avain avatut-paatokset avaa-tai-sulje-haitari-fn avaa-paatos-fn]
-  (let [avaa-paatos! (fn [event]
-                       (.preventDefault event)
-                       (e! avaa-paatos-fn))
-        avaa-paatos-nappaimella! (fn [event]
-                                   (when (dom/enter-nappain? event)
-                                     (avaa-paatos! event)))]
-    [:div.paatos-komponentti-otsikko-row.klikattava
-     {:tabIndex 0
-      :role "button"
-      :on-click avaa-paatos!
-      :on-key-down avaa-paatos-nappaimella!}
-     [:div.navigation-ikoni
-      {:on-click (fn [event]
-                   (.preventDefault event)
-                   (avaa-tai-sulje-haitari-fn event paatos-avain))}
-      ;; Kun päätosavainta ei löydy setistä, niin pidetään päätös avattuna (defaulttina kaikki on auki)
-      (if (not (contains? avatut-paatokset paatos-avain))
-        [ikonit/navigation-ympyrassa :up {:aria-label "Sulje päätöskomponentti" :alt "Sulje päätöskomponentti"}]
-        [ikonit/navigation-ympyrassa :down {:aria-label "Avaa päätöskomponentti" :alt "Avaa päätöskomponentti"}])]
-     [:h2.paatos-komponentti-otsikko otsikko]
-     [:div
-      (if paatos-tehty?
-        [:div.badge.paatetty.paatos-badge "Päätetty"]
-        [:div.badge.avoin.paatos-badge "Avoin"])]]))
+(defn- paatostila [paatos-tehty?]
+  [pf/merkinta {:color (if paatos-tehty? "green" "yellow")}
+   (if paatos-tehty? "Päätetty" "Avoin")])
 
+(defn paatosotsikko-ja-avaus [e! otsikko paatos-tehty? paatos-avain avatut-paatokset avaa-paatos-fn]
+  (let [avoin? (not (contains? avatut-paatokset paatos-avain))
+        avaa-paatos! (fn [event]
+                       (.preventDefault event)
+                       (e! avaa-paatos-fn))]
+    [pf/kortin-otsake
+     {:onExpand (fn [event _]
+                  (.stopPropagation event)
+                  (avaa-paatos! event))
+      :toggleButtonProps {:aria-label (str (if avoin? "Sulje " "Avaa ") otsikko)
+                          :aria-expanded avoin?}
+      :onClick avaa-paatos!}
+     [pf/jousto {:alignItems {:default "alignItemsCenter"}}
+      [pf/kortin-nimi {:component "h2"} otsikko]
+      [paatostila paatos-tehty?]]]))
 
 (defn paatosotsikko [otsikko paatos-tehty?]
-  [:div.paatos-komponentti-otsikko-row
-   [:h2.paatos-komponentti-otsikko otsikko]
-   [:div
-    (if paatos-tehty?
-      [:div.badge.paatetty.paatos-badge "Päätetty"]
-      [:div.badge.avoin.paatos-badge "Avoin"])]])
+  [pf/kortin-otsake
+   [pf/jousto {:alignItems {:default "alignItemsCenter"}}
+    [pf/kortin-nimi {:component "h2"} otsikko]
+    [paatostila paatos-tehty?]]])
 
 
 (defn paatosnapit [paatos-tehty? on-oikeudet? paatoksen-tiedot tallennus-kesken? voi-muokata? tallenna-paatos-fn poista-paatos-fn ei-oikeuksia-teksti-fn]
   (if (not paatos-tehty?)
-    [:div.paatos-toiminto
+    [:div.pf-v6-u-mt-md
      (if on-oikeudet?
-       [napit/yleinen-ensisijainen "Vahvista päätös" tallenna-paatos-fn
+       [pf/toimintopainike "primary" "Vahvista päätös" tallenna-paatos-fn
         {:ikoni [ikonit/harja-icon-status-selected]
          :disabled (or tallennus-kesken? (not voi-muokata?) (:virhe paatoksen-tiedot))}]
        (when ei-oikeuksia-teksti-fn (ei-oikeuksia-teksti-fn)))]
-    [:div.paatos-toiminto
+    [:div.pf-v6-u-mt-md
      (if on-oikeudet?
-       [napit/nappi
+       [pf/toimintopainike "secondary"
         "Peru päätös"
         poista-paatos-fn
-        {:luokka "nappi-toissijainen"
-         :ikoni [ikonit/harja-icon-action-undo]
+        {:ikoni [ikonit/harja-icon-action-undo]
          :disabled (or tallennus-kesken? (not voi-muokata?))}]
        (when ei-oikeuksia-teksti-fn (ei-oikeuksia-teksti-fn)))]))

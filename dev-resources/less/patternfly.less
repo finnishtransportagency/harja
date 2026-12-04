@@ -1,0 +1,14 @@
+// PatternFly olettaa otsikoiden ja tekstilohkojen selaintyylien nollauksen.
+// Rajataan nollaus uusiin näkymiin, jotta vanha Bootstrap-käyttöliittymä säilyy.
+.harja-pf-nakyma :where(h1, h2, h3, h4, h5, h6, p, dl, dt, dd, ul, ol) {
+  margin: 0;
+  padding: 0;
+}
+
+.harja-pf-nakyma :where(h1, h2, h3, h4, h5, h6, label) {
+  color: inherit;
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: inherit;
+  line-height: inherit;
+}
