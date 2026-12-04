@@ -32,6 +32,9 @@ jobs:
 
     with:
 
+      # React 15 / PhantomJS ei tue React-komponentteja.
+      front-end-tests: 'false'
+
       # Katso saatavilla olevat harjadb servicet tools/docker/docker-compose.ci.yml:stä
       test-db-service: harjadb-latest
       e2e-browsers: "['chrome']"

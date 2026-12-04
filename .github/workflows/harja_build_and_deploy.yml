@@ -57,6 +57,8 @@ jobs:
         ]
 
     with:
+      # React 15 / PhantomJS ei tue React-komponentteja.
+      front-end-tests: 'false'
       test-db-service: ${{ matrix.configs.testDBService }}
       e2e-browsers: ${{ toJSON(matrix.configs.e2eBrowsers) }}
       # Artifactien nimet täytyy prefixata, jotta jokainen matrix-job tuottaa uniikit build artifactit

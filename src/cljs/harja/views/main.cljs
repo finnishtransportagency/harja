@@ -2,6 +2,8 @@
   "Harjan päänäkymä"
   (:require [clojure.string :as str]
             [reagent.core :refer [atom]]
+            [cljs.core.async :refer [put! close! chan timeout]]
+
             [harja.tiedot.istunto :as istunto]
             [harja.ui.komponentti :as komp]
             [harja.ui.yleiset :refer [ajax-loader livi-pudotusvalikko]]
@@ -9,6 +11,7 @@
             [harja.ui.modal :as modal]
             [harja.ui.palaute :as palaute]
             [harja.ui.pf-valilehdet :as pf-valilehdet]
+            [harja.ui.teemavalitsin :as teemavalitsin]
             [harja.ui.viesti :refer [viesti-container toast-viesti-container]]
             [harja.tiedot.navigaatio :as nav]
             [harja.tiedot.navigaatio.reitit :as reitit]
@@ -16,7 +19,6 @@
             [harja.views.haku :as haku]
             [harja.views.murupolku :as murupolku]
             [harja.views.urakkarajaukset :as urakkarajaukset]
-            [cljs.core.async :refer [put! close! chan timeout]]
 
             [harja.views.urakat :as urakat]
             [harja.views.info :as info]
@@ -102,18 +104,31 @@
        :on-click #(do
                     (.preventDefault %)
                     (nav/siirry-sivulle-ja-nollaa-parametrit! :urakat :yleiset))}
-      [:img {:src "images/harja_logo_soft.svg" :alt "Harja" :width 96}]]]
+
+      [:img.harjan-logo-vaalea
+       {:src "images/harja_logo_soft.svg"
+        :alt "Harja"
+        :width 96}]
+      [:img.harjan-logo-tumma
+       {:src "images/harja_logo_soft_invert.svg"
+        :alt "Harja"
+        :width 96}]]]
+
     [:div.pf-v6-c-masthead__content.pf-v6-l-flex.pf-m-align-items-center
      [haku/haku]
+
      (when (k/kehitysymparistossa?)
        [:span#testiharja.pf-v6-c-label.pf-m-compact
         {:class (if (k/kehitysymparistossa-aws?) "pf-m-blue" "pf-m-green")}
         [:span.pf-v6-c-label__content
          [:span.pf-v6-c-label__text (k/kehitysymparisto-nav-tagi)]]])
-     [:div.pf-v6-l-flex.pf-m-align-right-on-md.pf-m-align-items-center.pf-m-space-items-none
+
+     [:div.pf-v6-l-flex.pf-m-align-right-on-md.pf-m-align-items-center.pf-m-space-items-sm
       [harja-info sivu]
       [palaute/palaute-linkki]
-      [kayttajatiedot istunto/kayttaja]]]]
+      [kayttajatiedot istunto/kayttaja]
+      (when (k/kehitysymparistossa?)
+        [teemavalitsin/valitsin])]]]
 
    [pf-valilehdet/vieritettavat-valilehdet
     {:as :nav

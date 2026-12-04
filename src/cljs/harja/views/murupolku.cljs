@@ -5,7 +5,8 @@
             [harja.ui.pf-valikko :as pf-valikko]))
 
 (defn- valintapolku [{:keys [id otsikko teksti valittu nykyinen? vaihda!]} vaihtoehdot]
-  [:li.pf-v6-c-breadcrumb__item {:aria-current (when nykyinen? "location")}
+  [:li.pf-v6-c-breadcrumb__item.pf-v6-u-min-width
+   {:aria-current (when nykyinen? "location")}
    [:span.pf-v6-c-breadcrumb__item-divider {:aria-hidden true}
     [:span.livicon-chevron-right]]
    [pf-valikko/valikko
@@ -15,7 +16,7 @@
      :luokka "pf-v6-c-breadcrumb__dropdown"
      :disabled? (empty? vaihtoehdot)}
     (fn [sulje!]
-      [:ul.pf-v6-c-menu__list.ei-marginia.ei-paddingia {:role "none"}
+      [pf-valikko/valintalista {:aria-label otsikko}
        (for [[avain nimi arvo] vaihtoehdot]
          ^{:key avain}
          [pf-valikko/valinta {:teksti nimi
@@ -56,7 +57,7 @@
 (defn murupolku []
   (let [alue @nav/valittu-hallintayksikko]
     [:nav.murupolku.pf-v6-c-breadcrumb {:aria-label "Urakan murupolku"}
-     [:ol.pf-v6-c-breadcrumb__list.ei-marginia.ei-paddingia {:role "list"}
+     [:ol.pf-v6-c-breadcrumb__list.pf-v6-u-m-0.pf-v6-u-p-0 {:role "list"}
       [:li.pf-v6-c-breadcrumb__item
        (if alue
          [:button.pf-v6-c-breadcrumb__link {:type "button"

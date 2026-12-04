@@ -5,6 +5,10 @@
   :open-url false
   :ring-server-options {:port 3449}}
 {:main harja.asiakas.main
+ ;; Valmis JS-koonti liitetään Harjan koontiin ilman uutta bundleria
+ :foreign-libs [{:file "node_modules/@patternfly/react-core/dist/umd/react-core.min.js"
+                 :provides ["patternfly.react"]
+                 :requires ["cljsjs.react" "cljsjs.react.dom"]}]
  :optimizations :none
  :source-map true
  :output-to "dev-resources/js/harja.js"

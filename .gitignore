@@ -1,5 +1,6 @@
 *.DS_Store
 resources/public/css
+resources/public/assets/images/*-Bkg-Generic-*.svg
 resources/public/js
 resources/~$roolit.xlsx
 target

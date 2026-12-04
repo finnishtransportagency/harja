@@ -45,19 +45,21 @@ textarea {
 
 // Links
 
-a {
-  color: @link-color;
-  text-decoration: none;
+@layer harja-linkkioletukset {
+  a {
+    color: @link-color;
+    text-decoration: none;
 
-  &:hover,
-  &:focus {
-    color: @link-hover-color;
-    text-decoration: @link-hover-decoration;
+    &:hover,
+    &:focus {
+      color: @link-hover-color;
+      text-decoration: @link-hover-decoration;
+    }
   }
+}
 
-  &:focus {
-    .tab-focus();
-  }
+a:focus {
+  .tab-focus();
 }
 
 

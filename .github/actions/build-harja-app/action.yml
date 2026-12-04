@@ -51,8 +51,7 @@ runs:
         echo "Building frontend ($BUILD_MODE)..."
         
         echo "Building less styles..."
-        npx lessc dev-resources/less/application.less resources/public/css/application.css
-        npx lessc dev-resources/less/laadunseuranta/laadunseuranta.less resources/public/css/laadunseuranta.css
+        npm run build-css
         echo "Done."
         
         echo "Building ClojureScript (lein +ci,+prod-cljs, $FRONTEND_ALIAS)..."

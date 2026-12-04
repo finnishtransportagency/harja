@@ -115,6 +115,7 @@ The following keys are supported in the configuration:
                      :data-cy (tab-data-cy classes otsikko)
                      :on-click #(vaihda-aktiivinen-tabi avain %)}
                     [:span.pf-v6-c-tabs__item-text otsikko]]])]
+
                [:div.valilehti {:id paneeli-id
                                 :role "tabpanel"
                                 :tab-index 0

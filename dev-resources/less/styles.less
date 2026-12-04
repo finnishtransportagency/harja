@@ -114,35 +114,6 @@ div.valilehti {
   width: 90px;
 }
 
-// Bootstrapin linkkiväri ei saa ohittaa PatternFly-painikkeen tilaväriä.
-a.pf-v6-c-button:is(:hover, :focus) {
-  color: var(--pf-v6-c-button--Color);
-}
-
-.murupolku .pf-v6-c-breadcrumb__item {
-  min-width: 0;
-  max-width: 100%;
-}
-
-.harja-pf-valikko {
-  position: relative;
-  min-width: 0;
-
-  > .pf-v6-c-menu {
-    position: absolute;
-    inset-block-start: 100%;
-    inset-inline-start: 0;
-    z-index: @zindex-dropdown;
-    width: ~"min(20rem, calc(100vw - 1rem))";
-    --pf-v6-c-menu--m-scrollable__content--MaxHeight: min(18.75rem, 55vh);
-  }
-
-  .pf-v6-c-menu__item-text {
-    white-space: normal;
-    overflow-wrap: anywhere;
-  }
-}
-
 .selected {
   color: blue;
 }

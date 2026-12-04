@@ -1,5 +1,10 @@
 {:main harja.asiakas.main
+ ;; Valmis JS-koonti liitetään Harjan koontiin ilman uutta bundleria
+ :foreign-libs [{:file "node_modules/@patternfly/react-core/dist/umd/react-core.min.js"
+                 :provides ["patternfly.react"]
+                 :requires ["cljsjs.react" "cljsjs.react.dom"]}]
  :optimizations :whitespace
+ :npm-deps false
  :output-to "resources/public/js/harja.js"
  :output-dir "resources/public/js/"
  :asset-path "js/"

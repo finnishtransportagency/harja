@@ -1,0 +1,44 @@
+:is(.pf-v6-theme-dark, .pf-v6-theme-glass) body {
+  background: var(--pf-t--global--background--color--primary--default)
+    var(--pf-t--global--background--image--default) center / cover no-repeat fixed;
+}
+
+// Yhteinen pinta antaa läpinäkyville välilehdille ja paneeleille saman taustan.
+.pf-v6-theme-glass #harja-header,
+.pf-v6-theme-glass .sisalto {
+  background-color: var(--pf-t--global--background--color--glass--primary--default);
+}
+
+// Vanhat näkymät tarvitsevat vaalean pinnan kiinteille teksti- ja lomakeväreille.
+.pf-v6-theme-dark .row-sisalto {
+  background-color: @harjan-taustavari;
+}
+
+.pf-v6-theme-dark .row-sisalto .pf-v6-c-tabs {
+  background-color: var(--pf-t--global--background--color--floating--default);
+}
+
+.harjan-logo-tumma,
+.pf-v6-theme-dark .harjan-logo-vaalea {
+  display: none;
+}
+
+.pf-v6-theme-dark .harjan-logo-tumma {
+  display: inline-block;
+}
+
+.harjan-teema-ikoni {
+  width: 1em;
+  height: 1em;
+  background-color: currentColor;
+  mask: url("../open-iconic/svg/sun.svg") center / contain no-repeat;
+}
+
+.pf-v6-theme-dark .harjan-teema-ikoni {
+  mask-image: url("../open-iconic/svg/moon.svg");
+}
+
+// Portaalina avattu ikkuna perii muuten Bootstrapin vaalean näkymän tekstivärin.
+.harjan-teemavalinta {
+  color: var(--pf-t--global--text--color--regular);
+}

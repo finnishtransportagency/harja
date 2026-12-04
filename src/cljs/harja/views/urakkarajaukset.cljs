@@ -10,14 +10,16 @@
 (defn- valintaryhma
   [{:keys [id otsikko data-cy valittu vaihda!]} vaihtoehdot]
   (let [otsikko-id (str id "-otsikko")]
-    [:section.pf-v6-c-menu__group
+    [pf-valikko/ryhma
      {:id id
       :role "group"
+      :label otsikko
+      :labelHeadingLevel "div"
+      :titleId otsikko-id
       :aria-labelledby otsikko-id
       :data-cy data-cy}
 
-     [:div.pf-v6-c-menu__group-title {:id otsikko-id} otsikko]
-     [:ul.pf-v6-c-menu__list.ei-marginia.ei-paddingia {:role "none"}
+     [pf-valikko/valintalista {:aria-label otsikko}
       (for [[avain nimi arvo] vaihtoehdot]
         (let [valittu? (= avain valittu)]
           ^{:key (str avain)}
@@ -80,5 +82,5 @@
           [urakkatyyppi tyyppi]
           (when nayta-urakoitsijat?
             [:<>
-             [:hr.pf-v6-c-divider.ei-marginia]
+             [:hr.pf-v6-c-divider.pf-v6-u-m-0]
              [urakoitsija tyyppi]])])])))

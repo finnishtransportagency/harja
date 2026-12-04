@@ -8,12 +8,14 @@
   },
   "devDependencies": {
     "@patternfly/patternfly": "6.7.0",
+    "@patternfly/react-core": "6.6.1",
     "cypress": "10.2.0",
     "less": "4.2.0",
     "nodemon": "^3.1.11"
   },
   "scripts": {
-    "build-css": "lessc dev-resources/less/application.less resources/public/css/application.css && lessc dev-resources/less/laadunseuranta/laadunseuranta.less resources/public/css/laadunseuranta.css",
+    "build-css": "npm run build-css:teemakuvat && lessc dev-resources/less/application.less resources/public/css/application.css && lessc dev-resources/less/laadunseuranta/laadunseuranta.less resources/public/css/laadunseuranta.css",
+    "build-css:teemakuvat": "mkdir -p resources/public/assets/images && cp node_modules/@patternfly/patternfly/assets/images/*-Bkg-Generic-*.svg resources/public/assets/images/",
     "less": "nodemon --watch dev-resources/less -e less --exec \"npm run build-css\""
   }
 }
