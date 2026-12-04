@@ -1,0 +1,19 @@
+(ns harja.ui.perus.sisalto.tekstirooli
+  (:require [harja.ui.perus.apurit :as apurit]
+            [harja.ui.perus.sanasto :as sanasto]))
+
+(def ^:private tekstiroolin-elementit {:kappale :p :rivi :span})
+
+(defn tekstirooli
+  "Turvallinen merkkijonona annettu teksti ilman ulkomarginaalia."
+  [{:keys [teksti elementti data-cy luokka]
+    :or {elementti :kappale}
+    :as asetukset}]
+  {:pre [(string? teksti)
+         (contains? tekstiroolin-elementit elementti)]}
+  [(get tekstiroolin-elementit elementti)
+   {:class (apurit/luokat "ui-tekstirooli"
+              (sanasto/luokat {:tyyli :tekstityyli} asetukset)
+              luokka)
+    :data-cy data-cy}
+   teksti])

@@ -14,7 +14,7 @@ Käyttöönoton alku: käytä rajausdokumentin `Aloita tästä` -taulukkoa ensin
 
 | Osa | Sijainti |
 | --- | --- |
-| Shared-komponentit | `src/cljc/harja/ui/perus.cljc` |
+| Shared-komponentit | `src/cljc/harja/ui/perus/<ryhma>/<komponentti>.cljc`; facade `src/cljc/harja/ui/perus.cljc` |
 | Jaettujen asetusarvojen sanasto | `src/cljc/harja/ui/perus/sanasto.cljc`, `dev-resources/less/komponentit/sanasto.less` |
 | Rekisteri (data, eheystarkistus) | `src/cljc/harja/ui/perus/rekisteri.cljc` |
 | Simulaattori (EDN-puun validointi) | `src/cljc/harja/ui/perus/simulaattori.cljc` |

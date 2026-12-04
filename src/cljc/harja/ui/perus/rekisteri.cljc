@@ -203,7 +203,7 @@
     :sallitut-vanhemmat #{:suodatinrivi :pino :vaaka :osio :ruudukko}
     :bootstrap-tila :ei-riippuvuutta
     :kuvaus "Suodattimen label ja kenttä. Käytössä tarjoushintojen näkymässä. Simulaattorissa suodatin renderöi lapsenaan yhden rekisteröidyn kentän ja välittää sille id:n; ilman lasta se renderöi tekstikentän."
-    :funktio "harja.ui.perus/suodatin"
+    :funktio "harja.ui.perus.lomakkeet.suodatin/suodatin"
     :sanastot {:leveys :kenttaleveys}
     :asetukset {:otsikko {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "Suodattimen valinnainen otsikko. Ilman otsikkoa lapsi käyttää syötealueen korkeutta."}
                 :id {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "Suodattimen id."}
@@ -479,7 +479,7 @@
     :sallitut-vanhemmat #{:lomake :sivu :pino :vaaka :osio :ruudukko :panel :kortti :sailio :laatikko}
     :bootstrap-tila :ei-riippuvuutta
     :kuvaus "Pystysuuntainen asettelu, joka omistaa lasten väliset välit."
-    :funktio "harja.ui.perus/pino"
+    :funktio "harja.ui.perus.layout.pino/pino"
     :sanastot {:vali :vali}
     :asetukset {:vali {:tyyppi :keyword :arvot #{:pieni :keski :suuri} :pakollinen? false :oletus :keski :kuvaus "Lasten väli: :pieni, :keski tai :suuri."}
                 :data-cy {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "E2E-testien tunniste."}
@@ -496,7 +496,7 @@
     :sallitut-vanhemmat #{:sivu :pino :vaaka :panel :kortti :toimintoryhma :suodatinrivi :sailio :osio :ruudukko :laatikko}
     :bootstrap-tila :ei-riippuvuutta
     :kuvaus "Vaakasuuntainen flex-asettelu, joka omistaa lasten välit, rivityksen ja tasaukset."
-    :funktio "harja.ui.perus/vaaka"
+    :funktio "harja.ui.perus.layout.vaaka/vaaka"
     :sanastot {:vali :vali}
     :asetukset {:vali {:tyyppi :keyword :arvot #{:pieni :keski :suuri} :pakollinen? false :oletus :keski :kuvaus "Lasten väli: :pieni, :keski tai :suuri."}
                 :rivita? {:tyyppi :boolean :pakollinen? false :oletus false :kuvaus "Rivittää lapset seuraavalle riville tilan loppuessa."}
@@ -516,7 +516,7 @@
     :sallitut-vanhemmat #{:sivu}
     :bootstrap-tila :ei-riippuvuutta
     :kuvaus "Rajoittaa sivusisällön leveyden ja vaakasuuntaisen sisäreunan nimettyjen tokenien avulla. Oletuksena ei aseta ulkomarginaaleja. Valinnainen keskitys vaakasuunnassa."
-    :funktio "harja.ui.perus/sailio"
+    :funktio "harja.ui.perus.layout.sailio/sailio"
     :sanastot {:leveys :sivuleveys :sisareuna :vali}
     :asetukset {:leveys {:tyyppi :keyword :arvot #{:pieni :keski :suuri :taysi} :pakollinen? false :oletus :suuri :kuvaus "Sisällön enimmäisleveys: :pieni, :keski, :suuri tai :taysi."}
                 :sisareuna {:tyyppi :keyword :arvot #{:pieni :keski :suuri} :pakollinen? false :oletus :keski :kuvaus "Vaakasuuntainen sisäreuna: :pieni, :keski tai :suuri."}
@@ -535,7 +535,7 @@
     :sallitut-vanhemmat #{:sivu :sailio :pino :vaaka :lomake :osio :ruudukko :kortti :panel :laatikko}
     :bootstrap-tila :ei-riippuvuutta
     :kuvaus "Turvallinen datavetoinen teksti. Komponentti ei tulkitse HTML:ää, valitsee tekstin kappale- tai rivielementin eikä omista ulkomarginaalia."
-    :funktio "harja.ui.perus/tekstirooli"
+    :funktio "harja.ui.perus.sisalto.tekstirooli/tekstirooli"
     :sanastot {:tyyli :tekstityyli}
     :asetukset {:teksti {:tyyppi :merkkijono :pakollinen? true :oletus nil :kuvaus "Näytettävä kappaleteksti."}
                 :tyyli {:tyyppi :keyword :arvot #{:perus :alaotsikko} :pakollinen? false :oletus :perus :kuvaus "Tekstin typografinen tyyli: perus tai alaotsikko."}
@@ -554,7 +554,7 @@
     :sallitut-vanhemmat #{:sivu :sailio :pino :vaaka :osio :ruudukko :kortti :laatikko}
     :bootstrap-tila :ei-riippuvuutta
     :kuvaus "Esilaskettu teksti monospace-lohkossa. Pitkät rivit rullautuvat lohkon sisällä, eikä teksti tulkita HTML:nä."
-    :funktio "harja.ui.perus/koodi"
+    :funktio "harja.ui.perus.sisalto.koodi/koodi"
     :asetukset {:teksti {:tyyppi :merkkijono :pakollinen? true :oletus nil :kuvaus "Näytettävä kooditeksti."}
                 :data-cy {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "E2E-testien tunniste."}
                 :luokka {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "Lisäluokka juurielementille."}}}
@@ -570,7 +570,7 @@
     :sallitut-vanhemmat #{:sivu :sailio :pino :vaaka :osio :ruudukko :kortti :laatikko}
     :bootstrap-tila :ei-riippuvuutta
     :kuvaus "Sisäkkäinen luettelo solmuista. Solmu on {:teksti \"...\" :lapset [...]}, jossa :teksti on ei-tyhjä merkkijono ja :lapset on valinnainen lista samassa muodossa. Virheellinen solmumuoto keskeyttää renderöinnin."
-    :funktio "harja.ui.perus/puu"
+    :funktio "harja.ui.perus.sisalto.puu/puu"
     :asetukset {:solmut {:tyyppi :vektori :pakollinen? true :oletus nil :kuvaus "Solmut muodossa {:teksti ... :lapset [...]}."}
                 :data-cy {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "E2E-testien tunniste."}
                 :luokka {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "Lisäluokka juurielementille."}}}
@@ -586,7 +586,7 @@
     :sallitut-vanhemmat #{:sivu :sailio :pino :vaaka :osio :ruudukko :kortti :laatikko}
     :bootstrap-tila :ei-riippuvuutta
     :kuvaus "Yleinen sisältölaatiko, jonka pinta, reuna, sisennys ja leveys valitaan nimetyistä sanastoista. Laatikko ei omista ulkomarginaalia."
-    :funktio "harja.ui.perus/laatikko"
+    :funktio "harja.ui.perus.sisalto.laatikko/laatikko"
     :sanastot {:savy :savy
                :reuna :savy
                :sisennys :vali
@@ -609,7 +609,7 @@
     :sallitut-vanhemmat #{:sivu :pino :vaaka :panel :kortti :sailio :osio :ruudukko :laatikko}
     :bootstrap-tila :ei-riippuvuutta
     :kuvaus "Semanttinen, otsikollinen sisältöalue. Käyttöpaikan antama id yhdistää osion ja otsikon."
-    :funktio "harja.ui.perus/osio"
+    :funktio "harja.ui.perus.layout.osio/osio"
     :sanastot {:vali :vali}
     :asetukset {:id {:tyyppi :merkkijono :pakollinen? true :oletus nil :kuvaus "Vakaa osion id ja saavutettavuusyhteyden perusta."}
                 :otsikko {:tyyppi :hiccup :pakollinen? true :oletus nil :kuvaus "Osion otsikko."}
@@ -630,7 +630,7 @@
     :sallitut-vanhemmat #{:sivu :pino :vaaka :panel :kortti :sailio :osio :laatikko}
     :bootstrap-tila :ei-riippuvuutta
     :kuvaus "Rajattu 1–6-palstainen grid, joka tukee nimettyjä epäsymmetrisiä jakoja ja käyttää yhtä palstaa kapealla näytöllä."
-    :funktio "harja.ui.perus/ruudukko"
+    :funktio "harja.ui.perus.layout.ruudukko/ruudukko"
     :sanastot {:vali :vali
                :jako :ruudukkojako}
     :asetukset {:palstoja {:tyyppi :numero :arvot #{1 2 3 4 5 6} :pakollinen? false :oletus 2 :kuvaus "Tasapalstaisen ruudukon palstojen määrä 1–6."}
@@ -650,7 +650,7 @@
     :sallitut-vanhemmat #{:sivu :sailio :pino :vaaka :osio :ruudukko :kortti :laatikko}
     :bootstrap-tila :ei-riippuvuutta
     :kuvaus "Yhteen kuuluvaa sisältöä ryhmittelevä kortti. Otsake, sisältö ja alatunniste ovat erillisiä alueita; käyttöpaikka antaa sisällön, toiminnon ja tilan."
-    :funktio "harja.ui.perus/kortti"
+    :funktio "harja.ui.perus.sisalto.kortti/kortti"
     :sanastot {:savy :savy :reuna :savy}
     :asetukset {:id {:tyyppi :merkkijono :pakollinen? true :oletus nil :kuvaus "Vakaa kortin id ja otsikkoyhteyden perusta."}
                 :otsikko {:tyyppi :hiccup :pakollinen? false :oletus nil :kuvaus "Kortin otsikko."}
@@ -681,7 +681,7 @@
     :sallitut-vanhemmat #{:sivu :sailio :pino :vaaka :osio :ruudukko :kortti :laatikko}
     :bootstrap-tila :ei-riippuvuutta
     :kuvaus "Lyhyt tila- tai päätösteksti jaetulla pintasävyllä. Syy ja teksti tulevat käyttöpaikalta."
-    :funktio "harja.ui.perus/merkki"
+    :funktio "harja.ui.perus.sisalto.merkki/merkki"
     :sanastot {:savy :savy :muoto :merkkimuoto}
     :asetukset {:id {:tyyppi :merkkijono :pakollinen? true :oletus nil :kuvaus "Vakaa merkin id."}
                 :teksti {:tyyppi :merkkijono :pakollinen? true :oletus nil :kuvaus "Merkin näytettävä teksti."}
@@ -702,7 +702,7 @@
     :sallitut-vanhemmat #{:sivu :pino :vaaka :osio :ruudukko}
     :bootstrap-tila :ei-riippuvuutta
     :kuvaus "Rivittyvä rivi suodattimille."
-    :funktio "harja.ui.perus/suodatinrivi"
+    :funktio "harja.ui.perus.lomakkeet.suodatinrivi/suodatinrivi"
     :asetukset {:data-cy {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "E2E-testien tunniste."}
                 :luokka {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "Lisäluokka."}}}
    {:id :toimintoryhma
@@ -717,7 +717,7 @@
     :sallitut-vanhemmat #{:lomake :sivu :pino :vaaka :osio :ruudukko :kortti :laatikko}
     :bootstrap-tila :ei-riippuvuutta
     :kuvaus "Ryhmittelee käyttöpaikan toimintopainikkeet. Painikkeet tulevat käyttöpaikalta."
-    :funktio "harja.ui.perus/toimintoryhma"
+    :funktio "harja.ui.perus.toiminnot.toimintoryhma/toimintoryhma"
     :asetukset {:data-cy {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "E2E-testien tunniste."}
                 :luokka {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "Lisäluokka."}}}
    {:id :tilaviesti
@@ -732,7 +732,7 @@
     :sallitut-vanhemmat #{:lomake :sivu :pino :vaaka :osio :ruudukko}
     :bootstrap-tila :ei-riippuvuutta
     :kuvaus "Lataus-, onnistumis- tai virhetila käyttöpaikan antamalla viestillä. Säiliö näkyy aina, tyhjä viesti ei näy."
-    :funktio "harja.ui.perus/tilaviesti"
+    :funktio "harja.ui.perus.palaute.tilaviesti/tilaviesti"
     :asetukset {:tila {:tyyppi :keyword :arvot #{:lataus :onnistui :virhe} :pakollinen? true :oletus nil :kuvaus "Tila: :lataus, :onnistui tai :virhe."}
                 :viesti {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "Näytettävä viesti."}
                 :data-cy {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "E2E-testien tunniste."}
@@ -750,7 +750,7 @@
     :bootstrap-tila :ei-riippuvuutta
     :nimeamispoikkeukset #{:disabled?}
     :kuvaus "Label, yksi rekisteröity lapsikenttä sekä valinnainen ohje ja virhe. Kenttäryhmä välittää callbackissa id:n, ARIA-yhteydet ja disabled-tilan. Kenttä omistaa arvon; wrapper ei validoi tai muuta sitä."
-    :funktio "harja.ui.perus/kenttaryhma"
+    :funktio "harja.ui.perus.lomakkeet.kenttaryhma/kenttaryhma"
     :sanastot {:leveys :kenttaleveys}
     :asetukset {:otsikko {:tyyppi :merkkijono :pakollinen? true :oletus nil :kuvaus "Labelin teksti."}
                 :id {:tyyppi :merkkijono :pakollinen? true :oletus nil :kuvaus "Kentän id, johon label ja ohje yhdistyvät."}
@@ -775,7 +775,7 @@
     :sallitut-vanhemmat #{:sivu :pino :vaaka :osio :ruudukko :panel :kortti :laatikko}
     :bootstrap-tila :ei-riippuvuutta
     :kuvaus "Kokoaa kenttä-, pino-, toiminto- ja tilaviestirakenteet form-elementiksi. Käyttöpaikka omistaa arvot, tallennusehdon ja submit-callbackin; lomake estää selaimen oletuslähetyksen."
-    :funktio "harja.ui.perus/lomake"
+    :funktio "harja.ui.perus.lomakkeet.lomake/lomake"
     :sanastot {:vali :vali}
     :asetukset {:id {:tyyppi :merkkijono :pakollinen? true :oletus nil :kuvaus "Vakaa lomakkeen id."}
                 :otsikko {:tyyppi :hiccup :pakollinen? false :oletus nil :kuvaus "Valinnainen lomakkeen otsikko. Lomake yhdistää sen formiin aria-labelledby-suhteella."}
@@ -1146,7 +1146,7 @@
     :sallitut-vanhemmat #{:sivu :sailio :pino :vaaka :osio :ruudukko :kortti :panel :laatikko}
     :bootstrap-tila :ei-riippuvuutta
     :kuvaus "Responsiivinen semanttinen otsikko-arvo-lista. Pitkät arvot rivityvät, nil-arvot jätetään pois ja otsikkoleveys valitaan nimetyllä tokenilla."
-    :funktio "harja.ui.perus/tietolista"
+    :funktio "harja.ui.perus.sisalto.tietolista/tietolista"
     :sanastot {:arvojen-tasaus :tekstintasaus}
     :asetukset {:rivit {:tyyppi :vektori :pakollinen? true :oletus nil :kuvaus "Rivit karttoina [{:otsikko ... :arvo ...}]. Rivikohtaiset valinnaiset asetukset: :sisennys (:ei, :pieni, :keski, :suuri) ja :korostettu?. Arvo voi olla merkkijono tai Hiccup."}
                 :otsikkoleveys {:tyyppi :keyword :arvot #{:pieni :keski :suuri} :pakollinen? false :oletus :keski :kuvaus "Otsikkopalstan leveys: :pieni, :keski tai :suuri."}

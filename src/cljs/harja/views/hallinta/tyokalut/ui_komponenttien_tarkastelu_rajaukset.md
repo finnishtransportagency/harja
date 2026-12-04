@@ -138,7 +138,7 @@ Lisää esimerkkisivu vasta, kun komponentti ja sen sopimus ovat rekisterissä j
 
 | Osa | Sijainti |
 | --- | --- |
-| Shared-komponentit (`pino`, `vaaka`, `sailio`, `osio`, `ruudukko`, `suodatinrivi`, `suodatin`, `kenttaryhma`, `toimintoryhma`, `tilaviesti`) | `src/cljc/harja/ui/perus.cljc` |
+| Shared-komponentit | `src/cljc/harja/ui/perus/<ryhma>/<komponentti>.cljc`; yhteinen facade `src/cljc/harja/ui/perus.cljc` |
 | Komponenttirekisteri (data) ja eheystarkistus | `src/cljc/harja/ui/perus/rekisteri.cljc` |
 | Rekisterin EDN-tulostus komentoriviltä | `src/clj/harja/tyokalut/komponenttirekisteri.clj` (`lein komponenttirekisteri`) |
 | Tarkastelusivun entry | `tyokalut/ui_komponenttien_tarkastelu_nakyma.cljs` |
@@ -327,7 +327,7 @@ Myöhempi toteutusviipale muuttaa DOM- ja vuorovaikutussopimuksen näin:
 
 ## Nimiavaruudet
 
-- Shared-komponentit ovat `harja.ui.perus` (`src/cljc/harja/ui/perus.cljc`), rekisteri `harja.ui.perus.rekisteri` ja simulaattori `harja.ui.perus.simulaattori`. Nimi erottaa ne lifecycle-nimiavaruudesta `harja.ui.komponentti`, jota käyttää yli 160 tiedostoa.
+- Uusien shared-komponenttien toteutuksessa on yksi namespace per komponentti tiedostoissa `src/cljc/harja/ui/perus/<ryhma>/<komponentti>.cljc`. `harja.ui.perus` (`src/cljc/harja/ui/perus.cljc`) on yhteinen facade, joka säilyttää nykyiset käyttöpaikkapolut. Rekisteri on `harja.ui.perus.rekisteri` ja simulaattori `harja.ui.perus.simulaattori`. Nimi erottaa shared-komponentit lifecycle-nimiavaruudesta `harja.ui.komponentti`, jota käyttää yli 160 tiedostoa.
 - `harja.ui.komponentti` (komponentin elinkaari, `komp/luo`) ei muutu tässä.
 - Tabs-, navbar-, panel- ja flash-viestiporttaukset tehdään erillisissä tuotantomuutoksissa. Tässä tarkastelusivussa ne on kirjattu legacy-komponentteina nykyisen Bootstrap-riippuvuuden perusteella.
 

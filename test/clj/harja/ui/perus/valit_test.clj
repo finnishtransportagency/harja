@@ -6,7 +6,7 @@
             [clojure.test :refer [deftest is testing]]))
 
 (def ^:private less-hakemisto "dev-resources/less/komponentit")
-(def ^:private perus-tiedosto "src/cljc/harja/ui/perus.cljc")
+(def ^:private perus-hakemisto "src/cljc/harja/ui/perus")
 (def ^:private valit [:pieni :keski :suuri])
 (def ^:private sisalto-wrapperit ["ui-osio-sisalto" "ui-kortti-sisalto" "ui-laatikko"])
 (def ^:private vali-gap-valitsimet [".ui-pino" ".ui-vaaka" ".ui-osio"
@@ -41,10 +41,18 @@
 (defn- saannot-valitsimelle [valitsin]
   (filter #(some #{valitsin} (:valitsimet %)) (saannot)))
 
+(defn- komponenttilahde-teksti []
+  (->> (file-seq (io/file perus-hakemisto))
+    (filter #(.isFile %))
+    (filter #(str/ends-with? (.getName %) ".cljc"))
+    (sort-by #(.getPath %))
+    (map slurp)
+    (str/join "\n")))
+
 (defn- juuriluokat
-  "Luokat, jotka `harja.ui.perus` asettaa komponenttien juurielementeille."
+  "Luokat, jotka shared-komponentit asettavat komponenttien juurielementeille."
   []
-  (->> (re-seq #"\(luokat\s+\"(ui-[\w-]+)\"" (slurp perus-tiedosto))
+  (->> (re-seq #"\((?:[\w.-]+/)?luokat\s+\"(ui-[\w-]+)\"" (komponenttilahde-teksti))
     (map second)
     distinct))
 
