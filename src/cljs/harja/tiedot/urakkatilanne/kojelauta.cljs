@@ -35,7 +35,9 @@
 (def tila (atom {:urakat []
                  :tieturvallisuus-erittely-haku? false
                  :tieturvallisuus-peittokartta {:tila :suljettu
-                                                 :nakyvat-tasot #{}}
+                                                 :nakyvat-tasot #{}
+                                                 :muutosilmoitus-nakyvilla? false
+                                                 :vertailu-auki? false}
                  :valinnat {:urakkatyyppi {:nimi "Hoito" :arvo :hoito}
                             :evkt []
                             :urakat #{}
@@ -185,6 +187,7 @@
 (defrecord TieturvallisuusPeittokarttaOnnistui [vastaus])
 (defrecord TieturvallisuusPeittokarttaEpaonnistui [vastaus])
 (defrecord VaihdaTieturvallisuusPeittokartanTaso [tunniste])
+(defrecord AsetaTieturvallisuusPeittokartanVertailunAvoimuus [auki?])
 (defrecord SuljeTieturvallisuusPeittokartta [])
 
 (s/def ::tunniste
@@ -297,7 +300,9 @@
     (get-in @tila [:tieturvallisuus-peittokartta :karttatila]))
   (swap! tila assoc :tieturvallisuus-peittokartta
     {:tila :suljettu
-     :nakyvat-tasot #{}}))
+     :nakyvat-tasot #{}
+     :muutosilmoitus-nakyvilla? false
+     :vertailu-auki? false}))
 
 (defn- erittelyparametrit
   ([app]
@@ -426,6 +431,8 @@
        :urakka-nimi urakka-nimi
        :jaksot []
        :nakyvat-tasot #{}
+       :muutosilmoitus-nakyvilla? false
+       :vertailu-auki? false
        :karttatila
        (kartta-tiedot/avaa-valiaikainen-karttanakyma!
          +peittokarttatasojen-tunnisteet+)}))
@@ -469,7 +476,9 @@
   TieturvallisuusPeittokarttaOnnistui
   (process-event [{:keys [vastaus]} app]
     (if (s/valid? ::peittokartta-vastaus vastaus)
-      (let [nakyvat-tasot +peittokarttatasojen-tunnisteet+]
+      (let [nakyvat-tasot +peittokarttatasojen-tunnisteet+
+            vertailun-oletustila
+            (urakkatilanne/peittokartan-vertailun-oletustila (:poikkeaa? vastaus))]
         (nav/vaihda-kartan-koko! :M)
         (nayta-peittokarttatasot! vastaus nakyvat-tasot)
         (assoc-in app [:tieturvallisuus-peittokartta]
@@ -479,6 +488,9 @@
                     :ei-geometriaa)
             :vastaus vastaus
             :nakyvat-tasot nakyvat-tasot
+            :muutosilmoitus-nakyvilla?
+            (:muutosilmoitus-nakyvilla? vertailun-oletustila)
+            :vertailu-auki? (:vertailu-auki? vertailun-oletustila)
             :virhe nil)))
       (do
         (viesti/nayta-toast! "Peittokarttarajapinnan vastaus on virheellinen" :varoitus)
@@ -502,10 +514,16 @@
       (nayta-peittokarttatasot! (:vastaus peittokartta) nakyvat)
       (assoc-in app [:tieturvallisuus-peittokartta :nakyvat-tasot] nakyvat)))
 
+  AsetaTieturvallisuusPeittokartanVertailunAvoimuus
+  (process-event [{:keys [auki?]} app]
+    (assoc-in app [:tieturvallisuus-peittokartta :vertailu-auki?] auki?))
+
   SuljeTieturvallisuusPeittokartta
   (process-event [_ app]
     (kartta-tiedot/sulje-valiaikainen-karttanakyma!
       (get-in app [:tieturvallisuus-peittokartta :karttatila]))
     (assoc app :tieturvallisuus-peittokartta
       {:tila :suljettu
-       :nakyvat-tasot #{}})))
+       :nakyvat-tasot #{}
+       :muutosilmoitus-nakyvilla? false
+       :vertailu-auki? false})))

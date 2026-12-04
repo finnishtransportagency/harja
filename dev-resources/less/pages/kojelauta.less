@@ -63,7 +63,7 @@
     }
   }
 
-  .kojelauta-diagnostiikka {
+  .kojelauta-peittokartta {
     display: flex;
     flex-direction: column;
     gap: 1rem;
@@ -78,9 +78,9 @@
       margin: 0;
     }
 
-    .kojelauta-diagnostiikka-otsikko,
-    .kojelauta-diagnostiikka-tulos,
-    .kojelauta-diagnostiikka-jaksovalinta {
+    .kojelauta-peittokartta-otsikko,
+    .kojelauta-peittokartta-lisatiedot,
+    .kojelauta-peittokartta-jaksovalinta {
       display: flex;
       flex-wrap: wrap;
       align-items: flex-start;
@@ -88,16 +88,47 @@
       justify-content: space-between;
     }
 
-    .kojelauta-diagnostiikka-kooste,
-    .kojelauta-diagnostiikka-tasot {
+    .kojelauta-peittokartta-tilanne,
+    .kojelauta-peittokartta-tasot,
+    .kojelauta-peittokartta-vertailu {
       display: flex;
-      flex: 1 1 20rem;
       flex-direction: column;
       gap: 0.5rem;
       min-width: 0;
     }
 
-    .kojelauta-diagnostiikka-taulukko {
+    .kojelauta-peittokartta-tasot,
+    .kojelauta-peittokartta-vertailu {
+      flex: 1 1 20rem;
+    }
+
+    .kojelauta-peittokartta-yhteenveto {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.5rem 1rem;
+      margin: 0;
+
+      > div {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 0.5rem;
+        padding: 0.375rem 0.5rem;
+        border-bottom: 0.0625rem solid @gray230;
+      }
+
+      dt {
+        color: @gray100;
+      }
+
+      dd {
+        margin: 0;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        text-align: right;
+      }
+    }
+
+    .kojelauta-peittokartta-taulukko {
       width: 100%;
       border-collapse: collapse;
 
@@ -113,13 +144,27 @@
       }
     }
 
-    .kojelauta-diagnostiikka-tasovalinnat {
+    .kojelauta-peittokartta-vertailu {
+      padding-top: 0.5rem;
+      border-top: 0.0625rem solid @gray230;
+
+      summary {
+        cursor: pointer;
+        font-weight: 600;
+      }
+
+      p {
+        margin: 0.5rem 0;
+      }
+    }
+
+    .kojelauta-peittokartta-tasovalinnat {
       display: flex;
       flex-direction: column;
       gap: 0.375rem;
     }
 
-    .kojelauta-diagnostiikka-tasovalinta {
+    .kojelauta-peittokartta-tasovalinta {
       display: grid;
       grid-template-columns: auto 3rem minmax(0, 1fr);
       gap: 0.5rem;
@@ -127,32 +172,38 @@
       cursor: pointer;
     }
 
-    .kojelauta-diagnostiikka-viiva {
+    .kojelauta-peittokartta-viiva {
       display: inline-block;
       height: 0;
       border-top-width: 0.1875rem;
       border-top-style: solid;
     }
 
-    .kojelauta-diagnostiikka-tason-tiedot {
+    .kojelauta-peittokartta-tason-tiedot {
       color: @gray100;
     }
 
-    .kojelauta-diagnostiikka-varoitus,
-    .kojelauta-diagnostiikka-virhe,
-    .kojelauta-diagnostiikka-tyhja {
+    .kojelauta-peittokartta-varoitus,
+    .kojelauta-peittokartta-virhe,
+    .kojelauta-peittokartta-tyhja {
       padding: 0.75rem;
       border: 0.0625rem solid @gray200;
       border-left: 0.25rem solid @orange;
       background: @gray245;
     }
 
-    .kojelauta-diagnostiikka-virhe {
+    .kojelauta-peittokartta-virhe {
       border-left-color: @punainen4;
     }
 
-    .kojelauta-diagnostiikka-selitys {
+    .kojelauta-peittokartta-selitys {
       color: @gray100;
+    }
+
+    @media (max-width: 48rem) {
+      .kojelauta-peittokartta-yhteenveto {
+        grid-template-columns: 1fr;
+      }
     }
   }
 }

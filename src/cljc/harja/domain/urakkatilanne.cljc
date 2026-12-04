@@ -61,3 +61,11 @@
     (filter #(= urakka-id (:urakka-id %)))
     (sort-by :jakso-alku)
     vec))
+
+(defn peittokartan-vertailun-oletustila [poikkeaa?]
+  (when-not (boolean? poikkeaa?)
+    (throw (ex-info "Peittokartan poikkeamatieto ei ole kelvollinen"
+                    {:poikkeaa? poikkeaa?
+                     :tyyppi (type poikkeaa?)})))
+  {:muutosilmoitus-nakyvilla? poikkeaa?
+   :vertailu-auki? poikkeaa?})

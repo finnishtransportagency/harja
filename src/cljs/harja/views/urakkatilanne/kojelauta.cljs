@@ -159,51 +159,83 @@
    [:td tallennettu]
    [:td uudelleen-laskettu]])
 
-(defn- peittokartta-laskentatiedot [vastaus]
-  (let [{:keys [tallennettu uudelleen-laskettu poikkeaa?]} vastaus
+(defn- peittokartta-yhteenvetokentta [otsikko arvo]
+  [:div
+   [:dt otsikko]
+   [:dd arvo]])
+
+(defn- peittokartta-peiton-tilanne [vastaus]
+  (let [laskenta (:uudelleen-laskettu vastaus)
+        peitto-arvo (fn [pituus-avain prosentti-avain]
+                      (str (fmt/prosentti-opt (get laskenta prosentti-avain) 1)
+                           " (" (fmt/pituus-opt (get laskenta pituus-avain)) ")"))]
+    [:section.kojelauta-peittokartta-tilanne
+     [:h3 "Peiton tilanne"]
+     [:dl.kojelauta-peittokartta-yhteenveto
+      (peittokartta-yhteenvetokentta
+        "Tarkka peitto"
+        (peitto-arvo :tarkka-pituus :tarkka-prosentti))
+      (peittokartta-yhteenvetokentta
+        "Toleranssipeitto"
+        (peitto-arvo :toleroitu-pituus :toleroitu-prosentti))
+      (peittokartta-yhteenvetokentta
+        "Vaadittu verkko"
+        (fmt/pituus-opt (:vaadittu-pituus laskenta)))
+      (peittokartta-yhteenvetokentta
+        "Tarkastuksia"
+        (str (:tarkastuksia laskenta)
+             " (API " (:api-tarkastuksia laskenta)
+             ", UI " (:ui-tarkastuksia laskenta) ")"))
+      (peittokartta-yhteenvetokentta
+        "Puutteellisia tarkastuksia"
+        (str (:puutteellisia-tarkastuksia laskenta)))]]))
+
+(defn- peittokartta-vertailu [e! {:keys [vastaus vertailu-auki?]}]
+  (let [{:keys [tallennettu uudelleen-laskettu]} vastaus
         peitto-arvo (fn [kooste pituus-avain prosentti-avain]
-                      (str (fmt/pituus-opt (get kooste pituus-avain))
-                        " (" (fmt/prosentti-opt (get kooste prosentti-avain) 1) ")"))]
-    [:div.kojelauta-peittokartta-kooste
-     [:h3 "Laskennan tiedot"]
-     [:p.kojelauta-peittokartta-laskentatila
-      (if poikkeaa?
-        "Nykyiset lähtötiedot poikkeavat viimeksi tallennetusta tuloksesta."
-        "Nykyiset lähtötiedot vastaavat viimeistä yölaskentaa.")]
-     [:details.kojelauta-peittokartta-vertailu
-      {:open (boolean poikkeaa?)
-       :data-cy "peittokartan-laskentavertailu"}
-      [:summary "Vertailu viimeksi tallennettuun tulokseen"]
-      [:p "”Viimeksi tallennettu” on yölaskennassa Urakoiden tilanteeseen tallennettu tulos. "
-       "”Nyt uudelleen laskettu” on sama jakso laskettuna juuri nyt Harjassa olevista tarkastuksista ja tieverkosta."]
-      [:table.kojelauta-peittokartta-taulukko
-       {:aria-label "Tallennetun ja uudelleen lasketun tieturvallisuuspeiton vertailu"}
-       [:thead
-        [:tr
-         [:th {:scope "col"} "Arvo"]
-         [:th {:scope "col"} "Viimeksi tallennettu"]
-         [:th {:scope "col"} "Nyt uudelleen laskettu"]]]
-       [:tbody
-        (peittokartta-vertailurivi
-          "Vaadittu verkko"
-          (fmt/pituus-opt (:vaadittu-pituus tallennettu))
-          (fmt/pituus-opt (:vaadittu-pituus uudelleen-laskettu)))
-        (peittokartta-vertailurivi
-          "Tarkka peitto"
-          (peitto-arvo tallennettu :tarkka-pituus :tarkka-prosentti)
-          (peitto-arvo uudelleen-laskettu :tarkka-pituus :tarkka-prosentti))
-        (peittokartta-vertailurivi
-          "Toleranssipeitto"
-          (peitto-arvo tallennettu :toleroitu-pituus :toleroitu-prosentti)
-          (peitto-arvo uudelleen-laskettu :toleroitu-pituus :toleroitu-prosentti))
-        (peittokartta-vertailurivi
-          "Tarkastuksia"
-          (str (:tarkastuksia tallennettu))
-          (str (:tarkastuksia uudelleen-laskettu)))
-        (peittokartta-vertailurivi
-          "Laskennan tila"
-          (:laskennan-tila tallennettu)
-          (:laskennan-tila uudelleen-laskettu))]]]]))
+                      (str (fmt/prosentti-opt (get kooste prosentti-avain) 1)
+                           " (" (fmt/pituus-opt (get kooste pituus-avain)) ")"))]
+    [:details.kojelauta-peittokartta-vertailu
+     {:open (boolean vertailu-auki?)
+      :data-cy "peittokartan-muutosvertailu"
+      :on-toggle #(e!
+                    (tiedot/->AsetaTieturvallisuusPeittokartanVertailunAvoimuus
+                      (boolean (.-open (.-target %)))))}
+     [:summary "Mitä on muuttunut?"]
+     [:p "Urakoiden tilanteessa oleva tulos on viimeisin tallennettu tulos. "
+      "Kartalla nyt näkyvä tulos on laskettu ajantasaisista tarkastuksista ja tieverkosta."]
+     [:table.kojelauta-peittokartta-taulukko
+      {:aria-label "Urakoiden tilanteen ja peittokartan nykyisen tuloksen vertailu"}
+      [:thead
+       [:tr
+        [:th {:scope "col"} "Arvo"]
+        [:th {:scope "col"} "Urakoiden tilanteessa"]
+        [:th {:scope "col"} "Kartalla nyt"]]]
+      [:tbody
+       (peittokartta-vertailurivi
+         "Vaadittu verkko"
+         (fmt/pituus-opt (:vaadittu-pituus tallennettu))
+         (fmt/pituus-opt (:vaadittu-pituus uudelleen-laskettu)))
+       (peittokartta-vertailurivi
+         "Tarkka peitto"
+         (peitto-arvo tallennettu :tarkka-pituus :tarkka-prosentti)
+         (peitto-arvo uudelleen-laskettu :tarkka-pituus :tarkka-prosentti))
+       (peittokartta-vertailurivi
+         "Toleranssipeitto"
+         (peitto-arvo tallennettu :toleroitu-pituus :toleroitu-prosentti)
+         (peitto-arvo uudelleen-laskettu :toleroitu-pituus :toleroitu-prosentti))
+       (peittokartta-vertailurivi
+         "Tarkastuksia"
+         (str (:tarkastuksia tallennettu))
+         (str (:tarkastuksia uudelleen-laskettu)))
+       (peittokartta-vertailurivi
+         "Puutteelliset tarkastukset"
+         (str (:puutteellisia-tarkastuksia tallennettu))
+         (str (:puutteellisia-tarkastuksia uudelleen-laskettu)))
+       (peittokartta-vertailurivi
+         "Laskennan tila"
+         (:laskennan-tila tallennettu)
+         (:laskennan-tila uudelleen-laskettu))]]]))
 
 (defn- peittokarttatasot [e! {:keys [vastaus nakyvat-tasot]}]
   [:div.kojelauta-peittokartta-tasot
@@ -235,7 +267,7 @@
                (when-not geometria " · Geometria puuttuu"))]]])))]])
 
 (defn- peittokartta-vastaus [e! peittokartta]
-  (let [vastaus (:vastaus peittokartta)
+  (let [{:keys [vastaus muutosilmoitus-nakyvilla?]} peittokartta
         puutteellinen? (some #(nil? (:geometria %)) (:tasot vastaus))]
     [:<>
      [:div.kojelauta-peittokartta-otsikko
@@ -244,27 +276,26 @@
        [:p
         (get-in vastaus [:urakka :urakka-nimi])
         " · "
-        (peittokartta-jakso-teksti (:jakso vastaus))
-        " · Laskentaversio "
-        (:laskentaversio vastaus)]]
+        (peittokartta-jakso-teksti (:jakso vastaus))]]
       [napit/yleinen-toissijainen
        "Sulje"
        #(e! (tiedot/->SuljeTieturvallisuusPeittokartta))
        {:data-attributes {:data-cy "sulje-tieturvallisuuspeiton-peittokartta"}}]]
-     (when (:poikkeaa? vastaus)
+     (when muutosilmoitus-nakyvilla?
        [:div.kojelauta-peittokartta-varoitus
         {:role "status"}
-        [:strong "Viimeksi tallennettu tulos poikkeaa nykyisillä lähtötiedoilla uudelleen lasketusta tuloksesta. "]
-        "Kartta ja ”Nyt uudelleen laskettu” -sarake käyttävät uudelleen laskettua tulosta. "
-        "Urakoiden tilanteen mittari käyttää yölaskennassa tallennettua tulosta seuraavaan yölaskentaan asti."])
+        [:strong "Peiton tiedoissa on uusia muutoksia. "]
+        "Kartta näyttää ajantasaisen tilanteen. "
+        "Urakoiden tilanteen mittari päivittyy seuraavassa yöajossa."])
      (when puutteellinen?
        [:div.kojelauta-peittokartta-varoitus
         {:role "status"}
         "Kaikkia karttatasoja ei voida piirtää. Taso, jonka geometria puuttuu, on poistettu kartalta ja merkitty luettelossa ”Geometria puuttuu”. "
         "Puuttuva geometria ei tarkoita, että tason pituus olisi nolla."])
-     [:div.kojelauta-peittokartta-tulos
-      [peittokartta-laskentatiedot vastaus]
-      [peittokarttatasot e! peittokartta]]
+     [peittokartta-peiton-tilanne vastaus]
+     [:div.kojelauta-peittokartta-lisatiedot
+      [peittokarttatasot e! peittokartta]
+      [peittokartta-vertailu e! peittokartta]]
      [:p.kojelauta-peittokartta-selitys
       "Kartta käyttää nykyistä lähdeaineistoa eikä palauta alkuperäistä geometriahistoriaa."]
      [kartta/kartan-paikka]]))

@@ -85,3 +85,17 @@
                {:urakka-id 44
                 :jakso-alku #inst "2025-10-01T00:00:00.000-00:00"}]
               44)))))
+
+(deftest peittokartan-vertailu-avautuu-oletuksena-vain-poikkeamassa
+  (testing "Poikkeamat tilasta kertovat sekä ilmoituksen että vertailun avoimuuden"
+    (is (= {:muutosilmoitus-nakyvilla? true
+            :vertailu-auki? true}
+          (urakkatilanne/peittokartan-vertailun-oletustila true))))
+  (testing "Vastaava tulos ei avaa muutoksen käsittelyä"
+    (is (= {:muutosilmoitus-nakyvilla? false
+            :vertailu-auki? false}
+          (urakkatilanne/peittokartan-vertailun-oletustila false))))
+  #?(:clj
+     (testing "Väärän muotoinen poikkeamatieto hylätään"
+       (is (thrown? clojure.lang.ExceptionInfo
+             (urakkatilanne/peittokartan-vertailun-oletustila "ei-boolean"))))))
