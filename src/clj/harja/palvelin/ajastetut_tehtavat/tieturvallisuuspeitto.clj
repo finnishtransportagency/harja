@@ -6,12 +6,14 @@
             [harja.kyselyt.lukot :as lukot-kyselyt]
             [harja.kyselyt.tieturvallisuuspeitto :as q]
             [harja.palvelin.tyokalut.ajastettu-tehtava :as ajastettu-tehtava]
+              [harja.palvelin.tyokalut.jatkuva-ajo :as jatkuva-ajo]
             [harja.palvelin.tyokalut.lukot :as lukot]
             [taoensso.timbre :as log]))
 
 (def +laskentaversio+ 1)
 (def +lukon-vanhenemisaika-sekunteina+ (* 3 60 60))
 (def +oletus-erankoko+ 25)
+(def +historiatayton-ajotyyppi+ "tieturvallisuuspeiton_historiataytto")
 
 (s/def ::pituus (s/and number? #(<= 0 %)))
 (s/def ::maara nat-int?)
@@ -35,8 +37,27 @@
 (s/def ::erankoko (s/and pos-int? #(<= % 1000)))
 (s/def ::jakso-alku inst?)
 (s/def ::jakso-loppu inst?)
+(s/def ::kohde #{:kaikki :urakka :elinvoimakeskus})
+(s/def ::maksimikesto-sekunteina
+       (s/and int?
+              #(<= jatkuva-ajo/+minimi-aikabudjetti-sekunteina+
+                   %
+                   jatkuva-ajo/+maksimi-aikabudjetti-sekunteina+)))
 (s/def ::ajon-rajaus
   (s/keys :opt-un [::urakka-id ::evk-id ::hoitokauden-alkuvuosi ::erankoko]))
+(s/def ::historiatayton-rajaus
+       (s/and
+        (s/keys :req-un [::kohde ::maksimikesto-sekunteina]
+                :opt-un [::urakka-id ::evk-id ::hoitokauden-alkuvuosi])
+        (fn [{:keys [kohde urakka-id evk-id] :as tiedot}]
+            (and (every? #{:kohde :maksimikesto-sekunteina :urakka-id :evk-id
+                           :hoitokauden-alkuvuosi}
+                         (keys tiedot))
+                 (case kohde
+                       :kaikki (and (nil? urakka-id) (nil? evk-id))
+                       :urakka (and (pos-int? urakka-id) (nil? evk-id))
+                       :elinvoimakeskus (and (pos-int? evk-id) (nil? urakka-id))
+                       false)))))
 (s/def ::laskentatulos
   (s/keys :req-un [::vaadittu_pituus ::tarkka_pituus ::toleroitu_pituus
                    ::tarkka_pois_suljettu_pituus ::toleroitu_pois_suljettu_pituus
@@ -45,6 +66,16 @@
           :opt-un [::tarkastusten_muutos ::verkko_luotu]))
 (s/def ::laskettava-jakso
   (s/keys :req-un [::urakka-id ::jakso-alku ::jakso-loppu]))
+
+(defn muodosta-historiatayton-aloitus [rajaus]
+      (when-not (s/valid? ::historiatayton-rajaus rajaus)
+                (throw (ex-info "Tieturvallisuuspeiton historiatäytön rajaus ei vastaa sopimusta"
+                                {:selitys (s/explain-data ::historiatayton-rajaus rajaus)})))
+      (jatkuva-ajo/muodosta-aloitus
+       {:ajotyyppi +historiatayton-ajotyyppi+
+        :suoritustapa :historiataytto
+        :maksimikesto-sekunteina (:maksimikesto-sekunteina rajaus)
+        :rajaus (dissoc rajaus :maksimikesto-sekunteina)}))
 
 (defn- varmista-laskettava-jakso! [jakso]
   (when-not (s/valid? ::laskettava-jakso jakso)
@@ -63,26 +94,23 @@
                     {:tulos tulos})))
   tulos)
 
-(defn laske-laskettavat-jaksot
-  ([db laskenta-aika]
-   (laske-laskettavat-jaksot db laskenta-aika {}))
-  ([db laskenta-aika
-    rajaus]
-   (laske-laskettavat-jaksot db laskenta-aika rajaus (constantly nil)))
-  ([db laskenta-aika
-    {:keys [urakka-id evk-id hoitokauden-alkuvuosi erankoko] :as rajaus}
-    edistyminen-fn]
-   (when-not (instance? java.util.Date laskenta-aika)
-     (throw (ex-info "Laskenta-aika ei ole päivämäärä" {:laskenta-aika laskenta-aika})))
-   (when-not (s/valid? ::ajon-rajaus rajaus)
-     (throw (ex-info "Tieturvallisuuspeiton ajon rajaus ei vastaa odotettua muotoa"
-                     {:selitys (s/explain-data ::ajon-rajaus rajaus)})))
+(defn- hae-integraatiokayttajan-id! [db]
    (let [integraatiokayttaja
-         (first (kayttajat-kyselyt/hae-kayttaja-kayttajanimella
+             (first
+              (kayttajat-kyselyt/hae-kayttaja-kayttajanimella
                   db {:kayttajanimi "Integraatio"}))]
      (when-not (:id integraatiokayttaja)
-       (throw (ex-info "Integraatiokäyttäjää ei löytynyt tieturvallisuuspeiton laskentaan" {})))
-     (let [laskettavat-jaksot (q/hae-laskettavat-jaksot
+                      (throw
+                       (ex-info
+                        "Integraatiokäyttäjää ei löytynyt tieturvallisuuspeiton laskentaan"
+                        {})))
+            (:id integraatiokayttaja)))
+
+(defn- hae-laskettavat-jaksot!
+       [db laskenta-aika
+        {:keys [urakka-id evk-id hoitokauden-alkuvuosi]}]
+       (->>
+         (q/hae-laskettavat-jaksot
                                 db
                                 {:laskenta_aika laskenta-aika
                                  :laskentaversio +laskentaversio+
@@ -92,15 +120,11 @@
                                  :evk_id evk-id
                                  :hoitovuosi_annettu (some? hoitokauden-alkuvuosi)
                                  :hoitokauden_alkuvuosi hoitokauden-alkuvuosi})
-           laskettavia-yhteensa (count laskettavat-jaksot)
-           kasiteltavat-jaksot (cond->> (map varmista-laskettava-jakso! laskettavat-jaksot)
-                                erankoko (take erankoko))]
-       (edistyminen-fn
-         {:kasitelty-maara 0
-          :laskettavia-yhteensa laskettavia-yhteensa
-          :laskettavia-jaljella laskettavia-yhteensa})
-       (doseq [[indeksi {:keys [urakka-id jakso-alku jakso-loppu]}]
-               (map-indexed vector kasiteltavat-jaksot)]
+         (mapv varmista-laskettava-jakso!)))
+
+(defn- kasittele-jakso!
+       [db integraatiokayttaja-id
+        {:keys [urakka-id jakso-alku jakso-loppu]}]
          (try
            (let [tulos (varmista-laskentatulos!
                          (first
@@ -116,11 +140,7 @@
                   :jakso_alku jakso-alku
                   :jakso_loppu jakso-loppu
                   :urakka_id urakka-id
-                  :luoja (:id integraatiokayttaja)})))
-           (edistyminen-fn
-             {:kasitelty-maara (inc indeksi)
-              :laskettavia-yhteensa laskettavia-yhteensa
-              :laskettavia-jaljella (- laskettavia-yhteensa (inc indeksi))})
+                      :luoja integraatiokayttaja-id})))
            (catch Exception e
              (throw
                (ex-info
@@ -129,6 +149,46 @@
                   :jakso-alku jakso-alku
                   :jakso-loppu jakso-loppu}
                  e)))))
+
+(defn laske-laskettavat-jaksot
+      ([db laskenta-aika]
+       (laske-laskettavat-jaksot db laskenta-aika {}))
+      ([db laskenta-aika
+        rajaus]
+       (laske-laskettavat-jaksot db laskenta-aika rajaus (constantly nil)))
+      ([db laskenta-aika
+        {:keys [urakka-id evk-id hoitokauden-alkuvuosi erankoko] :as rajaus}
+        edistyminen-fn]
+       (when-not (instance? java.util.Date laskenta-aika)
+                 (throw (ex-info "Laskenta-aika ei ole päivämäärä" {:laskenta-aika laskenta-aika})))
+       (when-not (s/valid? ::ajon-rajaus rajaus)
+                 (throw (ex-info "Tieturvallisuuspeiton ajon rajaus ei vastaa odotettua muotoa"
+                                 {:selitys (s/explain-data ::ajon-rajaus rajaus)})))
+       (let [integraatiokayttajan-id (hae-integraatiokayttajan-id! db)]
+            (let [laskettavat-jaksot (hae-laskettavat-jaksot!
+                                      db laskenta-aika
+                                      {:urakka-id urakka-id
+                                       :evk-id evk-id
+                                       :hoitokauden-alkuvuosi
+                                       hoitokauden-alkuvuosi})
+                  laskettavia-yhteensa (count laskettavat-jaksot)
+                  kasiteltavat-jaksot (cond->> laskettavat-jaksot
+                                               erankoko (take erankoko))]
+                 (edistyminen-fn
+                  {:kasitelty-maara 0
+                   :laskettavia-yhteensa laskettavia-yhteensa
+                   :laskettavia-jaljella laskettavia-yhteensa})
+                 (doseq [[indeksi {:keys [urakka-id jakso-alku jakso-loppu]}]
+                         (map-indexed vector kasiteltavat-jaksot)]
+                        (kasittele-jakso!
+                         db integraatiokayttajan-id
+                         {:urakka-id urakka-id
+                          :jakso-alku jakso-alku
+                          :jakso-loppu jakso-loppu})
+                        (edistyminen-fn
+                         {:kasitelty-maara (inc indeksi)
+                          :laskettavia-yhteensa laskettavia-yhteensa
+                          :laskettavia-jaljella (- laskettavia-yhteensa (inc indeksi))}))
        (count kasiteltavat-jaksot)))))
 
 (def +lukon-tunniste+ "tieturvallisuuspeiton_laskenta")
@@ -201,6 +261,27 @@
        (finally
          (when @lukko-saatu?
            (lukot-kyselyt/avaa-lukko? db +lukon-tunniste+)))))))
+
+(defn aja-tieturvallisuuspeiton-historiataytto [db rajaus]
+      (let [aloitus (muodosta-historiatayton-aloitus rajaus)
+            laskenta-aika (java.util.Date.)
+            integraatiokayttajan-id (delay (hae-integraatiokayttajan-id! db))
+            adapteri
+            {:lukon-tunniste +lukon-tunniste+
+             :lukon-vanhenemisaika-sekunteina
+             +lukon-vanhenemisaika-sekunteina+
+             :hae-tyot
+             (fn [ajo-db tyorajaus]
+                 (hae-laskettavat-jaksot!
+                  ajo-db laskenta-aika tyorajaus))
+             :kasittele-tyo
+             (fn [ajo-db tyoyksikko]
+                 (kasittele-jakso!
+                  ajo-db @integraatiokayttajan-id tyoyksikko))
+             :kuvaa-tyo
+             #(select-keys
+               % [:urakka-id :jakso-alku :jakso-loppu])}]
+           (jatkuva-ajo/aja! db aloitus adapteri)))
 
 (defn- ajasta [db]
   ;; Mittausjakso on 14 vuorokautta. Päivittäinen käynnistys hakee vain
