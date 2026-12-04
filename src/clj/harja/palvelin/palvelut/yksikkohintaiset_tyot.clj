@@ -128,12 +128,11 @@
         :tallenna-urakan-yksikkohintaiset-tyot (fn [user tiedot]
                                                  (tallenna-urakan-yksikkohintaiset-tyot (:db this) user tiedot)))
       (julkaise-palvelu
-        :urakan-indeksikertoimet
-        (fn [user urakka-id]
-          (hae-urakan-indeksikertoimet (:db this) user urakka-id))))
-    this)
+        :urakan-indeksikertoimet (fn [user urakka-id]
+                                   (hae-urakan-indeksikertoimet (:db this) user urakka-id)))) this)
 
   (stop [this]
     (poista-palvelu (:http-palvelin this) :yksikkohintaiset-tyot)
     (poista-palvelu (:http-palvelin this) :tallenna-urakan-yksikkohintaiset-tyot)
+    (poista-palvelu (:http-palvelin this) :urakan-indeksikertoimet)
     this))

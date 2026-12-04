@@ -77,6 +77,7 @@
         :toimenpiteet-ja-tehtavat nil
         :urakan-indeksikertoimet []
         :haku-kaynnissa? true
+        :tallennus-kaynnissa? false
         :virhe nil)))
 
   HaeYksikkohintaisetTyot
@@ -200,21 +201,20 @@
                         (:urakka app)
                         vastaus)]
       (viesti/nayta-toast! "Yksikköhinnat tallennettiin onnistuneesti.")
-      (-> app
-        (assoc :kaikki-yksikkohintaiset-tyot kaikki-tyot)
-        (assoc :tallennus-kaynnissa? false)
-        (assoc :tallennustila? false)
-        (assoc :tallentamattomia-muutoksia? false)
-        (assoc :viimeisin-muokkaus
-          (:viimeisin_muokkaus viimeisin-rivi))
-        (assoc :viimeisin-muokkaaja
-          (:viimeisin_muokkaaja viimeisin-rivi)))))
+      (assoc app
+        :kaikki-yksikkohintaiset-tyot kaikki-tyot
+        :tallennus-kaynnissa? false
+        :tallennustila? false
+        :tallentamattomia-muutoksia? false
+        :viimeisin-muokkaus (:viimeisin_muokkaus viimeisin-rivi)
+        :viimeisin-muokkaaja (:viimeisin_muokkaaja viimeisin-rivi))))
 
   TallennaYksikkohinnatEpaonnistui
   (process-event [{vastaus :vastaus} app]
-    (viesti/nayta-toast! (str "Tietojen tallentaminen epäonnistui: " (pr-str vastaus)) :varoitus viesti/viestin-nayttoaika-keskipitka)
+    (viesti/nayta-toast! (str "Tietojen tallentaminen epäonnistui.") :varoitus viesti/viestin-nayttoaika-keskipitka)
     (-> app
-      (assoc :tallennus-kaynnissa? false)))
+      (assoc :tallennus-kaynnissa? false)
+      (assoc :virhe vastaus)))
 
   AsetaKaikkiIndeksille
   (process-event [{:keys [yksikkohintaiset-tyot]}

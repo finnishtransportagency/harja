@@ -505,7 +505,7 @@ WITH muuttuneet AS (
            yt.indeksikorjattu_yksikkohinta AS vanha,
            indeksikorjaa(
                yt.yksikkohinta,
-               EXTRACT(YEAR FROM yt.alkupvm)::INTEGER,
+               :vuosi::INTEGER,
                10,
                u.id
            ) AS uusi

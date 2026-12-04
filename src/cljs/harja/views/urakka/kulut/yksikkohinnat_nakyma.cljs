@@ -91,7 +91,7 @@
         "Urakkavuosi")]
      "."]))
 
-(defn- tallennus-painikkeet [e! app tallennus-kesken? tallennustila? yksikkohintaiset-tyot grid-rivit
+(defn- tallennus-painikkeet [e! {:keys [tallennus-kaynnissa? tallennustila?] :as app} yksikkohintaiset-tyot grid-rivit
                              kopioi-tuleville-vuosille?]
   (let [tallenna! #(e! (tiedot/->TallennaYksikkohinnat
                          yksikkohintaiset-tyot
@@ -107,23 +107,23 @@
          [napit/yleinen-toissijainen "Aseta kaikki tehtävät käyttämään oletusindeksiä"
           #(e! (tiedot/->AsetaKaikkiIndeksille (filterv :tehtava grid-rivit)))
           {:ikoni (ikonit/list)
-           :disabled (or tallennus-kesken? false)}]]
+           :disabled (or tallennus-kaynnissa? false)}]]
         (when kopioi-tuleville-vuosille?
           [:span
            [napit/yleinen-toissijainen "Kopioi tuleville urakkavuosille"
             #(kopioi-tuleville-vuosille! e! app yksikkohintaiset-tyot)
             {:ikoni (ikonit/harja-icon-action-copy)
-             :disabled (or tallennus-kesken? false)}]])
+             :disabled (or tallennus-kaynnissa? false)}]])
         [:span
          [napit/yleinen-ensisijainen
           "Tallenna"
           tallenna-toiminto
           {:data-attributes {:data-cy "yksikkohinnat-tallenna"}
-           :disabled (or tallennus-kesken? false)}]]
+           :disabled (or tallennus-kaynnissa? false)}]]
         [:span
          [napit/yleinen-toissijainen "Peruuta"
           #(e! (tiedot/->PeruutaTallennus))
-          {:disabled (or tallennus-kesken? false)}]]]
+          {:disabled (or tallennus-kaynnissa? false)}]]]
 
        [:div.painikkeet.text-right.grid-status-viestit
         [:span
@@ -201,7 +201,7 @@
               (sort-by :jarjestys rivit))))))))
 
 (defn tehtava-taulukko
-  [e! haku-kaynnissa? tallennustila? grid-rivit avatut-tehtavaryhmat urakan-indeksi urakan-perusluku]
+  [e! {:keys [haku-kaynnissa? tallennustila?] :as app} grid-rivit avatut-tehtavaryhmat urakan-indeksi urakan-perusluku]
   (let [grid-rivit (filter (fn [rivi]
                             (or (nil? (:tehtava rivi))
                               (contains? avatut-tehtavaryhmat
@@ -223,6 +223,7 @@
                           avatut-tehtavaryhmat)
                         [:span]))
                     :solun-luokka solun-luokka-fn}
+
                    {:otsikko "Tehtävä"
                     :leveys "63%"
                     :nimi :tehtavan_nimi
@@ -235,6 +236,7 @@
                               {:data-cy (str "yksikkohinta-tehtava-" (:tehtava rivi))}
                               (:tehtavan_nimi rivi)]))
                     :muokattava? (constantly false)}
+
                    {:otsikko "Indeksi"
                     :leveys "15%"
                     :nimi :indeksi_kaytossa
@@ -273,6 +275,7 @@
                                    (and tallennustila?
                                      (:tehtava rivi)))
                     :varoita [[:ei-tyhja "Anna arvo"]]}
+
                    {:otsikko "Hinta ilman indeksikorjausta\u2028€ / yksikkö"
                     :leveys "10%"
                     :nimi :yksikkohinta
@@ -284,6 +287,7 @@
                     :muokattava? (fn [rivi]
                                    (and tallennustila?
                                      (:tehtava rivi)))}
+
                    {:otsikko-komp
                     (fn []
                       [:div.indeksikorjattu-yksikkohinta
@@ -351,8 +355,7 @@
 
 (defn yksikkohinnat-nakyma
   [e! {:keys [urakka urakan-hoitokaudet valittu-hoitokausi yksikkohintaiset-tyot
-              toimenpiteet-ja-tehtavat haku-kaynnissa?
-              tallennus-kesken? tallennustila? viimeisin-muokkaus viimeisin-muokkaaja
+              toimenpiteet-ja-tehtavat viimeisin-muokkaus viimeisin-muokkaaja
               avatut-tehtavaryhmat tallentamattomia-muutoksia?] :as app}]
   (let [grid-rivit (tehtavat-grid-riveiksi toimenpiteet-ja-tehtavat yksikkohintaiset-tyot)
         urakan-loppuvuoden-alkuvuosi (some-> urakan-hoitokaudet last first pvm/vuosi)
@@ -394,10 +397,10 @@
           [:div.status-viesti.ei-muutoksia
            "Ei tallennettuja muutoksia"])]]]
 
-     [tallennus-painikkeet e! app tallennus-kesken? tallennustila? yksikkohintaiset-tyot grid-rivit
+     [tallennus-painikkeet e! app yksikkohintaiset-tyot grid-rivit
       (not onko-viimeinen-vuosi?)]
 
-     [tehtava-taulukko e! haku-kaynnissa? tallennustila? grid-rivit avatut-tehtavaryhmat urakan-indeksi urakan-perusluku]
+     [tehtava-taulukko e! app grid-rivit avatut-tehtavaryhmat urakan-indeksi urakan-perusluku]
      [debug/debug app]]))
 
 (defn- yksikkohinnat*
@@ -420,8 +423,7 @@
       (komp/ulos ulos)
       (fn [e! app]
         [yksikkohinnat-nakyma
-         e!
-         (assoc app :urakka urakka)]))))
+         e! app]))))
 
 (defn yksikkohinnat []
   [tuck urakka-tila/yksikkohinnat yksikkohinnat*])
