@@ -1329,7 +1329,8 @@ BEGIN
             hjpalkkio_hoitokausi_yht + 
             muutostyo_hoitokausi_yht +
             kaikki_rahavaraukset_hoitokausi_yht + 
-            muut_kulut_hoitokausi_yht;
+            muut_kulut_hoitokausi_yht +
+            pysyvat_muutokset_hoitokausi_yht;
     
     -- Tavoitehinta valittu kk
     -- Nykyään tällä ei ole mitään tekemistä tavoitehinnan kanssa. Vaan tässä lasketaan yhteen kaikki kulut
