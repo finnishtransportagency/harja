@@ -58,7 +58,6 @@ ORDER BY viimeisin_muokkaus DESC NULLS LAST,
 -- Päivittää urakan hoitokauden yksikkohintaiset tyot
 UPDATE yksikkohintainen_tyo
 SET maara                           = :maara,
-    yksikko                         = :yksikko,
     yksikkohinta                    = :yksikkohinta,
     indeksi_kaytossa                = :indeksi_kaytossa,
     indeksikorjattu_yksikkohinta    = :indeksikorjattu_yksikkohinta,
