@@ -241,7 +241,7 @@
       (finally
         (u (str "DELETE FROM valitavoite
                  WHERE urakka = " urakka-id
-              " AND nimi LIKE 'Kojelauta %'"))))))
+             " AND nimi LIKE 'Kojelauta %'"))))))
 
 (deftest tieturvallisuuspeiton-kooste-kayttaa-jaksojen-summia-ja-uutta-versiota
   (let [urakka-id (hae-raahen-maanteiden-hoitourakan-2023-2028-id)
@@ -286,7 +286,7 @@
       (finally
         (u (str "DELETE FROM tieturvallisuuden_tarkastuspeitto
                  WHERE urakka = " urakka-id
-              " AND jakso_alku IN (TIMESTAMP '2024-10-01', TIMESTAMP '2024-10-15')"))))))
+             " AND jakso_alku IN (TIMESTAMP '2024-10-01', TIMESTAMP '2024-10-15')"))))))
 
 (deftest kojelauta-hylkaa-virheellisen-mittaririvin
   (with-redefs [kojelauta-kyselyt/hae-hoidon-urakat-kojelautaan
@@ -357,7 +357,7 @@
             parametrit)))
     (u (str "DELETE FROM tieturvallisuuden_tarkastuspeitto
               WHERE urakka = " urakka-id
-            " AND jakso_alku = TIMESTAMP '2024-10-01'"))))
+         " AND jakso_alku = TIMESTAMP '2024-10-01'"))))
 
 (deftest tieturvallisuuspeiton-peittokartta-vertaa-tallennettua-nykyiseen
   (let [urakka-id (hae-kajaanin-maanteiden-hoitourakan-2025-2030-id)
@@ -370,7 +370,7 @@
                       {:urakka_id urakka-id
                        :jakso_alku jakso-alku
                        :jakso_loppu jakso-loppu
-                      :karttageometriat false}))]
+                       :karttageometriat false}))]
     (try
       (i (format
            "INSERT INTO tieturvallisuuden_tarkastuspeitto
@@ -411,7 +411,7 @@
       (finally
         (u (str "DELETE FROM tieturvallisuuden_tarkastuspeitto
                  WHERE urakka = " urakka-id
-               " AND jakso_alku = TIMESTAMP '2025-10-01'
+             " AND jakso_alku = TIMESTAMP '2025-10-01'
                AND laskentaversio = 99"))))))
 
 (deftest tieturvallisuuspeiton-peittokartta-validoi-haun

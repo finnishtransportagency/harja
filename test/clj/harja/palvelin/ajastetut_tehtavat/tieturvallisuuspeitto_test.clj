@@ -1,5 +1,6 @@
 (ns harja.palvelin.ajastetut-tehtavat.tieturvallisuuspeitto-test
-  (:require [clojure.test :refer [deftest is use-fixtures]]
+  (:require [clojure.java.jdbc :as jdbc]
+            [clojure.test :refer [deftest is use-fixtures]]
             [com.stuartsierra.component :as component]
             [harja.palvelin.ajastetut-tehtavat.tieturvallisuuspeitto :as tieturvallisuuspeitto]
             [harja.palvelin.komponentit.tietokanta :as tietokanta]
@@ -93,9 +94,10 @@
       (u "UPDATE tieturvallisuusverkko
              SET geometria = ST_GeomFromText('LINESTRING(0 0, 1500 0)'),
                  pituus = 1500,
-                 luotu = NOW()
+                 luotu = TIMESTAMP '2099-01-01'
            WHERE tie = 4
-             AND aosa = 1")
+             AND aosa = 1
+             AND ST_Equals(geometria, ST_GeomFromText('LINESTRING(0 0, 1000 0)'))")
       (tieturvallisuuspeitto/laske-laskettavat-jaksot db laskenta-aika)
       (is (= 1000M
              (ffirst
@@ -109,7 +111,16 @@
                       muokattu = NOW()
                 WHERE urakka = " urakka-id
              " AND aika = TIMESTAMP '2023-10-10 12:00:00'"))
-      (is (= 1 (tieturvallisuuspeitto/laske-laskettavat-jaksot db laskenta-aika)))
+      (is (= 1 (tieturvallisuuspeitto/laske-laskettavat-jaksot
+                 db #inst "2023-11-15T00:00:00.000-00:00"
+                 {:urakka-id urakka-id
+                  :hoitokauden-alkuvuosi 2023
+                  :yoajon-alku #inst "2023-11-15T00:00:00.000-00:00"})))
+      (is (true? (ffirst (q (str "SELECT verkko_luotu = TIMESTAMP '2099-01-01'
+                                  FROM tieturvallisuuden_tarkastuspeitto
+                                 WHERE urakka = " urakka-id
+                             " AND jakso_alku = DATE '2023-10-01'"))))
+          "Tarkastusmuutoksesta laskettu vanha jakso tallentaa uuden verkon ajankohdan")
       (is (= 0M
              (ffirst
                (q (str "SELECT tarkka_pituus
@@ -125,8 +136,123 @@
         (u (str "DELETE FROM tarkastus WHERE urakka = " urakka-id
                 " AND aika BETWEEN TIMESTAMP '2023-10-10' AND TIMESTAMP '2023-10-16'"))
         (u "DELETE FROM tieturvallisuusverkko
-              WHERE tie = 4 AND aosa = 1 AND ST_Equals(geometria, ST_GeomFromText('LINESTRING(0 0, 1000 0)'))")
+              WHERE tie = 4 AND aosa = 1
+                AND (ST_Equals(geometria, ST_GeomFromText('LINESTRING(0 0, 1000 0)'))
+                     OR ST_Equals(geometria, ST_GeomFromText('LINESTRING(0 0, 1500 0)')))")
         (u (str "UPDATE urakka SET alue = ST_GeomFromText('" alkuperainen-alue "') WHERE id = " urakka-id))))))
+
+(defn luo-peittoajon-testitarkastukset! [urakka-id luoja]
+  (u (str "INSERT INTO tarkastus
+           (urakka, aika, tyyppi, lahde, sijainti, poistettu,
+            laadunalitus, nayta_urakoitsijalle, luoja, luotu)
+           VALUES (" urakka-id ", '2023-10-04', 'tieturvallisuus', 'harja-ui',
+                   ST_GeomFromText('LINESTRING(0 0, 10 0)'), FALSE, FALSE, FALSE, " luoja ", '2023-10-03'),
+                  (" urakka-id ", '2023-10-05', 'tieturvallisuus', 'harja-ui',
+                   ST_GeomFromText('LINESTRING(0 0, 20 0)'), FALSE, FALSE, FALSE, " luoja ", '2023-10-02')"))
+  (mapv :id (q-map (str "SELECT id FROM tarkastus WHERE urakka = " urakka-id
+                     " AND aika IN ('2023-10-04', '2023-10-05') ORDER BY aika"))))
+
+(deftest vanhat-lasketut-jaksot-paivittyvat-tarkastuksen-siirron-ja-poiston-jalkeen
+  (let [db (:db jarjestelma)
+        urakka-id (hae-raahen-maanteiden-hoitourakan-2023-2028-id)
+        luoja (hae-kayttajan-id-kayttajanimella "Integraatio")
+        laskenta-aika #inst "2023-10-31T12:00:00.000-00:00"
+        rajaus {:urakka-id urakka-id :hoitokauden-alkuvuosi 2023}
+        yoajon-rajaus (assoc rajaus :yoajon-alku #inst "2023-10-31T00:00:00.000-00:00")
+        idt (luo-peittoajon-testitarkastukset! urakka-id luoja)
+        tarkastusmaarat #(mapv :tarkastuksia
+                           (q-map (str "SELECT tarkastuksia FROM tieturvallisuuden_tarkastuspeitto
+                                        WHERE urakka = " urakka-id " AND jakso_alku IN ('2023-10-01', '2023-10-15')
+                                        ORDER BY jakso_alku")))]
+    (try
+      (is (= 2 (tieturvallisuuspeitto/laske-laskettavat-jaksot db laskenta-aika rajaus)))
+      (is (= [2 0] (tarkastusmaarat)))
+      (u (str "UPDATE tarkastus SET aika = '2023-10-16', muokattu = NOW() WHERE id = " (second idt)))
+      (is (= 2 (tieturvallisuuspeitto/laske-laskettavat-jaksot db laskenta-aika yoajon-rajaus)))
+      (is (= [1 1] (tarkastusmaarat)))
+      (is (zero? (tieturvallisuuspeitto/laske-laskettavat-jaksot db laskenta-aika yoajon-rajaus)))
+      (u (str "UPDATE tarkastus SET tyyppi = 'tiesto', muokattu = NOW() WHERE id = " (second idt)))
+      (is (= 1 (tieturvallisuuspeitto/laske-laskettavat-jaksot db laskenta-aika yoajon-rajaus)))
+      (is (= [1 0] (tarkastusmaarat)))
+      (u (str "UPDATE tarkastus SET poistettu = TRUE, muokattu = NOW() WHERE id = " (first idt)))
+      (is (= 1 (tieturvallisuuspeitto/laske-laskettavat-jaksot db laskenta-aika yoajon-rajaus)))
+      (is (= [0 0] (tarkastusmaarat)))
+      (is (zero? (tieturvallisuuspeitto/laske-laskettavat-jaksot db laskenta-aika yoajon-rajaus)))
+      (u (str "UPDATE tarkastus SET poistettu = FALSE, muokattu = NOW() WHERE id = " (first idt)))
+      (is (= 1 (tieturvallisuuspeitto/laske-laskettavat-jaksot db laskenta-aika yoajon-rajaus)))
+      (is (= [1 0] (tarkastusmaarat)))
+      (u (str "UPDATE tarkastus SET tyyppi = 'tieturvallisuus', aika = '2023-10-15 23:59:59.999999', muokattu = NOW() WHERE id = " (second idt)))
+      (is (= 1 (tieturvallisuuspeitto/laske-laskettavat-jaksot db laskenta-aika yoajon-rajaus)))
+      (is (= [2 0] (tarkastusmaarat)))
+      (u (str "UPDATE tarkastus SET aika = '2023-10-16 00:00:00', muokattu = NOW() WHERE id = " (second idt)))
+      (is (= 2 (tieturvallisuuspeitto/laske-laskettavat-jaksot db laskenta-aika yoajon-rajaus)))
+      (is (= [1 1] (tarkastusmaarat)))
+      (is (zero? (tieturvallisuuspeitto/laske-laskettavat-jaksot db laskenta-aika yoajon-rajaus)))
+      (finally
+        (u (str "DELETE FROM tieturvallisuuden_tarkastuspeitto WHERE urakka = " urakka-id))
+        (doseq [id idt]
+          (u (str "DELETE FROM tarkastus WHERE id = " id)))))))
+
+(deftest ennen-laskentaa-alkanut-ja-sen-jalkeen-sitoutunut-muutos-loytyy
+  (let [db (:db jarjestelma)
+        urakka-id (hae-raahen-maanteiden-hoitourakan-2023-2028-id)
+        luoja (hae-kayttajan-id-kayttajanimella "Integraatio")
+        laskenta-aika #inst "2023-10-17T12:00:00.000-00:00"
+        rajaus {:urakka-id urakka-id :hoitokauden-alkuvuosi 2023}
+        yoajon-rajaus (assoc rajaus :yoajon-alku #inst "2023-10-17T00:00:00.000-00:00")
+        idt (luo-peittoajon-testitarkastukset! urakka-id luoja)]
+    (try
+      (is (= 1 (tieturvallisuuspeitto/laske-laskettavat-jaksot db laskenta-aika rajaus)))
+      (jdbc/with-db-transaction [yhteys db]
+        (jdbc/query yhteys ["SELECT CURRENT_TIMESTAMP"])
+        (u (str "UPDATE tarkastus SET muokattu = NOW() WHERE id = " (second idt)))
+        (is (= 1 (tieturvallisuuspeitto/laske-laskettavat-jaksot db laskenta-aika yoajon-rajaus)))
+        (jdbc/execute! yhteys ["UPDATE tarkastus SET sijainti = ST_GeomFromText('LINESTRING(0 0, 30 0)'), muokattu = CURRENT_TIMESTAMP WHERE id = ?" (first idt)]))
+      (is (true? (ffirst (q (str "SELECT (EXTRACT(EPOCH FROM t.muokattu) * 1000000)::bigint < p.tarkastusten_muutos
+                                  FROM tarkastus t JOIN tieturvallisuuden_tarkastuspeitto p ON p.urakka = t.urakka
+                                  WHERE t.id = " (first idt) " AND p.jakso_alku = '2023-10-01'")))))
+      (is (= 1 (tieturvallisuuspeitto/laske-laskettavat-jaksot db laskenta-aika yoajon-rajaus)))
+      (is (zero? (tieturvallisuuspeitto/laske-laskettavat-jaksot db laskenta-aika yoajon-rajaus)))
+      (finally
+        (u (str "DELETE FROM tieturvallisuuden_tarkastuspeitto WHERE urakka = " urakka-id))
+        (doseq [id idt]
+          (u (str "DELETE FROM tarkastus WHERE id = " id)))))))
+
+(deftest keskeytys-ja-laskennan-jalkeinen-muutos-eivat-kadota-paivitysta
+  (let [db (:db jarjestelma)
+        urakka-id (hae-raahen-maanteiden-hoitourakan-2023-2028-id)
+        luoja (hae-kayttajan-id-kayttajanimella "Integraatio")
+        idt (luo-peittoajon-testitarkastukset! urakka-id luoja)
+        laskenta-aika #inst "2023-10-17T12:00:00.000-00:00"
+        rajaus {:urakka-id urakka-id :hoitokauden-alkuvuosi 2023}
+        yoajon-rajaus (assoc rajaus :yoajon-alku #inst "2023-10-17T00:00:00.000-00:00")
+        tarkastusmaara #(ffirst (q (str "SELECT tarkastuksia FROM tieturvallisuuden_tarkastuspeitto
+                                       WHERE urakka = " urakka-id " AND jakso_alku = '2023-10-01'")))
+        laske-jakso q/laske-urakan-jakso]
+    (try
+      (is (= 1 (tieturvallisuuspeitto/laske-laskettavat-jaksot db laskenta-aika rajaus)))
+      (u (str "UPDATE tarkastus SET poistettu = TRUE, muokattu = NOW() WHERE id = " (first idt)))
+      (with-redefs [q/tallenna-urakan-jakso! (fn [& _] (throw (ex-info "Keskeytetty" {})))]
+        (is (thrown-with-msg? clojure.lang.ExceptionInfo #"laskenta epäonnistui"
+              (tieturvallisuuspeitto/laske-laskettavat-jaksot db laskenta-aika yoajon-rajaus))))
+      (is (= 2 (tarkastusmaara)))
+      (is (= 1 (tieturvallisuuspeitto/laske-laskettavat-jaksot db laskenta-aika yoajon-rajaus)))
+      (is (= 1 (tarkastusmaara)))
+      (u (str "UPDATE tarkastus SET poistettu = TRUE, muokattu = NOW() WHERE id = " (second idt)))
+      (with-redefs [q/laske-urakan-jakso
+                    (fn [yhteys parametrit]
+                      (let [tulos (laske-jakso yhteys parametrit)]
+                        (u (str "UPDATE tarkastus SET poistettu = FALSE, muokattu = NOW() WHERE id = " (first idt)))
+                        tulos))]
+        (is (= 1 (tieturvallisuuspeitto/laske-laskettavat-jaksot db laskenta-aika yoajon-rajaus))))
+      (is (= 0 (tarkastusmaara)))
+      (is (= 1 (tieturvallisuuspeitto/laske-laskettavat-jaksot db laskenta-aika yoajon-rajaus)))
+      (is (= 1 (tarkastusmaara)))
+      (is (zero? (tieturvallisuuspeitto/laske-laskettavat-jaksot db laskenta-aika yoajon-rajaus)))
+      (finally
+        (u (str "DELETE FROM tieturvallisuuden_tarkastuspeitto WHERE urakka = " urakka-id))
+        (doseq [id idt]
+          (u (str "DELETE FROM tarkastus WHERE id = " id)))))))
 
 (deftest laskenta-aika-on-validoitava
   (is (thrown-with-msg?
@@ -158,6 +284,7 @@
                :api_tarkastuksia 0
                :ui_tarkastuksia 0
                :puutteellisia_tarkastuksia 0
+               :tarkastusten_tiiviste (apply str (repeat 64 "0"))
                :laskennan_tila "ei-vaadittua-verkkoa"}]
     (with-redefs [q/hae-laskettavat-jaksot (fn [_db _parametrit] jaksot)
                   q/laske-urakan-jakso (fn [_db _parametrit] [tulos])
@@ -175,6 +302,34 @@
               :laskettavia-yhteensa 3
               :laskettavia-jaljella 1}
             @edistyminen)))))
+
+(deftest laskentatulos-validoi-tiivisteen-ennen-tallennusta
+  (let [db (:db jarjestelma)
+        jakso {:urakka-id 1 :jakso-alku #inst "2023-10-01T00:00:00.000-00:00"
+               :jakso-loppu #inst "2023-10-15T00:00:00.000-00:00"}
+        tiiviste (apply str (repeat 64 "a"))
+        tulos {:vaadittu_pituus 0 :tarkka_pituus 0 :toleroitu_pituus 0
+               :tarkka_pois_suljettu_pituus 0 :toleroitu_pois_suljettu_pituus 0
+               :tarkastuksia 0 :api_tarkastuksia 0 :ui_tarkastuksia 0
+               :puutteellisia_tarkastuksia 0 :laskennan_tila "ei-tarkastuksia"}
+        palautettava (atom nil)
+        tallennetut (atom [])
+        suorita #(tieturvallisuuspeitto/laske-laskettavat-jaksot db #inst "2023-10-17T00:00:00.000-00:00")]
+    (with-redefs [q/hae-laskettavat-jaksot (fn [& _] [jakso])
+                  q/laske-urakan-jakso (fn [& _] [@palautettava])
+                  q/tallenna-urakan-jakso! (fn [_ tiedot] (swap! tallennetut conj tiedot))]
+      (doseq [virheellinen [nil {:arvo tiiviste}]]
+        (reset! palautettava (assoc tulos :tarkastusten_tiiviste virheellinen))
+        (try
+          (suorita)
+          (is false "Virheellistä tiivistettä ei saa tallentaa")
+          (catch clojure.lang.ExceptionInfo e
+            (is (= :tarkastusten_tiiviste (:kentta (ex-data (.getCause e)))))))
+        (is (empty? @tallennetut)))
+      (reset! palautettava (assoc tulos :tarkastusten_tiiviste tiiviste))
+      (is (= 1 (suorita)))
+      (is (= tiiviste (:tarkastusten_tiiviste (first @tallennetut))))
+      (is (= (:urakka-id jakso) (:urakka_id (first @tallennetut)))))))
 
 (deftest virhe-osoittaa-epaonnistuneen-urakka-jakson
   (let [db (:db jarjestelma)

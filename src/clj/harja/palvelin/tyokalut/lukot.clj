@@ -12,10 +12,10 @@
   (let [rivi (when (and (sequential? rivit) (= 1 (count rivit))) (first rivit))]
     (when-not (and (map? rivi) (boolean? (get rivi kentta)))
       (throw (ex-info (str "Istuntolukon " kuvaus " ei sisällä yhtä totuusarvoa")
-                      {:kentta kentta
-                       :odotettu "yksi rivi, jossa totuusarvo"
-                       :tuloksen-tyyppi (type rivit)
-                       :arvon-tyyppi (type (get rivi kentta))})))
+               {:kentta kentta
+                :odotettu "yksi rivi, jossa totuusarvo"
+                :tuloksen-tyyppi (type rivit)
+                :arvon-tyyppi (type (get rivi kentta))})))
     (get rivi kentta)))
 
 (defn- katkaise-yhteys! [yhteys virhe]
@@ -29,10 +29,10 @@
 (defn aja-istuntolukolla [db tunniste suorita]
   (when-not (and (string? tunniste) (not (str/blank? tunniste)))
     (throw (ex-info "Istuntolukon tunnisteen on oltava epätyhjä merkkijono"
-                    {:kentta :tunniste :tyyppi (type tunniste)})))
+             {:kentta :tunniste :tyyppi (type tunniste)})))
   (when-not (fn? suorita)
     (throw (ex-info "Istuntolukon suorita-kentän on oltava funktio"
-                    {:kentta :suorita :tyyppi (type suorita)})))
+             {:kentta :suorita :tyyppi (type suorita)})))
   (jdbc/with-db-connection [yhteys db]
     (let [nimiavaruus "harja.ajot"
           saatu (try

@@ -35,9 +35,9 @@
 (def tila (atom {:urakat []
                  :tieturvallisuus-erittely-haku? false
                  :tieturvallisuus-peittokartta {:tila :suljettu
-                                                 :nakyvat-tasot #{}
-                                                 :muutosilmoitus-nakyvilla? false
-                                                 :vertailu-auki? false}
+                                                :nakyvat-tasot #{}
+                                                :muutosilmoitus-nakyvilla? false
+                                                :vertailu-auki? false}
                  :valinnat {:urakkatyyppi {:nimi "Hoito" :arvo :hoito}
                             :evkt []
                             :urakat #{}
@@ -240,27 +240,27 @@
 
 (def +peittokarttatasot+
   {:vaadittu-verkko {:otsikko "Vaadittu verkko"
-                    :vari "#404040"
-                    :leveys 2
-                    :katkoviiva [10 5]}
+                     :vari "#404040"
+                     :leveys 2
+                     :katkoviiva [10 5]}
    :tarkastusreitit {:otsikko "Raakatarkastusreitit"
-                    :vari "#005eb8"
-                    :leveys 5}
+                     :vari "#005eb8"
+                     :leveys 5}
    :tarkka-peitto {:otsikko "Tarkka peitto"
-                  :vari "#007a3d"
-                  :leveys 6}
+                   :vari "#007a3d"
+                   :leveys 6}
    :toleroitu-peitto {:otsikko "Toleranssipeitto"
-                     :vari "#f28e00"
-                     :leveys 7
-                     :katkoviiva [3 4]}
+                      :vari "#f28e00"
+                      :leveys 7
+                      :katkoviiva [3 4]}
    :kattamaton-verkko {:otsikko "Kattamaton verkko"
-                     :vari "#d8292f"
-                     :leveys 4
-                     :katkoviiva [8 4]}
+                       :vari "#d8292f"
+                       :leveys 4
+                       :katkoviiva [8 4]}
    :pois-suljettu-verkko {:otsikko "20 000-sarjan pois suljettu verkko"
-                         :vari "#6f2c91"
-                         :leveys 4
-                         :katkoviiva [2 3]}})
+                          :vari "#6f2c91"
+                          :leveys 4
+                          :katkoviiva [2 3]}})
 
 (def +peittokarttatasojen-tunnisteet+ (set (keys +peittokarttatasot+)))
 
@@ -308,14 +308,14 @@
   ([app]
    (erittelyparametrit app nil))
   ([app urakka-id]
-  (let [valitut-evkt (get-in app [:valinnat :evkt])]
-    {:hoitokauden-alkuvuosi (get-in app [:valinnat :urakkavuosi])
-     :urakka-idt (if urakka-id
-                   #{urakka-id}
-                   (into #{} (map :id (get-in app [:valinnat :urakat]))))
-     :evk-idt (if-let [evk-id @nav/valittu-hallintayksikko-id]
-                #{evk-id}
-                (into #{} (map :id valitut-evkt)))})))
+   (let [valitut-evkt (get-in app [:valinnat :evkt])]
+     {:hoitokauden-alkuvuosi (get-in app [:valinnat :urakkavuosi])
+      :urakka-idt (if urakka-id
+                    #{urakka-id}
+                    (into #{} (map :id (get-in app [:valinnat :urakat]))))
+      :evk-idt (if-let [evk-id @nav/valittu-hallintayksikko-id]
+                 #{evk-id}
+                 (into #{} (map :id valitut-evkt)))})))
 
 (def +erittely-kentat+
   [["Elinvoimakeskus" :evk-nimi]
@@ -340,8 +340,8 @@
 
 (defn- csv-kentta [arvo]
   (str "\""
-       (str/replace (if (nil? arvo) "" (str arvo)) "\"" "\"\"")
-       "\""))
+    (str/replace (if (nil? arvo) "" (str arvo)) "\"" "\"\"")
+    "\""))
 
 (defn erittely-csv [rivit]
   (let [muunna (fn [rivi [_ avain muunnos]]
@@ -356,7 +356,7 @@
   (let [linkki (.createElement js/document "a")
         sisalto (erittely-csv rivit)
         url (str "data:text/csv;charset=utf-8,"
-                 (.encodeURIComponent js/window sisalto))]
+              (.encodeURIComponent js/window sisalto))]
     (.setAttribute linkki "href" url)
     (.setAttribute linkki "download" "harja-tieturvallisuuspeitto.csv")
     (.appendChild (.-body js/document) linkki)

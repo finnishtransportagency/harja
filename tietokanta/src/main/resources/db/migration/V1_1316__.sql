@@ -98,3 +98,43 @@ ALTER TABLE ajastetut_tehtavat
 CREATE INDEX ajastetut_tehtavat_jatkuva_ajo_idx
     ON ajastetut_tehtavat (tyyppi, luotu DESC)
     WHERE tila IS NOT NULL;
+
+
+ALTER TABLE jarjestelman_asetukset
+    ADD COLUMN tieturvallisuuspeiton_yoajon_alku TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP;
+
+COMMENT ON COLUMN jarjestelman_asetukset.tieturvallisuuspeiton_yoajon_alku IS
+    'Yöajo käsittelee jaksot, jotka tulevat laskentakelpoisiksi aikaisintaan tästä ajankohdasta.';
+
+ALTER TABLE tieturvallisuuden_tarkastuspeitto
+    ADD COLUMN tarkastusten_tiiviste TEXT
+        CHECK (tarkastusten_tiiviste IS NULL OR tarkastusten_tiiviste ~ '^[0-9a-f]{64}$');
+
+COMMENT ON COLUMN tieturvallisuuden_tarkastuspeitto.tarkastusten_tiiviste IS
+    'Laskennassa käytetyn aktiivisen tarkastusjoukon SHA-256-tiiviste. NULL tarkoittaa ennen käyttöönottoa laskettua tulosta.';
+
+CREATE FUNCTION tieturvallisuuspeiton_tarkastustiiviste(
+    urakka_id INTEGER, jakso_alku TIMESTAMP, jakso_loppu TIMESTAMP
+) RETURNS TEXT
+LANGUAGE SQL STABLE AS $$
+    SELECT encode(sha256(convert_to(COALESCE(string_agg(
+        r.tiiviste, '' ORDER BY r.id, r.tiiviste), ''), 'UTF8')), 'hex')
+    FROM (
+        SELECT t.id, encode(sha256(convert_to(jsonb_build_array(
+            t.id, t.aika, t.luotu, t.muokattu, t.lahde,
+            encode(ST_AsEWKB(t.sijainti), 'hex'),
+            encode(ST_AsEWKB(t.alkuperainen_sijainti), 'hex')
+        )::TEXT, 'UTF8')), 'hex') AS tiiviste
+        FROM tarkastus t
+        WHERE t.urakka = urakka_id
+          AND t.tyyppi = 'tieturvallisuus'::tarkastustyyppi
+          AND t.poistettu IS NOT TRUE
+          AND t.lahde IN ('harja-api', 'harja-ui')
+          AND t.aika >= CASE
+              WHEN jakso_alku = make_timestamp(EXTRACT(YEAR FROM jakso_alku)::INTEGER, 10, 1, 0, 0, 0)
+                  THEN jakso_alku
+              ELSE jakso_alku + INTERVAL '24 hours'
+          END
+          AND t.aika < jakso_loppu + INTERVAL '24 hours'
+    ) r
+$$;

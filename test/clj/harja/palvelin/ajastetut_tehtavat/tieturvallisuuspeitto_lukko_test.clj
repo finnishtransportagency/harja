@@ -124,7 +124,8 @@
         tulos {:vaadittu_pituus 0 :tarkka_pituus 0 :toleroitu_pituus 0
                :tarkka_pois_suljettu_pituus 0 :toleroitu_pois_suljettu_pituus 0
                :tarkastuksia 0 :api_tarkastuksia 0 :ui_tarkastuksia 0
-               :puutteellisia_tarkastuksia 0 :laskennan_tila "ei-tarkastuksia"}]
+               :puutteellisia_tarkastuksia 0 :laskennan_tila "ei-tarkastuksia"
+               :tarkastusten_tiiviste (apply str (repeat 64 "0"))}]
     (with-redefs [ajastettu-tehtava/ajasta-paivittain (fn [_ toiminto] (reset! ajastettu toiminto) (fn []))
                   jdbc/query (fn [& _] [{:yoajon_alku raja}])
                   lukitus/aja-istuntolukolla (fn [db _ suorita] (suorita db))

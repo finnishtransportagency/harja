@@ -29,6 +29,7 @@
 (s/def ::laskennan_tila
   #{"valmis" "puutteellinen" "ei-vaadittua-verkkoa" "ei-tarkastuksia"})
 (s/def ::tarkastusten_muutos (s/nilable nat-int?))
+(s/def ::tarkastusten_tiiviste (s/and string? #(boolean (re-matches #"[0-9a-f]{64}" %))))
 (s/def ::verkko_luotu (s/nilable inst?))
 (s/def ::urakka-id pos-int?)
 (s/def ::evk-id pos-int?)
@@ -63,7 +64,7 @@
   (s/keys :req-un [::vaadittu_pituus ::tarkka_pituus ::toleroitu_pituus
                    ::tarkka_pois_suljettu_pituus ::toleroitu_pois_suljettu_pituus
                    ::tarkastuksia ::api_tarkastuksia ::ui_tarkastuksia
-                   ::puutteellisia_tarkastuksia ::laskennan_tila]
+                   ::puutteellisia_tarkastuksia ::laskennan_tila ::tarkastusten_tiiviste]
           :opt-un [::tarkastusten_muutos ::verkko_luotu]))
 (s/def ::laskettava-jakso
   (s/keys :req-un [::urakka-id ::jakso-alku ::jakso-loppu]))
@@ -85,6 +86,10 @@
   jakso)
 
 (defn- varmista-laskentatulos! [tulos]
+  (when-not (s/valid? ::tarkastusten_tiiviste (:tarkastusten_tiiviste tulos))
+    (throw (ex-info "Tarkastusten tiivisteen on oltava 64-merkkinen SHA-256-tiiviste"
+                    {:kentta :tarkastusten_tiiviste
+                     :saatu-tyyppi (some-> (:tarkastusten_tiiviste tulos) type str)})))
   (when-not (s/valid? ::laskentatulos tulos)
     (throw (ex-info "Tieturvallisuuspeiton laskentatulos ei vastaa odotettua muotoa"
                     {:selitys (s/explain-data ::laskentatulos tulos)})))

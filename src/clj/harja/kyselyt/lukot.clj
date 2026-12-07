@@ -6,7 +6,7 @@
   {:positional? true})
 
 (declare aseta-lukko avaa-lukko uudista-lukko vapauta-lukko
-         varaa-istuntolukko vapauta-istuntolukko)
+  varaa-istuntolukko vapauta-istuntolukko)
 
 (defn varaa-lukko! [db tunniste aikaraja]
   (let [omistaja (str (UUID/randomUUID))]

@@ -109,9 +109,23 @@ SET vaadittu_pituus = EXCLUDED.vaadittu_pituus,
     muokkaaja = EXCLUDED.muokkaaja,
     muokattu = CURRENT_TIMESTAMP;
 
+-- Tarkastusten API:n testijärjestelmä saa oikeuden vain tähän testiurakkaan.
+INSERT INTO kayttajan_lisaoikeudet_urakkaan (kayttaja, urakka, luoja, luotu, muokkaaja, muokattu)
+SELECT k.id, u.id, i.id, CURRENT_TIMESTAMP, i.id, CURRENT_TIMESTAMP
+FROM kayttaja k
+CROSS JOIN urakka u
+CROSS JOIN kayttaja i
+WHERE k.kayttajanimi = 'yit-rakennus'
+  AND u.nimi = 'POP MHU Kajaani 2025-2030'
+  AND i.kayttajanimi = 'Integraatio'
+ON CONFLICT (urakka, kayttaja) DO NOTHING;
+
 -- Kajaanin MHU:n pysyvä yöajotesti:
 -- API-reitti on 50 m sivussa 22-tien osuudesta, ja UI-reitti osuu sekä
--- vaadittuun tieverkkoon että 20000-sarjan verkkoon.
+-- vaadittuun tieverkkoon että 20000-sarjan verkkoon. Molemmat alkavat
+-- ensimmäisellä jaksolla; API-reitin voi siirtää toiselle jaksolle ja poistaa
+-- sieltä viimeisenä tarkastuksena tunnisteella 2637009. Yllä olevat tulokset
+-- kattavat molemmat jaksot.
 WITH testiurakka AS (
     SELECT id, alue
     FROM urakka
@@ -135,6 +149,7 @@ INSERT INTO tarkastus (
     aika,
     tyyppi,
     lahde,
+    ulkoinen_id,
     sijainti,
     alkuperainen_sijainti,
     havainnot,
@@ -149,6 +164,7 @@ SELECT
     TIMESTAMP '2025-10-14 12:00:00',
     'tieturvallisuus'::tarkastustyyppi,
     'harja-api'::lahde,
+    2637009,
     r.reitti,
     ST_Translate(r.reitti, 0, 50),
     'HARJA-2637: Kajaanin pysyvä API-tieturvallisuusreitti',

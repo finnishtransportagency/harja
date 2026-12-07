@@ -53,16 +53,16 @@
 
 (defn nayta-ajastukset* [e! _app]
   (if
-   (oikeudet/voi-kirjoittaa? oikeudet/hallinta-toteumatyokalu)
+    (oikeudet/voi-kirjoittaa? oikeudet/hallinta-toteumatyokalu)
     (komp/luo
-     (komp/sisaan-ulos
-      #(e! (ajastukset-tiedot/->AloitaAjastustenTilaseuranta))
-      #(e! (ajastukset-tiedot/->LopetaAjastustenTilaseuranta)))
-     (fn [e! app]
-       [:div
-        [debug/debug app]
-        [:h2 "Aja käsin erilaisia yöllisiä ja muita ajastuksia."]
-        [ajastukset-listattuna e! app]]))
+      (komp/sisaan-ulos
+        #(e! (ajastukset-tiedot/->AloitaAjastustenTilaseuranta))
+        #(e! (ajastukset-tiedot/->LopetaAjastustenTilaseuranta)))
+      (fn [e! app]
+        [:div
+         [debug/debug app]
+         [:h2 "Aja käsin erilaisia yöllisiä ja muita ajastuksia."]
+         [ajastukset-listattuna e! app]]))
     [:div "Ei oikeuksia"]))
 
 (defn nayta-ajastukset []

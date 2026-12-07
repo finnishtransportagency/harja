@@ -86,7 +86,7 @@
       (= :urakka kohde) (assoc :urakka-id valittu-urakka-id)
       (= :elinvoimakeskus kohde) (assoc :evk-id valittu-evk-id)
       valittu-hoitovuosi (assoc :hoitokauden-alkuvuosi
-                                valittu-hoitovuosi))))
+                           valittu-hoitovuosi))))
 
 (defn- palauta-historiarajaus [historiataytto vastaus]
   (let [kaytettava-historiatila? (not (:aloitustiedot-ladattu?
@@ -98,33 +98,33 @@
         (some-> (:maksimikesto-sekunteina viimeisin-ajo) (/ 60))
         oletus-maksimiaika
         (some-> (:oletus-historiatayton-maksimikesto-sekunteina vastaus)
-                (/ 60))]
+          (/ 60))]
     (-> historiataytto
-        (merge
-         {:kaynnissa? (ajastukset-domain/historiatayton-kaynnissa?
+      (merge
+        {:kaynnissa? (ajastukset-domain/historiatayton-kaynnissa?
                        viimeisin-ajo)
-          :pysaytys-pyydetty? false
-          :urakat (:urakat vastaus)
-          :elinvoimakeskukset (:elinvoimakeskukset vastaus)
-          :minimikesto-minuutteina
-          (quot (:historiatayton-minimikesto-sekunteina vastaus) 60)
-          :maksimiaika-minuutteina
-          (quot (:historiatayton-maksimikesto-sekunteina vastaus) 60)
-          :aloitustiedot-ladattu? true
-          :viimeisin-ajo viimeisin-ajo
-          :virheviesti nil})
-        (cond->
-         (and kaytettava-historiatila? kohde)
-          (assoc
-           :kohde kohde
-           :valittu-urakka-id (:urakka-id rajaus)
-           :valittu-evk-id (:evk-id rajaus)
-           :valittu-hoitovuosi
-           (:hoitokauden-alkuvuosi rajaus))
-          (and kaytettava-historiatila?
-               (or maksimikesto oletus-maksimiaika))
-          (assoc :maksimikesto-minuutteina
-                 (or maksimikesto oletus-maksimiaika))))))
+         :pysaytys-pyydetty? false
+         :urakat (:urakat vastaus)
+         :elinvoimakeskukset (:elinvoimakeskukset vastaus)
+         :minimikesto-minuutteina
+         (quot (:historiatayton-minimikesto-sekunteina vastaus) 60)
+         :maksimiaika-minuutteina
+         (quot (:historiatayton-maksimikesto-sekunteina vastaus) 60)
+         :aloitustiedot-ladattu? true
+         :viimeisin-ajo viimeisin-ajo
+         :virheviesti nil})
+      (cond->
+        (and kaytettava-historiatila? kohde)
+        (assoc
+          :kohde kohde
+          :valittu-urakka-id (:urakka-id rajaus)
+          :valittu-evk-id (:evk-id rajaus)
+          :valittu-hoitovuosi
+          (:hoitokauden-alkuvuosi rajaus))
+        (and kaytettava-historiatila?
+          (or maksimikesto oletus-maksimiaika))
+        (assoc :maksimikesto-minuutteina
+          (or maksimikesto oletus-maksimiaika))))))
 
 (extend-protocol tuck/Event
 
@@ -181,22 +181,22 @@
   (process-event [{:keys [vastaus]} app]
     (let [viimeisin-yritys (:viimeisin-yritys vastaus)
           kaynnissa? (and (some? viimeisin-yritys)
-                          (nil? (:onnistunut viimeisin-yritys)))]
+                       (nil? (:onnistunut viimeisin-yritys)))]
       (-> app
-          (update :tieturvallisuuspeitto
-        merge
-        {:haku-kaynnissa? false
-         :kaynnissa? kaynnissa?
-         :urakat (:urakat vastaus)
-                   :erankoko (or (get-in app
-                                         [:tieturvallisuuspeitto :erankoko])
+        (update :tieturvallisuuspeitto
+          merge
+          {:haku-kaynnissa? false
+           :kaynnissa? kaynnissa?
+           :urakat (:urakat vastaus)
+           :erankoko (or (get-in app
+                           [:tieturvallisuuspeitto :erankoko])
                        (:oletus-erankoko vastaus))
-         :laskettavia-yhteensa (:laskettavia-yhteensa vastaus)
-         :viimeisin-yritys viimeisin-yritys
-         :viimeisin-onnistunut (:viimeisin-onnistunut vastaus)
-                   :virheviesti nil})
-          (update :tieturvallisuuspeiton-historiataytto
-                  palauta-historiarajaus vastaus))))
+           :laskettavia-yhteensa (:laskettavia-yhteensa vastaus)
+           :viimeisin-yritys viimeisin-yritys
+           :viimeisin-onnistunut (:viimeisin-onnistunut vastaus)
+           :virheviesti nil})
+        (update :tieturvallisuuspeiton-historiataytto
+          palauta-historiarajaus vastaus))))
 
   HaeTieturvallisuuspeitonAjotiedotEpaonnistui
   (process-event [_ app]
@@ -208,11 +208,11 @@
   (process-event [_ app]
     (let [lopetus-kanava (chan)]
       (tuck/action!
-       (fn [e!]
-         (go-loop []
-           (e! (->HaeTieturvallisuuspeitonAjotiedot))
-           (when-not (first (alts! [lopetus-kanava (timeout 5000)]))
-             (recur)))))
+        (fn [e!]
+          (go-loop []
+            (e! (->HaeTieturvallisuuspeitonAjotiedot))
+            (when-not (first (alts! [lopetus-kanava (timeout 5000)]))
+              (recur)))))
       (assoc app :ajastusten-tilaseurannan-lopetus-kanava lopetus-kanava)))
 
   LopetaAjastustenTilaseuranta
@@ -260,8 +260,8 @@
       :ok
       (viesti/nayta-toast!
         (str "Tieturvallisuuspeiton päivitys onnistui. "
-             (:kasitelty-maara vastaus) " käsiteltyä jaksoa, "
-             (:laskettavia-jaljella vastaus) " jäljellä.")
+          (:kasitelty-maara vastaus) " käsiteltyä jaksoa, "
+          (:laskettavia-jaljella vastaus) " jäljellä.")
         :onnistui)
 
       :lukossa
@@ -288,148 +288,148 @@
       (update app :tieturvallisuuspeitto
         assoc
         :kaynnissa? false
-              :virheviesti virheviesti)))
+        :virheviesti virheviesti)))
 
   ValitseHistoriataytonKohde
   (process-event [{:keys [kohde]} app]
     (update app :tieturvallisuuspeiton-historiataytto
-            assoc
-            :kohde kohde
-            :valittu-urakka-id nil
-            :valittu-evk-id nil
-            :valittu-hoitovuosi nil
-            :virheviesti nil))
+      assoc
+      :kohde kohde
+      :valittu-urakka-id nil
+      :valittu-evk-id nil
+      :valittu-hoitovuosi nil
+      :virheviesti nil))
 
   ValitseHistoriataytonUrakka
   (process-event [{:keys [urakka-id]} app]
     (update app :tieturvallisuuspeiton-historiataytto
-            assoc
-            :valittu-urakka-id urakka-id
-            :valittu-hoitovuosi nil
-            :virheviesti nil))
+      assoc
+      :valittu-urakka-id urakka-id
+      :valittu-hoitovuosi nil
+      :virheviesti nil))
 
   ValitseHistoriataytonElinvoimakeskus
   (process-event [{:keys [evk-id]} app]
     (update app :tieturvallisuuspeiton-historiataytto
-            assoc
-            :valittu-evk-id evk-id
-            :valittu-hoitovuosi nil
-            :virheviesti nil))
+      assoc
+      :valittu-evk-id evk-id
+      :valittu-hoitovuosi nil
+      :virheviesti nil))
 
   ValitseHistoriataytonHoitovuosi
   (process-event [{:keys [hoitovuosi]} app]
     (assoc-in app
-              [:tieturvallisuuspeiton-historiataytto :valittu-hoitovuosi]
-              hoitovuosi))
+      [:tieturvallisuuspeiton-historiataytto :valittu-hoitovuosi]
+      hoitovuosi))
 
   ValitseHistoriataytonMaksimiaika
   (process-event [{:keys [minuutit]} app]
     (assoc-in app
-              [:tieturvallisuuspeiton-historiataytto :maksimikesto-minuutteina]
-              minuutit))
+      [:tieturvallisuuspeiton-historiataytto :maksimikesto-minuutteina]
+      minuutit))
 
   AjaTieturvallisuuspeitonHistoriataytto
   (process-event [_ app]
     (tuck-apurit/post!
-     :aja-tieturvallisuuspeiton-historiataytto
-     (historiatayton-aloitustiedot
-      (:tieturvallisuuspeiton-historiataytto app))
-     {:onnistui ->AjaTieturvallisuuspeitonHistoriatayttoOnnistui
-      :epaonnistui ->AjaTieturvallisuuspeitonHistoriatayttoEpaonnistui
-      :paasta-virhe-lapi? true})
+      :aja-tieturvallisuuspeiton-historiataytto
+      (historiatayton-aloitustiedot
+        (:tieturvallisuuspeiton-historiataytto app))
+      {:onnistui ->AjaTieturvallisuuspeitonHistoriatayttoOnnistui
+       :epaonnistui ->AjaTieturvallisuuspeitonHistoriatayttoEpaonnistui
+       :paasta-virhe-lapi? true})
     (update app :tieturvallisuuspeiton-historiataytto
-            assoc
-            :kaynnissa? true
-            :pysaytys-pyydetty? false
-            :virheviesti nil))
+      assoc
+      :kaynnissa? true
+      :pysaytys-pyydetty? false
+      :virheviesti nil))
 
   AjaTieturvallisuuspeitonHistoriatayttoOnnistui
   (process-event [{:keys [vastaus]} app]
     (case (:tila vastaus)
       :aloitettu
       (viesti/nayta-toast!
-       "Tieturvallisuuspeiton historiatäyttö käynnistettiin."
-       :onnistui)
+        "Tieturvallisuuspeiton historiatäyttö käynnistettiin."
+        :onnistui)
 
       :valmis
       (viesti/nayta-toast!
-       "Tieturvallisuuspeiton historiatäyttö valmistui."
-       :onnistui)
+        "Tieturvallisuuspeiton historiatäyttö valmistui."
+        :onnistui)
 
       :budjetti-taynna
       (viesti/nayta-toast!
-       "Historiatäytön aikabudjetti täyttyi. Voit jatkaa samalla rajauksella."
-       :varoitus viesti/viestin-nayttoaika-pitka)
+        "Historiatäytön aikabudjetti täyttyi. Voit jatkaa samalla rajauksella."
+        :varoitus viesti/viestin-nayttoaika-pitka)
 
       :pysaytetty
       (viesti/nayta-toast!
-       "Historiatäyttö pysäytettiin."
-       :varoitus viesti/viestin-nayttoaika-pitka)
+        "Historiatäyttö pysäytettiin."
+        :varoitus viesti/viestin-nayttoaika-pitka)
 
       :lukossa
       (viesti/nayta-toast!
-       "Tieturvallisuuspeiton ajo on jo käynnissä."
-       :varoitus viesti/viestin-nayttoaika-pitka)
+        "Tieturvallisuuspeiton ajo on jo käynnissä."
+        :varoitus viesti/viestin-nayttoaika-pitka)
 
       :virhe
       (viesti/nayta-toast!
-       (:viesti vastaus)
-       :varoitus viesti/viestin-nayttoaika-pitka))
+        (:viesti vastaus)
+        :varoitus viesti/viestin-nayttoaika-pitka))
     (when-not (= :aloitettu (:tila vastaus))
       (hae-tieturvallisuuspeiton-ajotiedot!))
     (update app :tieturvallisuuspeiton-historiataytto
-            assoc
-            :kaynnissa? (= :aloitettu (:tila vastaus))
-            :pysaytys-pyydetty? false
-            :virheviesti (:viesti vastaus)))
+      assoc
+      :kaynnissa? (= :aloitettu (:tila vastaus))
+      :pysaytys-pyydetty? false
+      :virheviesti (:viesti vastaus)))
 
   AjaTieturvallisuuspeitonHistoriatayttoEpaonnistui
   (process-event [_ app]
     (let [virheviesti "Historiatäytön käynnistys epäonnistui. Tarkista palvelinloki."]
       (viesti/nayta-toast!
-       virheviesti
-       :varoitus
-       viesti/viestin-nayttoaika-pitka)
+        virheviesti
+        :varoitus
+        viesti/viestin-nayttoaika-pitka)
       (update app :tieturvallisuuspeiton-historiataytto
-              assoc
-              :kaynnissa? false
-              :virheviesti virheviesti)))
+        assoc
+        :kaynnissa? false
+        :virheviesti virheviesti)))
 
   PysaytaTieturvallisuuspeitonHistoriataytto
   (process-event [_ app]
     (tuck-apurit/post!
-     :pysayta-tieturvallisuuspeiton-historiataytto
-     {}
-     {:onnistui ->PysaytaTieturvallisuuspeitonHistoriatayttoOnnistui
-      :epaonnistui ->PysaytaTieturvallisuuspeitonHistoriatayttoEpaonnistui
-      :paasta-virhe-lapi? true})
+      :pysayta-tieturvallisuuspeiton-historiataytto
+      {}
+      {:onnistui ->PysaytaTieturvallisuuspeitonHistoriatayttoOnnistui
+       :epaonnistui ->PysaytaTieturvallisuuspeitonHistoriatayttoEpaonnistui
+       :paasta-virhe-lapi? true})
     (assoc-in app
-              [:tieturvallisuuspeiton-historiataytto :pysaytys-pyydetty?]
-              true))
+      [:tieturvallisuuspeiton-historiataytto :pysaytys-pyydetty?]
+      true))
 
   PysaytaTieturvallisuuspeitonHistoriatayttoOnnistui
   (process-event [{:keys [vastaus]} app]
     (case (:tila vastaus)
       :pysaytys-pyydetty
       (viesti/nayta-toast! "Pysäytys toteutetaan seuraavan jakson jälkeen."
-                           :onnistui)
+        :onnistui)
 
       :ei-kaynnissa
       (viesti/nayta-toast! "Historiatäyttö ei ole enää käynnissä."
-                           :varoitus viesti/viestin-nayttoaika-pitka))
+        :varoitus viesti/viestin-nayttoaika-pitka))
     (hae-tieturvallisuuspeiton-ajotiedot!)
     (if (= :ei-kaynnissa (:tila vastaus))
       (assoc-in app
-                [:tieturvallisuuspeiton-historiataytto :kaynnissa?]
-                false)
+        [:tieturvallisuuspeiton-historiataytto :kaynnissa?]
+        false)
       app))
 
   PysaytaTieturvallisuuspeitonHistoriatayttoEpaonnistui
   (process-event [_ app]
     (viesti/nayta-toast!
-     "Historiatäytön pysäytys epäonnistui."
-     :varoitus
-     viesti/viestin-nayttoaika-pitka)
+      "Historiatäytön pysäytys epäonnistui."
+      :varoitus
+      viesti/viestin-nayttoaika-pitka)
     (assoc-in app
-              [:tieturvallisuuspeiton-historiataytto :pysaytys-pyydetty?]
-              false)))
+      [:tieturvallisuuspeiton-historiataytto :pysaytys-pyydetty?]
+      false)))

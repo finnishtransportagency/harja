@@ -22,9 +22,6 @@ WHERE u.tyyppi = 'teiden-hoito'
       + (jakso.numero + 1) * INTERVAL '14 days'
   AND make_date(hoitovuosi.vuosi, 10, 1)
       + (jakso.numero + 1) * INTERVAL '14 days' + INTERVAL '24 hours' <= :laskenta_aika
-  AND (:yoajon_alku::TIMESTAMP IS NULL
-       OR make_date(hoitovuosi.vuosi, 10, 1)
-          + (jakso.numero + 1) * INTERVAL '14 days' + INTERVAL '24 hours' >= :yoajon_alku::TIMESTAMP)
   AND make_date(hoitovuosi.vuosi, 10, 1)
       + (jakso.numero + 1) * INTERVAL '14 days' <= u.loppupvm::TIMESTAMP + INTERVAL '1 day'
   AND (:urakka_annettu IS NOT TRUE OR u.id = :urakka_id)
@@ -32,14 +29,16 @@ WHERE u.tyyppi = 'teiden-hoito'
   AND (:hoitovuosi_annettu IS NOT TRUE
        OR hoitovuosi.vuosi = :hoitokauden_alkuvuosi)
   AND (
-      NOT EXISTS (
+      (NOT EXISTS (
           SELECT 1
           FROM tieturvallisuuden_tarkastuspeitto tp
           WHERE tp.urakka = u.id
             AND tp.jakso_alku = make_timestamp(hoitovuosi.vuosi, 10, 1, 0, 0, 0)
                                     + jakso.numero * INTERVAL '14 days'
             AND tp.laskentaversio = :laskentaversio
-      )
+      ) AND (:yoajon_alku::TIMESTAMP IS NULL
+             OR make_date(hoitovuosi.vuosi, 10, 1)
+                + (jakso.numero + 1) * INTERVAL '14 days' + INTERVAL '24 hours' >= :yoajon_alku::TIMESTAMP))
       OR EXISTS (
           SELECT 1
           FROM tieturvallisuuden_tarkastuspeitto tp
@@ -47,25 +46,8 @@ WHERE u.tyyppi = 'teiden-hoito'
             AND tp.jakso_alku = make_timestamp(hoitovuosi.vuosi, 10, 1, 0, 0, 0)
                                     + jakso.numero * INTERVAL '14 days'
             AND tp.laskentaversio = :laskentaversio
-            AND EXISTS (
-                SELECT 1
-                FROM tarkastus t
-                WHERE t.urakka = u.id
-                  AND t.tyyppi = 'tieturvallisuus'::tarkastustyyppi
-                  AND t.lahde IN ('harja-api', 'harja-ui')
-                  AND t.aika >= CASE
-                      WHEN tp.jakso_alku =
-                           make_timestamp(EXTRACT(YEAR FROM tp.jakso_alku)::INTEGER, 10, 1, 0, 0, 0)
-                          THEN tp.jakso_alku
-                      ELSE tp.jakso_alku + INTERVAL '24 hours'
-                  END
-                  AND t.aika < tp.jakso_loppu + INTERVAL '24 hours'
-                  AND (
-                      tp.tarkastusten_muutos IS NULL
-                      OR (EXTRACT(EPOCH FROM COALESCE(t.muokattu, t.luotu)) * 1000000)::BIGINT
-                          > tp.tarkastusten_muutos
-                  )
-            )
+            AND tp.tarkastusten_tiiviste IS DISTINCT FROM
+                tieturvallisuuspeiton_tarkastustiiviste(tp.urakka, tp.jakso_alku, tp.jakso_loppu)
       )
   )
 ORDER BY u.id, "jakso-alku";
@@ -266,6 +248,7 @@ laskenta AS (
         END AS pois_suljettu_verkko_geometria,
         3067 AS geometrioiden_srid,
         tm.tarkastusten_muutos,
+        tieturvallisuuspeiton_tarkastustiiviste(:urakka_id, :jakso_alku::TIMESTAMP, :jakso_loppu::TIMESTAMP) AS tarkastusten_tiiviste,
         v.luotu AS verkko_luotu
     FROM urakka_verkko v
     CROSS JOIN pois_suljettu_verkko p
@@ -294,6 +277,7 @@ SELECT
     pois_suljettu_verkko_geometria,
     geometrioiden_srid,
     tarkastusten_muutos,
+    tarkastusten_tiiviste,
     verkko_luotu,
     CASE
         WHEN vaadittu_pituus = 0 THEN 'ei-vaadittua-verkkoa'
@@ -383,7 +367,7 @@ INSERT INTO tieturvallisuuden_tarkastuspeitto (
     tarkka_pois_suljettu_pituus, toleroitu_pois_suljettu_pituus,
     tarkastuksia, api_tarkastuksia, ui_tarkastuksia,
     puutteellisia_tarkastuksia, laskennan_tila,
-    laskentaversio, verkko_luotu, tarkastusten_muutos, luoja, muokkaaja
+    laskentaversio, verkko_luotu, tarkastusten_muutos, tarkastusten_tiiviste, luoja, muokkaaja
 )
 VALUES (
     :urakka_id, :jakso_alku, :jakso_loppu,
@@ -391,7 +375,7 @@ VALUES (
     :tarkka_pois_suljettu_pituus, :toleroitu_pois_suljettu_pituus,
     :tarkastuksia, :api_tarkastuksia, :ui_tarkastuksia,
     :puutteellisia_tarkastuksia, :laskennan_tila,
-    :laskentaversio, :verkko_luotu, :tarkastusten_muutos, :luoja, :luoja
+    :laskentaversio, :verkko_luotu, :tarkastusten_muutos, :tarkastusten_tiiviste, :luoja, :luoja
 )
 ON CONFLICT (urakka, jakso_alku, laskentaversio) DO UPDATE
 SET jakso_loppu = EXCLUDED.jakso_loppu,
@@ -407,5 +391,6 @@ SET jakso_loppu = EXCLUDED.jakso_loppu,
     laskennan_tila = EXCLUDED.laskennan_tila,
     verkko_luotu = EXCLUDED.verkko_luotu,
     tarkastusten_muutos = EXCLUDED.tarkastusten_muutos,
+    tarkastusten_tiiviste = EXCLUDED.tarkastusten_tiiviste,
     muokattu = CURRENT_TIMESTAMP,
     muokkaaja = EXCLUDED.muokkaaja;
