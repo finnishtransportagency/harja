@@ -309,6 +309,143 @@
              :urakka-idt nil
              :evk-idt #{}})))))
 
+(deftest tieturvallisuuspeiton-kooste-ja-erittely-valitsevat-saman-laskennan-uusimman-tulosversion
+  (let [urakka-id (hae-raahen-maanteiden-hoitourakan-2023-2028-id)
+        kayttaja-id (:id +kayttaja-jvh+)
+        parametrit {:hoitokauden-alkuvuosi 2024
+                    :urakka-idt #{urakka-id}
+                    :evk-idt #{}}]
+    (try
+      ;; Sama laskentaversio kahdella tulosversiolla: vanha 2000 m, uusi 1000 m vaadittu pituus.
+      (i (format
+           "INSERT INTO tieturvallisuuden_tarkastuspeitto
+              (urakka, jakso_alku, jakso_loppu,
+               vaadittu_pituus, tarkka_pituus, toleroitu_pituus,
+               tarkka_pois_suljettu_pituus, toleroitu_pois_suljettu_pituus,
+               tarkastuksia, api_tarkastuksia, ui_tarkastuksia,
+               puutteellisia_tarkastuksia, laskennan_tila,
+               laskentaversio, tulosversio, verkko_luotu, luotu, muokattu, luoja, muokkaaja)
+            VALUES
+              (%s, TIMESTAMP '2024-10-01', TIMESTAMP '2024-10-15',
+               2000, 1000, 1500, 0, 0, 2, 1, 1, 0, 'valmis',
+               1, 1, TIMESTAMP '2024-09-30', TIMESTAMP '2024-10-02 10:00:00', TIMESTAMP '2024-10-02 10:00:00', %s, %s),
+              (%s, TIMESTAMP '2024-10-01', TIMESTAMP '2024-10-15',
+               1000, 800, 900, 0, 0, 1, 1, 0, 0, 'valmis',
+               1, 2, TIMESTAMP '2024-09-30', TIMESTAMP '2024-10-03 10:00:00', TIMESTAMP '2024-10-03 10:00:00', %s, %s)"
+           urakka-id kayttaja-id kayttaja-id
+           urakka-id kayttaja-id kayttaja-id))
+      (let [rivi (first
+                   (kutsu-palvelua
+                     (:http-palvelin jarjestelma)
+                     :hae-urakat-kojelautaan
+                     +kayttaja-jvh+
+                     {:urakkatyyppi :hoito
+                      :hoitokauden-alkuvuosi 2024
+                      :urakka-idt #{urakka-id}
+                      :evk-idt #{}}))
+            erittely (kutsu-palvelua
+                       (:http-palvelin jarjestelma)
+                       :hae-tieturvallisuuspeiton-erittely
+                       +kayttaja-jvh+
+                       parametrit)]
+        (is (= 1000M (:tieturvallisuuspeitto_vaadittu_pituus rivi)))
+        (is (= 800M (:tieturvallisuuspeitto_tarkka_pituus rivi)))
+        (is (= 1 (count erittely)))
+        (is (= 1 (:tarkastuksia (first erittely))))
+        (is (= 1 (:laskentaversio (first erittely))))
+        (is (= 1000M (:vaadittu-pituus (first erittely))))
+        (is (= (java.sql.Timestamp/valueOf "2024-10-03 10:00:00")
+               (:laskettu (first erittely)))))
+      (finally
+        (u (str "DELETE FROM tieturvallisuuden_tarkastuspeitto
+                 WHERE urakka = " urakka-id
+             " AND jakso_alku = TIMESTAMP '2024-10-01'"))))))
+
+(deftest tieturvallisuuspeiton-erittely-nayttaa-edellisen-version-verkko-ajan-vertailuna
+  (let [urakka-id (hae-raahen-maanteiden-hoitourakan-2023-2028-id)
+        kayttaja-id (:id +kayttaja-jvh+)
+        parametrit {:hoitokauden-alkuvuosi 2024
+                    :urakka-idt #{urakka-id}
+                    :evk-idt #{}}
+        lisaa-versio! (fn [verkko-luotu vaadittu]
+                        (i (format
+                             "INSERT INTO tieturvallisuuden_tarkastuspeitto
+                                (urakka, jakso_alku, jakso_loppu,
+                                 vaadittu_pituus, tarkka_pituus, toleroitu_pituus,
+                                 tarkka_pois_suljettu_pituus, toleroitu_pois_suljettu_pituus,
+                                 tarkastuksia, api_tarkastuksia, ui_tarkastuksia,
+                                 puutteellisia_tarkastuksia, laskennan_tila,
+                                 laskentaversio, verkko_luotu, luotu, muokattu, luoja, muokkaaja)
+                              VALUES
+                                (%s, TIMESTAMP '2024-10-01', TIMESTAMP '2024-10-15',
+                                 %s, 0, 0, 0, 0, 1, 1, 0, 0, 'valmis',
+                                 1, %s, TIMESTAMP '2024-10-02 10:00:00', TIMESTAMP '2024-10-02 10:00:00', %s, %s)"
+                             urakka-id vaadittu verkko-luotu kayttaja-id kayttaja-id)))]
+    (try
+      ;; Vanha versio (tulosversio 1) ja uusi versio (tulosversio 2) samalla laskentaversiolla.
+      (lisaa-versio! "TIMESTAMP '2024-09-30 08:00:00'" 2000)
+      (lisaa-versio! "TIMESTAMP '2024-10-04 08:00:00'" 1000)
+      (let [erittely (kutsu-palvelua
+                       (:http-palvelin jarjestelma)
+                       :hae-tieturvallisuuspeiton-erittely
+                       +kayttaja-jvh+
+                       parametrit)
+            rivi (first erittely)]
+        (is (= 1 (count erittely)))
+        (is (= 1000M (:vaadittu-pituus rivi)))
+        (is (= (java.sql.Timestamp/valueOf "2024-10-04 08:00:00")
+               (:verkko-luotu rivi)))
+        (is (= (java.sql.Timestamp/valueOf "2024-09-30 08:00:00")
+               (:edellinen-verkko-luotu rivi))))
+      (finally
+        (u (str "DELETE FROM tieturvallisuuden_tarkastuspeitto
+                 WHERE urakka = " urakka-id
+             " AND jakso_alku = TIMESTAMP '2024-10-01'"))))))
+
+(deftest tieturvallisuuspeiton-erittely-vertailun-rajatapaukset
+  (let [urakka-id (hae-raahen-maanteiden-hoitourakan-2023-2028-id)
+        kayttaja-id (:id +kayttaja-jvh+)
+        parametrit {:hoitokauden-alkuvuosi 2024
+                    :urakka-idt #{urakka-id}
+                    :evk-idt #{}}
+        lisaa-versio! (fn [tulosversio verkko-luotu-sql vaadittu]
+                        (i (format
+                             "INSERT INTO tieturvallisuuden_tarkastuspeitto
+                                (urakka, jakso_alku, jakso_loppu,
+                                 vaadittu_pituus, tarkka_pituus, toleroitu_pituus,
+                                 tarkka_pois_suljettu_pituus, toleroitu_pois_suljettu_pituus,
+                                 tarkastuksia, api_tarkastuksia, ui_tarkastuksia,
+                                 puutteellisia_tarkastuksia, laskennan_tila,
+                                 laskentaversio, tulosversio, verkko_luotu, luotu, muokattu, luoja, muokkaaja)
+                              VALUES
+                                (%s, TIMESTAMP '2024-10-01', TIMESTAMP '2024-10-15',
+                                 %s, 0, 0, 0, 0, 1, 1, 0, 0, 'valmis',
+                                 1, %s, %s, TIMESTAMP '2024-10-02 10:00:00', TIMESTAMP '2024-10-02 10:00:00', %s, %s)"
+                             urakka-id vaadittu tulosversio verkko-luotu-sql kayttaja-id kayttaja-id)))
+        erittely #(first (kutsu-palvelua
+                           (:http-palvelin jarjestelma)
+                           :hae-tieturvallisuuspeiton-erittely
+                           +kayttaja-jvh+
+                           parametrit))]
+    (try
+      ;; Ensimmäisellä versiolla ei ole edellistä verkkoa.
+      (lisaa-versio! 1 "TIMESTAMP '2024-09-30 08:00:00'" 2000)
+      (is (nil? (:edellinen-verkko-luotu (erittely))))
+      ;; Kolmas versio vertaa aina edeltävään (toiseksi uusimpaan) versioon.
+      (lisaa-versio! 2 "TIMESTAMP '2024-10-02 08:00:00'" 1500)
+      (lisaa-versio! 3 "TIMESTAMP '2024-10-04 08:00:00'" 1000)
+      (is (= 1000M (:vaadittu-pituus (erittely))))
+      (is (= (java.sql.Timestamp/valueOf "2024-10-04 08:00:00") (:verkko-luotu (erittely))))
+      (is (= (java.sql.Timestamp/valueOf "2024-10-02 08:00:00") (:edellinen-verkko-luotu (erittely))))
+      ;; NULL-verkkoarvo uusimmalla versiolla: ei virhettä, vertailu edelliseen versioon säilyy.
+      (lisaa-versio! 4 "NULL" 900)
+      (is (nil? (:verkko-luotu (erittely))))
+      (is (= (java.sql.Timestamp/valueOf "2024-10-04 08:00:00") (:edellinen-verkko-luotu (erittely))))
+      (finally
+        (u (str "DELETE FROM tieturvallisuuden_tarkastuspeitto
+                 WHERE urakka = " urakka-id
+             " AND jakso_alku = TIMESTAMP '2024-10-01'"))))))
+
 (deftest tieturvallisuuspeiton-erittely-haetaan-sallitulla-oikeudella
   (let [urakka-id (hae-raahen-maanteiden-hoitourakan-2023-2028-id)
         kayttaja-id (:id +kayttaja-jvh+)

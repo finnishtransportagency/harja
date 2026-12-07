@@ -336,6 +336,7 @@
    ["Laskennan tila" :laskennan-tila]
    ["Laskentaversio" :laskentaversio]
    ["Verkko tuotu" :verkko-luotu pvm/pvm-opt]
+   ["Edellisen version verkko tuotu" :edellinen-verkko-luotu pvm/pvm-opt]
    ["Laskettu" :laskettu pvm/pvm-opt]])
 
 (defn- csv-kentta [arvo]

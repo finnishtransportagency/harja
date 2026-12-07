@@ -138,3 +138,73 @@ LANGUAGE SQL STABLE AS $$
           AND t.aika < jakso_loppu + INTERVAL '24 hours'
     ) r
 $$;
+
+-- Tieturvallisuuspeiton tulosversiointi: jokainen muuttunut laskentatulos tallennetaan uutena versiona
+ALTER TABLE tieturvallisuuden_tarkastuspeitto
+    ADD COLUMN tulosversio INTEGER NOT NULL DEFAULT 1,
+    ADD CONSTRAINT tieturvallisuuden_tarkastuspeitto_tulosversio_check CHECK (tulosversio > 0);
+
+DO $$
+DECLARE
+    vanha_rajoitus TEXT;
+BEGIN
+    SELECT conname INTO vanha_rajoitus
+    FROM pg_constraint
+    WHERE conrelid = 'tieturvallisuuden_tarkastuspeitto'::REGCLASS
+      AND contype = 'u'
+      AND conkey = (
+          SELECT ARRAY_AGG(a.attnum ORDER BY a.attnum)
+          FROM pg_attribute a
+          WHERE a.attrelid = 'tieturvallisuuden_tarkastuspeitto'::REGCLASS
+            AND a.attname IN ('urakka', 'jakso_alku', 'laskentaversio')
+      );
+
+    IF vanha_rajoitus IS NOT NULL THEN
+        EXECUTE format('ALTER TABLE tieturvallisuuden_tarkastuspeitto DROP CONSTRAINT %I', vanha_rajoitus);
+    END IF;
+END $$;
+
+ALTER TABLE tieturvallisuuden_tarkastuspeitto
+    ADD CONSTRAINT tieturvallisuuden_tarkastuspeitto_versio_uniikki
+        UNIQUE (urakka, jakso_alku, laskentaversio, tulosversio);
+
+COMMENT ON COLUMN tieturvallisuuden_tarkastuspeitto.tulosversio IS
+    'Saman urakan, jakson ja laskentaversion tuloksen versionumero. Uusin versio on voimassa oleva tulos, vanhat säilyvät.';
+-- Tieturvallisuuspeiton tulosversion numerointi atomiseksi: versionumero lasketaan samassa
+-- transaktiossa, jossa rivi lisätään, ja samanaikaiset lisäykset saman urakan, jakson ja
+-- laskentaversion sisällä serialisoidaan transaktiolukolla. Näin ilman ulompaa lukkoa
+-- kaksi samanaikaista tallennusta ei saa samaa versionumeroa.
+CREATE OR REPLACE FUNCTION tieturvallisuuden_tarkastuspeitto_seuraava_tulosversio()
+    RETURNS TRIGGER
+    LANGUAGE plpgsql
+AS
+$$
+DECLARE
+    seuraava_versio INTEGER;
+BEGIN
+    -- Lukkoavain ei saa riippua DateStyle-asetuksesta: jakso_alku muunnetaan epoch-mikrosekunneiksi
+    -- kokonaislukuna, jonka tekstiesitys on sama kaikilla istunnon asetuksilla.
+    PERFORM pg_advisory_xact_lock(
+        hashtextextended(
+            'tieturvallisuuden_tarkastuspeitto:' || NEW.urakka || ':'
+                || (EXTRACT(EPOCH FROM NEW.jakso_alku) * 1000000)::BIGINT::TEXT
+                || ':' || NEW.laskentaversio,
+            0));
+
+    SELECT COALESCE(MAX(v.tulosversio), 0) + 1
+      INTO seuraava_versio
+      FROM tieturvallisuuden_tarkastuspeitto v
+     WHERE v.urakka = NEW.urakka
+       AND v.jakso_alku = NEW.jakso_alku
+       AND v.laskentaversio = NEW.laskentaversio;
+
+    NEW.tulosversio := seuraava_versio;
+    RETURN NEW;
+END;
+$$;
+
+CREATE TRIGGER tieturvallisuuden_tarkastuspeitto_tulosversio
+    BEFORE INSERT
+    ON tieturvallisuuden_tarkastuspeitto
+    FOR EACH ROW
+EXECUTE PROCEDURE tieturvallisuuden_tarkastuspeitto_seuraava_tulosversio();

@@ -19,20 +19,9 @@ FROM urakka u
 CROSS JOIN kayttaja k
 WHERE u.nimi = 'Kittilän MHU 2025-2030'
   AND k.kayttajanimi = 'Integraatio'
-ON CONFLICT (urakka, jakso_alku, laskentaversio) DO UPDATE
-SET vaadittu_pituus = EXCLUDED.vaadittu_pituus,
-    tarkka_pituus = EXCLUDED.tarkka_pituus,
-    toleroitu_pituus = EXCLUDED.toleroitu_pituus,
-    tarkka_pois_suljettu_pituus = EXCLUDED.tarkka_pois_suljettu_pituus,
-    toleroitu_pois_suljettu_pituus = EXCLUDED.toleroitu_pois_suljettu_pituus,
-    tarkastuksia = EXCLUDED.tarkastuksia,
-    api_tarkastuksia = EXCLUDED.api_tarkastuksia,
-    ui_tarkastuksia = EXCLUDED.ui_tarkastuksia,
-    puutteellisia_tarkastuksia = EXCLUDED.puutteellisia_tarkastuksia,
-    laskennan_tila = EXCLUDED.laskennan_tila,
-    verkko_luotu = EXCLUDED.verkko_luotu,
-    muokkaaja = EXCLUDED.muokkaaja,
-    muokattu = CURRENT_TIMESTAMP;
+  AND NOT EXISTS (
+      SELECT 1 FROM tieturvallisuuden_tarkastuspeitto t
+       WHERE t.urakka = u.id AND t.jakso_alku = TIMESTAMP '2025-10-01' AND t.laskentaversio = 1);
 
 -- Urakoiden tilanne -näkymän pysyvä peittokarttafixtuuri.
 -- Nykyinen geometrialaskenta käyttää saman jakson kahta tarkastusreittiä:
@@ -58,20 +47,9 @@ FROM urakka u
 CROSS JOIN kayttaja k
 WHERE u.nimi = 'POP MHU Kajaani 2025-2030'
   AND k.kayttajanimi = 'Integraatio'
-ON CONFLICT (urakka, jakso_alku, laskentaversio) DO UPDATE
-SET vaadittu_pituus = EXCLUDED.vaadittu_pituus,
-    tarkka_pituus = EXCLUDED.tarkka_pituus,
-    toleroitu_pituus = EXCLUDED.toleroitu_pituus,
-    tarkka_pois_suljettu_pituus = EXCLUDED.tarkka_pois_suljettu_pituus,
-    toleroitu_pois_suljettu_pituus = EXCLUDED.toleroitu_pois_suljettu_pituus,
-    tarkastuksia = EXCLUDED.tarkastuksia,
-    api_tarkastuksia = EXCLUDED.api_tarkastuksia,
-    ui_tarkastuksia = EXCLUDED.ui_tarkastuksia,
-    puutteellisia_tarkastuksia = EXCLUDED.puutteellisia_tarkastuksia,
-    laskennan_tila = EXCLUDED.laskennan_tila,
-    verkko_luotu = EXCLUDED.verkko_luotu,
-    muokkaaja = EXCLUDED.muokkaaja,
-    muokattu = CURRENT_TIMESTAMP;
+  AND NOT EXISTS (
+      SELECT 1 FROM tieturvallisuuden_tarkastuspeitto t
+       WHERE t.urakka = u.id AND t.jakso_alku = TIMESTAMP '2025-10-01' AND t.laskentaversio = 1);
 
 -- Urakoiden tilanne -näkymän pysyvä valmis mittaririvi.
 INSERT INTO tieturvallisuuden_tarkastuspeitto (
@@ -94,20 +72,9 @@ FROM urakka u
 CROSS JOIN kayttaja k
 WHERE u.nimi = 'POP MHU Kajaani 2025-2030'
   AND k.kayttajanimi = 'Integraatio'
-ON CONFLICT (urakka, jakso_alku, laskentaversio) DO UPDATE
-SET vaadittu_pituus = EXCLUDED.vaadittu_pituus,
-    tarkka_pituus = EXCLUDED.tarkka_pituus,
-    toleroitu_pituus = EXCLUDED.toleroitu_pituus,
-    tarkka_pois_suljettu_pituus = EXCLUDED.tarkka_pois_suljettu_pituus,
-    toleroitu_pois_suljettu_pituus = EXCLUDED.toleroitu_pois_suljettu_pituus,
-    tarkastuksia = EXCLUDED.tarkastuksia,
-    api_tarkastuksia = EXCLUDED.api_tarkastuksia,
-    ui_tarkastuksia = EXCLUDED.ui_tarkastuksia,
-    puutteellisia_tarkastuksia = EXCLUDED.puutteellisia_tarkastuksia,
-    laskennan_tila = EXCLUDED.laskennan_tila,
-    verkko_luotu = EXCLUDED.verkko_luotu,
-    muokkaaja = EXCLUDED.muokkaaja,
-    muokattu = CURRENT_TIMESTAMP;
+  AND NOT EXISTS (
+      SELECT 1 FROM tieturvallisuuden_tarkastuspeitto t
+       WHERE t.urakka = u.id AND t.jakso_alku = TIMESTAMP '2025-10-15' AND t.laskentaversio = 1);
 
 -- Tarkastusten API:n testijärjestelmä saa oikeuden vain tähän testiurakkaan.
 INSERT INTO kayttajan_lisaoikeudet_urakkaan (kayttaja, urakka, luoja, luotu, muokkaaja, muokattu)

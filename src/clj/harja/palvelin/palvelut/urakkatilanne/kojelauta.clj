@@ -37,6 +37,7 @@
   #{"valmis" "puutteellinen" "ei-vaadittua-verkkoa" "ei-tarkastuksia"})
 (s/def ::laskentaversio pos-int?)
 (s/def ::verkko-luotu (s/nilable inst?))
+(s/def ::edellinen-verkko-luotu (s/nilable inst?))
 (s/def ::laskettu inst?)
 (s/def ::peittokartta-tunniste
   #{:vaadittu-verkko :tarkastusreitit :tarkka-peitto
@@ -97,7 +98,7 @@
                    ::api-tarkastuksia ::ui-tarkastuksia
                    ::puutteellisia-tarkastuksia ::laskennan-tila
                    ::laskentaversio ::laskettu]
-          :opt-un [::verkko-luotu]))
+          :opt-un [::verkko-luotu ::edellinen-verkko-luotu]))
 (s/def ::valitavoitteet_eraantyneet nat-int?)
 (s/def ::valitavoitteet_toteutuneet nat-int?)
 (s/def ::tieturvallisuuspeitto_vaatimus boolean?)
