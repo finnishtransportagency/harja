@@ -873,8 +873,8 @@
         tarjous-erillishankinnat (filter (fn [rivi] (= "erillishankinnat" (:osio rivi))) (:kustannukset hoitovuoden-tarjous))
         tarjous-erillishankinnat-yht (:summa (first tarjous-erillishankinnat))
 
-        tarjous-erillishankinnat-yht (bigdec (or tarjous-erillishankinnat-yht 0.0))
-        erillishankinnat-yht (bigdec (or erillishankinnat-yht 0.0))
+        tarjous-erillishankinnat-yht (bigdec (round2 2 (or tarjous-erillishankinnat-yht 0.0)))
+        erillishankinnat-yht (bigdec (round2 2 (or erillishankinnat-yht 0.0)))
 
         virhe-teksti (if (>= urakan-alkuvuosi 2025)
                        "”Erillishankinnat”-osiossa erittelyt eivät täsmää tarjouksen kanssa."
@@ -896,8 +896,8 @@
         tarjous-hoidonjohtopalkkiot (filter (fn [rivi] (= "hoidonjohtopalkkio" (:osio rivi))) (:kustannukset hoitovuoden-tarjous))
         tarjous-hoidonjohtopalkkiot-yht (:summa (first tarjous-hoidonjohtopalkkiot))
 
-        tarjous-hoidonjohtopalkkiot-yht (bigdec (or tarjous-hoidonjohtopalkkiot-yht 0.0))
-        hoidonjohtopalkkiot-yht (bigdec (or hoidonjohtopalkkiot-yht 0.0))
+        tarjous-hoidonjohtopalkkiot-yht (bigdec (round2 2 (or tarjous-hoidonjohtopalkkiot-yht 0.0)))
+        hoidonjohtopalkkiot-yht (bigdec (round2 2 (or hoidonjohtopalkkiot-yht 0.0)))
 
         virhe-teksti (if (>= urakan-alkuvuosi 2025)
                        "”Hoidonjohtopalkkio”-osiossa erittelyt eivät täsmää tarjouksen kanssa."
@@ -923,11 +923,11 @@
         johto-ja-hallintokorvaukset-yht (if (<= urakan-alkuvuosi 2024)
                                           (round2 2 (apply + (map #(or (:yhteensa-kk %) 0.0M)
                                                                (mapcat :kuukaudet johto-ja-hallintokorvaukset))))
-                                          (apply + (map #(or (:summa %) 0) johto-ja-hallintokorvaukset)))
+                                          (round2 2 (apply + (map #(or (:summa %) 0) johto-ja-hallintokorvaukset))))
 
 
         tarjous-jjh (filter (fn [rivi] (= "johto-ja-hallintokorvaus" (:osio rivi))) (:toimenkuvat hoitovuoden-tarjous))
-        tarjous-jjh-yht (apply + (map #(or (:summa %) 0.0M) tarjous-jjh))
+        tarjous-jjh-yht (round2 2 (apply + (map #(or (:summa %) 0.0M) tarjous-jjh)))
 
         ;; Tarkistetaan että jotain on kirjattu jjh osioon
         jjh-summia-olemassa? (cond

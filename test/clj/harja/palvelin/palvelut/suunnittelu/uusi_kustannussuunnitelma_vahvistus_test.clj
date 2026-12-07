@@ -16,6 +16,12 @@
             [harja.palvelin.palvelut.suunnittelu.uusi-kustannussuunnitelma-palvelu :as kust-palvelu]))
 
 
+(deftest rahasumman-pyoristys
+  (testing "Liukulukulaskennan jäännös pyöristyy sentin tarkkuuteen"
+    (is (= 10.0M (bigdec (round2 2 9.999999999999999))))
+    (is (not= 10.0M (bigdec (round2 2 10.011))))))
+
+
 (defn jarjestelma-fixture [testit]
   (alter-var-root #'jarjestelma
     (fn [_]
