@@ -7,7 +7,7 @@
             [harja.kyselyt.tieturvallisuuspeitto :as q]
             [harja.palvelin.tyokalut.ajastettu-tehtava :as ajastettu-tehtava]
             [harja.palvelin.tyokalut.jatkuva-ajo :as jatkuva-ajo]
-            [harja.palvelin.tyokalut.lukot :as lukot]
+            [harja.palvelin.tyokalut.lukot :as lukitus]
             [taoensso.timbre :as log]))
 
 (def +laskentaversio+ 1)
@@ -35,6 +35,7 @@
 (s/def ::hoitokauden-alkuvuosi
   (s/and int? #(>= % 2023)))
 (s/def ::erankoko (s/and pos-int? #(<= % 1000)))
+(s/def ::yoajon-alku inst?)
 (s/def ::jakso-alku inst?)
 (s/def ::jakso-loppu inst?)
 (s/def ::kohde #{:kaikki :urakka :elinvoimakeskus})
@@ -44,7 +45,7 @@
               %
               jatkuva-ajo/+maksimi-aikabudjetti-sekunteina+)))
 (s/def ::ajon-rajaus
-  (s/keys :opt-un [::urakka-id ::evk-id ::hoitokauden-alkuvuosi ::erankoko]))
+  (s/keys :opt-un [::urakka-id ::evk-id ::hoitokauden-alkuvuosi ::erankoko ::yoajon-alku]))
 (s/def ::historiatayton-rajaus
   (s/and
    (s/keys :req-un [::kohde ::maksimikesto-sekunteina]
@@ -108,11 +109,12 @@
 
 (defn- hae-laskettavat-jaksot!
   [db laskenta-aika
-   {:keys [urakka-id evk-id hoitokauden-alkuvuosi]}]
+   {:keys [urakka-id evk-id hoitokauden-alkuvuosi yoajon-alku]}]
   (->>
    (q/hae-laskettavat-jaksot
                                 db
                                 {:laskenta_aika laskenta-aika
+                                 :yoajon_alku yoajon-alku
                                  :laskentaversio +laskentaversio+
                                  :urakka_annettu (some? urakka-id)
                                  :urakka_id urakka-id
@@ -157,7 +159,7 @@
     rajaus]
    (laske-laskettavat-jaksot db laskenta-aika rajaus (constantly nil)))
   ([db laskenta-aika
-    {:keys [urakka-id evk-id hoitokauden-alkuvuosi erankoko] :as rajaus}
+    {:keys [urakka-id evk-id hoitokauden-alkuvuosi erankoko yoajon-alku] :as rajaus}
     edistyminen-fn]
    (when-not (instance? java.util.Date laskenta-aika)
      (throw (ex-info "Laskenta-aika ei ole päivämäärä" {:laskenta-aika laskenta-aika})))
@@ -169,6 +171,7 @@
                                db laskenta-aika
                                {:urakka-id urakka-id
                                 :evk-id evk-id
+                                :yoajon-alku yoajon-alku
                                 :hoitokauden-alkuvuosi
                                 hoitokauden-alkuvuosi})
            laskettavia-yhteensa (count laskettavat-jaksot)
@@ -191,78 +194,75 @@
            :laskettavia-jaljella (- laskettavia-yhteensa (inc indeksi))}))
        (count kasiteltavat-jaksot)))))
 
+;; Vanhat palvelinversiot eivät käytä istuntolukkoa ja ne on pysäytettävä ennen käyttöönottoa.
 (def +lukon-tunniste+ "tieturvallisuuspeiton_laskenta")
+
+(defn- aja-tieturvallisuuspeitto-lukittuna
+  [db {:keys [urakka-id evk-id hoitokauden-alkuvuosi] :as rajaus}]
+  (if-let [omistaja (lukot-kyselyt/varaa-lukko!
+                     db +lukon-tunniste+ +lukon-vanhenemisaika-sekunteina+)]
+    (try
+      (lukitus/aja-lukkoa-uusien
+       db +lukon-tunniste+ omistaja +lukon-vanhenemisaika-sekunteina+
+       (fn []
+         (let [ajo-id (:id
+                       (ajastetut-tehtavat-kyselyt/aloita-tieturvallisuuspeiton-paivitys<!
+                        db
+                        {:urakka_id urakka-id
+                         :evk_id evk-id
+                         :hoitokauden_alkuvuosi hoitokauden-alkuvuosi}))
+               edistyminen (atom {:kasitelty-maara 0
+                                  :laskettavia-yhteensa nil
+                                  :laskettavia-jaljella nil})
+               paivita-edistyminen!
+               (fn [{:keys [kasitelty-maara] :as uusi-edistyminen}]
+                 (reset! edistyminen uusi-edistyminen)
+                 (when (or (zero? kasitelty-maara)
+                           (zero? (mod kasitelty-maara 10)))
+                   (ajastetut-tehtavat-kyselyt/paivita-tieturvallisuuspeiton-paivityksen-edistyminen!
+                    db
+                    {:id ajo-id
+                     :kasitelty_maara kasitelty-maara})))]
+           (try
+             (let [maara (laske-laskettavat-jaksot db (java.util.Date.) rajaus paivita-edistyminen!)]
+               (ajastetut-tehtavat-kyselyt/paata-tieturvallisuuspeiton-paivitys!
+                db
+                {:id ajo-id
+                 :onnistunut true
+                 :virhe nil
+                 :kasitelty_maara maara})
+               (log/info "Tieturvallisuuspeiton laskenta käsitteli" maara "urakka-jaksoa.")
+               (merge {:tila :ok :kasitelty-maara maara}
+                      (into {}
+                            (remove (comp nil? val))
+                            (select-keys @edistyminen [:laskettavia-yhteensa :laskettavia-jaljella]))))
+             (catch Exception e
+               (log/error e "Tieturvallisuuspeiton päivitys epäonnistui")
+               (ajastetut-tehtavat-kyselyt/paata-tieturvallisuuspeiton-paivitys!
+                db
+                {:id ajo-id
+                 :onnistunut false
+                 :virhe (str e)
+                 :kasitelty_maara (:kasitelty-maara @edistyminen)})
+               (throw e))))))
+      (finally
+        (when-not (lukot-kyselyt/vapauta-lukko! db +lukon-tunniste+ omistaja)
+          (log/error "Tieturvallisuuspeiton lukkoa ei voitu vapauttaa"
+                     {:omistaja omistaja}))))
+    {:tila :lukossa}))
 
 (defn aja-tieturvallisuuspeitto
   ([db]
    (aja-tieturvallisuuspeitto db {}))
-  ([db {:keys [urakka-id evk-id hoitokauden-alkuvuosi] :as rajaus}]
+  ([db rajaus]
    (when-not (s/valid? ::ajon-rajaus rajaus)
      (throw (ex-info "Tieturvallisuuspeiton ajon rajaus ei vastaa odotettua muotoa"
                      {:selitys (s/explain-data ::ajon-rajaus rajaus)})))
-   (let [lukko-saatu? (atom false)
-         tulos (atom {:tila :lukossa})]
-     (try
-       (lukot/yrita-ajaa-lukon-kanssa
-         db
-         +lukon-tunniste+
-         (fn []
-           (reset! lukko-saatu? true)
-           (let [ajo-id (:id
-                          (ajastetut-tehtavat-kyselyt/aloita-tieturvallisuuspeiton-paivitys<!
-                            db
-                            {:urakka_id urakka-id
-                             :evk_id evk-id
-                             :hoitokauden_alkuvuosi hoitokauden-alkuvuosi}))
-                  edistyminen (atom {:kasitelty-maara 0
-                                     :laskettavia-yhteensa nil
-                                     :laskettavia-jaljella nil})
-                  paivita-edistyminen!
-                  (fn [{:keys [kasitelty-maara] :as uusi-edistyminen}]
-                    (reset! edistyminen uusi-edistyminen)
-                    (when (or (zero? kasitelty-maara)
-                             (zero? (mod kasitelty-maara 10)))
-                      (ajastetut-tehtavat-kyselyt/paivita-tieturvallisuuspeiton-paivityksen-edistyminen!
-                        db
-                        {:id ajo-id
-                         :kasitelty_maara kasitelty-maara})))]
-             (try
-               (let [maara (laske-laskettavat-jaksot
-                            db
-                            (java.util.Date.)
-                            rajaus
-                            paivita-edistyminen!)]
-                 (ajastetut-tehtavat-kyselyt/paata-tieturvallisuuspeiton-paivitys!
-                   db
-                   {:id ajo-id
-                    :onnistunut true
-                    :virhe nil
-                    :kasitelty_maara maara})
-                 (reset! tulos (merge
-                                 {:tila :ok
-                                  :kasitelty-maara maara}
-                                 (into {}
-                                   (remove (comp nil? val))
-                                   (select-keys @edistyminen
-                                     [:laskettavia-yhteensa
-                                      :laskettavia-jaljella]))))
-                 (log/info "Tieturvallisuuspeiton laskenta käsitteli" maara "urakka-jaksoa."))
-               (catch Exception e
-                 (log/error e "Tieturvallisuuspeiton päivitys epäonnistui")
-                 (ajastetut-tehtavat-kyselyt/paata-tieturvallisuuspeiton-paivitys!
-                   db
-                   {:id ajo-id
-                    :onnistunut false
-                    :virhe (str e)
-                    :kasitelty_maara (:kasitelty-maara @edistyminen)})
-                 (throw e)))))
-         +lukon-vanhenemisaika-sekunteina+)
-       @tulos
-       (finally
-         (when @lukko-saatu?
-           (lukot-kyselyt/avaa-lukko? db +lukon-tunniste+)))))))
+   (lukitus/aja-istuntolukolla
+     db +lukon-tunniste+ #(aja-tieturvallisuuspeitto-lukittuna % rajaus))))
 
-(defn aja-tieturvallisuuspeiton-historiataytto [db rajaus]
+(defn- aja-tieturvallisuuspeiton-historiataytto-lukittuna
+  [db rajaus ilmoita-aloituksesta!]
   (let [aloitus (muodosta-historiatayton-aloitus rajaus)
         laskenta-aika (java.util.Date.)
         integraatiokayttajan-id (delay (hae-integraatiokayttajan-id! db))
@@ -280,17 +280,34 @@
             ajo-db @integraatiokayttajan-id tyoyksikko))
          :kuvaa-tyo
          #(select-keys
-           % [:urakka-id :jakso-alku :jakso-loppu])}]
+           % [:urakka-id :jakso-alku :jakso-loppu])
+         :ilmoita-aloituksesta! ilmoita-aloituksesta!}]
     (jatkuva-ajo/aja! db aloitus adapteri)))
 
+(defn aja-tieturvallisuuspeiton-historiataytto
+  ([db rajaus]
+   (aja-tieturvallisuuspeiton-historiataytto db rajaus (fn [])))
+  ([db rajaus ilmoita-aloituksesta!]
+   (muodosta-historiatayton-aloitus rajaus)
+   (lukitus/aja-istuntolukolla
+     db +lukon-tunniste+
+     #(aja-tieturvallisuuspeiton-historiataytto-lukittuna % rajaus ilmoita-aloituksesta!))))
+
+(defn- hae-yoajon-alku! [db]
+  (let [rivit (q/hae-yoajon-alku db)
+        rivi (when (and (sequential? rivit) (= 1 (count rivit))) (first rivit))
+        alku (:yoajon_alku rivi)]
+    (when-not (and (map? rivi) (inst? alku))
+      (throw (ex-info "Yöajon alkuajan on oltava yksi aikaleima"
+                      {:kentta :yoajon_alku :tyyppi (type alku)})))
+    alku))
+
 (defn- ajasta [db]
-  ;; Mittausjakso on 14 vuorokautta. Päivittäinen käynnistys hakee vain
-  ;; laskemattomat tai tarkastusdatan vuoksi vanhentuneet jaksot ja mahdollistaa
-  ;; nopean uudelleenyrityksen.
   (ajastettu-tehtava/ajasta-paivittain
     [2 30 0]
     (fn [_]
-      (aja-tieturvallisuuspeitto db {:erankoko +oletus-erankoko+}))))
+      (aja-tieturvallisuuspeitto db {:erankoko +oletus-erankoko+
+                                     :yoajon-alku (hae-yoajon-alku! db)}))))
 
 (defrecord TieturvallisuuspeitonLaskenta []
   component/Lifecycle

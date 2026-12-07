@@ -3,8 +3,77 @@
   lukko saadaan asetettua tai että jäädään odottamana lukon avautumista. Tarvitaan mm. monistetussa
   palvelinympäristössä, jossa tiettyjä toimintoja halutaan ajaa vain yhdellä nodella kerrallaan. Oletuksena kaikki lukot
   vanhenevat tunnin kuluessa."
-  (:require [harja.kyselyt.lukot :as lukko]
+  (:require [clojure.java.jdbc :as jdbc]
+            [clojure.string :as str]
+            [harja.kyselyt.lukot :as lukko]
             [taoensso.timbre :as log]))
+
+(defn- istuntolukon-tulos! [rivit kentta kuvaus]
+  (let [rivi (when (and (sequential? rivit) (= 1 (count rivit))) (first rivit))]
+    (when-not (and (map? rivi) (boolean? (get rivi kentta)))
+      (throw (ex-info (str "Istuntolukon " kuvaus " ei sisällä yhtä totuusarvoa")
+                      {:kentta kentta
+                       :odotettu "yksi rivi, jossa totuusarvo"
+                       :tuloksen-tyyppi (type rivit)
+                       :arvon-tyyppi (type (get rivi kentta))})))
+    (get rivi kentta)))
+
+(defn- katkaise-yhteys! [yhteys virhe]
+  (try
+    (.abort ^java.sql.Connection (:connection yhteys)
+      (reify java.util.concurrent.Executor
+        (execute [_ tehtava] (.run ^Runnable tehtava))))
+    (catch Exception sulkemisvirhe
+      (.addSuppressed virhe sulkemisvirhe))))
+
+(defn aja-istuntolukolla [db tunniste suorita]
+  (when-not (and (string? tunniste) (not (str/blank? tunniste)))
+    (throw (ex-info "Istuntolukon tunnisteen on oltava epätyhjä merkkijono"
+                    {:kentta :tunniste :tyyppi (type tunniste)})))
+  (when-not (fn? suorita)
+    (throw (ex-info "Istuntolukon suorita-kentän on oltava funktio"
+                    {:kentta :suorita :tyyppi (type suorita)})))
+  (jdbc/with-db-connection [yhteys db]
+    (let [nimiavaruus "harja.ajot"
+          saatu (try
+                  (istuntolukon-tulos!
+                    (lukko/varaa-istuntolukko yhteys nimiavaruus tunniste) :saatu "varaustulos")
+                  (catch Exception e
+                    (katkaise-yhteys! yhteys e)
+                    (throw e)))]
+      (if-not saatu
+        {:tila :lukossa}
+        (try
+          ;; Uusinta tarvitsee oman yhteyden, kun ajon yhteys suorittaa pitkää kyselyä.
+          (suorita (with-meta yhteys (assoc (meta yhteys) ::alkuperainen-db db)))
+          (finally
+            (try
+              (when-not (istuntolukon-tulos!
+                          (lukko/vapauta-istuntolukko yhteys nimiavaruus tunniste) :vapautettu "vapautustulos")
+                (throw (ex-info "Istuntolukon vapautus epäonnistui" {:tunniste tunniste})))
+              (catch Exception e
+                (katkaise-yhteys! yhteys e)
+                (throw e)))))))))
+
+(defn aja-lukkoa-uusien [db tunniste omistaja aikaraja suorita]
+  (let [tausta-db (or (::alkuperainen-db (meta db)) db)
+        lopeta (promise)
+        odotus-ms (* 1000 (max 1 (quot aikaraja 3)))
+        uusinta (future
+                  (loop []
+                    (when (= ::jatka (deref lopeta odotus-ms ::jatka))
+                      (try
+                        (when-not (lukko/uudista-lukko? tausta-db tunniste omistaja)
+                          (log/error "Lukon uusinta epäonnistui" {:tunniste tunniste}))
+                        (catch java.sql.SQLException e
+                          (log/error e "Lukon uusinta epäonnistui" {:tunniste tunniste})))
+                      (recur))))]
+    (try
+      (suorita)
+      (finally
+        (deliver lopeta true)
+        (when (= ::aikakatkaisu (deref uusinta 1000 ::aikakatkaisu))
+          (future-cancel uusinta))))))
 
 (defn aja-toiminto [db tunniste toiminto-fn]
   (try

@@ -169,6 +169,7 @@
        (tieturvallisuuspeitto-kyselyt/hae-laskettavat-jaksot
          db
          {:laskenta_aika (java.util.Date.)
+          :yoajon_alku nil
           :laskentaversio tieturvallisuuspeitto/+laskentaversio+
           :urakka_annettu false
           :urakka_id nil
@@ -202,14 +203,19 @@
   (oikeudet/vaadi-kirjoitusoikeus oikeudet/hallinta-toteumatyokalu kayttaja)
   (tieturvallisuuspeitto/muodosta-historiatayton-aloitus tiedot)
   (varmista-olemassa-olevat-rajaukset! (hae-ajon-rajaukset! db) tiedot)
-  (future
-    (try
-      (tieturvallisuuspeitto/aja-tieturvallisuuspeiton-historiataytto
-       db tiedot)
-      (catch Exception e
-        (log/error e "Tieturvallisuuspeiton historiatäyttö epäonnistui"
-                   {:rajaus tiedot}))))
-  {:tila :aloitettu})
+  (let [kaynnistys (promise)
+        virhe {:tila :virhe
+               :viesti "Historiatäytön käynnistys epäonnistui. Tarkista palvelinloki."}]
+    (future
+      (try
+        (let [tulos (tieturvallisuuspeitto/aja-tieturvallisuuspeiton-historiataytto
+                     db tiedot #(deliver kaynnistys {:tila :aloitettu}))]
+          (deliver kaynnistys (if (= :lukossa (:tila tulos)) tulos virhe)))
+        (catch Exception e
+          (log/error e "Tieturvallisuuspeiton historiatäyttö epäonnistui"
+                     {:rajaus tiedot})
+          (deliver kaynnistys virhe))))
+    @kaynnistys))
 
 (defn pysayta-tieturvallisuuspeiton-historiataytto [db kayttaja]
   (oikeudet/vaadi-kirjoitusoikeus oikeudet/hallinta-toteumatyokalu kayttaja)

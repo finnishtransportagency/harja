@@ -4,6 +4,7 @@
             [clojure.string :as str]
             [harja.kyselyt.ajastetut-tehtavat-kyselyt :as ajastetut-tehtavat-kyselyt]
             [harja.kyselyt.lukot :as lukot-kyselyt]
+            [harja.palvelin.tyokalut.lukot :as lukitus]
             [taoensso.timbre :as log]))
 
 (def +minimi-aikabudjetti-sekunteina+ 60)
@@ -34,11 +35,13 @@
 (s/def ::lukon-vanhenemisaika-sekunteina pos-int?)
 (s/def ::hae-tyot fn?)
 (s/def ::kasittele-tyo fn?)
+(s/def ::ilmoita-aloituksesta! fn?)
 (s/def ::adapteri
   (s/keys :req-un [::lukon-tunniste
                    ::lukon-vanhenemisaika-sekunteina
                    ::hae-tyot
-                   ::kasittele-tyo]))
+                   ::kasittele-tyo]
+          :opt-un [::ilmoita-aloituksesta!]))
 
 (defn muodosta-aloitus [tiedot]
   (when-not (s/valid? ::aloitus tiedot)
@@ -117,10 +120,12 @@
 
 (defn aja!
   [db aloitus {:keys [lukon-tunniste lukon-vanhenemisaika-sekunteina
-                      hae-tyot kasittele-tyo kuvaa-tyo nyt-ms-fn]
+                      hae-tyot kasittele-tyo kuvaa-tyo nyt-ms-fn
+                      ilmoita-aloituksesta!]
                :as adapteri
                :or {kuvaa-tyo identity
-                    nyt-ms-fn #(System/currentTimeMillis)}}]
+                    nyt-ms-fn #(System/currentTimeMillis)
+                    ilmoita-aloituksesta! (fn [])}}]
   (varmista-adapteri! adapteri)
   (when-not (and (= :aloitettu (:tila aloitus))
                  (s/valid? ::aloitus (dissoc aloitus :tila)))
@@ -131,79 +136,83 @@
     (if-not omistaja
       {:tila :lukossa}
       (try
-        (let [ajo-id (aloita-loki! db aloitus)
-              kaynnissa (siirry-tilaan aloitus :kaynnissa)
-              alku-ms (nyt-ms-fn)
-              kasitellyt (atom 0)]
-          (try
-            (paivita-loki!
-             db ajo-id :kaynnissa
-             {:kasitelty-maara 0 :onnistunut nil})
-            (let [tyoyksikot
-                  (varmista-tyoyksikot!
-                   (hae-tyot db (:rajaus aloitus)))
-                  yhteensa (count tyoyksikot)]
-              (loop [jaljella tyoyksikot
-                     kasitelty-maara 0]
-                (cond
-                  (empty? jaljella)
-                  (let [tila (siirry-tilaan kaynnissa :valmis)]
-                    (paivita-loki!
-                     db ajo-id (:tila tila)
-                     {:kasitelty-maara kasitelty-maara
-                      :onnistunut true
-                      :valmistunut? true})
-                    (lopputulos :valmis kasitelty-maara yhteensa))
+        (lukitus/aja-lukkoa-uusien
+         db lukon-tunniste omistaja lukon-vanhenemisaika-sekunteina
+         (fn []
+           (let [ajo-id (aloita-loki! db aloitus)
+                 kaynnissa (siirry-tilaan aloitus :kaynnissa)
+                 alku-ms (nyt-ms-fn)
+                 kasitellyt (atom 0)]
+             (try
+               (paivita-loki!
+                db ajo-id :kaynnissa
+                {:kasitelty-maara 0 :onnistunut nil})
+               (ilmoita-aloituksesta!)
+               (let [tyoyksikot
+                     (varmista-tyoyksikot!
+                      (hae-tyot db (:rajaus aloitus)))
+                     yhteensa (count tyoyksikot)]
+                 (loop [jaljella tyoyksikot
+                        kasitelty-maara 0]
+                   (cond
+                     (empty? jaljella)
+                     (let [tila (siirry-tilaan kaynnissa :valmis)]
+                       (paivita-loki!
+                        db ajo-id (:tila tila)
+                        {:kasitelty-maara kasitelty-maara
+                         :onnistunut true
+                         :valmistunut? true})
+                       (lopputulos :valmis kasitelty-maara yhteensa))
 
-                  (pysaytys-pyydetty? db ajo-id)
-                  (let [tila (siirry-tilaan kaynnissa :pysaytetty)]
-                    (paivita-loki!
-                     db ajo-id (:tila tila)
-                     {:kasitelty-maara kasitelty-maara
-                      :onnistunut nil
-                      :valmistunut? true})
-                    (lopputulos :pysaytetty kasitelty-maara yhteensa))
+                     (pysaytys-pyydetty? db ajo-id)
+                     (let [tila (siirry-tilaan kaynnissa :pysaytetty)]
+                       (paivita-loki!
+                        db ajo-id (:tila tila)
+                        {:kasitelty-maara kasitelty-maara
+                         :onnistunut nil
+                         :valmistunut? true})
+                       (lopputulos :pysaytetty kasitelty-maara yhteensa))
 
-                  (and (pos? kasitelty-maara)
-                       (>= (- (nyt-ms-fn) alku-ms)
-                           (* 1000 (:maksimikesto-sekunteina aloitus))))
-                  (let [tila (siirry-tilaan kaynnissa :budjetti-taynna)]
-                    (paivita-loki!
-                     db ajo-id (:tila tila)
-                     {:kasitelty-maara kasitelty-maara
-                      :onnistunut nil
-                      :valmistunut? true})
-                    (lopputulos :budjetti-taynna kasitelty-maara yhteensa))
+                     (and (pos? kasitelty-maara)
+                          (>= (- (nyt-ms-fn) alku-ms)
+                              (* 1000 (:maksimikesto-sekunteina aloitus))))
+                     (let [tila (siirry-tilaan kaynnissa :budjetti-taynna)]
+                       (paivita-loki!
+                        db ajo-id (:tila tila)
+                        {:kasitelty-maara kasitelty-maara
+                         :onnistunut nil
+                         :valmistunut? true})
+                       (lopputulos :budjetti-taynna kasitelty-maara yhteensa))
 
-                  :else
-                  (let [tyoyksikko (first jaljella)]
-                    (when-not (lukot-kyselyt/uudista-lukko?
-                               db lukon-tunniste omistaja)
-                      (throw (ex-info "Jatkuvan ajon lukkoa ei voitu uusia"
-                                      {:tyoyksikko (kuvaa-tyo tyoyksikko)})))
-                    (try
-                      (kasittele-tyo db tyoyksikko)
-                      (catch Exception e
-                        (throw
-                         (ex-info "Jatkuvan ajon työyksikkö epäonnistui"
-                                  {:tyoyksikko (kuvaa-tyo tyoyksikko)}
-                                  e))))
-                    (let [uusi-maara (inc kasitelty-maara)]
-                      (reset! kasitellyt uusi-maara)
-                      (paivita-loki!
-                       db ajo-id :kaynnissa
-                       {:kasitelty-maara uusi-maara
-                        :onnistunut nil})
-                      (recur (rest jaljella) uusi-maara))))))
-            (catch Exception e
-              (paivita-loki!
-               db ajo-id :virhe
-               {:kasitelty-maara @kasitellyt
-                :onnistunut false
-                :virhe {:viesti (.getMessage e)
-                        :tyoyksikko (:tyoyksikko (ex-data e))}
-                :valmistunut? true})
-              (throw e))))
+                     :else
+                     (let [tyoyksikko (first jaljella)]
+                       (when-not (lukot-kyselyt/uudista-lukko?
+                                  db lukon-tunniste omistaja)
+                         (throw (ex-info "Jatkuvan ajon lukkoa ei voitu uusia"
+                                         {:tyoyksikko (kuvaa-tyo tyoyksikko)})))
+                       (try
+                         (kasittele-tyo db tyoyksikko)
+                         (catch Exception e
+                           (throw
+                            (ex-info "Jatkuvan ajon työyksikkö epäonnistui"
+                                     {:tyoyksikko (kuvaa-tyo tyoyksikko)}
+                                     e))))
+                       (let [uusi-maara (inc kasitelty-maara)]
+                         (reset! kasitellyt uusi-maara)
+                         (paivita-loki!
+                          db ajo-id :kaynnissa
+                          {:kasitelty-maara uusi-maara
+                           :onnistunut nil})
+                         (recur (rest jaljella) uusi-maara))))))
+               (catch Exception e
+                 (paivita-loki!
+                  db ajo-id :virhe
+                  {:kasitelty-maara @kasitellyt
+                   :onnistunut false
+                   :virhe {:viesti (.getMessage e)
+                           :tyoyksikko (:tyoyksikko (ex-data e))}
+                   :valmistunut? true})
+                 (throw e))))))
         (finally
           (when-not (lukot-kyselyt/vapauta-lukko!
                      db lukon-tunniste omistaja)

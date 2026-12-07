@@ -1,3 +1,9 @@
+-- name: varaa-istuntolukko
+SELECT pg_try_advisory_lock(hashtext(:nimiavaruus), hashtext(:tunniste)) AS saatu;
+
+-- name: vapauta-istuntolukko
+SELECT pg_advisory_unlock(hashtext(:nimiavaruus), hashtext(:tunniste)) AS vapautettu;
+
 -- name: aseta-lukko
 SELECT aseta_lukko(:tunniste, :lukko, :aikaraja);
 

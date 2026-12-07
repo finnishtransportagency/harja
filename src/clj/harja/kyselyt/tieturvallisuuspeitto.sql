@@ -22,6 +22,9 @@ WHERE u.tyyppi = 'teiden-hoito'
       + (jakso.numero + 1) * INTERVAL '14 days'
   AND make_date(hoitovuosi.vuosi, 10, 1)
       + (jakso.numero + 1) * INTERVAL '14 days' + INTERVAL '24 hours' <= :laskenta_aika
+  AND (:yoajon_alku::TIMESTAMP IS NULL
+       OR make_date(hoitovuosi.vuosi, 10, 1)
+          + (jakso.numero + 1) * INTERVAL '14 days' + INTERVAL '24 hours' >= :yoajon_alku::TIMESTAMP)
   AND make_date(hoitovuosi.vuosi, 10, 1)
       + (jakso.numero + 1) * INTERVAL '14 days' <= u.loppupvm::TIMESTAMP + INTERVAL '1 day'
   AND (:urakka_annettu IS NOT TRUE OR u.id = :urakka_id)
@@ -66,6 +69,10 @@ WHERE u.tyyppi = 'teiden-hoito'
       )
   )
 ORDER BY u.id, "jakso-alku";
+
+-- name: hae-yoajon-alku
+SELECT tieturvallisuuspeiton_yoajon_alku AS yoajon_alku
+FROM jarjestelman_asetukset;
 
 -- name: hae-ajon-rajaukset
 SELECT DISTINCT

@@ -184,8 +184,9 @@
                 :evk-id evk-id
                 :maksimikesto-sekunteina 600}]
     (with-redefs [tieturvallisuuspeitto/aja-tieturvallisuuspeiton-historiataytto
-                  (fn [_db saatu-rajaus]
+                  (fn [_db saatu-rajaus ilmoita-aloituksesta!]
                     (is (= rajaus saatu-rajaus))
+                    (ilmoita-aloituksesta!)
                     {:tila :budjetti-taynna
                      :kasitelty-maara 5})]
       (is (= {:tila :aloitettu}
@@ -207,9 +208,10 @@
         vapauta-tyo (promise)]
     (with-redefs
      [tieturvallisuuspeitto/aja-tieturvallisuuspeiton-historiataytto
-      (fn [_db saatu-rajaus]
+      (fn [_db saatu-rajaus ilmoita-aloituksesta!]
         (is (= rajaus saatu-rajaus))
         (deliver tyo-kaynnistetty true)
+        (ilmoita-aloituksesta!)
         @vapauta-tyo
         {:tila :valmis})]
       (let [palvelukutsu
@@ -283,7 +285,7 @@
              {:kohde :elinvoimakeskus
               :evk-id evk-id
               :maksimikesto-sekunteina 600})]
-        (is (= :aloitettu (:tila vastaus)))
+        (is (= :virhe (:tila vastaus)))
         (is (not (re-find #"salaisuus" (str vastaus))))
         (is (true? (deref tyo-kaynnistetty 500 false)))))))
 

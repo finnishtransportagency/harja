@@ -1,0 +1,37 @@
+(ns harja.kyselyt.tieturvallisuuspeitto-yoajo-test
+  (:require [clojure.java.jdbc :as jdbc]
+            [clojure.test :refer [deftest is]]
+            [harja.kyselyt.tieturvallisuuspeitto :as peitto]
+            [harja.tyokalut.env :as env]))
+
+(deftest yoajo-jattaa-vanhan-historian-kasinajolle
+  (let [db {:subprotocol "postgresql"
+            :subname (str "//" (env/env "HARJA_TIETOKANTA_HOST" "localhost") ":"
+                          (env/env "HARJA_TIETOKANTA_PORTTI" 5432) "/harjatest")
+            :user "harjatest"}
+        ajankohta #(java.sql.Timestamp/valueOf %)
+        parametrit {:laskenta_aika (ajankohta "2023-11-15 00:00:00")
+                    :laskentaversio 1
+                    :urakka_annettu false :urakka_id nil
+                    :evk_annettu false :evk_id nil
+                    :hoitovuosi_annettu false :hoitokauden_alkuvuosi nil}]
+    (jdbc/with-db-transaction [yhteys db]
+      (doseq [sql ["CREATE TEMP TABLE urakka (id integer, tyyppi text, urakkanro text, alkupvm date, loppupvm date, elinvoimakeskus_id integer) ON COMMIT DROP"
+                   "CREATE TEMP TABLE tieturvallisuuden_tarkastuspeitto (urakka integer, jakso_alku timestamp, jakso_loppu timestamp, laskentaversio integer, tarkastusten_muutos bigint) ON COMMIT DROP"
+                   "CREATE TEMP TABLE tarkastus (urakka integer, tyyppi tarkastustyyppi, lahde text, aika timestamp, muokattu timestamp, luotu timestamp) ON COMMIT DROP"
+                   "INSERT INTO urakka VALUES (1, 'teiden-hoito', 'testi', '2023-10-01', '2024-09-30', 1)"]]
+        (jdbc/execute! yhteys [sql]))
+      (let [hae-jaksot (fn [raja]
+                         (mapv :jakso-alku
+                           (peitto/hae-laskettavat-jaksot yhteys (assoc parametrit :yoajon_alku raja))))
+            kaikki [(ajankohta "2023-10-01 00:00:00")
+                    (ajankohta "2023-10-15 00:00:00")
+                    (ajankohta "2023-10-29 00:00:00")]]
+        (is (= kaikki (hae-jaksot nil)))
+        (is (= kaikki (hae-jaksot (ajankohta "2023-10-16 00:00:00"))))
+        (is (= (subvec kaikki 1) (hae-jaksot (ajankohta "2023-10-16 00:00:01"))))
+        (is (empty? (hae-jaksot (ajankohta "2023-11-14 00:00:00"))))
+        (jdbc/execute! yhteys ["INSERT INTO tieturvallisuuden_tarkastuspeitto VALUES (1, '2023-10-01', '2023-10-15', 1, 1)"])
+        (jdbc/execute! yhteys ["INSERT INTO tarkastus VALUES (1, 'tieturvallisuus', 'harja-ui', '2023-10-02', NULL, '2023-10-03')"])
+        (is (= kaikki (hae-jaksot nil)))
+        (is (= (subvec kaikki 1) (hae-jaksot (ajankohta "2023-10-16 00:00:01"))))))))

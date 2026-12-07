@@ -5,7 +5,8 @@
 (defqueries "harja/kyselyt/lukot.sql"
   {:positional? true})
 
-(declare aseta-lukko avaa-lukko uudista-lukko vapauta-lukko)
+(declare aseta-lukko avaa-lukko uudista-lukko vapauta-lukko
+         varaa-istuntolukko vapauta-istuntolukko)
 
 (defn varaa-lukko! [db tunniste aikaraja]
   (let [omistaja (str (UUID/randomUUID))]

@@ -4,7 +4,26 @@
             [harja.palvelin.ajastetut-tehtavat.tieturvallisuuspeitto :as tieturvallisuuspeitto]
             [harja.kyselyt.ajastetut-tehtavat-kyselyt :as ajastetut-tehtavat-kyselyt]
             [harja.kyselyt.lukot :as lukot-kyselyt]
-            [harja.palvelin.tyokalut.jatkuva-ajo :as jatkuva-ajo]))
+            [harja.palvelin.tyokalut.jatkuva-ajo :as jatkuva-ajo]
+            [harja.palvelin.tyokalut.lukot :as lukitus]))
+
+(deftest virheellinen-aloitusilmoitus-hylataan-ennen-lukitusta
+  (let [aloitus (jatkuva-ajo/muodosta-aloitus
+                  {:ajotyyppi "testi_ajo"
+                   :suoritustapa :historiataytto
+                   :maksimikesto-sekunteina 60
+                   :rajaus {}})
+        lukitusta-yritetty? (atom false)
+        adapteri {:lukon-tunniste "testi_ajo"
+                  :lukon-vanhenemisaika-sekunteina 180
+                  :hae-tyot (fn [& _] [])
+                  :kasittele-tyo (fn [& _])
+                  :ilmoita-aloituksesta! "virheellinen"}]
+    (with-redefs [lukot-kyselyt/varaa-lukko!
+                  (fn [& _] (reset! lukitusta-yritetty? true) nil)]
+      (is (thrown? clojure.lang.ExceptionInfo
+                   (jatkuva-ajo/aja! :db aloitus adapteri)))
+      (is (false? @lukitusta-yritetty?)))))
 
 (deftest historiatayton-aloitussopimus-on-yksiselitteinen
   (is (= {:tila :aloitettu
@@ -189,7 +208,8 @@
 
 (deftest peitto-kayttaa-geneerista-jatkettavaa-ajoadapteria
   (let [kutsu (atom nil)]
-    (with-redefs [jatkuva-ajo/aja!
+    (with-redefs [lukitus/aja-istuntolukolla (fn [db _ suorita] (suorita db))
+                  jatkuva-ajo/aja!
                   (fn [_db aloitus adapteri]
                     (reset! kutsu {:aloitus aloitus
                                    :adapteri adapteri})
@@ -206,6 +226,40 @@
              (get-in @kutsu [:aloitus :suoritustapa])))
       (is (= {:kohde :urakka :urakka-id 44}
              (get-in @kutsu [:aloitus :rajaus]))))))
+
+(deftest lukko-uusitaan-myos-pitkan-tyoyksikon-aikana
+  (let [tyo-kaynnissa? (atom false)
+        aloitettu (promise)
+        uusittu (promise)
+        jatka (promise)
+        aloitus (jatkuva-ajo/muodosta-aloitus
+                  {:ajotyyppi "pitka_testi_ajo"
+                   :suoritustapa :historiataytto
+                   :maksimikesto-sekunteina 60
+                   :rajaus {}})
+        adapteri {:lukon-tunniste "pitka_testi_ajo"
+                  :lukon-vanhenemisaika-sekunteina 1
+                  :hae-tyot (fn [& _] [{:id 1}])
+                  :kasittele-tyo (fn [& _]
+                                   (reset! tyo-kaynnissa? true)
+                                   (deliver aloitettu true)
+                                   @jatka)}]
+    (with-redefs [lukot-kyselyt/varaa-lukko! (fn [& _] "omistaja")
+                  lukot-kyselyt/uudista-lukko? (fn [& _]
+                                                 (when @tyo-kaynnissa? (deliver uusittu true))
+                                                 true)
+                  lukot-kyselyt/vapauta-lukko! (fn [& _] true)
+                  ajastetut-tehtavat-kyselyt/aloita-jatkuva-ajo<! (fn [& _] {:id 1})
+                  ajastetut-tehtavat-kyselyt/paivita-jatkuvan-ajon-tila! (fn [& _])
+                  ajastetut-tehtavat-kyselyt/jatkuvan-ajon-pysaytys-pyydetty
+                  (fn [& _] [{:pysaytys_pyydetty false}])]
+      (let [ajo (future (jatkuva-ajo/aja! :db aloitus adapteri))]
+        (try
+          (is (= true (deref aloitettu 5000 false)))
+          (is (= true (deref uusittu 3000 false)))
+          (finally
+            (deliver jatka true)
+            (deref ajo 5000 nil)))))))
 
 (deftest yli-kolmen-tunnin-ajo-uusii-lukon-tyoyksikkojen-valilla
   (let [aika-ms (atom 0)
