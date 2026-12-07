@@ -51,6 +51,77 @@
 
 ;; Testaa kaikki uuden tyyppiset päätökset
 
+(deftest hoitokauden-alun-indeksikorjaamaton-tavoitehinta-suodattaa-hoitovuoden-test
+  (let [urakkaid (hae-urakan-id-nimella "Iin MHU 2021-2026")
+        tavoitehinta-oikealle-vuodelle (valikatselmus-kyselyt/hae-hoitokauden-alun-indeksikorjaamaton-tavoitehinta
+                                          (:db jarjestelma)
+                                          {:urakka-id urakkaid
+                                           :hoitokauden-alkuvuosi 2021})
+        tavoitehinta-vaaralle-vuodelle (valikatselmus-kyselyt/hae-hoitokauden-alun-indeksikorjaamaton-tavoitehinta
+                                         (:db jarjestelma)
+                                         {:urakka-id urakkaid
+                                          :hoitokauden-alkuvuosi 2020})]
+    (is (some? tavoitehinta-oikealle-vuodelle)
+        "Queryn pitää palauttaa tavoitehinta oikealle hoitovuodelle")
+    (is (nil? tavoitehinta-vaaralle-vuodelle)
+        "Query ei saa palauttaa tavoitehintaa väärälle hoitovuodelle")))
+
+(deftest hoitokauden-alun-indeksikorjaamaton-tavoitehinta-ei-sisalla-oikaisuja-test
+  (let [urakkaid (hae-urakan-id-nimella "Iin MHU 2021-2026")
+        hoitokauden-alkuvuosi 2021
+        parametrit {:urakka-id urakkaid
+                    :hoitokauden-alkuvuosi hoitokauden-alkuvuosi}
+        hoitokauden-alun-tavoitehinta (valikatselmus-kyselyt/hae-hoitokauden-alun-indeksikorjaamaton-tavoitehinta (:db jarjestelma) parametrit)
+        hoitokauden-lopun-tavoitehinta (valikatselmus-kyselyt/hae-hoitokauden-lopun-indeksikorjaamaton-tavoitehinta (:db jarjestelma) parametrit)
+        oikaisut (valikatselmus-kyselyt/hae-tavoitehinnan-muutokset-hoitokaudelle
+                   (:db jarjestelma)
+                   {:urakkaid urakkaid
+                    :hoitokauden_alkuvuosi hoitokauden-alkuvuosi})
+        oikaisujen-summa (apply + (map #(or (:summa %) 0) oikaisut))]
+    (is (= hoitokauden-lopun-tavoitehinta
+           (+ hoitokauden-alun-tavoitehinta oikaisujen-summa))
+        "Vanha hoitokauden lopun query sisältää oikaisut")
+    (is (not= hoitokauden-alun-tavoitehinta hoitokauden-lopun-tavoitehinta)
+        "Uuden queryn pitää erota oikaisuja sisältävästä vanhasta querystä")))
+
+(deftest hoidonjohtopalkkion-muutospaatos-kayttaa-hoitokauden-alun-tavoitehintaa-test
+  (let [urakkaid (hae-urakan-id-nimella "Iin MHU 2021-2026")
+        hoitokauden-alkuvuosi 2021
+        urakan-tiedot (first (urakka-kyselyt/hae-urakan-tiedot (:db jarjestelma) urakkaid))
+        urakan-alkuvuosi (-> urakan-tiedot :alkupvm pvm/vuosi)
+        hoitokauden-alkupvm (pvm/hoitokauden-alkupvm hoitokauden-alkuvuosi)
+        hoitokauden-loppupvm (pvm/hoitokauden-loppupvm (inc hoitokauden-alkuvuosi))
+        valittu-hoitokausi [hoitokauden-alkupvm hoitokauden-loppupvm]
+        budjettitavoite-vuodelle (some #(when (= (:hoitokauden-alkuvuosi %) hoitokauden-alkuvuosi) %)
+                                       (budjettisuunnittelu-kyselyt/hae-budjettitavoite (:db jarjestelma) {:urakka urakkaid}))
+        hoitokauden-alun-tavoitehinta 999999M
+        tarjouksen-tavoitehinta (lupaus-palvelu/maarita-urakan-tavoitehinta
+                                  (:db jarjestelma) urakkaid hoitokauden-alkupvm)
+        hoidonjohtopalkkio 40000M]
+    (with-redefs [valikatselmus-kyselyt/hae-hoitokauden-alun-indeksikorjaamaton-tavoitehinta
+                  (fn [_db _parametrit] hoitokauden-alun-tavoitehinta)
+                  paatos-kyselyt/hae-budjetoitu-hoidonjohtopalkkio-hoitokaudelle
+                  (fn [_db _parametrit] [{:budjetoitu_summa_indeksikorjattu hoidonjohtopalkkio}])
+                  jarjestelma-kyselyt/hae-jarjestelman-asetukset
+                  (fn [_db] [{:valikatselmus_validoinnit_kaytossa false}])]
+      (let [hoitokauden-lopun-tavoitehinta (valikatselmukset/maarita-hv-lopun-tavoitehinta
+                                              (:db jarjestelma) +kayttaja-jvh+ hoitokauden-alkuvuosi valittu-hoitokausi
+                                              urakkaid urakan-alkuvuosi budjettitavoite-vuodelle
+                                              hoitokauden-alun-tavoitehinta)
+            paatos (paatos-apurit/hoidojohtopalkkiomuutospaatos
+                     urakkaid hoitokauden-alkuvuosi hoitokauden-lopun-tavoitehinta
+                     tarjouksen-tavoitehinta 0M hoidonjohtopalkkio 0M nil (:id +kayttaja-jvh+))]
+        (kutsu-palvelua (:http-palvelin jarjestelma)
+                        :tee-hoidonjohtopalkkion-muutospaatos
+                        +kayttaja-jvh+ paatos)
+        (let [tallennettu-paatos (first (paatos-kyselyt/hae-hoidonjohtopalkkiopaatokset
+                                           (:db jarjestelma)
+                                           {:urakkaid urakkaid
+                                            :hoitokauden_alkuvuosi hoitokauden-alkuvuosi}))]
+          (is (= hoitokauden-lopun-tavoitehinta
+                 (:hv_lopun_indkorjaamaton_tavoitehinta tallennettu-paatos))
+              "HJP-päätös tallennetaan uuden alkuarvon perusteella lasketulla tavoitehinnalla"))))))
+
 (defn poytakirjan-raporttipaatos [urakkaid hoitokauden-alkuvuosi tarkistettu kayttajaid]
   {:urakkaid urakkaid
    :hoitokauden_alkuvuosi hoitokauden-alkuvuosi
