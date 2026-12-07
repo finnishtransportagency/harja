@@ -4,6 +4,29 @@
 (defn- tila-avain [tila]
   (if (keyword? tila) tila (keyword tila)))
 
+(defn osio
+  [{:keys [data-cy otsikko kuvaus]} & sisalto]
+  (into
+   [:section {:data-cy data-cy
+              :style {:display "flex"
+                      :flex-direction "column"
+                      :gap "1rem"}}
+    (when otsikko [:h3 otsikko])
+    (when kuvaus [:div kuvaus])]
+   sisalto))
+
+(defn tietorivi
+  [{:keys [data-cy otsikko]} sisalto]
+  [:div {:data-cy data-cy}
+   [:strong otsikko]
+   sisalto])
+
+(defn edistyminen
+  [{:keys [data-cy maara teksti-ennen teksti-jalkeen]}]
+  (when (some? maara)
+    [:div {:data-cy data-cy}
+     teksti-ennen maara teksti-jalkeen]))
+
 (defn tila
   [{:keys [data-cy tila kaynnissa? ei-tehty-teksti]}]
   [:div {:data-cy data-cy}
