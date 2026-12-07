@@ -21,7 +21,9 @@ SELECT ROUND(ut.tavoitehinta_indeksikorjattu::NUMERIC, 2) AS tavoitehinta
 
 -- name: hae-hoitokauden-lopun-indeksikorjaamaton-tavoitehinta
 -- single?: true
--- Käytetään hoidonjohtopalkkion muutoksen laskemisessa. Toimii vain 2024 ja sitä aiemmin alkaneille urakoille. Älä käytä uudemmille.
+-- Käytetään hoidonjohtopalkkion muutoksen laskemisessa. 
+-- Toimii vain urakoilla, joilla ei ole käytössä uudentyyppistä muutostenhallintaa (urakka_parametrit.muutosten_hallinta = false). 
+-- Ei koskaan toimi urakoilla, joille lasketaan arvonvähennyksiä eli urakkavuosikerrasta 2026 lähtien.
 SELECT ut.tavoitehinta + COALESCE(t.summa, 0) as tavoitehinta
 FROM urakka_tavoite ut
          JOIN urakka u ON ut.urakka = u.id
