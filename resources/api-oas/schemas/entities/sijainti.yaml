@@ -1,0 +1,11 @@
+type: object
+additionalProperties: false
+properties:
+  koordinaatit:
+    $ref: './koordinaattisijainti.yaml'
+  tie:
+    $ref: './tiesijainti.yaml'
+  linkki:
+    $ref: './linkkisijainti.yaml'
+  viivageometria:
+    $ref: './viivageometriasijainti.yaml'

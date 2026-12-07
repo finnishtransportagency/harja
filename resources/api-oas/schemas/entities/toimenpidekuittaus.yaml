@@ -1,0 +1,16 @@
+type: object
+properties:
+  kuitattu:
+    type: string
+    format: date-time
+  kuittaustyyppi:
+    type: string
+    enum: [vastaanotto, lopetus, vastaus, muutos, aloitus, valitys, vaara-urakka]
+  vakiofraasi:
+    type: string
+  vapaateksti:
+    type: string
+  kuittaaja:
+    $ref: './henkilo.yaml'
+  kuittaajaorganisaatio:
+    $ref: './organisaatio.yaml'

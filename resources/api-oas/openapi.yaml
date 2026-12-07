@@ -1,0 +1,218 @@
+openapi: 3.2.1
+info:
+  title: Harja API
+  version: 1.0.69
+  description: Harja-järjestelmän ilmoitusten API.
+servers:
+  - url: https://testiapi.vayla.fi/harja/api
+    description: Testi
+  - url: https://api.vayla.fi/harja/api
+    description: Tuotanto
+security:
+  - basicAuth: []
+paths:
+  /urakat/{id}/ilmoitukset:
+    get:
+      summary: Hae urakan ilmoituksia
+      description: Palauttaa urakan ilmoituksia. Kutsu voi odottaa uusia ilmoituksia.
+      parameters:
+        - $ref: '#/components/parameters/UrakkaId'
+        - $ref: '#/components/parameters/MuuttunutJalkeen'
+        - $ref: '#/components/parameters/OdotaUusia'
+        - $ref: '#/components/parameters/SuljeVastauksenJalkeen'
+      responses:
+        '200':
+          description: Ilmoitukset
+          content:
+            application/json:
+              schema:
+                $ref: './schemas/ilmoitusten-haku-response.yaml'
+        '400':
+          $ref: '#/components/responses/VirheellinenPyynto'
+  /ilmoitukset/{ytunnus}/{alkuaika}:
+    get:
+      summary: Hae ilmoituksia Y-tunnuksella
+      parameters:
+        - $ref: '#/components/parameters/Ytunnus'
+        - $ref: '#/components/parameters/Alkuaika'
+      responses:
+        '200':
+          description: Ilmoitukset
+          content:
+            application/json:
+              schema:
+                $ref: './schemas/ilmoitusten-haku-response.yaml'
+        '400':
+          $ref: '#/components/responses/VirheellinenPyynto'
+  /ilmoitukset/{ytunnus}/{alkuaika}/{loppuaika}:
+    get:
+      summary: Hae ilmoituksia Y-tunnuksella aikaväliltä
+      parameters:
+        - $ref: '#/components/parameters/Ytunnus'
+        - $ref: '#/components/parameters/Alkuaika'
+        - $ref: '#/components/parameters/Loppuaika'
+      responses:
+        '200':
+          description: Ilmoitukset
+          content:
+            application/json:
+              schema:
+                $ref: './schemas/ilmoitusten-haku-response.yaml'
+        '400':
+          $ref: '#/components/responses/VirheellinenPyynto'
+        '500':
+          $ref: '#/components/responses/Palvelinvirhe'
+  /urakat/{id}/ilmoitukset/haku/{alkuaika}:
+    get:
+      summary: Hae urakan ilmoituksia alkamisajasta lähtien
+      parameters:
+        - $ref: '#/components/parameters/UrakkaId'
+        - $ref: '#/components/parameters/Alkuaika'
+      responses:
+        '200':
+          description: Ilmoitukset
+          content:
+            application/json:
+              schema:
+                $ref: './schemas/ilmoitusten-haku-response.yaml'
+        '400':
+          $ref: '#/components/responses/VirheellinenPyynto'
+  /urakat/{id}/ilmoitukset/haku/{alkuaika}/{loppuaika}:
+    get:
+      summary: Hae urakan ilmoituksia aikaväliltä
+      parameters:
+        - $ref: '#/components/parameters/UrakkaId'
+        - $ref: '#/components/parameters/Alkuaika'
+        - $ref: '#/components/parameters/Loppuaika'
+      responses:
+        '200':
+          description: Ilmoitukset
+          content:
+            application/json:
+              schema:
+                $ref: './schemas/ilmoitusten-haku-response.yaml'
+        '400':
+          $ref: '#/components/responses/VirheellinenPyynto'
+  /ilmoitukset/{id}:
+    put:
+      summary: Kirjaa ilmoitustoimenpide
+      parameters:
+        - $ref: '#/components/parameters/IlmoitusId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: './schemas/ilmoitustoimenpiteen-kirjaaminen-request.yaml'
+      responses:
+        '200':
+          description: Toimenpide kirjattiin
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ilmoitukset:
+                    type: string
+        '400':
+          $ref: '#/components/responses/VirheellinenPyynto'
+        '500':
+          $ref: '#/components/responses/Palvelinvirhe'
+components:
+  securitySchemes:
+    basicAuth:
+      type: http
+      scheme: basic
+  parameters:
+    UrakkaId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+    IlmoitusId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+    Ytunnus:
+      name: ytunnus
+      in: path
+      required: true
+      schema:
+        type: string
+    Alkuaika:
+      name: alkuaika
+      in: path
+      required: true
+      schema:
+        type: string
+        format: date-time
+    Loppuaika:
+      name: loppuaika
+      in: path
+      required: true
+      schema:
+        type: string
+        format: date-time
+    MuuttunutJalkeen:
+      name: muuttunutJalkeen
+      in: query
+      required: false
+      schema:
+        type: string
+        format: date-time
+    OdotaUusia:
+      name: odotaUusia
+      in: query
+      required: false
+      schema:
+        type: boolean
+        default: false
+    SuljeVastauksenJalkeen:
+      name: suljeVastauksenJalkeen
+      in: query
+      required: false
+      schema:
+        type: boolean
+        default: true
+  responses:
+    VirheellinenPyynto:
+      description: Pyyntö oli virheellinen tai urakkaa ei löytynyt.
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              virheet:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    virhe:
+                      type: object
+                      properties:
+                        koodi:
+                          type: string
+                        viesti:
+                          type: string
+    Palvelinvirhe:
+      description: Palvelimella tapahtui virhe.
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              virheet:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    virhe:
+                      type: object
+                      properties:
+                        koodi:
+                          type: string
+                        viesti:
+                          type: string

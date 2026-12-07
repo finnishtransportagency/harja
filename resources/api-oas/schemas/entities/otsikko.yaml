@@ -1,0 +1,23 @@
+type: object
+additionalProperties: false
+required: [lahettaja, viestintunniste, lahetysaika]
+properties:
+  lahettaja:
+    type: object
+    additionalProperties: false
+    required: [jarjestelma, organisaatio]
+    properties:
+      jarjestelma:
+        type: string
+      organisaatio:
+        $ref: './organisaatio.yaml'
+  viestintunniste:
+    type: object
+    additionalProperties: false
+    required: [id]
+    properties:
+      id:
+        type: integer
+  lahetysaika:
+    type: string
+    format: date-time

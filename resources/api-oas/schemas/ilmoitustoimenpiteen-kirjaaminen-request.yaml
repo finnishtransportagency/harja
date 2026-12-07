@@ -1,0 +1,38 @@
+type: object
+additionalProperties: false
+properties:
+  otsikko:
+    $ref: './entities/otsikko.yaml'
+  ilmoitustoimenpide:
+    type: object
+    additionalProperties: false
+    required:
+      - aika
+      - tyyppi
+      - ilmoittaja
+      - kasittelija
+    properties:
+      aika:
+        type: string
+        format: date-time
+      tyyppi:
+        type: string
+        enum: [vastaanotto, aloitus, muutos, lopetus, vastaus]
+      aiheutti-toimenpiteita:
+        type: boolean
+      ilmoittaja:
+        $ref: '#/$defs/HenkiloJaOrganisaatio'
+      kasittelija:
+        $ref: '#/$defs/HenkiloJaOrganisaatio'
+      vapaateksti:
+        type: string
+$defs:
+  HenkiloJaOrganisaatio:
+    type: object
+    additionalProperties: false
+    required: [henkilo, organisaatio]
+    properties:
+      henkilo:
+        $ref: './entities/henkilo.yaml'
+      organisaatio:
+        $ref: './entities/organisaatio.yaml'

@@ -1,0 +1,10 @@
+type: object
+additionalProperties: false
+required:
+  - id
+  - marvo
+properties:
+  id:
+    type: integer
+  marvo:
+    type: integer

@@ -1,0 +1,37 @@
+type: object
+properties:
+  nimi:
+    type: string
+  numero:
+    type: integer
+    minimum: 0
+  aet:
+    type: integer
+    minimum: 0
+  aosa:
+    type: integer
+    minimum: 0
+  let:
+    type: integer
+    minimum: 0
+  losa:
+    type: integer
+    minimum: 0
+  ajr:
+    type: integer
+    minimum: 0
+  kaista:
+    type: integer
+    enum: [1, 11, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23, 24, 25, 26, 27, 28, 29, 31]
+  puoli:
+    type: integer
+    minimum: 0
+  alkupvm:
+    type: string
+    format: date-time
+  loppupvm:
+    type: string
+    format: date-time
+  karttapvm:
+    type: string
+    format: date-time

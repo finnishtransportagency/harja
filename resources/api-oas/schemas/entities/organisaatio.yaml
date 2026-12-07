@@ -1,0 +1,9 @@
+type: object
+additionalProperties: false
+required:
+  - ytunnus
+properties:
+  nimi:
+    type: string
+  ytunnus:
+    type: string
