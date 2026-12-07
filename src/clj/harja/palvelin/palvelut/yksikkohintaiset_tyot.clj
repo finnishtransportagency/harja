@@ -93,7 +93,6 @@
                                   uniikit-tehtavat (into #{} (map #(:tehtava %) tyot))]
                               (doseq [tyo tyot]
                                 (let [sql {:maara                         (:maara tyo)
-                                           :yksikko                       (:yksikko tyo)
                                            :yksikkohinta                  (:yksikkohinta tyo)
                                            :indeksi_kaytossa              (:indeksi_kaytossa tyo)
                                            :indeksikorjattu_yksikkohinta  (:indeksikorjattu_yksikkohinta tyo)

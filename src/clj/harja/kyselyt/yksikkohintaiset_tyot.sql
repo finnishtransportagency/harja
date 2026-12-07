@@ -75,12 +75,14 @@ WHERE urakka = :urakka
 INSERT INTO yksikkohintainen_tyo
 (maara, yksikko, yksikkohinta,
  urakka, sopimus, tehtava,
- alkupvm, loppupvm, luoja, arvioitu_kustannus, luotu, kuukausi, vuosi,
- indeksi_kaytossa, indeksikorjattu_yksikkohinta)
-VALUES (:maara, :yksikko, :yksikkohinta,
-        :urakka, :sopimus, :tehtava,
-        :alkupvm, :loppupvm, :kayttaja, :arvioitu_kustannus, current_timestamp,
-        :kuukausi, :vuosi, :indeksi_kaytossa, :indeksikorjattu_yksikkohinta);
+ alkupvm, loppupvm, luoja, arvioitu_kustannus, luotu,
+ kuukausi, vuosi, indeksi_kaytossa, indeksikorjattu_yksikkohinta)
+SELECT :maara, t.yksikko, :yksikkohinta,
+       :urakka, :sopimus, t.id,
+       :alkupvm, :loppupvm, :kayttaja, :arvioitu_kustannus, current_timestamp,
+       :kuukausi, :vuosi, :indeksi_kaytossa, :indeksikorjattu_yksikkohinta
+FROM tehtava t
+WHERE t.id = :tehtava;
 
 -- name: merkitse-kustannussuunnitelmat-likaisiksi!
 -- Merkitsee yksikköhintaisia töitä vastaavat kustannussuunnitelmat likaisiksi: lähtetetään seuraavassa päivittäisessä lähetyksessä
