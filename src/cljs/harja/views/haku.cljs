@@ -132,7 +132,7 @@
     (some #(> (count %) 10) ryhmitellyt)))
 
 
-(defn haku []
+(defn haku [& [suorita!]]
   (komp/luo
     (komp/klikattu-ulkopuolelle #(do (reset! hakutulokset nil)
                                    (reset! hakutermi nil)))
@@ -157,7 +157,9 @@
                                              :urakka "Urakat"
                                              :organisaatio "Organisaatiot"
                                              "Muut")
-                          :on-select #(valitse-hakutulos %)
+                          :on-select (fn [tulos]
+                                       (let [valitse! #(valitse-hakutulos tulos)]
+                                         (if suorita! (suorita! valitse!) (valitse!))))
                           :aputeksti "Hae Harjasta"
                           :aria-label "Hae Harjasta"
                           :tunniste #((juxt :tyyppi :id) %)

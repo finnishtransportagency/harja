@@ -1,6 +1,6 @@
 (ns harja.ui.bootstrap
   "Common Bootstrap components for Reagent UI."
-  (:require [reagent.core :refer [atom]]
+  (:require [reagent.core :as r :refer [atom]]
             [clojure.string :as clj-str]
 
             [harja.ui.dom :as dom]
@@ -47,7 +47,7 @@ The following keys are supported in the configuration:
 
   [{:keys [active style classes on-change]} & alternating-title-and-component]
   (let [paneeli-id (str (gensym "valilehtipaneeli-"))
-        tab-id (fn [avain] (str paneeli-id "-" (name avain)))
+        tab-id (fn [avain] (str "pf-tab-" avain "-" paneeli-id))
         tarkista-aktiivinen-tabi (fn [active alternating-title-and-component]
                                    (let [tab-nimet (keep #(when (not (nil? (nth % 2)))
                                                             (nth % 1))
@@ -91,30 +91,34 @@ The following keys are supported in the configuration:
              [:div.valilehti active-component]]
 
             :else
-            (let [alataso? (= "tabs-taso2" classes)]
+            (let [alataso? (= "tabs-taso2" classes)
+                  avaimet (into {} (map (fn [[_ avain]] [(str avain) avain]) tabs))]
               [:div
-               [pf-valilehdet/vieritettavat-valilehdet
-                {:class (str classes " pf-m-inset-md"
-                          (if alataso? " pf-m-inset-xl-on-md" " pf-m-box pf-m-secondary"))
-                 :active-key active-tab-keyword
-                 :list-attrs {:role "tablist"
-                              :aria-label (if alataso? "Osion välilehdet" "Näkymän välilehdet")
-                              :on-key-down siirry-valilehdelle}}
+               [pf-valilehdet/valilehdet
+                {:className classes
+                 :activeKey (str active-tab-keyword)
+                 :isBox (not alataso?)
+                 :variant (if alataso? "default" "secondary")
+                 :inset (cond-> {:default "insetMd"}
+                          alataso? (assoc :md "insetXl"))
+                 :tabListAriaLabel (if alataso? "Osion välilehdet" "Näkymän välilehdet")
+                 :backScrollAriaLabel "Vieritä välilehtiä vasemmalle"
+                 :forwardScrollAriaLabel "Vieritä välilehtiä oikealle"
+                 :onKeyDown #(when (= "tab" (.getAttribute (.-target %) "role"))
+                               (siirry-valilehdelle %))
+                 :onSelect (fn [event avain]
+                             (when-let [avain (get avaimet avain)]
+                               (vaihda-aktiivinen-tabi avain event)))}
                 (for [[otsikko avain] tabs
                       :let [valittu? (= avain active-tab-keyword)]]
                   ^{:key avain}
-                  [:li.pf-v6-c-tabs__item {:role "presentation"
-                                           :class (when valittu? "pf-m-current")}
-                   [:button.pf-v6-c-tabs__link
-                    {:type "button"
-                     :role "tab"
-                     :id (tab-id avain)
-                     :aria-selected valittu?
-                     :aria-controls paneeli-id
-                     :tab-index (if valittu? 0 -1)
-                     :data-cy (tab-data-cy classes otsikko)
-                     :on-click #(vaihda-aktiivinen-tabi avain %)}
-                    [:span.pf-v6-c-tabs__item-text otsikko]]])]
+                  [pf-valilehdet/valilehti
+                   {:id paneeli-id
+                    :eventKey (str avain)
+                    :tabContentId paneeli-id
+                    :tabIndex (if valittu? 0 -1)
+                    :data-cy (tab-data-cy classes otsikko)
+                    :title (r/as-element [pf-valilehdet/valilehden-otsikko otsikko])}])]
 
                [:div.valilehti {:id paneeli-id
                                 :role "tabpanel"

@@ -11,6 +11,7 @@
             [harja.ui.dom :as dom]
             [harja.ui.modal :as modal]
             [harja.ui.palaute :as palaute]
+            [harja.ui.patternfly :as pf]
             [harja.ui.teemavalitsin :as teemavalitsin]
             [harja.ui.viesti :refer [viesti-container toast-viesti-container]]
             [harja.tiedot.navigaatio :as nav]
@@ -66,12 +67,13 @@
 (def ^:private navigaatiolinkki
   (r/adapt-react-class (aget (aget js/window "PatternFlyReact") "NavItem")))
 
-(defn kayttajatiedot [kayttaja]
+(defn kayttajatiedot [kayttaja & [suorita!]]
   (let [{:keys [etunimi sukunimi]} @kayttaja
         kayttajainfo [:button.pf-v6-c-button.pf-m-plain
                       {:type "button"
                        :id "kayttajatiedot-linkki"
-                       :on-click #(haku/nayta-kayttaja @kayttaja)}
+                       :on-click #(let [avaa! (fn [] (haku/nayta-kayttaja @kayttaja))]
+                                    (if suorita! (suorita! avaa!) (avaa!)))}
                       [ikonit/ikoni-ja-teksti (ikonit/harja-icon-navigation-user) (str etunimi " " sukunimi)]]]
     (if-not (istunto/testikaytto-mahdollista?)
       kayttajainfo
@@ -90,14 +92,16 @@
                                :valitse-fn istunto/aseta-testikayttaja!}
           (concat [nil] @istunto/testikayttajat)]]))))
 
-(defn harja-info [sivu]
+(defn harja-info [sivu & [suorita!]]
   [:a.pf-v6-c-button.pf-m-plain
    {:id "info"
     :href "#info"
     :aria-current (when (= sivu :info) "page")
     :on-click #(do
                  (.preventDefault %)
-                 (nav/vaihda-sivu! :info))}
+                 (if suorita!
+                   (suorita! (fn [] (nav/vaihda-sivu! :info)))
+                   (nav/vaihda-sivu! :info)))}
 
    [ikonit/ikoni-ja-teksti (ikonit/livicon-info-circle) "Info"]])
 
@@ -114,38 +118,79 @@
                      :onClick #(nav/vaihda-sivu! sivu)}
    otsikko])
 
+(defn- ylapalkin-ponnahdus
+  "Palauttaa fokuksen ennen ponnahdusikkunasta valitun toiminnon suorittamista."
+  [otsikko ikoni sisalto & [asetukset]]
+  (r/with-let [seuraava-toiminto (atom nil)]
+    [pf/ponnahdusikkuna
+     (merge {:aria-label otsikko
+             :position "bottom-end"
+             :hasAutoWidth true
+             :maxWidth "100vw"
+             :showClose false
+             :withFocusTrap true
+             :onHidden #(when-let [suorita! @seuraava-toiminto]
+                          (reset! seuraava-toiminto nil)
+                          (r/after-render suorita!))
+             :bodyContent (fn [sulje!]
+                            (r/as-element
+                              (sisalto (fn [toiminto]
+                                         (reset! seuraava-toiminto toiminto)
+                                         (sulje!)))))}
+       asetukset)
+     [:button.pf-v6-c-button.pf-m-plain
+      {:type "button" :aria-label otsikko :title otsikko}
+      [:span {:aria-hidden true} [ikoni]]]]))
+
+(defn- ylapalkin-toiminnot [sivu suorita!]
+  [pf/jousto {:direction {:default "column" :lg "row"}
+              :alignItems {:default "alignItemsFlexStart" :lg "alignItemsCenter"}}
+   [harja-info sivu suorita!]
+   [palaute/palaute-linkki suorita!]
+   [kayttajatiedot istunto/kayttaja suorita!]])
+
 (defn header [sivu]
-  [:header#harja-header.pf-v6-c-masthead.pf-m-inset-md
-   [:div.pf-v6-c-masthead__main
-    [:span.pf-v6-c-masthead__toggle
-     [valikon-avauspainike {:aria-label "Päänavigaation näyttäminen"
-                            :aria-controls "paanavigaatio"
-                            :isHamburgerButton true}]]
+  ;; PatternFlyn lg-rajan alapuolella tekstikenttä ja toiminnot avataan painikkeista.
+  (let [tiivis? (< @dom/leveys 992)]
+    [:header#harja-header.pf-v6-c-masthead.pf-m-display-inline.pf-m-inset-sm.pf-m-inset-md-on-md
+     [:div.pf-v6-c-masthead__main
+      [:span.pf-v6-c-masthead__toggle
+       [valikon-avauspainike {:aria-label "Päänavigaation näyttäminen"
+                              :aria-controls "paanavigaatio"
+                              :isHamburgerButton true}]]
 
-    [:a.pf-v6-c-masthead__brand
-     {:href "#"
-      :on-click #(do
-                   (.preventDefault %)
-                   (nav/siirry-sivulle-ja-nollaa-parametrit! :urakat :yleiset))}
+      [:div.pf-v6-c-masthead__brand
+       [:a.pf-v6-c-masthead__logo.pf-v6-l-flex.pf-m-align-items-center.pf-m-space-items-none
+        {:href "#"
+         :style {"--pf-v6-c-masthead__logo--Width" "6rem"}
+         :on-click #(do
+                      (.preventDefault %)
+                      (nav/siirry-sivulle-ja-nollaa-parametrit! :urakat :yleiset))}
 
-     [:img.harjan-logo-vaalea
-      {:src "images/harja_logo_soft.svg"
-       :alt "Harja"
-       :width 96}]
-     [:img.harjan-logo-tumma
-      {:src "images/harja_logo_soft_invert.svg"
-       :alt "Harja"
-       :width 96}]]]
+        [:img.harjan-logo-vaalea
+         {:src "images/harja_logo_soft.svg"
+          :alt "Harja"
+          :width 96}]
+        [:img.harjan-logo-tumma
+         {:src "images/harja_logo_soft_invert.svg"
+          :alt "Harja"
+          :width 96}]]]]
 
-   [:div.pf-v6-c-masthead__content.pf-v6-l-flex.pf-m-align-items-center
-    [haku/haku]
+     [:div.pf-v6-c-masthead__content.pf-v6-l-flex.pf-m-nowrap.pf-m-align-items-center
+      (when-not tiivis? [haku/haku])
 
-    [:div.pf-v6-l-flex.pf-m-align-right-on-md.pf-m-align-items-center.pf-m-space-items-sm
-     [harja-info sivu]
-     [palaute/palaute-linkki]
-     [kayttajatiedot istunto/kayttaja]
-     (when (k/kehitysymparistossa?)
-       [teemavalitsin/valitsin])]]])
+      [:div.pf-v6-l-flex.pf-m-nowrap.pf-m-align-right.pf-m-align-items-center.pf-m-space-items-none
+       (if tiivis?
+         [:<>
+          [ylapalkin-ponnahdus "Hae Harjasta" ikonit/livicon-search
+           (fn [suorita!] [haku/haku suorita!])
+           {:minWidth "min(32rem, calc(100vw - 1rem))"
+            :maxWidth "calc(100vw - 1rem)"}]
+          [ylapalkin-ponnahdus "Muut toiminnot" ikonit/harja-icon-navigation-more
+           (fn [suorita!] [ylapalkin-toiminnot sivu suorita!])]]
+         [ylapalkin-toiminnot sivu nil])
+       (when (k/kehitysymparistossa?)
+         [teemavalitsin/valitsin])]]]))
 
 (defn- paanavigaatio [sivu]
   [sivupalkki {:id "paanavigaatio"}

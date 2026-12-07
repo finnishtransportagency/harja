@@ -23,6 +23,7 @@
 (def ruutu (komponentti "GridItem"))
 (def osio (komponentti "PageSection"))
 (def lomake (komponentti "Form"))
+(def ponnahdusikkuna (komponentti "Popover"))
 (def ^:private modaalikomponentti (komponentti "Modal"))
 (def modaalin-otsake (komponentti "ModalHeader"))
 (def modaalin-sisalto (komponentti "ModalBody"))

@@ -12,3 +12,11 @@
   font-weight: inherit;
   line-height: inherit;
 }
+
+// PatternFlyn globaalia nollausta ei ladata, jotta vanhojen näkymien tyylit säilyvät.
+// Navigaation ul-listat jäävät myös .harja-pf-nakyma-rajauksen ulkopuolelle.
+// Poistetaan siksi selaimen sisennys ja Bootstrap 3:n alamarginaali vain näiltä listoilta.
+.pf-v6-c-tabs__list {
+  margin: 0;
+  padding: 0;
+}

@@ -14,21 +14,21 @@
    {:nimi "Tehtävälista" :tyyppi :tehtavalista}
    {:nimi "Yleinen palaute" :tyyppi :yleinen}])
 
-(defn- palauteohje-yleinen [palaute-tyyppi] 
-   [modal/modal-linkki
-    "Lähetä tästä klikkaamalla sähköpostilla palautetta Harjan kehitystiimille."
-    (tiedot/mailto-linkki (tiedot/mailto-kehitystiimi) (tiedot/palaute-body-yleinen) palaute-tyyppi)])
+(defn- palauteohje-yleinen [palaute-tyyppi]
+  [modal/modal-linkki
+   "Lähetä tästä klikkaamalla sähköpostilla palautetta Harjan kehitystiimille."
+   (tiedot/mailto-linkki (tiedot/mailto-kehitystiimi) (tiedot/palaute-body-yleinen) palaute-tyyppi)])
 
 (defn- palauteohje-kehitysidea [palaute-tyyppi]
-   [modal/modal-linkki
-    "Lähetä tästä klikkaamalla sähköpostia Harjan kehitystiimille kertoaksesi kehitysideasi."
-    (tiedot/mailto-linkki (tiedot/mailto-kehitystiimi) (tiedot/palaute-body-kehitysidea) palaute-tyyppi)])
+  [modal/modal-linkki
+   "Lähetä tästä klikkaamalla sähköpostia Harjan kehitystiimille kertoaksesi kehitysideasi."
+   (tiedot/mailto-linkki (tiedot/mailto-kehitystiimi) (tiedot/palaute-body-kehitysidea) palaute-tyyppi)])
 
 (defn- palauteohje-tekninen-ongelma [palaute-tyyppi]
-  [:span 
-    [modal/modal-linkki
-     "Lähetä tästä klikkaamalla sähköpostia Harjan kehitystiimille teknisen ongelman raportointia varten."
-     (tiedot/mailto-linkki (tiedot/mailto-kehitystiimi) (tiedot/palaute-body-tekninen-ongelma) palaute-tyyppi)]
+  [:span
+   [modal/modal-linkki
+    "Lähetä tästä klikkaamalla sähköpostia Harjan kehitystiimille teknisen ongelman raportointia varten."
+    (tiedot/mailto-linkki (tiedot/mailto-kehitystiimi) (tiedot/palaute-body-tekninen-ongelma) palaute-tyyppi)]
    [:p
     [yleiset/vihje-elementti "Huomioithan raportoidessasi ongelmasta seuraavat asiat:"]
     [:ul
@@ -36,10 +36,10 @@
 
 (defn- palauteohje-kayttooikeus [palaute-tyyppi]
   [:div
-   [:p "Jos käyttäjältä puuttuu käyttäjätunnukset Harjaan, ole yhteydessä oman organisaatiosi pääkäyttäjään. Jos et tiedä kuka organisaatiosi pääkäyttäjä on, ole yhteydessä Väyläviraston Käyttövaltuushallintaan osoitteessa jl_kvhtuki@vayla.fi"] 
-    [modal/modal-linkki
-     "Mikäli et pääse suorittamaan Harjassa jotain tehtävää, johon sinulla tulisi olla oikeus, lähetä tästä klikkaamalla palautetta Harjan kehitystiimille sähköpostitse"
-     (tiedot/mailto-linkki (tiedot/mailto-kehitystiimi) (tiedot/palaute-body-tekninen-ongelma) palaute-tyyppi)]])
+   [:p "Jos käyttäjältä puuttuu käyttäjätunnukset Harjaan, ole yhteydessä oman organisaatiosi pääkäyttäjään. Jos et tiedä kuka organisaatiosi pääkäyttäjä on, ole yhteydessä Väyläviraston Käyttövaltuushallintaan osoitteessa jl_kvhtuki@vayla.fi"]
+   [modal/modal-linkki
+    "Mikäli et pääse suorittamaan Harjassa jotain tehtävää, johon sinulla tulisi olla oikeus, lähetä tästä klikkaamalla palautetta Harjan kehitystiimille sähköpostitse"
+    (tiedot/mailto-linkki (tiedot/mailto-kehitystiimi) (tiedot/palaute-body-tekninen-ongelma) palaute-tyyppi)]])
 
 (defn- palauteohje-tehtavalista [palaute-tyyppi]
   [:p "Harjan pääkäyttäjä vastaa Harjan tehtävälistasta. "
@@ -72,7 +72,7 @@
         palautetyypit]
 
        [palauteohje @valinta-atom]
-       [:p "Palautteen voit lähettää sähköpostitse osoitteeseen " 
+       [:p "Palautteen voit lähettää sähköpostitse osoitteeseen "
         [:a {:href (tiedot/mailto-kehitystiimi)} tiedot/sahkoposti-kehitystiimi]]
        [yleiset/vihje-elementti [:span
                                  [:span "Olethan tutustunut "]
@@ -82,11 +82,15 @@
                                   "_blank"]
                                  [:span " ennen palautteen lähettämistä?"]]]])))
 
-(defn palaute-linkki []
-  [:button.pf-v6-c-button.pf-m-plain
-   {:type "button"
-    :id "palautelinkki"
-    :on-click #(modal/nayta! {:otsikko "Palautteen lähettäminen"
-                              :luokka "palaute-dialog"}
-                 [palautelomake])}
-   [ikonit/ikoni-ja-teksti (ikonit/livicon-kommentti) "Anna palautetta"]])
+(defn palaute-linkki
+  ([] (palaute-linkki nil))
+  ([suorita!]
+   [:button.pf-v6-c-button.pf-m-plain
+    {:type "button"
+     :id "palautelinkki"
+     :on-click #(let [avaa! (fn []
+                              (modal/nayta! {:otsikko "Palautteen lähettäminen"
+                                             :luokka "palaute-dialog"}
+                                [palautelomake]))]
+                  (if suorita! (suorita! avaa!) (avaa!)))}
+    [ikonit/ikoni-ja-teksti (ikonit/livicon-kommentti) "Anna palautetta"]]))
