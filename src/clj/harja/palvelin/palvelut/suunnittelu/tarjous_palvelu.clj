@@ -59,7 +59,6 @@
           tiedot (assoc tiedot :tarjous tarjous-rivit) ;; Korvataan tarjouksen rivit sallituilla riveillä
           _ (when (or kaikki-vahvistettu? kaikki-lukittu?)
               (throw (IllegalArgumentException. (str "Tarjousta ei voi enää muokata, koska kaikkien hoitovuosien kustannussuunnitelmat on vahvistettu tai lukittu Välikatselmuksen päätöksellä."))))
-          urakan-parametrit (first (urakat-kyselyt/hae-urakan-parametrit db {:urakkaid urakka-id}))
           _ (tarjous-kyselyt/tallenna-tarjous-tietokantaan db urakka-id (:id kayttaja) tiedot vahvistetut-vuodet)]
       (apurit/koosta-tarjouksen-tiedot db kayttaja urakka-id))))
 
