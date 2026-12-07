@@ -829,11 +829,13 @@
                  alituksen-maara siirron-maara tavoitepalkkio tavoitepalkkion-maksuprosentti tavoitepalkkion_maksimi_prosentti kulu-id false kayttajaid)
         vastaus (try
                   (with-redefs [;; Urakalla ei välttämättä ole tavoitehintaa, niin feikataan se tässä
-                                valikatselmus-kyselyt/hae-hoitokauden-lopun-indeksikorjaamaton-tavoitehinta
+                                valikatselmus-kyselyt/hae-hoitokauden-alun-indeksikorjaamaton-tavoitehinta
                                 (fn [db hakuparametrit] oikaistu-tavoitehinta)
                                 budjettisuunnittelu-kyselyt/hae-budjettitavoite
                                 (fn [db hakuparametrit] [{:hoitokauden-alkuvuosi hoitokauden-alkuvuosi
+                                                          :tavoitehinta-indeksikorjattu hoitokauden-alun-tavoitehinta
                                                           :tavoitehinta-oikaistu oikaistu-tavoitehinta
+                                                          :oikaisut-summa 0
                                                           :hoitovuoden-lopun-kattohinta (* 1.1 oikaistu-tavoitehinta)}])]
                     (kutsu-palvelua (:http-palvelin jarjestelma) :tee-tavoitehinnan-alituspaatos +kayttaja-jvh+ paatos))
                   (catch Exception e e))
@@ -1521,10 +1523,12 @@
                  pistelukujen-muutos pistelukujen-muutos-prosentteina indeksikorotuksen-prosenttiosuus hoitokauden-lopun-indeksikorjaus kayttajaid)
 
         kovakoodattu-budjettitavoite [{:hoitokauden-alkuvuosi hoitokauden-alkuvuosi
-                                       :tavoitehinta-oikaistu hv_lopun_tavoitehinta_ennen_indkorj}]
+                                       :tavoitehinta-indeksikorjattu hv_alun_indkorj_tavoitehinta
+                                       :tavoitehinta-oikaistu hv_lopun_tavoitehinta_ennen_indkorj
+                                       :oikaisut-summa 0}]
         vastaus (try
                   (with-redefs [valikatselmus-kyselyt/hae-hoitokauden-alun-indeksikorjattu-tavoitehinta (fn [db hakuparametrit] hv_alun_indkorj_tavoitehinta)
-                                valikatselmus-kyselyt/hae-hoitokauden-lopun-indeksikorjaamaton-tavoitehinta (fn [db hakuparametrit] hv_lopun_tavoitehinta_ennen_indkorj)
+                                valikatselmus-kyselyt/hae-hoitokauden-alun-indeksikorjaamaton-tavoitehinta (fn [db hakuparametrit] hv_alun_indkorj_tavoitehinta)
                                 ;; Budjettitavoitteesta ei tarvi kuin pari hassua juttua
                                 budjettisuunnittelu-kyselyt/hae-budjettitavoite (fn [db hakuparametrit] kovakoodattu-budjettitavoite)
                                 ;; Validointi on kinkkistä, joten otetaan osa validoinneista pois käytöstä
@@ -1570,13 +1574,15 @@
                  pistelukujen-muutos pistelukujen-muutos-prosentteina indeksikorotuksen-prosenttiosuus hoitokauden-lopun-indeksikorjaus kayttajaid)
 
         kovakoodattu-budjettitavoite [{:hoitokauden-alkuvuosi hoitokauden-alkuvuosi
+                                       :tavoitehinta-indeksikorjattu hv_alun_indkorj_tavoitehinta
                                        :tavoitehinta-oikaistu (- hv_lopun_tavoitehinta_ennen_indkorj muutokset) ;; 2025 ja sen jälkeen urakoilla tavoitehinna muutokset (ennen oikaisut) eivät tule enää budjettitavoitteen mukana
+                                       :oikaisut-summa 0
                                        :kirjallisesti-sovitut-muutokset muutokset
                                        :hoitovuoden-lopun-kattohinta (+ hv_lopun_tavoitehinta_ennen_indkorj 100000M)}]
         vastaus (try
                   (with-redefs [;; valikatselmus-kyselyt/hae-oikaistu-tavoitehinta (fn [db hakuparametrit] (+ hv_alun_indkorj_tavoitehinta tavoitehinnan-muutokset))
                                 valikatselmus-kyselyt/hae-hoitokauden-alun-indeksikorjattu-tavoitehinta (fn [db hakuparametrit] hv_alun_indkorj_tavoitehinta)
-                                valikatselmus-kyselyt/hae-hoitokauden-lopun-indeksikorjaamaton-tavoitehinta (fn [db hakuparametrit] (- hv_lopun_tavoitehinta_ennen_indkorj muutokset))
+                                valikatselmus-kyselyt/hae-hoitokauden-alun-indeksikorjaamaton-tavoitehinta (fn [db hakuparametrit] hv_alun_indkorj_tavoitehinta)
                                 ;; Budjettitavoitteesta ei tarvi kuin pari hassua juttua
                                 budjettisuunnittelu-kyselyt/hae-budjettitavoite (fn [db hakuparametrit] kovakoodattu-budjettitavoite)
                                 ;; Validointi on kinkkistä, joten otetaan osa validoinneista pois käytöstä
@@ -1621,12 +1627,14 @@
                  pistelukujen-muutos pistelukujen-muutos-prosentteina indeksikorotuksen-prosenttiosuus hoitokauden-lopun-indeksikorjaus kayttajaid)
 
         kovakoodattu-budjettitavoite [{:hoitokauden-alkuvuosi hoitokauden-alkuvuosi
-                                       :tavoitehinta-oikaistu hv_lopun_tavoitehinta_ennen_indkorj}]
+                                       :tavoitehinta-indeksikorjattu hv_alun_indkorj_tavoitehinta
+                                       :tavoitehinta-oikaistu hv_lopun_tavoitehinta_ennen_indkorj
+                                       :oikaisut-summa 0}]
         vastaus (try
                   (with-redefs [;; Budjettitavoitteesta ei tarvi kuin pari hassua juttua
                                 budjettisuunnittelu-kyselyt/hae-budjettitavoite (fn [db hakuparametrit] kovakoodattu-budjettitavoite)
                                 valikatselmus-kyselyt/hae-hoitokauden-alun-indeksikorjattu-tavoitehinta (fn [db hakuparametrit] hv_alun_indkorj_tavoitehinta)
-                                valikatselmus-kyselyt/hae-hoitokauden-lopun-indeksikorjaamaton-tavoitehinta (fn [db hakuparametrit] hv_lopun_tavoitehinta_ennen_indkorj)
+                                valikatselmus-kyselyt/hae-hoitokauden-alun-indeksikorjaamaton-tavoitehinta (fn [db hakuparametrit] hv_alun_indkorj_tavoitehinta)
                                 ;; Validointi on kinkkistä, joten otetaan osa validoinneista pois käytöstä
                                 jarjestelma-kyselyt/hae-jarjestelman-asetukset (fn [db] [{:valikatselmus_validoinnit_kaytossa false}])]
                     (kutsu-palvelua (:http-palvelin jarjestelma) :tee-indeksikorjauspaatos +kayttaja-jvh+ paatos))
