@@ -75,7 +75,11 @@ ALTER TABLE ajastetut_tehtavat
     ADD COLUMN maksimikesto_sekunteina INTEGER,
     ADD COLUMN rajaus                JSONB,
     ADD COLUMN pysaytys_pyydetty     BOOLEAN NOT NULL DEFAULT FALSE,
-    ADD COLUMN virhe_tiedot          JSONB;
+    ADD COLUMN virhe_tiedot          JSONB,
+    ADD COLUMN mittaus                JSONB;
+
+COMMENT ON COLUMN ajastetut_tehtavat.mittaus IS
+    'Ajonaikainen, tehtävätyypin mukainen mittaustieto JSON-muodossa.';
 
 ALTER TABLE ajastetut_tehtavat
     ADD CONSTRAINT ajastetut_tehtavat_kasitelty_maara_check
