@@ -35,13 +35,25 @@
 (s/def ::lukon-vanhenemisaika-sekunteina pos-int?)
 (s/def ::hae-tyot fn?)
 (s/def ::kasittele-tyo fn?)
+(s/def ::tarkastuksia nat-int?)
+(s/def ::tyoyksikon-tulos
+  (s/keys :req-un [::tarkastuksia]))
+(s/def ::kasitellyt-jaksot nat-int?)
+(s/def ::jaljella-olevat-jaksot (s/nilable nat-int?))
+(s/def ::kesto-ms nat-int?)
+(s/def ::viimeisin-jakso (s/nilable map?))
+(s/def ::viimeisin-virhe (s/nilable map?))
+(s/def ::mittaus
+  (s/keys :req-un [::kasitellyt-jaksot ::jaljella-olevat-jaksot ::tarkastuksia
+                  ::kesto-ms ::viimeisin-jakso ::viimeisin-virhe]))
 (s/def ::ilmoita-aloituksesta! fn?)
+(s/def ::mittaus? boolean?)
 (s/def ::adapteri
   (s/keys :req-un [::lukon-tunniste
                    ::lukon-vanhenemisaika-sekunteina
                    ::hae-tyot
                    ::kasittele-tyo]
-          :opt-un [::ilmoita-aloituksesta!]))
+          :opt-un [::ilmoita-aloituksesta! ::mittaus?]))
 
 (defn muodosta-aloitus [tiedot]
   (when-not (s/valid? ::aloitus tiedot)
@@ -64,16 +76,21 @@
   adapteri)
 
 (defn- paivita-loki!
-  [db ajo-id tila {:keys [kasitelty-maara onnistunut virhe valmistunut?]}]
+  [db ajo-id tila {:keys [kasitelty-maara onnistunut virhe valmistunut? mittaus]}]
+  (when (some? mittaus)
+    (when-not (s/valid? ::mittaus mittaus)
+      (throw (ex-info "Jatkuvan ajon mittaus ei vastaa odotettua muotoa"
+                      {:selitys (s/explain-data ::mittaus mittaus)}))))
   (ajastetut-tehtavat-kyselyt/paivita-jatkuvan-ajon-tila!
    db
-   {:id ajo-id
-    :tila (name tila)
-    :onnistunut onnistunut
-    :kasitelty_maara kasitelty-maara
-    :virhe (:viesti virhe)
-    :virhe_tiedot (when virhe (cheshire/generate-string virhe))
-    :valmistunut (boolean valmistunut?)}))
+   (cond-> {:id ajo-id
+            :tila (name tila)
+            :onnistunut onnistunut
+            :kasitelty_maara kasitelty-maara
+            :virhe (:viesti virhe)
+            :virhe_tiedot (when virhe (cheshire/generate-string virhe))
+            :mittaus (when (some? mittaus) (cheshire/generate-string mittaus))
+            :valmistunut (boolean valmistunut?)})))
 
 (defn- aloita-loki! [db {:keys [ajotyyppi suoritustapa
                                 maksimikesto-sekunteina rajaus]}]
@@ -111,6 +128,12 @@
                     {:selitys (s/explain-data (s/coll-of map?) tyoyksikot)})))
   (vec tyoyksikot))
 
+(defn- varmista-tyoyksikon-tulos! [tulos]
+  (when-not (s/valid? ::tyoyksikon-tulos tulos)
+    (throw (ex-info "Jatkuvan ajon mittaustieto ei vastaa odotettua muotoa"
+                    {:selitys (s/explain-data ::tyoyksikon-tulos tulos)})))
+  tulos)
+
 (defn- lopputulos
   [tila kasitelty-maara tyoyksikoita-yhteensa]
   {:tila tila
@@ -121,7 +144,7 @@
 (defn aja!
   [db aloitus {:keys [lukon-tunniste lukon-vanhenemisaika-sekunteina
                       hae-tyot kasittele-tyo kuvaa-tyo nyt-ms-fn
-                      ilmoita-aloituksesta!]
+                      ilmoita-aloituksesta! mittaus?]
                :as adapteri
                :or {kuvaa-tyo identity
                     nyt-ms-fn #(System/currentTimeMillis)
@@ -142,16 +165,29 @@
            (let [ajo-id (aloita-loki! db aloitus)
                  kaynnissa (siirry-tilaan aloitus :kaynnissa)
                  alku-ms (nyt-ms-fn)
-                 kasitellyt (atom 0)]
+                 kasitellyt (atom 0)
+                 mittaus (atom {:kasitellyt-jaksot 0
+                                :jaljella-olevat-jaksot nil
+                                :tarkastuksia 0
+                                :kesto-ms 0
+                                :viimeisin-jakso nil
+                                :viimeisin-virhe nil})]
              (try
                (paivita-loki!
                 db ajo-id :kaynnissa
-                {:kasitelty-maara 0 :onnistunut nil})
+                {:kasitelty-maara 0
+                 :onnistunut nil
+                 :mittaus (when mittaus? @mittaus)})
                (ilmoita-aloituksesta!)
                (let [tyoyksikot
                      (varmista-tyoyksikot!
                       (hae-tyot db (:rajaus aloitus)))
                      yhteensa (count tyoyksikot)]
+                 (swap! mittaus assoc :jaljella-olevat-jaksot yhteensa)
+                 (paivita-loki! db ajo-id :kaynnissa
+                                {:kasitelty-maara 0
+                                 :onnistunut nil
+                                 :mittaus (when mittaus? @mittaus)})
                  (loop [jaljella tyoyksikot
                         kasitelty-maara 0]
                    (cond
@@ -161,6 +197,9 @@
                         db ajo-id (:tila tila)
                         {:kasitelty-maara kasitelty-maara
                          :onnistunut true
+                         :mittaus (when mittaus?
+                                      (assoc @mittaus
+                                             :kesto-ms (- (nyt-ms-fn) alku-ms)))
                          :valmistunut? true})
                        (lopputulos :valmis kasitelty-maara yhteensa))
 
@@ -170,6 +209,7 @@
                         db ajo-id (:tila tila)
                         {:kasitelty-maara kasitelty-maara
                          :onnistunut nil
+                         :mittaus (when mittaus? @mittaus)
                          :valmistunut? true})
                        (lopputulos :pysaytetty kasitelty-maara yhteensa))
 
@@ -181,6 +221,7 @@
                         db ajo-id (:tila tila)
                         {:kasitelty-maara kasitelty-maara
                          :onnistunut nil
+                         :mittaus (when mittaus? @mittaus)
                          :valmistunut? true})
                        (lopputulos :budjetti-taynna kasitelty-maara yhteensa))
 
@@ -190,28 +231,67 @@
                                   db lukon-tunniste omistaja)
                          (throw (ex-info "Jatkuvan ajon lukkoa ei voitu uusia"
                                          {:tyoyksikko (kuvaa-tyo tyoyksikko)})))
-                       (try
-                         (kasittele-tyo db tyoyksikko)
-                         (catch Exception e
-                           (throw
-                            (ex-info "Jatkuvan ajon työyksikkö epäonnistui"
-                                     {:tyoyksikko (kuvaa-tyo tyoyksikko)}
-                                     e))))
-                       (let [uusi-maara (inc kasitelty-maara)]
+                       (let [jakso-alku-ms (nyt-ms-fn)
+                             tulos (try
+                                     (let [tulos (kasittele-tyo db tyoyksikko)]
+                                       (if mittaus?
+                                         (varmista-tyoyksikon-tulos! tulos)
+                                         tulos))
+                                     (catch Exception e
+                                       (when mittaus?
+                                         (swap! mittaus assoc
+                                                :viimeisin-virhe
+                                                (merge (kuvaa-tyo tyoyksikko)
+                                                       {:viesti "Historiatäytön jakso epäonnistui."
+                                                        :tila "epaonnistunut"
+                                                        :tarkastuksia 0
+                                                        :kesto-ms (- (nyt-ms-fn) jakso-alku-ms)})))
+                                       (throw
+                                        (ex-info "Jatkuvan ajon työyksikkö epäonnistui"
+                                                 {:tyoyksikko (kuvaa-tyo tyoyksikko)}
+                                                 e))))
+                             uusi-maara (inc kasitelty-maara)
+                             kuvaus (kuvaa-tyo tyoyksikko)
+                             jakso (assoc kuvaus
+                                     :tila (or (:tila tulos) :valmis)
+                                     :tarkastuksia (or (:tarkastuksia tulos) 0)
+                                     :kesto-ms (- (nyt-ms-fn) jakso-alku-ms))]
                          (reset! kasitellyt uusi-maara)
+                         (swap! mittaus merge
+                                {:kasitellyt-jaksot uusi-maara
+                                 :jaljella-olevat-jaksot (- yhteensa uusi-maara)
+                                 :tarkastuksia (+ (:tarkastuksia @mittaus)
+                                                  (or (:tarkastuksia tulos) 0))
+                                 :kesto-ms (- (nyt-ms-fn) alku-ms)
+                                 :viimeisin-jakso jakso})
                          (paivita-loki!
                           db ajo-id :kaynnissa
                           {:kasitelty-maara uusi-maara
-                           :onnistunut nil})
+                           :onnistunut nil
+                           :mittaus (when mittaus? @mittaus)})
                          (recur (rest jaljella) uusi-maara))))))
                (catch Exception e
-                 (paivita-loki!
-                  db ajo-id :virhe
-                  {:kasitelty-maara @kasitellyt
-                   :onnistunut false
-                   :virhe {:viesti (.getMessage e)
-                           :tyoyksikko (:tyoyksikko (ex-data e))}
-                   :valmistunut? true})
+                 (let [tyoyksikko (:tyoyksikko (ex-data e))
+                       turvallinen-virhe {:viesti "Historiatäytön jakso epäonnistui."
+                                          :tyoyksikko tyoyksikko}
+                       virhe (if mittaus?
+                               turvallinen-virhe
+                               {:viesti (.getMessage e)
+                                :tyoyksikko tyoyksikko})]
+                   (when mittaus?
+                     (swap! mittaus
+                            (fn [m]
+                              (-> m
+                                  (assoc :kesto-ms (- (nyt-ms-fn) alku-ms))
+                                  (update :viimeisin-virhe
+                                          #(or % turvallinen-virhe))))))
+                   (paivita-loki!
+                    db ajo-id :virhe
+                    {:kasitelty-maara @kasitellyt
+                     :onnistunut false
+                     :virhe virhe
+                     :mittaus (when mittaus? @mittaus)
+                     :valmistunut? true}))
                  (throw e))))))
         (finally
           (when-not (lukot-kyselyt/vapauta-lukko!

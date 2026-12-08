@@ -8,6 +8,7 @@
             [harja.palvelin.tyokalut.ajastettu-tehtava :as ajastettu-tehtava]
             [harja.palvelin.tyokalut.jatkuva-ajo :as jatkuva-ajo]
             [harja.palvelin.tyokalut.lukot :as lukitus]
+            [harja.pvm :as pvm]
             [taoensso.timbre :as log]))
 
 (def +laskentaversio+ 1)
@@ -143,11 +144,13 @@
              (q/tallenna-urakan-jakso!
                db
                (merge tulos
-                 {:laskentaversio +laskentaversio+
-                  :jakso_alku jakso-alku
-                  :jakso_loppu jakso-loppu
-                  :urakka_id urakka-id
-               :luoja integraatiokayttaja-id})))
+                     {:laskentaversio +laskentaversio+
+                      :jakso_alku jakso-alku
+                      :jakso_loppu jakso-loppu
+                      :urakka_id urakka-id
+                      :luoja integraatiokayttaja-id}))
+             {:tarkastuksia (:tarkastuksia tulos)
+              :tila (:laskennan_tila tulos)})
            (catch Exception e
              (throw
                (ex-info
@@ -275,6 +278,7 @@
         {:lukon-tunniste +lukon-tunniste+
          :lukon-vanhenemisaika-sekunteina
          +lukon-vanhenemisaika-sekunteina+
+         :mittaus? true
          :hae-tyot
          (fn [ajo-db tyorajaus]
            (hae-laskettavat-jaksot!
@@ -284,8 +288,11 @@
            (kasittele-jakso!
             ajo-db @integraatiokayttajan-id tyoyksikko))
          :kuvaa-tyo
-         #(select-keys
-           % [:urakka-id :jakso-alku :jakso-loppu])
+         #(-> %
+            (select-keys [:urakka-id :jakso-alku :jakso-loppu])
+            (cond->
+              (inst? (:jakso-alku %)) (update :jakso-alku pvm/sql-aika->pvm-str)
+              (inst? (:jakso-loppu %)) (update :jakso-loppu pvm/sql-aika->pvm-str)))
          :ilmoita-aloituksesta! ilmoita-aloituksesta!}]
     (jatkuva-ajo/aja! db aloitus adapteri)))
 

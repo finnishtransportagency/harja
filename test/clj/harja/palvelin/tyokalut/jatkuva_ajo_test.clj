@@ -7,6 +7,93 @@
             [harja.palvelin.tyokalut.jatkuva-ajo :as jatkuva-ajo]
             [harja.palvelin.tyokalut.lukot :as lukitus]))
 
+(deftest geneerinen-ajo-sailyy-mittauksettomana
+  (let [lokit (atom [])
+        aloitus (jatkuva-ajo/muodosta-aloitus
+                 {:ajotyyppi "geneerinen_ajo"
+                  :suoritustapa :yoajo
+                  :maksimikesto-sekunteina 60
+                  :rajaus {}})
+        adapteri {:lukon-tunniste "geneerinen_ajo"
+                  :lukon-vanhenemisaika-sekunteina 180
+                  :hae-tyot (fn [_db _rajaus] [{:id 1}])
+                  :kasittele-tyo (fn [_db _tyo] nil)}]
+    (with-redefs [lukot-kyselyt/varaa-lukko! (fn [& _] "omistaja")
+                  lukot-kyselyt/uudista-lukko? (fn [& _] true)
+                  lukot-kyselyt/vapauta-lukko! (fn [& _] true)
+                  ajastetut-tehtavat-kyselyt/aloita-jatkuva-ajo<! (fn [& _] {:id 10})
+                  ajastetut-tehtavat-kyselyt/paivita-jatkuvan-ajon-tila!
+                  (fn [_db parametrit] (swap! lokit conj parametrit))
+                  ajastetut-tehtavat-kyselyt/jatkuvan-ajon-pysaytys-pyydetty
+                  (fn [& _] [{:pysaytys_pyydetty false}])]
+      (jatkuva-ajo/aja! :db aloitus adapteri)
+      (is (every? #(nil? (:mittaus %)) @lokit)))))
+
+(deftest virheellinen-tarkastusmaara-ei-muunnu-nollaksi
+  (let [lokit (atom [])
+        aloitus (jatkuva-ajo/muodosta-aloitus
+                 {:ajotyyppi "tieturvallisuuspeiton_historiataytto"
+                  :suoritustapa :historiataytto
+                  :maksimikesto-sekunteina 60
+                  :rajaus {:kohde :urakka :urakka-id 44}})
+        adapteri {:lukon-tunniste "tieturvallisuuspeiton_laskenta"
+                  :lukon-vanhenemisaika-sekunteina 180
+                  :mittaus? true
+                  :hae-tyot (fn [_db _rajaus] [{:urakka-id 44
+                                                 :jakso-alku "2026-01-01"
+                                                 :jakso-loppu "2026-01-14"}])
+                  :kasittele-tyo (fn [_db _tyo] "ei-mittaus")
+                  :kuvaa-tyo identity}]
+    (with-redefs [lukot-kyselyt/varaa-lukko! (fn [& _] "omistaja")
+                  lukot-kyselyt/uudista-lukko? (fn [& _] true)
+                  lukot-kyselyt/vapauta-lukko! (fn [& _] true)
+                  ajastetut-tehtavat-kyselyt/aloita-jatkuva-ajo<! (fn [& _] {:id 10})
+                  ajastetut-tehtavat-kyselyt/paivita-jatkuvan-ajon-tila!
+                  (fn [_db parametrit] (swap! lokit conj parametrit))
+                  ajastetut-tehtavat-kyselyt/jatkuvan-ajon-pysaytys-pyydetty
+                  (fn [& _] [{:pysaytys_pyydetty false}])]
+      (is (thrown-with-msg? clojure.lang.ExceptionInfo
+                            #"työyksikkö epäonnistui"
+                            (jatkuva-ajo/aja! :db aloitus adapteri)))
+      (is (= false (:onnistunut (last @lokit)))))))
+
+(deftest historiatayton-mittaus-paivitetaan-ajolokiin
+  (let [lokit (atom [])
+        aloitus (jatkuva-ajo/muodosta-aloitus
+                 {:ajotyyppi "tieturvallisuuspeiton_historiataytto"
+                  :suoritustapa :historiataytto
+                  :maksimikesto-sekunteina 60
+                  :rajaus {:kohde :urakka :urakka-id 44}})
+        adapteri {:lukon-tunniste "tieturvallisuuspeiton_laskenta"
+                  :lukon-vanhenemisaika-sekunteina 180
+                  :mittaus? true
+                  :hae-tyot (fn [_db _rajaus]
+                              [{:urakka-id 44
+                                :jakso-alku "2026-01-01"
+                                :jakso-loppu "2026-01-14"}])
+                  :kasittele-tyo (fn [_db _tyo] {:tarkastuksia 7})
+                  :kuvaa-tyo identity}]
+    (with-redefs [lukot-kyselyt/varaa-lukko! (fn [& _] "omistaja")
+                  lukot-kyselyt/uudista-lukko? (fn [& _] true)
+                  lukot-kyselyt/vapauta-lukko! (fn [& _] true)
+                  ajastetut-tehtavat-kyselyt/aloita-jatkuva-ajo<!
+                  (fn [& _] {:id 10})
+                  ajastetut-tehtavat-kyselyt/paivita-jatkuvan-ajon-tila!
+                  (fn [_db parametrit] (swap! lokit conj parametrit))
+                  ajastetut-tehtavat-kyselyt/jatkuvan-ajon-pysaytys-pyydetty
+                  (fn [& _] [{:pysaytys_pyydetty false}])]
+      (jatkuva-ajo/aja! :db aloitus adapteri)
+      (let [mittaus (cheshire/parse-string (:mittaus (last @lokit)) true)]
+        (is (= 1 (:kasitellyt-jaksot mittaus)))
+        (is (= 0 (:jaljella-olevat-jaksot mittaus)))
+        (is (= 7 (:tarkastuksia mittaus)))
+        (is (= {:urakka-id 44
+                :jakso-alku "2026-01-01"
+                :jakso-loppu "2026-01-14"
+                :tila "valmis"
+                :tarkastuksia 7}
+               (dissoc (:viimeisin-jakso mittaus) :kesto-ms)))))))
+
 (deftest virheellinen-aloitusilmoitus-hylataan-ennen-lukitusta
   (let [aloitus (jatkuva-ajo/muodosta-aloitus
                   {:ajotyyppi "testi_ajo"
@@ -181,11 +268,13 @@
                   :rajaus {:kohde :urakka :urakka-id 44}})
         adapteri {:lukon-tunniste "testi_ajo"
                   :lukon-vanhenemisaika-sekunteina 180
+                  :mittaus? true
                   :hae-tyot (fn [_db _rajaus] [{:jarjestys 1} {:jarjestys 2}])
                   :kuvaa-tyo #(assoc % :urakka-id 44)
                   :kasittele-tyo (fn [_db {:keys [jarjestys]}]
-                                   (when (= 2 jarjestys)
-                                     (throw (Exception. "PostGIS-virhe"))))}]
+                                   (if (= 2 jarjestys)
+                                     (throw (Exception. "PostGIS-virhe"))
+                                     {:tarkastuksia 3}))}]
     (with-redefs [lukot-kyselyt/varaa-lukko! (fn [& _] "omistaja")
                   lukot-kyselyt/uudista-lukko? (fn [& _] true)
                   lukot-kyselyt/vapauta-lukko! (fn [& _] true)
@@ -204,7 +293,12 @@
         (is (= 1 (:kasitelty_maara virheloki)))
         (is (= {:jarjestys 2 :urakka-id 44}
                (:tyoyksikko
-                (cheshire/parse-string (:virhe_tiedot virheloki) true))))))))
+                (cheshire/parse-string (:virhe_tiedot virheloki) true))))
+        (let [mittaus (cheshire/parse-string (:mittaus virheloki) true)]
+          (is (= 1 (:kasitellyt-jaksot mittaus)))
+          (is (= 3 (:tarkastuksia mittaus)))
+          (is (= "Historiatäytön jakso epäonnistui."
+                 (get-in mittaus [:viimeisin-virhe :viesti]))))))))
 
 (deftest peitto-kayttaa-geneerista-jatkettavaa-ajoadapteria
   (let [kutsu (atom nil)]
@@ -339,6 +433,7 @@
                   :rajaus {:kohde :kaikki}})
         adapteri {:lukon-tunniste "testi_ajo"
                   :lukon-vanhenemisaika-sekunteina 180
+                  :mittaus? true
                   :hae-tyot
                   (fn [_db _rajaus]
                     (throw (Exception. "Jonoa ei voitu hakea")))

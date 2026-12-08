@@ -38,6 +38,7 @@ UPDATE ajastetut_tehtavat
        kasitelty_maara = :kasitelty_maara,
        virhe = :virhe,
        virhe_tiedot = :virhe_tiedot::jsonb,
+       mittaus = COALESCE(:mittaus::jsonb, mittaus),
        valmistunut = CASE
            WHEN :valmistunut THEN CURRENT_TIMESTAMP
            ELSE valmistunut
@@ -81,7 +82,8 @@ SELECT
     maksimikesto_sekunteina AS "maksimikesto-sekunteina",
     onnistunut,
     rajaus,
-    virhe_tiedot AS "virhe-tiedot"
+    virhe_tiedot AS "virhe-tiedot",
+    mittaus
 FROM ajastetut_tehtavat
 CROSS JOIN lukon_tila l
 WHERE tyyppi = :tyyppi::ajastettu_tehtava

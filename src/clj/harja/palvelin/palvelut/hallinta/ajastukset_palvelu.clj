@@ -37,6 +37,23 @@
   #{"aloitettu" "kaynnissa" "budjetti-taynna" "pysaytetty" "valmis" "virhe"})
 (s/def ::rajaus map?)
 (s/def ::virhe-tiedot (s/nilable map?))
+(s/def ::kasitellyt-jaksot nat-int?)
+(s/def ::jaljella-olevat-jaksot (s/nilable nat-int?))
+(s/def ::tarkastuksia nat-int?)
+(s/def ::kesto-ms nat-int?)
+(s/def ::jakso-alku string?)
+(s/def ::jakso-loppu string?)
+(s/def ::viimeisin-jakso
+  (s/nilable
+    (s/and
+      (s/keys :req-un [::urakka-id ::jakso-alku ::jakso-loppu ::kesto-ms])
+      #(string? (:tila %)))))
+(s/def ::viimeisin-virhe (s/nilable map?))
+(s/def ::mittaus
+  (s/nilable
+    (s/keys :req-un [::kasitellyt-jaksot ::jaljella-olevat-jaksot
+                     ::tarkastuksia ::kesto-ms ::viimeisin-jakso
+                     ::viimeisin-virhe])))
 (s/def ::id pos-int?)
 (s/def ::maksimikesto-sekunteina pos-int?)
 
@@ -118,7 +135,37 @@
   (s/keys :req-un [::id ::tila ::kaynnistetty ::valmistunut
                    ::kasitelty-maara ::maksimikesto-sekunteina
                    ::onnistunut ::rajaus
-                   ::virhe-tiedot]))
+                   ::virhe-tiedot ::mittaus]))
+
+(defn- rikasta-historiatayton-mittaus [mittaus]
+  (if (and mittaus
+        (pos? (:kasitellyt-jaksot mittaus))
+        (pos? (:kesto-ms mittaus)))
+    (let [nopeus (/ (* 1000.0 (:tarkastuksia mittaus))
+                    (:kesto-ms mittaus))
+          arvio-jaljella-ms
+          (when (some? (:jaljella-olevat-jaksot mittaus))
+            (long (* (/ (:kesto-ms mittaus) (:kasitellyt-jaksot mittaus))
+                     (:jaljella-olevat-jaksot mittaus))))]
+      (assoc mittaus
+        :tarkastuksia-sekunnissa (/ (Math/round (* nopeus 10.0)) 10.0)
+        :arvio-jaljella-ms arvio-jaljella-ms))
+    mittaus))
+
+(defn- normalisoi-viimeisin-virhe
+  "Muotoilee historiatäytön viimeisimmän virheen vakaaseen rakenteeseen.
+   Tyoyksikko voi olla sisäkkäinen tai puuttua, eikä viestiä palauteta sellaisenaan."
+  [virhe]
+  (when (some? virhe)
+    (let [tyoyksikko (when (map? (:tyoyksikko virhe)) (:tyoyksikko virhe))
+          lahde (merge tyoyksikko (dissoc virhe :tyoyksikko))]
+      {:urakka-id (:urakka-id lahde)
+       :jakso-alku (:jakso-alku lahde)
+       :jakso-loppu (:jakso-loppu lahde)
+       :tila (or (:tila lahde) "epaonnistunut")
+       :tarkastuksia (:tarkastuksia lahde)
+       :kesto-ms (:kesto-ms lahde)
+       :viesti "Historiatäytön jakso epäonnistui."})))
 
 (defn- hae-viimeisin-historiataytto! [db]
   (when-let [rivi
@@ -135,7 +182,12 @@
         (update :rajaus konversio/jsonb->clojuremap)
         (update :virhe-tiedot konversio/jsonb->clojuremap)
         (update :virhe-tiedot #(some-> %
-                                 (select-keys [:tyoyksikko]))))
+                                 (select-keys [:tyoyksikko])
+                                 (assoc :viesti "Historiatäytön jakso epäonnistui.")))
+        (update :mittaus konversio/jsonb->clojuremap)
+        (update :mittaus #(some-> %
+                            (update :viimeisin-virhe normalisoi-viimeisin-virhe)))
+        (update :mittaus rikasta-historiatayton-mittaus))
       "Tieturvallisuuspeiton historiatäytön loki ei vastaa odotettua muotoa")))
 
 (defn hae-tieturvallisuuspeiton-ajotiedot [db kayttaja]
