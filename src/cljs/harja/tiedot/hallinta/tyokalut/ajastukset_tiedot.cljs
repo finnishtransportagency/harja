@@ -27,7 +27,7 @@
                   :kohde :kaikki
                   :valittu-urakka-id nil
                   :valittu-evk-id nil
-                  :valittu-hoitovuosi nil
+                  :valittu-hoitovuosi ajastukset-domain/+kaikki-hoitovuodet+
                   :maksimikesto-minuutteina nil
                   :urakat []
                   :elinvoimakeskukset []
@@ -85,8 +85,9 @@
              (* 60 (or maksimikesto-minuutteina 0))}
       (= :urakka kohde) (assoc :urakka-id valittu-urakka-id)
       (= :elinvoimakeskus kohde) (assoc :evk-id valittu-evk-id)
-      valittu-hoitovuosi (assoc :hoitokauden-alkuvuosi
-                           valittu-hoitovuosi))))
+      (and valittu-hoitovuosi
+           (not= ajastukset-domain/+kaikki-hoitovuodet+ valittu-hoitovuosi))
+      (assoc :hoitokauden-alkuvuosi valittu-hoitovuosi))))
 
 (defn- palauta-historiarajaus [historiataytto vastaus]
   (let [kaytettava-historiatila? (not (:aloitustiedot-ladattu?
@@ -120,7 +121,8 @@
           :valittu-urakka-id (:urakka-id rajaus)
           :valittu-evk-id (:evk-id rajaus)
           :valittu-hoitovuosi
-          (:hoitokauden-alkuvuosi rajaus))
+          (or (:hoitokauden-alkuvuosi rajaus)
+              ajastukset-domain/+kaikki-hoitovuodet+))
         (and kaytettava-historiatila?
           (or maksimikesto oletus-maksimiaika))
         (assoc :maksimikesto-minuutteina
@@ -297,7 +299,7 @@
       :kohde kohde
       :valittu-urakka-id nil
       :valittu-evk-id nil
-      :valittu-hoitovuosi nil
+      :valittu-hoitovuosi ajastukset-domain/+kaikki-hoitovuodet+
       :virheviesti nil))
 
   ValitseHistoriataytonUrakka
@@ -305,7 +307,7 @@
     (update app :tieturvallisuuspeiton-historiataytto
       assoc
       :valittu-urakka-id urakka-id
-      :valittu-hoitovuosi nil
+      :valittu-hoitovuosi ajastukset-domain/+kaikki-hoitovuodet+
       :virheviesti nil))
 
   ValitseHistoriataytonElinvoimakeskus
@@ -313,7 +315,7 @@
     (update app :tieturvallisuuspeiton-historiataytto
       assoc
       :valittu-evk-id evk-id
-      :valittu-hoitovuosi nil
+      :valittu-hoitovuosi ajastukset-domain/+kaikki-hoitovuodet+
       :virheviesti nil))
 
   ValitseHistoriataytonHoitovuosi

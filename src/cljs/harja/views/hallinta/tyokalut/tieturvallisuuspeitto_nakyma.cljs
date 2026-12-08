@@ -6,6 +6,55 @@
             [harja.ui.napit :as napit]
             [harja.ui.yleiset :refer [ajax-loader-pieni livi-pudotusvalikko]]))
 
+(defn- kesto-teksti [millisekunnit]
+  (when (some? millisekunnit)
+    (let [sekunnit (js/Math.round (/ millisekunnit 1000))]
+      (if (>= sekunnit 60)
+        (str (js/Math.floor (/ sekunnit 60)) " min " (mod sekunnit 60) " s")
+        (str sekunnit " s")))))
+
+(defn- arvo-tai-ei-tietoa
+  "Puuttuvalle arvolle näytetään UI-sopimuksen mukainen tila eikä paljasta yksikköä."
+  [arvo yksikko]
+  (if (some? arvo)
+    (str arvo yksikko)
+    "Ei tietoa"))
+
+(defn- kokonaisedistyminen-teksti [ajo]
+  (let [kasitelty-maara (:kasitelty-maara ajo)
+        jaljella-olevat-jaksot (get-in ajo [:mittaus :jaljella-olevat-jaksot])]
+    (if (and (number? kasitelty-maara)
+             (number? jaljella-olevat-jaksot))
+      (let [yhteensa (+ kasitelty-maara jaljella-olevat-jaksot)]
+        (if (zero? yhteensa)
+          "Kaikki rajauksen jaksot on käsitelty"
+          (let [prosentti (js/Math.round (* 100 (/ kasitelty-maara yhteensa)))]
+            (str kasitelty-maara " / " yhteensa " jaksoa (" prosentti " %)"))))
+      "Ei tietoa")))
+
+(defn- historiatayton-rajaus-teksti
+  [kohde valittu-urakka valittu-evk valittu-hoitovuosi]
+  (str "Rajaus: "
+       (case kohde
+         :urakka (str "urakka " (or (:nimi valittu-urakka) "Ei valittua urakkaa"))
+         :elinvoimakeskus (str "elinvoimakeskus "
+                               (or (:evk-nimi valittu-evk) "Ei valittua elinvoimakeskusta"))
+         "kaikki")
+       ", "
+       (if (or (nil? valittu-hoitovuosi)
+               (= ajastukset-domain/+kaikki-hoitovuodet+ valittu-hoitovuosi))
+         "Kaikki hoitovuodet"
+         (pvm/hoitokausi-str-alkuvuodesta valittu-hoitovuosi))))
+
+(defn- jakso-teksti
+  "Näyttää jakson urakan, ajanjakson, datatilan, tarkastukset ja keston."
+  [jakso]
+  (str "urakka " (arvo-tai-ei-tietoa (:urakka-id jakso) "") ", "
+       (arvo-tai-ei-tietoa (:jakso-alku jakso) "") " – " (arvo-tai-ei-tietoa (:jakso-loppu jakso) "") ", "
+       "tila " (arvo-tai-ei-tietoa (:tila jakso) "") ", "
+       "tarkastuksia " (arvo-tai-ei-tietoa (:tarkastuksia jakso) "") ", "
+       "kesto " (or (kesto-teksti (:kesto-ms jakso)) "Ei tietoa")))
+
 (defn- ajon-tila-teksti [{:keys [kaynnissa? viimeisin-yritys]}]
   (cond
     kaynnissa? "Ajo käynnissä"
@@ -127,6 +176,7 @@
               maksimiaika-minuutteina viimeisin-ajo virheviesti]}]
   (let [valittu-kohde (first (filter #(= kohde (:id %))
                                      ajastukset-domain/+historiatayton-kohteet+))
+        mittaus (:mittaus viimeisin-ajo)
         valittu-urakka (first (filter #(= valittu-urakka-id (:id %)) urakat))
         valittu-evk (first (filter #(= valittu-evk-id (:evk-id %))
                                    elinvoimakeskukset))
@@ -149,10 +199,50 @@
       {:data-cy "tieturvallisuuspeiton-historiatayton-tila"
        :tila (:tila viimeisin-ajo)
        :kaynnissa? kaynnissa?}]
-     [ajon-hallinta/edistyminen
+     [ajon-hallinta/tietorivi
       {:data-cy "tieturvallisuuspeiton-historiatayton-edistyminen"
-       :maara (:kasitelty-maara viimeisin-ajo)
-       :teksti-jalkeen " jaksoa käsitelty"}]
+       :otsikko "Edistyminen: "}
+      (kokonaisedistyminen-teksti viimeisin-ajo)]
+     [ajon-hallinta/tietorivi
+      {:data-cy "tieturvallisuuspeiton-historiatayton-rajaus"
+       :otsikko ""}
+      (historiatayton-rajaus-teksti kohde valittu-urakka valittu-evk valittu-hoitovuosi)]
+     (when mittaus
+       [:div {:data-cy "tieturvallisuuspeiton-historiatayton-mittaus"
+              :style {:display "flex"
+                      :flex-direction "column"
+                      :gap "0.25rem"}}
+        [ajon-hallinta/tietorivi
+         {:data-cy "tieturvallisuuspeiton-historiatayton-tarkastukset"
+          :otsikko "Tarkastukset: "}
+         (:tarkastuksia mittaus)]
+        [ajon-hallinta/tietorivi
+         {:data-cy "tieturvallisuuspeiton-historiatayton-nopeus"
+          :otsikko "Nopeus: "}
+         (arvo-tai-ei-tietoa (:tarkastuksia-sekunnissa mittaus) " tarkastusta/s")]
+        [ajon-hallinta/tietorivi
+         {:data-cy "tieturvallisuuspeiton-historiatayton-kesto"
+          :otsikko "Kesto: "}
+         (kesto-teksti (:kesto-ms mittaus))]
+        [ajon-hallinta/tietorivi
+         {:data-cy "tieturvallisuuspeiton-historiatayton-jaljella"
+          :otsikko "Jäljellä: "}
+         (arvo-tai-ei-tietoa (:jaljella-olevat-jaksot mittaus) " jaksoa")]
+        (when-let [jakso (:viimeisin-jakso mittaus)]
+          [ajon-hallinta/tietorivi
+           {:data-cy "tieturvallisuuspeiton-historiatayton-viimeisin-jakso"
+            :otsikko "Viimeisin onnistunut jakso: "}
+           (jakso-teksti jakso)])
+        (when-let [virhe (:viimeisin-virhe mittaus)]
+          [ajon-hallinta/tietorivi
+           {:data-cy "tieturvallisuuspeiton-historiatayton-viimeisin-virhe"
+            :otsikko "Viimeisin epäonnistunut jakso: "}
+           (jakso-teksti virhe)])
+        (when (:arvio-jaljella-ms mittaus)
+          [ajon-hallinta/tietorivi
+           {:data-cy "tieturvallisuuspeiton-historiatayton-arvio"
+            :otsikko "Arvio jäljellä: "}
+           (kesto-teksti (:arvio-jaljella-ms mittaus))])])
      (when-let [virhe (ajastukset-domain/historiatayton-virhe viimeisin-ajo)]
        [:div {:data-cy "tieturvallisuuspeiton-historiatayton-jaksovirhe"}
         virhe])
@@ -211,15 +301,15 @@
         {:data-cy "historiatayton-hoitovuosi-valinta"
          :elementin-id "tieturvallisuuspeitto-historia-hoitovuosi"
          :valinta valittu-hoitovuosi
-         :format-fn #(if %
-                       (pvm/hoitokausi-str-alkuvuodesta %)
-                       "Kaikki hoitovuodet")
+         :format-fn #(if (= ajastukset-domain/+kaikki-hoitovuodet+ %)
+                       "Kaikki hoitovuodet"
+                       (pvm/hoitokausi-str-alkuvuodesta %))
          :valitse-fn
          #(e!
            (ajastukset-tiedot/->ValitseHistoriataytonHoitovuosi %))
          :disabled kaynnissa?
          :vayla-tyyli? true}
-        hoitovuodet]]
+        (into [ajastukset-domain/+kaikki-hoitovuodet+] hoitovuodet)]]
       [:div {:data-cy "historiatayton-maksimiaika"
              :style {:display "flex"
                      :flex-direction "column"}}

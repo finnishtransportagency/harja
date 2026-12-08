@@ -5,6 +5,8 @@
    {:id :urakka :nimi "Urakka"}
    {:id :elinvoimakeskus :nimi "Elinvoimakeskus"}])
 
+(def +kaikki-hoitovuodet+ :kaikki-hoitovuodet)
+
 (defn historiatayton-hoitovuodet
   [kohde valittu-urakka-id valittu-evk-id urakat]
   (->> urakat
