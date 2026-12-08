@@ -45,9 +45,9 @@
 
 (def tarkastuspeitto-ohje
   (str "Tieturvallisuustarkastusten peitto: kuinka suuri osa vaadittavasta tieverkosta on tarkastettu "
-       "hoitovuoden suljetuilla 14 vuorokauden jaksoilla. "
-       "Tarkka peitto lasketaan 1 metrin tarkkuudella. "
-       "Toleranssipeitossa sallitaan 100 metrin poikkeama ja 24 tunnin lisäaika."))
+    "hoitovuoden suljetuilla 14 vuorokauden jaksoilla. "
+    "Tarkka peitto lasketaan 1 metrin tarkkuudella. "
+    "Toleranssipeitossa sallitaan 100 metrin poikkeama ja 24 tunnin lisäaika."))
 
 (defn- peitto-tila-teksti
   "Palauttaa selitteen, jos prosenttia ei voi näyttää. Rivin tila on annettu vain yksittäiselle urakalle."
@@ -55,13 +55,13 @@
   (cond
     (zero? (:vaatimukset kooste)) "Ei vaatimusta"
     (and (= 1 (count urakat))
-         (= false (:tieturvallisuuspeitto_vaatimus (first urakat))))
+      (= false (:tieturvallisuuspeitto_vaatimus (first urakat))))
     "Ei vaatimusta"
     (= "ei-vaadittua-verkkoa" tila) "Ei vaadittua tieverkkoa"
     (= "ei-tarkastuksia" tila) "Ei tarkastuksia"
     (some? (:prosentti kooste)) nil
     (and (nil? (:vaadittu-pituus kooste))
-         (some #(= (nykyisen-hoitokauden-alkuvuosi) (:hoitokauden_alkuvuosi %)) urakat))
+      (some #(= (nykyisen-hoitokauden-alkuvuosi) (:hoitokauden_alkuvuosi %)) urakat))
     "Jakso käynnissä"
     (nil? (:vaadittu-pituus kooste)) "Ei laskettu"
     :else "Ei vaadittua tieverkkoa"))
@@ -101,17 +101,17 @@
             :on-click (fn [event]
                         (.preventDefault event)
                         (e! (tiedot/->AvaaTieturvallisuusPeittokartta
-                              (:id rivi)
-                              (:nimi rivi))))}
+                             (:id rivi)
+                             (:nimi rivi))))}
            (ikonit/kartta-24 12 12) " Avaa peittokartalla"])])]))
 
 (defn tarkastuspeitto-yhteenveto [urakat]
   (let [tarkka (urakkatilanne/peitto-yhteenveto urakat tarkka-avain)
         toleroitu (urakkatilanne/peitto-yhteenveto urakat toleroitu-avain)
         yhteenveto (or (peitto-tila-teksti urakat tarkka nil)
-                       (str "Tarkka " (fmt/prosentti (:prosentti tarkka))
-                            ", toleranssi " (fmt/prosentti (:prosentti toleroitu))))]
+                     (str "Tarkka " (fmt/prosentti (:prosentti tarkka))
+                       ", toleranssi " (fmt/prosentti (:prosentti toleroitu))))]
     (if (pos? (:vaatimukset tarkka))
       (str yhteenveto " (" (:lasketut tarkka) " / "
-           (:vaatimukset tarkka) " urakkaa laskettu)")
+        (:vaatimukset tarkka) " urakkaa laskettu)")
       yhteenveto)))

@@ -7,13 +7,13 @@
 (defn osio
   [{:keys [data-cy otsikko kuvaus]} & sisalto]
   (into
-   [:section {:data-cy data-cy
-              :style {:display "flex"
-                      :flex-direction "column"
-                      :gap "1rem"}}
-    (when otsikko [:h3 otsikko])
-    (when kuvaus [:div kuvaus])]
-   sisalto))
+    [:section {:data-cy data-cy
+               :style {:display "flex"
+                       :flex-direction "column"
+                       :gap "1rem"}}
+     (when otsikko [:h3 otsikko])
+     (when kuvaus [:div kuvaus])]
+    sisalto))
 
 (defn tietorivi
   [{:keys [data-cy otsikko]} sisalto]

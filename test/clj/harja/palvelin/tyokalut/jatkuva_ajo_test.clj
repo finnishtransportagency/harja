@@ -10,10 +10,10 @@
 (deftest geneerinen-ajo-sailyy-mittauksettomana
   (let [lokit (atom [])
         aloitus (jatkuva-ajo/muodosta-aloitus
-                 {:ajotyyppi "geneerinen_ajo"
-                  :suoritustapa :yoajo
-                  :maksimikesto-sekunteina 60
-                  :rajaus {}})
+                  {:ajotyyppi "geneerinen_ajo"
+                   :suoritustapa :yoajo
+                   :maksimikesto-sekunteina 60
+                   :rajaus {}})
         adapteri {:lukon-tunniste "geneerinen_ajo"
                   :lukon-vanhenemisaika-sekunteina 180
                   :hae-tyot (fn [_db _rajaus] [{:id 1}])
@@ -32,16 +32,16 @@
 (deftest virheellinen-tarkastusmaara-ei-muunnu-nollaksi
   (let [lokit (atom [])
         aloitus (jatkuva-ajo/muodosta-aloitus
-                 {:ajotyyppi "tieturvallisuuspeiton_historiataytto"
-                  :suoritustapa :historiataytto
-                  :maksimikesto-sekunteina 60
-                  :rajaus {:kohde :urakka :urakka-id 44}})
+                  {:ajotyyppi "tieturvallisuuspeiton_historiataytto"
+                   :suoritustapa :historiataytto
+                   :maksimikesto-sekunteina 60
+                   :rajaus {:kohde :urakka :urakka-id 44}})
         adapteri {:lukon-tunniste "tieturvallisuuspeiton_laskenta"
                   :lukon-vanhenemisaika-sekunteina 180
                   :mittaus? true
                   :hae-tyot (fn [_db _rajaus] [{:urakka-id 44
-                                                 :jakso-alku "2026-01-01"
-                                                 :jakso-loppu "2026-01-14"}])
+                                                :jakso-alku "2026-01-01"
+                                                :jakso-loppu "2026-01-14"}])
                   :kasittele-tyo (fn [_db _tyo] "ei-mittaus")
                   :kuvaa-tyo identity}]
     (with-redefs [lukot-kyselyt/varaa-lukko! (fn [& _] "omistaja")
@@ -53,17 +53,17 @@
                   ajastetut-tehtavat-kyselyt/jatkuvan-ajon-pysaytys-pyydetty
                   (fn [& _] [{:pysaytys_pyydetty false}])]
       (is (thrown-with-msg? clojure.lang.ExceptionInfo
-                            #"työyksikkö epäonnistui"
-                            (jatkuva-ajo/aja! :db aloitus adapteri)))
+            #"työyksikkö epäonnistui"
+            (jatkuva-ajo/aja! :db aloitus adapteri)))
       (is (= false (:onnistunut (last @lokit)))))))
 
 (deftest historiatayton-mittaus-paivitetaan-ajolokiin
   (let [lokit (atom [])
         aloitus (jatkuva-ajo/muodosta-aloitus
-                 {:ajotyyppi "tieturvallisuuspeiton_historiataytto"
-                  :suoritustapa :historiataytto
-                  :maksimikesto-sekunteina 60
-                  :rajaus {:kohde :urakka :urakka-id 44}})
+                  {:ajotyyppi "tieturvallisuuspeiton_historiataytto"
+                   :suoritustapa :historiataytto
+                   :maksimikesto-sekunteina 60
+                   :rajaus {:kohde :urakka :urakka-id 44}})
         adapteri {:lukon-tunniste "tieturvallisuuspeiton_laskenta"
                   :lukon-vanhenemisaika-sekunteina 180
                   :mittaus? true
@@ -109,7 +109,7 @@
     (with-redefs [lukot-kyselyt/varaa-lukko!
                   (fn [& _] (reset! lukitusta-yritetty? true) nil)]
       (is (thrown? clojure.lang.ExceptionInfo
-                   (jatkuva-ajo/aja! :db aloitus adapteri)))
+            (jatkuva-ajo/aja! :db aloitus adapteri)))
       (is (false? @lukitusta-yritetty?)))))
 
 (deftest historiatayton-aloitussopimus-on-yksiselitteinen
@@ -119,25 +119,25 @@
           :maksimikesto-sekunteina 300
           :rajaus {:kohde :kaikki}}
          (jatkuva-ajo/muodosta-aloitus
+           {:ajotyyppi "testi_ajo"
+            :suoritustapa :historiataytto
+            :maksimikesto-sekunteina 300
+            :rajaus {:kohde :kaikki}})))
+  (is (thrown-with-msg?
+        clojure.lang.ExceptionInfo
+        #"Jatkuvan ajon aloitus ei vastaa sopimusta"
+        (jatkuva-ajo/muodosta-aloitus
           {:ajotyyppi "testi_ajo"
            :suoritustapa :historiataytto
-           :maksimikesto-sekunteina 300
            :rajaus {:kohde :kaikki}})))
   (is (thrown-with-msg?
-       clojure.lang.ExceptionInfo
-       #"Jatkuvan ajon aloitus ei vastaa sopimusta"
-       (jatkuva-ajo/muodosta-aloitus
-        {:ajotyyppi "testi_ajo"
-         :suoritustapa :historiataytto
-         :rajaus {:kohde :kaikki}})))
-  (is (thrown-with-msg?
-       clojure.lang.ExceptionInfo
-       #"Jatkuvan ajon aloitus ei vastaa sopimusta"
-       (jatkuva-ajo/muodosta-aloitus
-        {:ajotyyppi "testi_ajo"
-         :suoritustapa :tuntematon
-         :maksimikesto-sekunteina 300
-         :rajaus {:kohde :kaikki}}))))
+        clojure.lang.ExceptionInfo
+        #"Jatkuvan ajon aloitus ei vastaa sopimusta"
+        (jatkuva-ajo/muodosta-aloitus
+          {:ajotyyppi "testi_ajo"
+           :suoritustapa :tuntematon
+           :maksimikesto-sekunteina 300
+           :rajaus {:kohde :kaikki}}))))
 
 (deftest tieturvallisuuspeiton-historiarajaus-patkii
   (is (= {:tila :aloitettu
@@ -148,24 +148,24 @@
                    :evk-id 42
                    :hoitokauden-alkuvuosi 2025}}
          (tieturvallisuuspeitto/muodosta-historiatayton-aloitus
-          {:kohde :elinvoimakeskus
-           :evk-id 42
-           :hoitokauden-alkuvuosi 2025
-           :maksimikesto-sekunteina 600})))
+           {:kohde :elinvoimakeskus
+            :evk-id 42
+            :hoitokauden-alkuvuosi 2025
+            :maksimikesto-sekunteina 600})))
   (is (thrown-with-msg?
-       clojure.lang.ExceptionInfo
-       #"Tieturvallisuuspeiton historiatäytön rajaus ei vastaa sopimusta"
-       (tieturvallisuuspeitto/muodosta-historiatayton-aloitus
-        {:kohde :kaikki
-         :urakka-id 10
-         :maksimikesto-sekunteina 600}))))
+        clojure.lang.ExceptionInfo
+        #"Tieturvallisuuspeiton historiatäytön rajaus ei vastaa sopimusta"
+        (tieturvallisuuspeitto/muodosta-historiatayton-aloitus
+          {:kohde :kaikki
+           :urakka-id 10
+           :maksimikesto-sekunteina 600}))))
 
 (deftest elinkaaren-tilat-etenevat-valvottuna
   (let [aloitettu (jatkuva-ajo/muodosta-aloitus
-                   {:ajotyyppi "testi_ajo"
-                    :suoritustapa :historiataytto
-                    :maksimikesto-sekunteina 300
-                    :rajaus {:kohde :kaikki}})
+                    {:ajotyyppi "testi_ajo"
+                     :suoritustapa :historiataytto
+                     :maksimikesto-sekunteina 300
+                     :rajaus {:kohde :kaikki}})
         kaynnissa (jatkuva-ajo/siirry-tilaan aloitettu :kaynnissa)]
     (is (= :kaynnissa (:tila kaynnissa)))
     (is (= :budjetti-taynna
@@ -173,9 +173,9 @@
     (is (= :valmis
            (:tila (jatkuva-ajo/siirry-tilaan kaynnissa :valmis))))
     (is (thrown-with-msg?
-         clojure.lang.ExceptionInfo
-         #"Jatkuvan ajon tilasiirtymä ei ole sallittu"
-         (jatkuva-ajo/siirry-tilaan aloitettu :valmis)))))
+          clojure.lang.ExceptionInfo
+          #"Jatkuvan ajon tilasiirtymä ei ole sallittu"
+          (jatkuva-ajo/siirry-tilaan aloitettu :valmis)))))
 
 (deftest aikabudjetti-pysayttaa-tyoyksikkojen-valissa
   (let [aika-ms (atom 0)
@@ -184,10 +184,10 @@
         lukon-uusinnat (atom 0)
         vapautukset (atom 0)
         aloitus (jatkuva-ajo/muodosta-aloitus
-                 {:ajotyyppi "testi_ajo"
-                  :suoritustapa :historiataytto
-                  :maksimikesto-sekunteina 60
-                  :rajaus {:kohde :kaikki}})
+                  {:ajotyyppi "testi_ajo"
+                   :suoritustapa :historiataytto
+                   :maksimikesto-sekunteina 60
+                   :rajaus {:kohde :kaikki}})
         adapteri {:lukon-tunniste "testi_ajo"
                   :lukon-vanhenemisaika-sekunteina 180
                   :nyt-ms-fn #(deref aika-ms)
@@ -227,16 +227,16 @@
         seuraava-aloitus
         (fn [maksimikesto]
           (jatkuva-ajo/muodosta-aloitus
-           {:ajotyyppi "siirra_toteumat_analytiikalle"
-            :suoritustapa :historiataytto
-            :maksimikesto-sekunteina maksimikesto
-            :rajaus {:rajain 7}}))
+            {:ajotyyppi "siirra_toteumat_analytiikalle"
+             :suoritustapa :historiataytto
+             :maksimikesto-sekunteina maksimikesto
+             :rajaus {:rajain 7}}))
         adapteri {:lukon-tunniste "analytiikan_toteumat_siirto"
                   :lukon-vanhenemisaika-sekunteina 180
                   :nyt-ms-fn #(deref aika-ms)
                   :hae-tyot (fn [_db _rajaus]
                               (remove #(contains? @valmiit (:id %))
-                                      [{:id 1} {:id 2} {:id 3}]))
+                                [{:id 1} {:id 2} {:id 3}]))
                   :kasittele-tyo (fn [_db {:keys [id]}]
                                    (swap! valmiit conj id)
                                    (swap! aika-ms + 60001))}]
@@ -262,10 +262,10 @@
 (deftest virhe-tallentaa-epaonnistuneen-tyon-ja-todellisen-edistymisen
   (let [lokit (atom [])
         aloitus (jatkuva-ajo/muodosta-aloitus
-                 {:ajotyyppi "testi_ajo"
-                  :suoritustapa :historiataytto
-                  :maksimikesto-sekunteina 60
-                  :rajaus {:kohde :urakka :urakka-id 44}})
+                  {:ajotyyppi "testi_ajo"
+                   :suoritustapa :historiataytto
+                   :maksimikesto-sekunteina 60
+                   :rajaus {:kohde :urakka :urakka-id 44}})
         adapteri {:lukon-tunniste "testi_ajo"
                   :lukon-vanhenemisaika-sekunteina 180
                   :mittaus? true
@@ -285,9 +285,9 @@
                   ajastetut-tehtavat-kyselyt/jatkuvan-ajon-pysaytys-pyydetty
                   (fn [& _] [{:pysaytys_pyydetty false}])]
       (is (thrown-with-msg?
-           clojure.lang.ExceptionInfo
-           #"työyksikkö epäonnistui"
-           (jatkuva-ajo/aja! :db aloitus adapteri)))
+            clojure.lang.ExceptionInfo
+            #"työyksikkö epäonnistui"
+            (jatkuva-ajo/aja! :db aloitus adapteri)))
       (let [virheloki (last @lokit)]
         (is (= "virhe" (:tila virheloki)))
         (is (= 1 (:kasitelty_maara virheloki)))
@@ -310,10 +310,10 @@
                     {:tila :valmis})]
       (is (= {:tila :valmis}
              (tieturvallisuuspeitto/aja-tieturvallisuuspeiton-historiataytto
-              :db
-              {:kohde :urakka
-               :urakka-id 44
-               :maksimikesto-sekunteina 600})))
+               :db
+               {:kohde :urakka
+                :urakka-id 44
+                :maksimikesto-sekunteina 600})))
       (is (= tieturvallisuuspeitto/+lukon-tunniste+
              (get-in @kutsu [:adapteri :lukon-tunniste])))
       (is (= :historiataytto
@@ -359,10 +359,10 @@
   (let [aika-ms (atom 0)
         lukon-uusinnat (atom 0)
         aloitus (jatkuva-ajo/muodosta-aloitus
-                 {:ajotyyppi "pitka_testi_ajo"
-                  :suoritustapa :historiataytto
-                  :maksimikesto-sekunteina (* 4 60 60)
-                  :rajaus {:kohde :kaikki}})
+                  {:ajotyyppi "pitka_testi_ajo"
+                   :suoritustapa :historiataytto
+                   :maksimikesto-sekunteina (* 4 60 60)
+                   :rajaus {:kohde :kaikki}})
         adapteri {:lukon-tunniste "pitka_testi_ajo"
                   :lukon-vanhenemisaika-sekunteina
                   (* 3 60 60)
@@ -391,16 +391,16 @@
         epäonnistu? (atom true)
         loki-id (atom 0)
         aloitus (jatkuva-ajo/muodosta-aloitus
-                 {:ajotyyppi "toipuva_testi_ajo"
-                  :suoritustapa :historiataytto
-                  :maksimikesto-sekunteina 600
-                  :rajaus {:kohde :kaikki}})
+                  {:ajotyyppi "toipuva_testi_ajo"
+                   :suoritustapa :historiataytto
+                   :maksimikesto-sekunteina 600
+                   :rajaus {:kohde :kaikki}})
         adapteri {:lukon-tunniste "toipuva_testi_ajo"
                   :lukon-vanhenemisaika-sekunteina 180
                   :hae-tyot
                   (fn [_db _rajaus]
                     (remove #(contains? @valmiit (:id %))
-                            [{:id 1} {:id 2}]))
+                      [{:id 1} {:id 2}]))
                   :kuvaa-tyo identity
                   :kasittele-tyo
                   (fn [_db {:keys [id]}]
@@ -417,8 +417,8 @@
                   ajastetut-tehtavat-kyselyt/jatkuvan-ajon-pysaytys-pyydetty
                   (fn [& _] [{:pysaytys_pyydetty false}])]
       (is (thrown?
-           clojure.lang.ExceptionInfo
-           (jatkuva-ajo/aja! :db aloitus adapteri)))
+            clojure.lang.ExceptionInfo
+            (jatkuva-ajo/aja! :db aloitus adapteri)))
       (reset! epäonnistu? false)
       (is (= :valmis
              (:tila (jatkuva-ajo/aja! :db aloitus adapteri))))
@@ -427,10 +427,10 @@
 (deftest tyolistan-hakuvirhe-lokitetaan-epaonnistuneeksi
   (let [lokit (atom [])
         aloitus (jatkuva-ajo/muodosta-aloitus
-                 {:ajotyyppi "testi_ajo"
-                  :suoritustapa :historiataytto
-                  :maksimikesto-sekunteina 60
-                  :rajaus {:kohde :kaikki}})
+                  {:ajotyyppi "testi_ajo"
+                   :suoritustapa :historiataytto
+                   :maksimikesto-sekunteina 60
+                   :rajaus {:kohde :kaikki}})
         adapteri {:lukon-tunniste "testi_ajo"
                   :lukon-vanhenemisaika-sekunteina 180
                   :mittaus? true
@@ -439,18 +439,18 @@
                     (throw (Exception. "Jonoa ei voitu hakea")))
                   :kasittele-tyo (fn [& _])}]
     (with-redefs
-     [lukot-kyselyt/varaa-lukko! (fn [& _] "omistaja")
-      lukot-kyselyt/uudista-lukko? (fn [& _] true)
-      lukot-kyselyt/vapauta-lukko! (fn [& _] true)
-      ajastetut-tehtavat-kyselyt/aloita-jatkuva-ajo<!
-      (fn [& _] {:id 10})
-      ajastetut-tehtavat-kyselyt/paivita-jatkuvan-ajon-tila!
-      (fn [_db parametrit] (swap! lokit conj parametrit))
-      ajastetut-tehtavat-kyselyt/jatkuvan-ajon-pysaytys-pyydetty
-      (fn [& _] [{:pysaytys_pyydetty false}])]
+      [lukot-kyselyt/varaa-lukko! (fn [& _] "omistaja")
+       lukot-kyselyt/uudista-lukko? (fn [& _] true)
+       lukot-kyselyt/vapauta-lukko! (fn [& _] true)
+       ajastetut-tehtavat-kyselyt/aloita-jatkuva-ajo<!
+       (fn [& _] {:id 10})
+       ajastetut-tehtavat-kyselyt/paivita-jatkuvan-ajon-tila!
+       (fn [_db parametrit] (swap! lokit conj parametrit))
+       ajastetut-tehtavat-kyselyt/jatkuvan-ajon-pysaytys-pyydetty
+       (fn [& _] [{:pysaytys_pyydetty false}])]
       (is (thrown-with-msg?
-           Exception
-           #"Jonoa ei voitu hakea"
-           (jatkuva-ajo/aja! :db aloitus adapteri)))
+            Exception
+            #"Jonoa ei voitu hakea"
+            (jatkuva-ajo/aja! :db aloitus adapteri)))
       (is (= "virhe" (:tila (last @lokit))))
       (is (zero? (:kasitelty_maara (last @lokit)))))))

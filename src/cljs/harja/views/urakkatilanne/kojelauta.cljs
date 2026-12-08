@@ -168,7 +168,7 @@
   (let [laskenta (:uudelleen-laskettu vastaus)
         peitto-arvo (fn [pituus-avain prosentti-avain]
                       (str (fmt/prosentti-opt (get laskenta prosentti-avain) 1)
-                           " (" (fmt/pituus-opt (get laskenta pituus-avain)) ")"))]
+                        " (" (fmt/pituus-opt (get laskenta pituus-avain)) ")"))]
     [:section.kojelauta-peittokartta-tilanne
      [:h3 "Peiton tilanne"]
      [:dl.kojelauta-peittokartta-yhteenveto
@@ -184,8 +184,8 @@
       (peittokartta-yhteenvetokentta
         "Tarkastuksia"
         (str (:tarkastuksia laskenta)
-             " (API " (:api-tarkastuksia laskenta)
-             ", UI " (:ui-tarkastuksia laskenta) ")"))
+          " (API " (:api-tarkastuksia laskenta)
+          ", UI " (:ui-tarkastuksia laskenta) ")"))
       (peittokartta-yhteenvetokentta
         "Puutteellisia tarkastuksia"
         (str (:puutteellisia-tarkastuksia laskenta)))]]))
@@ -194,13 +194,13 @@
   (let [{:keys [tallennettu uudelleen-laskettu]} vastaus
         peitto-arvo (fn [kooste pituus-avain prosentti-avain]
                       (str (fmt/prosentti-opt (get kooste prosentti-avain) 1)
-                           " (" (fmt/pituus-opt (get kooste pituus-avain)) ")"))]
+                        " (" (fmt/pituus-opt (get kooste pituus-avain)) ")"))]
     [:details.kojelauta-peittokartta-vertailu
      {:open (boolean vertailu-auki?)
       :data-cy "peittokartan-muutosvertailu"
       :on-toggle #(e!
                     (tiedot/->AsetaTieturvallisuusPeittokartanVertailunAvoimuus
-                      (boolean (.-open (.-target %)))))}
+                     (boolean (.-open (.-target %)))))}
      [:summary "Mitä on muuttunut?"]
      [:p "Urakoiden tilanteessa oleva tulos on viimeisin tallennettu tulos. "
       "Kartalla nyt näkyvä tulos on laskettu ajantasaisista tarkastuksista ja tieverkosta."]
@@ -255,7 +255,7 @@
              :disabled (nil? geometria)
              :on-change #(e!
                            (tiedot/->VaihdaTieturvallisuusPeittokartanTaso
-                             tunniste))}]
+                            tunniste))}]
            [:span.kojelauta-peittokartta-viiva
             {:style {:border-color vari
                      :border-width (str (min leveys 5) "px")

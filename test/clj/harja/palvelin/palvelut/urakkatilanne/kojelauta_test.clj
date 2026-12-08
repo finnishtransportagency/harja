@@ -314,7 +314,7 @@
    sen paikallaan, jolloin tieturvallisuuden_tarkastuspeitto_historia-trigger kopioi edellisen tuloksen."
   [urakka-id laskentaversio verkko-luotu-sql vaadittu muokattu-sql]
   (i (format
-      "INSERT INTO tieturvallisuuden_tarkastuspeitto
+       "INSERT INTO tieturvallisuuden_tarkastuspeitto
           (urakka, jakso_alku, jakso_loppu,
            vaadittu_pituus, tarkka_pituus, toleroitu_pituus,
            tarkka_pois_suljettu_pituus, toleroitu_pois_suljettu_pituus,
@@ -329,7 +329,7 @@
           SET vaadittu_pituus = EXCLUDED.vaadittu_pituus,
               verkko_luotu = EXCLUDED.verkko_luotu,
               muokattu = EXCLUDED.muokattu"
-      urakka-id vaadittu laskentaversio verkko-luotu-sql muokattu-sql (:id +kayttaja-jvh+) (:id +kayttaja-jvh+))))
+       urakka-id vaadittu laskentaversio verkko-luotu-sql muokattu-sql (:id +kayttaja-jvh+) (:id +kayttaja-jvh+))))
 
 (defn- tyhjenna-peitto-testidata! [urakka-id]
   (u (str "DELETE FROM tieturvallisuuden_tarkastuspeitto_historia WHERE urakka = " urakka-id))
@@ -425,10 +425,10 @@
                     :urakka-idt #{urakka-id}
                     :evk-idt #{}}
         erittely #(first (kutsu-palvelua
-                          (:http-palvelin jarjestelma)
-                          :hae-tieturvallisuuspeiton-erittely
-                          +kayttaja-jvh+
-                          parametrit))]
+                           (:http-palvelin jarjestelma)
+                           :hae-tieturvallisuuspeiton-erittely
+                           +kayttaja-jvh+
+                           parametrit))]
     (try
       ;; Laskentaversio 1 ylikirjoitetaan: edellinen tulos, jonka verkkoaika 2024-09-30, jää historiaan.
       (tallenna-laskentaversio! urakka-id 1 "TIMESTAMP '2024-09-30 08:00:00'" 2000 "TIMESTAMP '2024-10-02 10:00:00'")
@@ -447,10 +447,10 @@
                     :urakka-idt #{urakka-id}
                     :evk-idt #{}}
         erittely #(first (kutsu-palvelua
-                          (:http-palvelin jarjestelma)
-                          :hae-tieturvallisuuspeiton-erittely
-                          +kayttaja-jvh+
-                          parametrit))]
+                           (:http-palvelin jarjestelma)
+                           :hae-tieturvallisuuspeiton-erittely
+                           +kayttaja-jvh+
+                           parametrit))]
     (try
       ;; Aktiivinen korkeampi versio ylikirjoitetaan: sen edellinen tulos on historiassa,
       ;; vaikka aktiivinen pienempi versio on edelleen olemassa.
@@ -463,7 +463,7 @@
                (:verkko-luotu rivi)))
         (is (= (java.sql.Timestamp/valueOf "2024-10-02 08:00:00")
                (:edellinen-verkko-luotu rivi))
-            "Edellisen verkkoajan tulee tulla korkeamman version historiasta, ei aktiivisesta versiosta 1"))
+          "Edellisen verkkoajan tulee tulla korkeamman version historiasta, ei aktiivisesta versiosta 1"))
       (finally
         (tyhjenna-peitto-testidata! urakka-id)))))
 
@@ -473,10 +473,10 @@
                     :urakka-idt #{urakka-id}
                     :evk-idt #{}}
         erittely #(first (kutsu-palvelua
-                          (:http-palvelin jarjestelma)
-                          :hae-tieturvallisuuspeiton-erittely
-                          +kayttaja-jvh+
-                          parametrit))]
+                           (:http-palvelin jarjestelma)
+                           :hae-tieturvallisuuspeiton-erittely
+                           +kayttaja-jvh+
+                           parametrit))]
     (try
       ;; Suora 1 -> 2 ilman ylikirjoitusta: historiaa ei ole, edellinen on aktiivinen versio 1.
       (tallenna-laskentaversio! urakka-id 1 "TIMESTAMP '2024-09-30 08:00:00'" 2000 "TIMESTAMP '2024-10-02 10:00:00'")
@@ -581,18 +581,18 @@
         (is (= 99 (:laskentaversio vastaus)))
         (is (= 1M (get-in vastaus [:tallennettu :vaadittu-pituus])))
         (is (= (:vaadittu_pituus kanoninen)
-              (get-in vastaus [:uudelleen-laskettu :vaadittu-pituus])))
+               (get-in vastaus [:uudelleen-laskettu :vaadittu-pituus])))
         (is (= (:tarkka_pituus kanoninen)
-              (get-in vastaus [:uudelleen-laskettu :tarkka-pituus])))
+               (get-in vastaus [:uudelleen-laskettu :tarkka-pituus])))
         (is (= (:toleroitu_pois_suljettu_pituus kanoninen)
-              (some #(when (= :pois-suljettu-verkko (:tunniste %))
-                       (:pituus %))
-                (:tasot vastaus)))
+               (some #(when (= :pois-suljettu-verkko (:tunniste %))
+                        (:pituus %))
+                 (:tasot vastaus)))
           "20 000-sarjan taso näyttää tarkastusreittien osuman, ei koko verkkoa")
         (is (true? (:poikkeaa? vastaus)))
         (is (= #{:vaadittu-verkko :tarkastusreitit :tarkka-peitto
                  :toleroitu-peitto :kattamaton-verkko :pois-suljettu-verkko}
-              (into #{} (map :tunniste) (:tasot vastaus))))
+               (into #{} (map :tunniste) (:tasot vastaus))))
         (is (< (count (pr-str vastaus)) 5000000)
           "Yhden pysyvän fixturen vastaus pysyy 5 Mt:n rajassa"))
       (finally
@@ -698,7 +698,7 @@
                 :jakso_alku #inst "2025-10-01T00:00:00.000-00:00"
                 :jakso_loppu #inst "2025-10-15T00:00:00.000-00:00"
                 :karttageometriat true}
-              @laskenta-parametrit))
+               @laskenta-parametrit))
         (is (false? (:poikkeaa? vastaus)))))))
 
 (deftest oulun-mhu-kojelautaan-aloittamatta

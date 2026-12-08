@@ -7,7 +7,7 @@
 (deftest yoajo-jattaa-vanhan-historian-kasinajolle
   (let [db {:subprotocol "postgresql"
             :subname (str "//" (env/env "HARJA_TIETOKANTA_HOST" "localhost") ":"
-                          (env/env "HARJA_TIETOKANTA_PORTTI" 5432) "/harjatest")
+                       (env/env "HARJA_TIETOKANTA_PORTTI" 5432) "/harjatest")
             :user "harjatest"}
         ajankohta #(java.sql.Timestamp/valueOf %)
         parametrit {:laskenta_aika (ajankohta "2023-11-15 00:00:00")

@@ -86,7 +86,7 @@
       (= :urakka kohde) (assoc :urakka-id valittu-urakka-id)
       (= :elinvoimakeskus kohde) (assoc :evk-id valittu-evk-id)
       (and valittu-hoitovuosi
-           (not= ajastukset-domain/+kaikki-hoitovuodet+ valittu-hoitovuosi))
+        (not= ajastukset-domain/+kaikki-hoitovuodet+ valittu-hoitovuosi))
       (assoc :hoitokauden-alkuvuosi valittu-hoitovuosi))))
 
 (defn- palauta-historiarajaus [historiataytto vastaus]
@@ -122,7 +122,7 @@
           :valittu-evk-id (:evk-id rajaus)
           :valittu-hoitovuosi
           (or (:hoitokauden-alkuvuosi rajaus)
-              ajastukset-domain/+kaikki-hoitovuodet+))
+            ajastukset-domain/+kaikki-hoitovuodet+))
         (and kaytettava-historiatila?
           (or maksimikesto oletus-maksimiaika))
         (assoc :maksimikesto-minuutteina

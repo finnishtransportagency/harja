@@ -24,7 +24,7 @@
   (let [kasitelty-maara (:kasitelty-maara ajo)
         jaljella-olevat-jaksot (get-in ajo [:mittaus :jaljella-olevat-jaksot])]
     (if (and (number? kasitelty-maara)
-             (number? jaljella-olevat-jaksot))
+          (number? jaljella-olevat-jaksot))
       (let [yhteensa (+ kasitelty-maara jaljella-olevat-jaksot)]
         (if (zero? yhteensa)
           "Kaikki rajauksen jaksot on käsitelty"
@@ -35,25 +35,25 @@
 (defn- historiatayton-rajaus-teksti
   [kohde valittu-urakka valittu-evk valittu-hoitovuosi]
   (str "Rajaus: "
-       (case kohde
-         :urakka (str "urakka " (or (:nimi valittu-urakka) "Ei valittua urakkaa"))
-         :elinvoimakeskus (str "elinvoimakeskus "
-                               (or (:evk-nimi valittu-evk) "Ei valittua elinvoimakeskusta"))
-         "kaikki")
-       ", "
-       (if (or (nil? valittu-hoitovuosi)
-               (= ajastukset-domain/+kaikki-hoitovuodet+ valittu-hoitovuosi))
-         "Kaikki hoitovuodet"
-         (pvm/hoitokausi-str-alkuvuodesta valittu-hoitovuosi))))
+    (case kohde
+      :urakka (str "urakka " (or (:nimi valittu-urakka) "Ei valittua urakkaa"))
+      :elinvoimakeskus (str "elinvoimakeskus "
+                         (or (:evk-nimi valittu-evk) "Ei valittua elinvoimakeskusta"))
+      "kaikki")
+    ", "
+    (if (or (nil? valittu-hoitovuosi)
+          (= ajastukset-domain/+kaikki-hoitovuodet+ valittu-hoitovuosi))
+      "Kaikki hoitovuodet"
+      (pvm/hoitokausi-str-alkuvuodesta valittu-hoitovuosi))))
 
 (defn- jakso-teksti
   "Näyttää jakson urakan, ajanjakson, datatilan, tarkastukset ja keston."
   [jakso]
   (str "urakka " (arvo-tai-ei-tietoa (:urakka-id jakso) "") ", "
-       (arvo-tai-ei-tietoa (:jakso-alku jakso) "") " – " (arvo-tai-ei-tietoa (:jakso-loppu jakso) "") ", "
-       "tila " (arvo-tai-ei-tietoa (:tila jakso) "") ", "
-       "tarkastuksia " (arvo-tai-ei-tietoa (:tarkastuksia jakso) "") ", "
-       "kesto " (or (kesto-teksti (:kesto-ms jakso)) "Ei tietoa")))
+    (arvo-tai-ei-tietoa (:jakso-alku jakso) "") " – " (arvo-tai-ei-tietoa (:jakso-loppu jakso) "") ", "
+    "tila " (arvo-tai-ei-tietoa (:tila jakso) "") ", "
+    "tarkastuksia " (arvo-tai-ei-tietoa (:tarkastuksia jakso) "") ", "
+    "kesto " (or (kesto-teksti (:kesto-ms jakso)) "Ei tietoa")))
 
 (defn- ajon-tila-teksti [{:keys [kaynnissa? viimeisin-yritys]}]
   (cond
@@ -71,9 +71,9 @@
   (let [valittu-urakka (first (filter #(= valittu-urakka-id (:id %)) urakat))
         erankoko-kelvollinen? (<= 1 (or erankoko 0) 1000)
         voi-ajaa? (and valittu-urakka-id
-                       valittu-hoitovuosi
-                       erankoko-kelvollinen?
-                       (not kaynnissa?))]
+                    valittu-hoitovuosi
+                    erankoko-kelvollinen?
+                    (not kaynnissa?))]
     [ajon-hallinta/osio
      {:data-cy "tieturvallisuuspeiton-paivitys"
       :otsikko "Tieturvallisuuspeiton päivitys"
@@ -88,21 +88,21 @@
           :otsikko "Viimeisin onnistunut ajo: "}
          (if viimeisin-onnistunut
            (str (pvm/pvm-aika (:valmistunut viimeisin-onnistunut))
-                ", " (:kasitelty-maara viimeisin-onnistunut)
-                " käsiteltyä jaksoa")
+             ", " (:kasitelty-maara viimeisin-onnistunut)
+             " käsiteltyä jaksoa")
            "Ajoa ei ole vielä tehty")]
         [ajon-hallinta/tietorivi
          {:data-cy "tieturvallisuuspeiton-viimeisin-yritys"
           :otsikko "Viimeisin yritys: "}
          (str
-          (ajon-tila-teksti
-           {:kaynnissa? kaynnissa?
-            :viimeisin-yritys viimeisin-yritys})
-          (when (:valmistunut viimeisin-yritys)
-            (str " (" (pvm/pvm-aika (:valmistunut viimeisin-yritys)) ")"))
-          (when (some? (:kasitelty-maara viimeisin-yritys))
-            (str ", " (:kasitelty-maara viimeisin-yritys)
-                 " käsiteltyä jaksoa")))]
+           (ajon-tila-teksti
+             {:kaynnissa? kaynnissa?
+              :viimeisin-yritys viimeisin-yritys})
+           (when (:valmistunut viimeisin-yritys)
+             (str " (" (pvm/pvm-aika (:valmistunut viimeisin-yritys)) ")"))
+           (when (some? (:kasitelty-maara viimeisin-yritys))
+             (str ", " (:kasitelty-maara viimeisin-yritys)
+               " käsiteltyä jaksoa")))]
         (when-let [viesti (:virheviesti viimeisin-yritys)]
           [:div {:data-cy "tieturvallisuuspeiton-palvelinvirhe"} viesti])
         (when virheviesti
@@ -157,10 +157,10 @@
                 :value (or erankoko "")
                 :disabled kaynnissa?
                 :on-change #(e!
-                             (ajastukset-tiedot/->ValitseTieturvallisuuspeitonErankoko
-                              (let [arvo (.-value (.-target %))]
-                                (when (seq arvo)
-                                  (js/parseInt arvo 10)))))}]]
+                              (ajastukset-tiedot/->ValitseTieturvallisuuspeitonErankoko
+                               (let [arvo (.-value (.-target %))]
+                                 (when (seq arvo)
+                                   (js/parseInt arvo 10)))))}]]
       [napit/tallenna
        "Aja päivitys"
        #(e! (ajastukset-tiedot/->AjaTieturvallisuuspeitto))
@@ -175,21 +175,21 @@
               urakat elinvoimakeskukset minimikesto-minuutteina
               maksimiaika-minuutteina viimeisin-ajo virheviesti]}]
   (let [valittu-kohde (first (filter #(= kohde (:id %))
-                                     ajastukset-domain/+historiatayton-kohteet+))
+                               ajastukset-domain/+historiatayton-kohteet+))
         mittaus (:mittaus viimeisin-ajo)
         valittu-urakka (first (filter #(= valittu-urakka-id (:id %)) urakat))
         valittu-evk (first (filter #(= valittu-evk-id (:evk-id %))
-                                   elinvoimakeskukset))
+                             elinvoimakeskukset))
         hoitovuodet (ajastukset-domain/historiatayton-hoitovuodet
-                     kohde valittu-urakka-id valittu-evk-id urakat)
+                      kohde valittu-urakka-id valittu-evk-id urakat)
         maksimi-kelvollinen?
         (ajastukset-domain/historiatayton-maksimiaika-kelvollinen?
-         minimikesto-minuutteina
-         maksimiaika-minuutteina
-         maksimikesto-minuutteina)
+          minimikesto-minuutteina
+          maksimiaika-minuutteina
+          maksimikesto-minuutteina)
         rajaus-valmis?
         (ajastukset-domain/historiatayton-rajaus-valmis?
-         kohde valittu-urakka-id valittu-evk-id)]
+          kohde valittu-urakka-id valittu-evk-id)]
     [ajon-hallinta/osio
      {:data-cy "tieturvallisuuspeiton-historiataytto"
       :otsikko "Tieturvallisuuspeiton historiatäyttö"
@@ -261,8 +261,8 @@
          :valinta valittu-kohde
          :format-fn :nimi
          :valitse-fn #(e!
-                       (ajastukset-tiedot/->ValitseHistoriataytonKohde
-                        (:id %)))
+                        (ajastukset-tiedot/->ValitseHistoriataytonKohde
+                         (:id %)))
          :disabled kaynnissa?
          :vayla-tyyli? true}
         ajastukset-domain/+historiatayton-kohteet+]]
@@ -275,8 +275,8 @@
            :valinta valittu-urakka
            :format-fn #(or (:nimi %) "Valitse urakka")
            :valitse-fn #(e!
-                         (ajastukset-tiedot/->ValitseHistoriataytonUrakka
-                          (:id %)))
+                          (ajastukset-tiedot/->ValitseHistoriataytonUrakka
+                           (:id %)))
            :disabled kaynnissa?
            :vayla-tyyli? true}
           urakat]])
@@ -290,8 +290,8 @@
            :format-fn #(or (:evk-nimi %) "Valitse elinvoimakeskus")
            :valitse-fn
            #(e!
-             (ajastukset-tiedot/->ValitseHistoriataytonElinvoimakeskus
-              (:evk-id %)))
+              (ajastukset-tiedot/->ValitseHistoriataytonElinvoimakeskus
+               (:evk-id %)))
            :disabled kaynnissa?
            :vayla-tyyli? true}
           elinvoimakeskukset]])
@@ -306,7 +306,7 @@
                        (pvm/hoitokausi-str-alkuvuodesta %))
          :valitse-fn
          #(e!
-           (ajastukset-tiedot/->ValitseHistoriataytonHoitovuosi %))
+            (ajastukset-tiedot/->ValitseHistoriataytonHoitovuosi %))
          :disabled kaynnissa?
          :vayla-tyyli? true}
         (into [ajastukset-domain/+kaikki-hoitovuodet+] hoitovuodet)]]
@@ -323,17 +323,17 @@
                 :disabled kaynnissa?
                 :on-change
                 #(e!
-                  (ajastukset-tiedot/->ValitseHistoriataytonMaksimiaika
-                   (let [arvo (.-value (.-target %))]
-                     (when (seq arvo)
-                       (js/parseInt arvo 10)))))}]]]
+                   (ajastukset-tiedot/->ValitseHistoriataytonMaksimiaika
+                    (let [arvo (.-value (.-target %))]
+                      (when (seq arvo)
+                        (js/parseInt arvo 10)))))}]]]
      [ajon-hallinta/ohjaimet
       {:data-cy "tieturvallisuuspeiton-historiatayton-ohjaimet"
        :kaynnissa? kaynnissa?
        :pysaytys-pyydetty? pysaytys-pyydetty?
        :voi-kaynnistaa? (and rajaus-valmis? maksimi-kelvollinen?)
        :kaynnista! #(e!
-                     (ajastukset-tiedot/->AjaTieturvallisuuspeitonHistoriataytto))
+                      (ajastukset-tiedot/->AjaTieturvallisuuspeitonHistoriataytto))
        :pysayta! #(e!
-                   (ajastukset-tiedot/->PysaytaTieturvallisuuspeitonHistoriataytto))
+                    (ajastukset-tiedot/->PysaytaTieturvallisuuspeitonHistoriataytto))
        :kaynnistysteksti "Käynnistä tai jatka historiatäyttöä"}]]))

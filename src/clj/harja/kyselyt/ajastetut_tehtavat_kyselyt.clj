@@ -6,11 +6,11 @@
 
 (declare lisaa_ajastettu_tehtava!
   hae-viimeisin-onnistunut-ajokerta
-         aloita-jatkuva-ajo<!
-         paivita-jatkuvan-ajon-tila!
-         pyyda-jatkuvan-ajon-pysaytysta!
-         jatkuvan-ajon-pysaytys-pyydetty
-         hae-viimeisin-jatkuva-ajo
+  aloita-jatkuva-ajo<!
+  paivita-jatkuvan-ajon-tila!
+  pyyda-jatkuvan-ajon-pysaytysta!
+  jatkuvan-ajon-pysaytys-pyydetty
+  hae-viimeisin-jatkuva-ajo
   aloita-tieturvallisuuspeiton-paivitys<!
   paata-tieturvallisuuspeiton-paivitys!
   paivita-tieturvallisuuspeiton-paivityksen-edistyminen!

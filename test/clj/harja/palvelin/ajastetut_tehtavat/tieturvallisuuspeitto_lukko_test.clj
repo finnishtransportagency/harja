@@ -15,18 +15,18 @@
   (with-redefs [jdbc/get-connection (fn [& _] (throw (ex-info "Yhteyttä ei saa avata" {})))]
     (doseq [tunniste [nil "" 123]]
       (is (thrown-with-msg? clojure.lang.ExceptionInfo #"Istuntolukon tunniste"
-                            (lukitus/aja-istuntolukolla {} tunniste identity))))))
+            (lukitus/aja-istuntolukolla {} tunniste identity))))))
 
 (deftest virheellinen-istuntolukon-vastaus-ei-jata-yhteytta-pooliin
   (doseq [vastaus [nil [] [{}] [{:saatu true} {:saatu false}]]]
     (let [katkaistu? (atom false)]
       (with-redefs [jdbc/get-connection (fn [& _]
-                                         (proxy [java.sql.Connection] []
-                                           (close [])
-                                           (abort [_] (reset! katkaistu? true))))
+                                          (proxy [java.sql.Connection] []
+                                            (close [])
+                                            (abort [_] (reset! katkaistu? true))))
                     lukot/varaa-istuntolukko (fn [& _] vastaus)]
         (is (thrown-with-msg? clojure.lang.ExceptionInfo #"varaustulos"
-                              (lukitus/aja-istuntolukolla {} "testi" identity)))
+              (lukitus/aja-istuntolukolla {} "testi" identity)))
         (is (true? @katkaistu?))))))
 
 (deftest pitka-ajo-estaa-toisen-ajon-myos-lukon-vanhennuttua
@@ -49,10 +49,10 @@
                   ajastetut-tehtavat/paata-tieturvallisuuspeiton-paivitys! (fn [& _])
                   jatkuva-ajo/aja! (fn [& _] (swap! laskennat inc) {:tila :valmis})
                   peitto/laske-laskettavat-jaksot (fn [& _]
-                                                  (when (= 1 (swap! laskennat inc))
-                                                    (deliver aloitettu true)
-                                                    @jatka)
-                                                  0)]
+                                                    (when (= 1 (swap! laskennat inc))
+                                                      (deliver aloitettu true)
+                                                      @jatka)
+                                                    0)]
       (let [ajo (future (peitto/aja-tieturvallisuuspeitto {} {}))]
         (try
           (is (= true (deref aloitettu 5000 false)))
@@ -109,7 +109,7 @@
                         0))]
         (if epaonnistu?
           (is (thrown-with-msg? clojure.lang.ExceptionInfo #"testivirhe"
-                                (peitto/aja-tieturvallisuuspeitto :db {})))
+                (peitto/aja-tieturvallisuuspeitto :db {})))
           (is (= :ok (:tila (peitto/aja-tieturvallisuuspeitto :db {})))))
         (is (nil? @omistaja))))))
 
@@ -162,7 +162,7 @@
         (let [jarjestelma (component/start (assoc (peitto/->TieturvallisuuspeitonLaskenta) :db {}))]
           (try
             (is (thrown-with-msg? clojure.lang.ExceptionInfo #"Yöajon alkuajan"
-                                  (@ajastettu nil)))
+                  (@ajastettu nil)))
             (is (false? @aloitettu?))
             (finally
               (component/stop jarjestelma))))))))

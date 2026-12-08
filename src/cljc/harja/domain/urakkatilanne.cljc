@@ -4,9 +4,9 @@
   (let [arvot (map avain urakat)]
     (when-let [virheellinen (first (remove #(or (nil? %) (number? %)) arvot))]
       (throw (ex-info "Kojelaudan mittarin määrä ei ole kelvollinen"
-                      {:avain avain
-                       :arvo virheellinen
-                       :tyyppi (type virheellinen)})))
+               {:avain avain
+                :arvo virheellinen
+                :tyyppi (type virheellinen)})))
     (some->> arvot
       (remove nil?)
       seq
@@ -21,23 +21,23 @@
 (defn peitto-yhteenveto [urakat peitetty-avain]
   (when-let [virheellinen (first (remove #(boolean? (:tieturvallisuuspeitto_vaatimus %)) urakat))]
     (throw (ex-info "Tieturvallisuuspeiton vaatimus ei ole kelvollinen"
-                    {:rivi virheellinen})))
+             {:rivi virheellinen})))
   (doseq [rivi urakat
           avain [:tieturvallisuuspeitto_vaadittu_pituus peitetty-avain]
           :let [arvo (avain rivi)]]
     (when-not (or (nil? arvo) (number? arvo))
       (throw (ex-info "Tieturvallisuuspeiton pituus ei ole kelvollinen"
-                      {:avain avain
-                       :arvo arvo
-                       :tyyppi (type arvo)}))))
+               {:avain avain
+                :arvo arvo
+                :tyyppi (type arvo)}))))
   (let [vaatimus-rivit (filter :tieturvallisuuspeitto_vaatimus urakat)
         kooste-rivit (filter #(some? (:tieturvallisuuspeitto_vaadittu_pituus %))
                        vaatimus-rivit)]
     (when-let [puutteellinen-rivi
                (first (remove #(some? (peitetty-avain %)) kooste-rivit))]
       (throw (ex-info "Tieturvallisuuspeiton peitetty pituus puuttuu"
-                      {:rivi puutteellinen-rivi
-                       :avain peitetty-avain})))
+               {:rivi puutteellinen-rivi
+                :avain peitetty-avain})))
     (if (empty? kooste-rivit)
       {:lasketut 0
        :vaatimukset (count vaatimus-rivit)
@@ -56,7 +56,7 @@
 (defn peittokartta-jaksot [rivit urakka-id]
   (when-not (pos-int? urakka-id)
     (throw (ex-info "Peittokartan urakka-id ei ole kelvollinen"
-                    {:urakka-id urakka-id})))
+             {:urakka-id urakka-id})))
   (->> rivit
     (filter #(= urakka-id (:urakka-id %)))
     (sort-by :jakso-alku)
@@ -65,7 +65,7 @@
 (defn peittokartan-vertailun-oletustila [poikkeaa?]
   (when-not (boolean? poikkeaa?)
     (throw (ex-info "Peittokartan poikkeamatieto ei ole kelvollinen"
-                    {:poikkeaa? poikkeaa?
-                     :tyyppi (type poikkeaa?)})))
+             {:poikkeaa? poikkeaa?
+              :tyyppi (type poikkeaa?)})))
   {:muutosilmoitus-nakyvilla? poikkeaa?
    :vertailu-auki? poikkeaa?})

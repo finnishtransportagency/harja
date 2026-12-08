@@ -98,7 +98,7 @@
                    ::api-tarkastuksia ::ui-tarkastuksia
                    ::puutteellisia-tarkastuksia ::laskennan-tila
                    ::laskentaversio ::laskettu]
-          :opt-un [::verkko-luotu ::edellinen-verkko-luotu]))
+    :opt-un [::verkko-luotu ::edellinen-verkko-luotu]))
 (s/def ::valitavoitteet_eraantyneet nat-int?)
 (s/def ::valitavoitteet_toteutuneet nat-int?)
 (s/def ::tieturvallisuuspeitto_vaatimus boolean?)
@@ -126,7 +126,7 @@
                    ::tarkastuksia ::api-tarkastuksia ::ui-tarkastuksia
                    ::puutteellisia-tarkastuksia ::laskennan-tila
                    ::verkko-luotu]
-          :opt-un [::laskettu]))
+    :opt-un [::laskettu]))
 (s/def ::urakka (s/keys :req-un [::urakka-id ::urakka-nimi ::evk-id ::evk-nimi]))
 (s/def ::jakso (s/keys :req-un [::jakso-alku ::jakso-loppu]))
 (s/def ::tallennettu ::peittokartta-kooste)
@@ -140,7 +140,7 @@
   (when-let [virheellinen-rivi
              (first (remove #(s/valid? ::mittaririvi %) rivit))]
     (throw (ex-info "Kojelaudan mittaririvi ei vastaa odotettua muotoa"
-                    {:selitys (s/explain-data ::mittaririvi virheellinen-rivi)})))
+             {:selitys (s/explain-data ::mittaririvi virheellinen-rivi)})))
   (doseq [{:keys [valitavoitteet_eraantyneet
                   valitavoitteet_toteutuneet
                   tieturvallisuuspeitto_vaadittu_pituus
@@ -151,30 +151,30 @@
           rivit]
     (when (> valitavoitteet_toteutuneet valitavoitteet_eraantyneet)
       (throw (ex-info "Kojelaudan välitavoitemäärät ovat epäloogiset"
-                      {:eraantyneet valitavoitteet_eraantyneet
-                       :toteutuneet valitavoitteet_toteutuneet
-                       :urakka (:id rivi)})))
+               {:eraantyneet valitavoitteet_eraantyneet
+                :toteutuneet valitavoitteet_toteutuneet
+                :urakka (:id rivi)})))
     (when (not= (some? tieturvallisuuspeitto_vaadittu_pituus)
-                (some? tieturvallisuuspeitto_tarkka_pituus)
-                (some? tieturvallisuuspeitto_toleroitu_pituus)
-                (some? tieturvallisuuspeitto_tila)
-                (some? tieturvallisuuspeitto_jaksoja))
+            (some? tieturvallisuuspeitto_tarkka_pituus)
+            (some? tieturvallisuuspeitto_toleroitu_pituus)
+            (some? tieturvallisuuspeitto_tila)
+            (some? tieturvallisuuspeitto_jaksoja))
       (throw (ex-info "Kojelaudan tieturvallisuuspeiton pituusjoukko on puutteellinen"
-                      {:rivi rivi})))
+               {:rivi rivi})))
     (when (and tieturvallisuuspeitto_jaksoja
-               (zero? tieturvallisuuspeitto_jaksoja))
+            (zero? tieturvallisuuspeitto_jaksoja))
       (throw (ex-info "Kojelaudan tieturvallisuuspeiton jaksolukumäärä on virheellinen"
-                      {:jaksoja tieturvallisuuspeitto_jaksoja
-                       :urakka (:id rivi)})))
+               {:jaksoja tieturvallisuuspeitto_jaksoja
+                :urakka (:id rivi)})))
     (when (and tieturvallisuuspeitto_vaadittu_pituus
-               (or (> tieturvallisuuspeitto_tarkka_pituus
-                      tieturvallisuuspeitto_vaadittu_pituus)
-                   (> tieturvallisuuspeitto_toleroitu_pituus
-                      tieturvallisuuspeitto_vaadittu_pituus)
-                   (> tieturvallisuuspeitto_tarkka_pituus
-                      tieturvallisuuspeitto_toleroitu_pituus)))
+            (or (> tieturvallisuuspeitto_tarkka_pituus
+                   tieturvallisuuspeitto_vaadittu_pituus)
+              (> tieturvallisuuspeitto_toleroitu_pituus
+                 tieturvallisuuspeitto_vaadittu_pituus)
+              (> tieturvallisuuspeitto_tarkka_pituus
+                 tieturvallisuuspeitto_toleroitu_pituus)))
       (throw (ex-info "Kojelaudan tieturvallisuuspeiton invariantti rikkoutui"
-                      {:rivi rivi}))))
+               {:rivi rivi}))))
   rivit)
 
 (defn- liita-indeksikertoimet
@@ -263,7 +263,7 @@
   (oikeudet/vaadi-lukuoikeus oikeudet/urakkatilanne kayttaja)
   (when-not (integer? hoitokauden-alkuvuosi)
     (throw (ex-info "Hoitokauden alkuvuosi puuttuu tai on virheellinen"
-                    {:hoitokauden-alkuvuosi hoitokauden-alkuvuosi})))
+             {:hoitokauden-alkuvuosi hoitokauden-alkuvuosi})))
   (let [rivit (tieturvallisuuspeitto-q/hae-erittely
                 db
                 {:hoitokauden_alkuvuosi hoitokauden-alkuvuosi
@@ -273,19 +273,19 @@
                  :evk_idt evk-idt})]
     (when-let [virheellinen-rivi (first (remove #(s/valid? ::erittelyrivi %) rivit))]
       (throw (ex-info "Tieturvallisuuspeiton erittelyrivi ei vastaa odotettua muotoa"
-                      {:selitys (s/explain-data ::erittelyrivi virheellinen-rivi)})))
+               {:selitys (s/explain-data ::erittelyrivi virheellinen-rivi)})))
     rivit))
 
 (defn- varmista-peittokartta-jakso! [jakso]
   (when-not (s/valid? ::peittokartta-jakso-rivi jakso)
     (throw (ex-info "Tieturvallisuuspeiton peittokartan jakso ei vastaa odotettua muotoa"
-                    {:selitys (s/explain-data ::peittokartta-jakso-rivi jakso)})))
+             {:selitys (s/explain-data ::peittokartta-jakso-rivi jakso)})))
   jakso)
 
 (defn- varmista-peittokartta-laskenta! [laskenta]
   (when-not (s/valid? ::peittokartta-laskenta laskenta)
     (throw (ex-info "Tieturvallisuuspeiton peittokartan laskenta ei vastaa odotettua muotoa"
-                    {:selitys (s/explain-data ::peittokartta-laskenta laskenta)})))
+             {:selitys (s/explain-data ::peittokartta-laskenta laskenta)})))
   laskenta)
 
 (defn- peittoprosentti [pituus vaadittu-pituus]
@@ -301,11 +301,11 @@
                   :laskettu])
     (assoc
       :tarkka-prosentti (peittoprosentti
-                         (:tarkka-pituus jakso)
-                         (:vaadittu-pituus jakso))
+                          (:tarkka-pituus jakso)
+                          (:vaadittu-pituus jakso))
       :toleroitu-prosentti (peittoprosentti
-                            (:toleroitu-pituus jakso)
-                            (:vaadittu-pituus jakso)))))
+                             (:toleroitu-pituus jakso)
+                             (:vaadittu-pituus jakso)))))
 
 (defn- uudelleen-laskettu-kooste [laskenta]
   (let [vaadittu-pituus (:vaadittu_pituus laskenta)
@@ -364,7 +364,7 @@
 (defn- varmista-peittokartan-vastaus! [vastaus]
   (when-not (s/valid? ::peittokartta-vastaus vastaus)
     (throw (ex-info "Tieturvallisuuspeiton peittokartan vastaus ei vastaa odotettua muotoa"
-                    {:selitys (s/explain-data ::peittokartta-vastaus vastaus)})))
+             {:selitys (s/explain-data ::peittokartta-vastaus vastaus)})))
   vastaus)
 
 (defn hae-tieturvallisuuspeiton-karttatiedot
@@ -372,7 +372,7 @@
   (oikeudet/vaadi-lukuoikeus oikeudet/urakkatilanne kayttaja)
   (when-not (s/valid? ::peittokartta-haku tiedot)
     (throw (ex-info "Tieturvallisuuspeiton karttatietohaku ei vastaa odotettua muotoa"
-                    {:selitys (s/explain-data ::peittokartta-haku tiedot)})))
+             {:selitys (s/explain-data ::peittokartta-haku tiedot)})))
   (let [{:keys [urakka-id jakso-alku]} tiedot
         tallennettu-jakso
         (first (tieturvallisuuspeitto-q/hae-peittokartan-jakso
@@ -380,8 +380,8 @@
                      :jakso_alku jakso-alku}))]
     (when-not tallennettu-jakso
       (throw (ex-info "Tieturvallisuuspeiton peittokartan jakso puuttuu"
-                      {:urakka-id urakka-id
-                       :jakso-alku jakso-alku})))
+               {:urakka-id urakka-id
+                :jakso-alku jakso-alku})))
     (varmista-peittokartta-jakso! tallennettu-jakso)
     (let [nykyinen-laskenta
           (varmista-peittokartta-laskenta!
@@ -395,8 +395,8 @@
           srid (:geometrioiden_srid nykyinen-laskenta)]
       (when-not (pos-int? srid)
         (throw (ex-info "Tieturvallisuuspeiton karttatietojen SRID puuttuu"
-                        {:urakka-id urakka-id
-                         :jakso-alku jakso-alku})))
+                 {:urakka-id urakka-id
+                  :jakso-alku jakso-alku})))
       (varmista-peittokartan-vastaus!
         {:urakka {:urakka-id (:urakka-id tallennettu-jakso)
                   :urakka-nimi (:urakka-nimi tallennettu-jakso)
@@ -410,20 +410,20 @@
          :tasot (muodosta-peittokarttatasot nykyinen-laskenta)
          :srid srid
          :poikkeaa? (not=
-                         (select-keys tallennettu
-                           [:vaadittu-pituus :tarkka-pituus :toleroitu-pituus
-                            :tarkka-pois-suljettu-pituus
-                            :toleroitu-pois-suljettu-pituus
-                            :tarkastuksia :api-tarkastuksia :ui-tarkastuksia
-                            :puutteellisia-tarkastuksia :laskennan-tila
-                            :verkko-luotu])
-                         (select-keys uudelleen-laskettu
-                           [:vaadittu-pituus :tarkka-pituus :toleroitu-pituus
-                            :tarkka-pois-suljettu-pituus
-                            :toleroitu-pois-suljettu-pituus
-                            :tarkastuksia :api-tarkastuksia :ui-tarkastuksia
-                            :puutteellisia-tarkastuksia :laskennan-tila
-                            :verkko-luotu]))}))))
+                      (select-keys tallennettu
+                        [:vaadittu-pituus :tarkka-pituus :toleroitu-pituus
+                         :tarkka-pois-suljettu-pituus
+                         :toleroitu-pois-suljettu-pituus
+                         :tarkastuksia :api-tarkastuksia :ui-tarkastuksia
+                         :puutteellisia-tarkastuksia :laskennan-tila
+                         :verkko-luotu])
+                      (select-keys uudelleen-laskettu
+                        [:vaadittu-pituus :tarkka-pituus :toleroitu-pituus
+                         :tarkka-pois-suljettu-pituus
+                         :toleroitu-pois-suljettu-pituus
+                         :tarkastuksia :api-tarkastuksia :ui-tarkastuksia
+                         :puutteellisia-tarkastuksia :laskennan-tila
+                         :verkko-luotu]))}))))
 
 
 (defrecord KojelautaHallinta []

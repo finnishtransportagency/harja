@@ -43,7 +43,7 @@
                   {})]
     (is (seq (:urakat vastaus)))
     (is (= tieturvallisuuspeitto/+oletus-erankoko+
-          (:oletus-erankoko vastaus)))
+           (:oletus-erankoko vastaus)))
     (is (nat-int? (:laskettavia-yhteensa vastaus)))
     (is (contains? vastaus :viimeisin-yritys))
     (is (contains? vastaus :viimeisin-onnistunut))))
@@ -64,23 +64,23 @@
             :aja-tieturvallisuuspeitto
             +kayttaja-urakan-vastuuhenkilo+
             {:urakka-id urakka-id
-           :hoitokauden-alkuvuosi 2025})))
+             :hoitokauden-alkuvuosi 2025})))
     (is (thrown?
-         Exception
-         (kutsu-palvelua
-          (:http-palvelin jarjestelma)
-          :aja-tieturvallisuuspeiton-historiataytto
-          +kayttaja-urakan-vastuuhenkilo+
-          {:kohde :urakka
-           :urakka-id urakka-id
-           :maksimikesto-sekunteina 600})))
+          Exception
+          (kutsu-palvelua
+            (:http-palvelin jarjestelma)
+            :aja-tieturvallisuuspeiton-historiataytto
+            +kayttaja-urakan-vastuuhenkilo+
+            {:kohde :urakka
+             :urakka-id urakka-id
+             :maksimikesto-sekunteina 600})))
     (is (thrown?
-         Exception
-         (kutsu-palvelua
-          (:http-palvelin jarjestelma)
-          :pysayta-tieturvallisuuspeiton-historiataytto
-          +kayttaja-urakan-vastuuhenkilo+
-          {})))))
+          Exception
+          (kutsu-palvelua
+            (:http-palvelin jarjestelma)
+            :pysayta-tieturvallisuuspeiton-historiataytto
+            +kayttaja-urakan-vastuuhenkilo+
+            {})))))
 
 (deftest rajattu-ajo-palauttaa-kasitellyn-maaran
   (let [urakka-id (hae-urakan-id-nimella "POP MHU Kajaani 2025-2030")
@@ -92,11 +92,11 @@
                     (is (= rajaus saatu-rajaus))
                     {:tila :ok :kasitelty-maara 1})]
       (is (= {:tila :ok :kasitelty-maara 1}
-            (kutsu-palvelua
-              (:http-palvelin jarjestelma)
-              :aja-tieturvallisuuspeitto
-              +kayttaja-jvh+
-              rajaus))))))
+             (kutsu-palvelua
+               (:http-palvelin jarjestelma)
+               :aja-tieturvallisuuspeitto
+               +kayttaja-jvh+
+               rajaus))))))
 
 (deftest virheellinen-erankoko-estetaan
   (let [urakka-id (hae-urakan-id-nimella "POP MHU Kajaani 2025-2030")]
@@ -149,7 +149,7 @@
                     {})]
       (is (false? (get-in vastaus [:viimeisin-yritys :onnistunut])))
       (is (= "Tieturvallisuuspeiton päivitys epäonnistui. Tarkista palvelinloki."
-            (get-in vastaus [:viimeisin-yritys :virheviesti]))))
+             (get-in vastaus [:viimeisin-yritys :virheviesti]))))
     (finally
       (u "DELETE FROM ajastetut_tehtavat
            WHERE tyyppi = 'tieturvallisuuspeiton_paivitys'"))))
@@ -180,8 +180,8 @@
 (deftest historiataytto-kaynnistyy-hallintapalvelusta
   (let [evk-id (:evk-id
                 (first
-                 (tieturvallisuuspeitto-kyselyt/hae-ajon-rajaukset
-                  (:db jarjestelma))))
+                  (tieturvallisuuspeitto-kyselyt/hae-ajon-rajaukset
+                    (:db jarjestelma))))
         rajaus {:kohde :elinvoimakeskus
                 :evk-id evk-id
                 :maksimikesto-sekunteina 600}]
@@ -193,36 +193,36 @@
                      :kasitelty-maara 5})]
       (is (= {:tila :aloitettu}
              (kutsu-palvelua
-              (:http-palvelin jarjestelma)
-              :aja-tieturvallisuuspeiton-historiataytto
-              +kayttaja-jvh+
-              rajaus))))))
+               (:http-palvelin jarjestelma)
+               :aja-tieturvallisuuspeiton-historiataytto
+               +kayttaja-jvh+
+               rajaus))))))
 
 (deftest historiatayton-kaynnistys-ei-odota-ajon-valmistumista
   (let [evk-id (:evk-id
                 (first
-                 (tieturvallisuuspeitto-kyselyt/hae-ajon-rajaukset
-                  (:db jarjestelma))))
+                  (tieturvallisuuspeitto-kyselyt/hae-ajon-rajaukset
+                    (:db jarjestelma))))
         rajaus {:kohde :elinvoimakeskus
                 :evk-id evk-id
                 :maksimikesto-sekunteina 600}
         tyo-kaynnistetty (promise)
         vapauta-tyo (promise)]
     (with-redefs
-     [tieturvallisuuspeitto/aja-tieturvallisuuspeiton-historiataytto
-      (fn [_db saatu-rajaus ilmoita-aloituksesta!]
-        (is (= rajaus saatu-rajaus))
-        (deliver tyo-kaynnistetty true)
-        (ilmoita-aloituksesta!)
-        @vapauta-tyo
-        {:tila :valmis})]
+      [tieturvallisuuspeitto/aja-tieturvallisuuspeiton-historiataytto
+       (fn [_db saatu-rajaus ilmoita-aloituksesta!]
+         (is (= rajaus saatu-rajaus))
+         (deliver tyo-kaynnistetty true)
+         (ilmoita-aloituksesta!)
+         @vapauta-tyo
+         {:tila :valmis})]
       (let [palvelukutsu
             (future
               (kutsu-palvelua
-               (:http-palvelin jarjestelma)
-               :aja-tieturvallisuuspeiton-historiataytto
-               +kayttaja-jvh+
-               rajaus))]
+                (:http-palvelin jarjestelma)
+                :aja-tieturvallisuuspeiton-historiataytto
+                +kayttaja-jvh+
+                rajaus))]
         (try
           (is (= {:tila :aloitettu}
                  (deref palvelukutsu 500 ::aikakatkaistiin)))
@@ -233,126 +233,126 @@
 
 (deftest historiataytto-hylkaa-kaksiselitteisen-rajauksen
   (is (thrown?
-       Exception
-       (kutsu-palvelua
-        (:http-palvelin jarjestelma)
-        :aja-tieturvallisuuspeiton-historiataytto
-        +kayttaja-jvh+
-        {:kohde :kaikki
-         :urakka-id 10
-         :maksimikesto-sekunteina 600}))))
+        Exception
+        (kutsu-palvelua
+          (:http-palvelin jarjestelma)
+          :aja-tieturvallisuuspeiton-historiataytto
+          +kayttaja-jvh+
+          {:kohde :kaikki
+           :urakka-id 10
+           :maksimikesto-sekunteina 600}))))
 
 (deftest historiatayton-pysaytys-kohdistuu-viimeiseen-aktiiviseen-ajoon
   (let [pysaytetty-id (atom nil)]
     (with-redefs
-     [ajastetut-tehtavat-kyselyt/hae-viimeisin-jatkuva-ajo
-      (fn [& _]
-        [{:id 55
-          :tila "kaynnissa"
-          :kaynnistetty (java.util.Date.)
-          :valmistunut nil
-          :kasitelty-maara 2
-          :maksimikesto-sekunteina 600
-          :onnistunut nil
-          :rajaus {:kohde "kaikki"}
-          :virhe-tiedot nil
-          :mittaus nil}])
-      ajastetut-tehtavat-kyselyt/pyyda-jatkuvan-ajon-pysaytysta!
-      (fn [_db {:keys [id]}]
-        (reset! pysaytetty-id id)
-        1)]
+      [ajastetut-tehtavat-kyselyt/hae-viimeisin-jatkuva-ajo
+       (fn [& _]
+         [{:id 55
+           :tila "kaynnissa"
+           :kaynnistetty (java.util.Date.)
+           :valmistunut nil
+           :kasitelty-maara 2
+           :maksimikesto-sekunteina 600
+           :onnistunut nil
+           :rajaus {:kohde "kaikki"}
+           :virhe-tiedot nil
+           :mittaus nil}])
+       ajastetut-tehtavat-kyselyt/pyyda-jatkuvan-ajon-pysaytysta!
+       (fn [_db {:keys [id]}]
+         (reset! pysaytetty-id id)
+         1)]
       (is (= {:tila :pysaytys-pyydetty}
              (kutsu-palvelua
-              (:http-palvelin jarjestelma)
-              :pysayta-tieturvallisuuspeiton-historiataytto
-              +kayttaja-jvh+
-              {})))
+               (:http-palvelin jarjestelma)
+               :pysayta-tieturvallisuuspeiton-historiataytto
+               +kayttaja-jvh+
+               {})))
       (is (= 55 @pysaytetty-id)))))
 
 (deftest historiatayton-virhe-ei-vuoda-teknisia-tietoja
   (let [evk-id (:evk-id
                 (first
-                 (tieturvallisuuspeitto-kyselyt/hae-ajon-rajaukset
-                  (:db jarjestelma))))
+                  (tieturvallisuuspeitto-kyselyt/hae-ajon-rajaukset
+                    (:db jarjestelma))))
         tyo-kaynnistetty (promise)]
     (with-redefs
-     [tieturvallisuuspeitto/aja-tieturvallisuuspeiton-historiataytto
-      (fn [& _]
-        (deliver tyo-kaynnistetty true)
-        (throw (Exception. "palvelimen salaisuus")))]
+      [tieturvallisuuspeitto/aja-tieturvallisuuspeiton-historiataytto
+       (fn [& _]
+         (deliver tyo-kaynnistetty true)
+         (throw (Exception. "palvelimen salaisuus")))]
       (let [vastaus
             (kutsu-palvelua
-             (:http-palvelin jarjestelma)
-             :aja-tieturvallisuuspeiton-historiataytto
-             +kayttaja-jvh+
-             {:kohde :elinvoimakeskus
-              :evk-id evk-id
-              :maksimikesto-sekunteina 600})]
+              (:http-palvelin jarjestelma)
+              :aja-tieturvallisuuspeiton-historiataytto
+              +kayttaja-jvh+
+              {:kohde :elinvoimakeskus
+               :evk-id evk-id
+               :maksimikesto-sekunteina 600})]
         (is (= :virhe (:tila vastaus)))
         (is (not (re-find #"salaisuus" (str vastaus))))
         (is (true? (deref tyo-kaynnistetty 500 false)))))))
 
 (deftest historiatayton-loki-ei-palauta-teknista-virhetta
   (with-redefs
-   [ajastetut-tehtavat-kyselyt/hae-viimeisin-jatkuva-ajo
-    (fn [& _]
-      [{:id 55
-        :tila "virhe"
-        :kaynnistetty (java.util.Date.)
-        :valmistunut (java.util.Date.)
-        :kasitelty-maara 2
-        :maksimikesto-sekunteina 600
-        :onnistunut false
-        :rajaus {:kohde "kaikki"}
-        :virhe-tiedot
-        {:viesti "palvelimen salaisuus"
-         :tyoyksikko {:urakka-id 44
-                      :jakso-alku "2025-10-01"}}}])]
+    [ajastetut-tehtavat-kyselyt/hae-viimeisin-jatkuva-ajo
+     (fn [& _]
+       [{:id 55
+         :tila "virhe"
+         :kaynnistetty (java.util.Date.)
+         :valmistunut (java.util.Date.)
+         :kasitelty-maara 2
+         :maksimikesto-sekunteina 600
+         :onnistunut false
+         :rajaus {:kohde "kaikki"}
+         :virhe-tiedot
+         {:viesti "palvelimen salaisuus"
+          :tyoyksikko {:urakka-id 44
+                       :jakso-alku "2025-10-01"}}}])]
     (let [vastaus
           (kutsu-palvelua
-           (:http-palvelin jarjestelma)
-           :hae-tieturvallisuuspeiton-ajotiedot
-           +kayttaja-jvh+
-           {})]
+            (:http-palvelin jarjestelma)
+            :hae-tieturvallisuuspeiton-ajotiedot
+            +kayttaja-jvh+
+            {})]
       (is (= {:urakka-id 44
               :jakso-alku "2025-10-01"}
              (get-in vastaus
-                     [:viimeisin-historiataytto
-                      :virhe-tiedot
-                      :tyoyksikko])))
+               [:viimeisin-historiataytto
+                :virhe-tiedot
+                :tyoyksikko])))
       (is (= "Historiatäytön jakso epäonnistui."
              (get-in vastaus
-                     [:viimeisin-historiataytto
-                      :virhe-tiedot
-                      :viesti])))
+               [:viimeisin-historiataytto
+                :virhe-tiedot
+                :viesti])))
       (is (not (re-find #"palvelimen salaisuus"
-                        (str vastaus)))))))
+                 (str vastaus)))))))
 
 (deftest historiatayton-edistyminen-lasketaan-mittauslokista
   (with-redefs
-   [ajastetut-tehtavat-kyselyt/hae-viimeisin-jatkuva-ajo
-    (fn [& _]
-      [{:id 56
-        :tila "budjetti-taynna"
-        :kaynnistetty (java.util.Date.)
-        :valmistunut (java.util.Date.)
-        :kasitelty-maara 17
-        :maksimikesto-sekunteina 600
-        :onnistunut nil
-        :rajaus {:kohde "kaikki"}
-        :virhe-tiedot nil
-        :mittaus {:kasitellyt-jaksot 17
-                  :jaljella-olevat-jaksot 8
-                  :tarkastuksia 34864
-                  :kesto-ms 5209000
-                  :viimeisin-jakso nil
-                  :viimeisin-virhe nil}}])]
+    [ajastetut-tehtavat-kyselyt/hae-viimeisin-jatkuva-ajo
+     (fn [& _]
+       [{:id 56
+         :tila "budjetti-taynna"
+         :kaynnistetty (java.util.Date.)
+         :valmistunut (java.util.Date.)
+         :kasitelty-maara 17
+         :maksimikesto-sekunteina 600
+         :onnistunut nil
+         :rajaus {:kohde "kaikki"}
+         :virhe-tiedot nil
+         :mittaus {:kasitellyt-jaksot 17
+                   :jaljella-olevat-jaksot 8
+                   :tarkastuksia 34864
+                   :kesto-ms 5209000
+                   :viimeisin-jakso nil
+                   :viimeisin-virhe nil}}])]
     (let [ajo (get-in
                 (kutsu-palvelua
-                 (:http-palvelin jarjestelma)
-                 :hae-tieturvallisuuspeiton-ajotiedot
-                 +kayttaja-jvh+
-                 {})
+                  (:http-palvelin jarjestelma)
+                  :hae-tieturvallisuuspeiton-ajotiedot
+                  +kayttaja-jvh+
+                  {})
                 [:viimeisin-historiataytto])]
       (is (= "budjetti-taynna" (:tila ajo)))
       (is (= 34864 (get-in ajo [:mittaus :tarkastuksia])))
@@ -362,29 +362,29 @@
 
 (deftest historiatayton-edistyminen-puuttuvalla-jonomaaralla-ei-heita
   (with-redefs
-   [ajastetut-tehtavat-kyselyt/hae-viimeisin-jatkuva-ajo
-    (fn [& _]
-      [{:id 57
-        :tila "kaynnissa"
-        :kaynnistetty (java.util.Date.)
-        :valmistunut nil
-        :kasitelty-maara 17
-        :maksimikesto-sekunteina 600
-        :onnistunut nil
-        :rajaus {:kohde "kaikki"}
-        :virhe-tiedot nil
-        :mittaus {:kasitellyt-jaksot 17
-                  :jaljella-olevat-jaksot nil
-                  :tarkastuksia 34864
-                  :kesto-ms 5209000
-                  :viimeisin-jakso nil
-                  :viimeisin-virhe nil}}])]
+    [ajastetut-tehtavat-kyselyt/hae-viimeisin-jatkuva-ajo
+     (fn [& _]
+       [{:id 57
+         :tila "kaynnissa"
+         :kaynnistetty (java.util.Date.)
+         :valmistunut nil
+         :kasitelty-maara 17
+         :maksimikesto-sekunteina 600
+         :onnistunut nil
+         :rajaus {:kohde "kaikki"}
+         :virhe-tiedot nil
+         :mittaus {:kasitellyt-jaksot 17
+                   :jaljella-olevat-jaksot nil
+                   :tarkastuksia 34864
+                   :kesto-ms 5209000
+                   :viimeisin-jakso nil
+                   :viimeisin-virhe nil}}])]
     (let [ajo (get-in
                 (kutsu-palvelua
-                 (:http-palvelin jarjestelma)
-                 :hae-tieturvallisuuspeiton-ajotiedot
-                 +kayttaja-jvh+
-                 {})
+                  (:http-palvelin jarjestelma)
+                  :hae-tieturvallisuuspeiton-ajotiedot
+                  +kayttaja-jvh+
+                  {})
                 [:viimeisin-historiataytto])]
       (is (= "kaynnissa" (:tila ajo)))
       (is (= 34864 (get-in ajo [:mittaus :tarkastuksia])))
@@ -396,23 +396,23 @@
 
 (defn- viimeisin-virhe-ajossa [viimeisin-virhe-mittauksessa]
   (with-redefs
-   [ajastetut-tehtavat-kyselyt/hae-viimeisin-jatkuva-ajo
-    (fn [& _]
-      [{:id 58
-        :tila "virhe"
-        :kaynnistetty (java.util.Date.)
-        :valmistunut (java.util.Date.)
-        :kasitelty-maara 3
-        :maksimikesto-sekunteina 600
-        :onnistunut false
-        :rajaus {:kohde "kaikki"}
-        :virhe-tiedot nil
-        :mittaus (merge {:kasitellyt-jaksot 3
-                         :jaljella-olevat-jaksot 5
-                         :tarkastuksia 10
-                         :kesto-ms 5000
-                         :viimeisin-jakso nil}
-                        viimeisin-virhe-mittauksessa)}])]
+    [ajastetut-tehtavat-kyselyt/hae-viimeisin-jatkuva-ajo
+     (fn [& _]
+       [{:id 58
+         :tila "virhe"
+         :kaynnistetty (java.util.Date.)
+         :valmistunut (java.util.Date.)
+         :kasitelty-maara 3
+         :maksimikesto-sekunteina 600
+         :onnistunut false
+         :rajaus {:kohde "kaikki"}
+         :virhe-tiedot nil
+         :mittaus (merge {:kasitellyt-jaksot 3
+                          :jaljella-olevat-jaksot 5
+                          :tarkastuksia 10
+                          :kesto-ms 5000
+                          :viimeisin-jakso nil}
+                    viimeisin-virhe-mittauksessa)}])]
     (kutsu-palvelua
       (:http-palvelin jarjestelma)
       :hae-tieturvallisuuspeiton-ajotiedot
@@ -462,9 +462,9 @@
     (let [suomen-keskiyo (fn [paiva]
                            (java.sql.Timestamp/from
                              (.toInstant
-                               (java.time.ZonedDateTime/of
-                                 paiva (java.time.LocalTime/MIDNIGHT)
-                                 (java.time.ZoneId/of "Europe/Helsinki")))))
+                              (java.time.ZonedDateTime/of
+                                paiva (java.time.LocalTime/MIDNIGHT)
+                                (java.time.ZoneId/of "Europe/Helsinki")))))
           alku (suomen-keskiyo (java.time.LocalDate/of 2026 9 1))
           loppu (suomen-keskiyo (java.time.LocalDate/of 2026 9 15))]
       (with-redefs [tieturvallisuuspeitto/hae-laskettavat-jaksot!
@@ -478,11 +478,11 @@
                        :tila "valmis"})]
         (is (= {:tila :aloitettu}
                (kutsu-palvelua
-                (:http-palvelin jarjestelma)
-                :aja-tieturvallisuuspeiton-historiataytto
-                +kayttaja-jvh+
-                {:kohde :kaikki
-                 :maksimikesto-sekunteina 600})))
+                 (:http-palvelin jarjestelma)
+                 :aja-tieturvallisuuspeiton-historiataytto
+                 +kayttaja-jvh+
+                 {:kohde :kaikki
+                  :maksimikesto-sekunteina 600})))
         (let [ajo (odota-viimeisin-historiataytto)]
           (is (= "valmis" (:tila ajo)))
           (is (= {:urakka-id 44
@@ -498,8 +498,8 @@
 (deftest virheellinen-mittaus-ei-tallennu-onnistuneena-tietokantaan
   (let [evk-id (:evk-id
                 (first
-                 (tieturvallisuuspeitto-kyselyt/hae-ajon-rajaukset
-                  (:db jarjestelma))))
+                  (tieturvallisuuspeitto-kyselyt/hae-ajon-rajaukset
+                    (:db jarjestelma))))
         rajaus {:kohde :elinvoimakeskus
                 :evk-id evk-id
                 :maksimikesto-sekunteina 600}]
@@ -512,23 +512,23 @@
                   (fn [& _] "virheellinen-mittaus")]
       (is (= {:tila :aloitettu}
              (kutsu-palvelua
-              (:http-palvelin jarjestelma)
-              :aja-tieturvallisuuspeiton-historiataytto
-              +kayttaja-jvh+
-              rajaus)))
+               (:http-palvelin jarjestelma)
+               :aja-tieturvallisuuspeiton-historiataytto
+               +kayttaja-jvh+
+               rajaus)))
       (loop [yrityksia 20]
         (let [vastaus (kutsu-palvelua
-                       (:http-palvelin jarjestelma)
-                       :hae-tieturvallisuuspeiton-ajotiedot
-                       +kayttaja-jvh+
-                       {})
+                        (:http-palvelin jarjestelma)
+                        :hae-tieturvallisuuspeiton-ajotiedot
+                        +kayttaja-jvh+
+                        {})
               ajo (get-in vastaus [:viimeisin-historiataytto])]
           (if (or (= "virhe" (:tila ajo)) (zero? yrityksia))
             (do
               (is (= "virhe" (:tila ajo)))
               (is (false? (:onnistunut ajo)))
               (is (not (and (true? (:onnistunut ajo))
-                            (= 0 (get-in ajo [:mittaus :tarkastuksia])))))
+                         (= 0 (get-in ajo [:mittaus :tarkastuksia])))))
               (is (= "Historiatäytön jakso epäonnistui."
                      (get-in ajo [:mittaus :viimeisin-virhe :viesti])))
               (is (not (re-find #"virheellinen-mittaus" (str vastaus)))))
@@ -540,13 +540,13 @@
   (loop [yrityksia 40]
     (let [ajo (get-in
                 (kutsu-palvelua
-                 (:http-palvelin jarjestelma)
-                 :hae-tieturvallisuuspeiton-ajotiedot
-                 +kayttaja-jvh+
-                 {})
+                  (:http-palvelin jarjestelma)
+                  :hae-tieturvallisuuspeiton-ajotiedot
+                  +kayttaja-jvh+
+                  {})
                 [:viimeisin-historiataytto])]
       (if (or (not (contains? #{"aloitettu" "kaynnissa"} (:tila ajo)))
-              (zero? yrityksia))
+            (zero? yrityksia))
         ajo
         (do
           (Thread/sleep 50)
@@ -566,11 +566,11 @@
                     (throw (Exception. "palvelimen salaisuus")))]
       (is (= {:tila :aloitettu}
              (kutsu-palvelua
-              (:http-palvelin jarjestelma)
-              :aja-tieturvallisuuspeiton-historiataytto
-              +kayttaja-jvh+
-              {:kohde :kaikki
-               :maksimikesto-sekunteina 600})))
+               (:http-palvelin jarjestelma)
+               :aja-tieturvallisuuspeiton-historiataytto
+               +kayttaja-jvh+
+               {:kohde :kaikki
+                :maksimikesto-sekunteina 600})))
       (let [ajo (odota-viimeisin-historiataytto)
             virhe (get-in ajo [:mittaus :viimeisin-virhe])]
         (is (= "virhe" (:tila ajo)))
@@ -603,11 +603,11 @@
                      :tila "puutteellinen"})]
       (is (= {:tila :aloitettu}
              (kutsu-palvelua
-              (:http-palvelin jarjestelma)
-              :aja-tieturvallisuuspeiton-historiataytto
-              +kayttaja-jvh+
-              {:kohde :kaikki
-               :maksimikesto-sekunteina 600})))
+               (:http-palvelin jarjestelma)
+               :aja-tieturvallisuuspeiton-historiataytto
+               +kayttaja-jvh+
+               {:kohde :kaikki
+                :maksimikesto-sekunteina 600})))
       (let [ajo (odota-viimeisin-historiataytto)]
         (is (= "valmis" (:tila ajo)))
         (is (nil? (:virhe-tiedot ajo)))
@@ -625,8 +625,8 @@
 (deftest onnistuneen-ei-tyhjan-mittauksen-palveluraja
   (let [evk-id (:evk-id
                 (first
-                 (tieturvallisuuspeitto-kyselyt/hae-ajon-rajaukset
-                  (:db jarjestelma))))
+                  (tieturvallisuuspeitto-kyselyt/hae-ajon-rajaukset
+                    (:db jarjestelma))))
         rajaus {:kohde :elinvoimakeskus
                 :evk-id evk-id
                 :maksimikesto-sekunteina 600}]
@@ -639,18 +639,18 @@
                   (fn [& _] {:tarkastuksia 7})]
       (is (= {:tila :aloitettu}
              (kutsu-palvelua
-              (:http-palvelin jarjestelma)
-              :aja-tieturvallisuuspeiton-historiataytto
-              +kayttaja-jvh+
-              rajaus)))
+               (:http-palvelin jarjestelma)
+               :aja-tieturvallisuuspeiton-historiataytto
+               +kayttaja-jvh+
+               rajaus)))
       (loop [yrityksia 20]
         (let [ajo (get-in
-                   (kutsu-palvelua
-                    (:http-palvelin jarjestelma)
-                    :hae-tieturvallisuuspeiton-ajotiedot
-                    +kayttaja-jvh+
-                    {})
-                   [:viimeisin-historiataytto])]
+                    (kutsu-palvelua
+                      (:http-palvelin jarjestelma)
+                      :hae-tieturvallisuuspeiton-ajotiedot
+                      +kayttaja-jvh+
+                      {})
+                    [:viimeisin-historiataytto])]
           (if (or (= "valmis" (:tila ajo)) (zero? yrityksia))
             (do
               (is (= "valmis" (:tila ajo)))
@@ -678,14 +678,14 @@
       (let [id (:id (first (q-map "SELECT id FROM ajastetut_tehtavat
                                   WHERE tyyppi = 'tieturvallisuuspeiton_historiataytto'")))]
         (ajastetut-tehtavat-kyselyt/paivita-jatkuvan-ajon-tila!
-         db {:id id
-             :tila "kaynnissa"
-             :onnistunut nil
-             :kasitelty_maara 1
-             :virhe nil
-             :virhe_tiedot nil
-             :mittaus nil
-             :valmistunut false})
+          db {:id id
+              :tila "kaynnissa"
+              :onnistunut nil
+              :kasitelty_maara 1
+              :virhe nil
+              :virhe_tiedot nil
+              :mittaus nil
+              :valmistunut false})
         (let [rivi (first (q-map (str "SELECT mittaus FROM ajastetut_tehtavat WHERE id = " id)))]
           (is (= {:tarkastuksia 7}
                  (cheshire/parse-string (.getValue (:mittaus rivi)) true)))))
@@ -705,19 +705,19 @@
                                   WHERE tyyppi = 'tieturvallisuuspeiton_historiataytto'")))]
         (let [rivi (first
                      (ajastetut-tehtavat-kyselyt/hae-viimeisin-jatkuva-ajo
-                      db {:tyyppi tieturvallisuuspeitto/+historiatayton-ajotyyppi+
-                          :lukon_tunniste tieturvallisuuspeitto/+lukon-tunniste+
-                          :lukon_vanhenemisaika tieturvallisuuspeitto/+lukon-vanhenemisaika-sekunteina+}))]
+                       db {:tyyppi tieturvallisuuspeitto/+historiatayton-ajotyyppi+
+                           :lukon_tunniste tieturvallisuuspeitto/+lukon-tunniste+
+                           :lukon_vanhenemisaika tieturvallisuuspeitto/+lukon-vanhenemisaika-sekunteina+}))]
           (is (nil? (:mittaus rivi))))
         (ajastetut-tehtavat-kyselyt/paivita-jatkuvan-ajon-tila!
-         db {:id id
-             :tila "kaynnissa"
-             :onnistunut nil
-             :kasitelty_maara 1
-             :virhe nil
-             :virhe_tiedot nil
-             :mittaus nil
-             :valmistunut false})
+          db {:id id
+              :tila "kaynnissa"
+              :onnistunut nil
+              :kasitelty_maara 1
+              :virhe nil
+              :virhe_tiedot nil
+              :mittaus nil
+              :valmistunut false})
         (let [rivi (first (q-map (str "SELECT mittaus FROM ajastetut_tehtavat WHERE id = " id)))]
           (is (nil? (:mittaus rivi)))))
       (finally
@@ -728,7 +728,7 @@
   (let [db (:db jarjestelma)
         evk-id (:evk-id
                 (first
-                 (tieturvallisuuspeitto-kyselyt/hae-ajon-rajaukset db)))
+                  (tieturvallisuuspeitto-kyselyt/hae-ajon-rajaukset db)))
         rajaus {:kohde :elinvoimakeskus
                 :evk-id evk-id
                 :maksimikesto-sekunteina 600}]
@@ -736,43 +736,43 @@
                    WHERE tyyppi = 'tieturvallisuuspeiton_historiataytto'")
     (try
       (with-redefs
-       [tieturvallisuuspeitto-kyselyt/hae-laskettavat-jaksot
-        (fn [& _] [])]
+        [tieturvallisuuspeitto-kyselyt/hae-laskettavat-jaksot
+         (fn [& _] [])]
         (is (= {:tila :aloitettu}
                (kutsu-palvelua
-                (:http-palvelin jarjestelma)
-                :aja-tieturvallisuuspeiton-historiataytto
-                +kayttaja-jvh+
-                rajaus)))
+                 (:http-palvelin jarjestelma)
+                 :aja-tieturvallisuuspeiton-historiataytto
+                 +kayttaja-jvh+
+                 rajaus)))
         (let [ajotiedot
               (loop [yrityksia 20]
                 (let [vastaus
                       (kutsu-palvelua
-                       (:http-palvelin jarjestelma)
-                       :hae-tieturvallisuuspeiton-ajotiedot
-                       +kayttaja-jvh+
-                       {})]
+                        (:http-palvelin jarjestelma)
+                        :hae-tieturvallisuuspeiton-ajotiedot
+                        +kayttaja-jvh+
+                        {})]
                   (if (or (= "valmis"
                              (get-in vastaus
-                                     [:viimeisin-historiataytto
-                                      :tila]))
-                          (zero? yrityksia))
+                               [:viimeisin-historiataytto
+                                :tila]))
+                        (zero? yrityksia))
                     vastaus
                     (do
                       (Thread/sleep 50)
                       (recur (dec yrityksia))))))]
           (is (= "valmis"
                  (get-in ajotiedot
-                         [:viimeisin-historiataytto :tila])))
+                   [:viimeisin-historiataytto :tila])))
           (is (= 0
                  (get-in ajotiedot
-                         [:viimeisin-historiataytto
-                          :kasitelty-maara])))
+                   [:viimeisin-historiataytto
+                    :kasitelty-maara])))
           (is (= {:kohde "elinvoimakeskus"
                   :evk-id evk-id}
                  (get-in ajotiedot
-                         [:viimeisin-historiataytto
-                          :rajaus])))))
+                   [:viimeisin-historiataytto
+                    :rajaus])))))
       (finally
         (u "DELETE FROM ajastetut_tehtavat
                      WHERE tyyppi = 'tieturvallisuuspeiton_historiataytto'")))))

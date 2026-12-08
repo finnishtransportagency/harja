@@ -21,8 +21,8 @@
 (defn- katkaise-yhteys! [yhteys virhe]
   (try
     (.abort ^java.sql.Connection (:connection yhteys)
-      (reify java.util.concurrent.Executor
-        (execute [_ tehtava] (.run ^Runnable tehtava))))
+            (reify java.util.concurrent.Executor
+              (execute [_ tehtava] (.run ^Runnable tehtava))))
     (catch Exception sulkemisvirhe
       (.addSuppressed virhe sulkemisvirhe))))
 
