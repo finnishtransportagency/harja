@@ -15,7 +15,8 @@
             [harja.views.hallinta.tyokalut.ui-komponenttien-tarkastelu.portatut]
             [harja.views.hallinta.tyokalut.ui-komponenttien-tarkastelu.rekisterointi :as rekisterointi]
             [harja.views.hallinta.tyokalut.ui-komponenttien-tarkastelu.toiminnot]
-            [harja.views.hallinta.tyokalut.ui-komponenttien-tarkastelu.simulaattori :as simulaattori]))
+            [harja.views.hallinta.tyokalut.ui-komponenttien-tarkastelu.simulaattori :as simulaattori]
+            [harja.views.hallinta.tyokalut.ui-komponenttien-tarkastelu.sanastot :as sanastot]))
 
 (defn- simulaattorin-navigaatioryhmat []
   (conj (esimerkkisivut/ryhmittele)
@@ -32,6 +33,7 @@
           ryhman-nimi (some #(when (= (:id %) (:ryhma komponentti)) (:nimi %)) rekisteri/ryhmat)
           esikatselu (rekisterointi/esikatselu @valittu)
           simulaattori? (= :simulaattori @valittu-nakyma)
+          sanastot? (= :sanastot @valittu-nakyma)
           leikkikentta? (= :leikkikentta @valittu-nakyma)]
       [kehys/kehys
        {:otsikko "UI-komponenttien tarkastelu"
@@ -42,6 +44,7 @@
          {:otsikko "Näkymät"
           :ryhmat [{:id :nakyma :nimi "Työkalut"
                     :komponentit [{:id :komponentit :nimi "Komponentit"}
+                                  {:id :sanastot :nimi "Sanastot"}
                                   {:id :simulaattori :nimi "Sivusimulaattori"}
                                   {:id :leikkikentta :nimi "Layout-leikkikenttä"}]}]
           :valittu @valittu-nakyma
@@ -61,17 +64,28 @@
             :valittu @valittu
             :valitse-fn #(do (reset! valittu %)
                              (reset! valittu-nakyma :komponentit))}])]
-       (if simulaattori?
+       (cond
+         simulaattori?
          [kehys/sisalto {:nimi "Sivusimulaattori"
                          :kuvaus "Rajattu deklaratiivinen sivurakenne rekisteröidyistä komponenteista."}
                         "Työkalut"
                         [simulaattori/sivu simulaattori-koko-levea?]]
-         (if leikkikentta?
-           [kehys/sisalto {:nimi "Layout-leikkikenttä"
-                           :kuvaus "Valitse asettelukomponentti ja sen asetukset. Esikatselu ja koodi päivittyvät samasta tilasta."}
-                          "Työkalut"
-                          [leikkikentta/sivu]]
-           [kehys/sisalto komponentti ryhman-nimi [esikatselu komponentti]]))
-       (if (or simulaattori? leikkikentta?)
+
+         sanastot?
+         [kehys/sisalto {:nimi "Sanastot"
+                         :kuvaus "Jaetut visuaaliset arvot, oletukset ja komponenttirekisterin käyttöpaikat."}
+                        "Työkalut"
+                        [sanastot/sivu #(do (reset! valittu %)
+                                           (reset! valittu-nakyma :komponentit))]]
+
+         leikkikentta?
+         [kehys/sisalto {:nimi "Layout-leikkikenttä"
+                         :kuvaus "Valitse asettelukomponentti ja sen asetukset. Esikatselu ja koodi päivittyvät samasta tilasta."}
+                        "Työkalut"
+                        [leikkikentta/sivu]]
+
+         :else
+         [kehys/sisalto komponentti ryhman-nimi [esikatselu komponentti]])
+       (if (or simulaattori? sanastot? leikkikentta?)
          nil
          [kehys/sopimus komponentti])])))

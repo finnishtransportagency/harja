@@ -5,7 +5,7 @@ description: Harjan komponenttijärjestelmän (harja.ui.perus, komponenttirekist
 
 # Komponenttijärjestelmä
 
-Harjan uusi UI rakennetaan shared-komponenteista (`harja.ui.perus`). Tämä skill kertoo, miten järjestelmää kehitetään ja käytetään. Pysyvä sopimus ja review-portti on [README:ssä](../../../src/cljc/harja/ui/perus/README.md); lue se, kun muutat sopimusta, rekisteriä tai simulaattoria. Esimerkkisivun muoto ja simulaattorin dataraja ovat [esimerkkisivut/README.md](../../../src/cljc/harja/ui/perus/esimerkkisivut/README.md)-tiedostossa.
+Harjan uusi UI rakennetaan komponenttirekisterin kautta, ensisijaisesti shared-komponenteista (`harja.ui.perus`). Käyttöpaikan source of truth on komponenttirekisteri: käytä rekisteröidyn komponentin API:a, vaikka sen nykyinen toteutus olisi legacy-namespacessa, kuten `harja.ui.kentat/tee-kentta`. Älä käytä raakaa HTML-markupia, jos vastaava rekisteröity komponentti löytyy. Toteutusnamespace ei yksin ratkaise, onko komponentin käyttö sallittua. Tämä skill kertoo, miten järjestelmää kehitetään ja käytetään. Pysyvä sopimus ja review-portti on [README:ssä](../../../src/cljc/harja/ui/perus/README.md); lue se, kun muutat sopimusta, rekisteriä tai simulaattoria. Esimerkkisivun muoto ja simulaattorin dataraja ovat [esimerkkisivut/README.md](../../../src/cljc/harja/ui/perus/esimerkkisivut/README.md)-tiedostossa.
 
 ## Aloita tästä
 
