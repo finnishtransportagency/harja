@@ -11,12 +11,12 @@ function valitseRentoselanUrakka() {
     cy.get('[data-cy="murupolku-urakkatyyppi"] button').click();
     cy.get('[data-cy="murupolku-urakkatyyppi"]')
         .contains('ul li a', 'Vesiväylät ja kanavat')
-        .click({force: true});
+        .click();
 
     cy.get('#alasveto-hallintayksikko button').click();
     cy.get('#alasveto-hallintayksikko')
         .contains('ul li a', 'Sisävesiväylät')
-        .click({force: true});
+        .click();
 
     cy.contains('Näytä päättyneet').click();
 
@@ -62,7 +62,7 @@ function valitseToinenUrakkavuosi() {
 
     cy.contains('ul li a', '2. urakkavuosi')
         .should('be.visible')
-        .click({force: true});
+        .click();
 
     cy.wait('@haeYksikkohinnat');
 }
@@ -242,7 +242,7 @@ describe('Vesiväyläurakan yksikköhinnat', () => {
 
         cy.contains('ul li a', '3. urakkavuosi')
             .should('be.visible')
-            .click({force: true});
+            .click();
 
         cy.wait('@haeYksikkohinnat');
 
