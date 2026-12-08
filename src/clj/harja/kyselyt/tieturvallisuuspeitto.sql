@@ -344,38 +344,27 @@ SELECT
     tp.laskennan_tila AS "laskennan-tila",
     tp.laskentaversio,
     tp.verkko_luotu AS "verkko-luotu",
-    CASE
-        -- Saman laskentaversion ylikirjoitus: edellinen tulos on historiassa.
-        WHEN EXISTS (
-            SELECT 1
-            FROM tieturvallisuuden_tarkastuspeitto_historia h
-            WHERE h.urakka = tp.urakka
-              AND h.jakso_alku = tp.jakso_alku
-              AND h.laskentaversio = tp.laskentaversio
-        ) THEN (
-            SELECT h.verkko_luotu
-            FROM tieturvallisuuden_tarkastuspeitto_historia h
-            WHERE h.urakka = tp.urakka
-              AND h.jakso_alku = tp.jakso_alku
-              AND h.laskentaversio = tp.laskentaversio
-            ORDER BY h.historia_id DESC
-            LIMIT 1
-        )
-        -- Uusi laskentaversio: edellinen tulos on aktiivinen aiempi versio.
-        ELSE (
-            SELECT ed.verkko_luotu
-            FROM tieturvallisuuden_tarkastuspeitto ed
-            WHERE ed.urakka = tp.urakka
-              AND ed.jakso_alku = tp.jakso_alku
-              AND ed.laskentaversio < tp.laskentaversio
-            ORDER BY ed.laskentaversio DESC
-            LIMIT 1
-        )
-    END AS "edellinen-verkko-luotu",
+    edellinen.verkko_luotu AS "edellinen-verkko-luotu",
     COALESCE(tp.muokattu, tp.luotu) AS "laskettu"
 FROM tieturvallisuuden_tarkastuspeitto tp
 JOIN urakka u ON u.id = tp.urakka
 JOIN organisaatio o ON o.id = u.elinvoimakeskus_id
+LEFT JOIN LATERAL (
+    -- Saman laskentaversion ylikirjoitus voittaa aktiivisen vanhemman version.
+    SELECT h.verkko_luotu, 1 AS lahdejarjestys, h.laskentaversio, h.historia_id
+    FROM tieturvallisuuden_tarkastuspeitto_historia h
+    WHERE h.urakka = tp.urakka
+      AND h.jakso_alku = tp.jakso_alku
+      AND h.laskentaversio = tp.laskentaversio
+    UNION ALL
+    SELECT vanha.verkko_luotu, 2 AS lahdejarjestys, vanha.laskentaversio, NULL::BIGINT
+    FROM tieturvallisuuden_tarkastuspeitto vanha
+    WHERE vanha.urakka = tp.urakka
+      AND vanha.jakso_alku = tp.jakso_alku
+      AND vanha.laskentaversio < tp.laskentaversio
+    ORDER BY lahdejarjestys, laskentaversio DESC NULLS LAST, historia_id DESC NULLS LAST
+    LIMIT 1
+) edellinen ON TRUE
 WHERE tp.jakso_alku >= make_date(:hoitokauden_alkuvuosi::INTEGER, 10, 1)
   AND tp.jakso_alku < make_date((:hoitokauden_alkuvuosi + 1)::INTEGER, 10, 1)
   AND (:urakat_annettu IS NOT TRUE OR tp.urakka IN (:urakka_idt))

@@ -143,6 +143,9 @@ $$;
 -- DO UPDATE päivittää aina muokattu-ajan (laskennan aika, ks. hae-peittokartan-jakso.laskettu).
 -- Ylikirjoitettava (OLD) rivi säilytetään historiataulussa vain, kun jokin tuloksen data-sarake
 -- muuttuu. Pelkkä laskenta-ajan päivitys ei tuota historiariviä.
+-- Nykyisessä UPDATE-polussa avainkentät (urakka, jakso_alku ja laskentaversio) pysyvät muuttumattomina.
+-- Triggerin INSERT-lista ja WHEN-ehto on silti pidettävä synkassa tulevien sarakemuutosten kanssa.
+-- Vain laskennan metatiedot (id, luotu, luoja, muokattu ja muokkaaja) jätetään vertailusta pois.
 CREATE TABLE tieturvallisuuden_tarkastuspeitto_historia
 (
     historia_id BIGSERIAL PRIMARY KEY,

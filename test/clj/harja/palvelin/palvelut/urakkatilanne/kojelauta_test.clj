@@ -441,6 +441,32 @@
       (finally
         (tyhjenna-peitto-testidata! urakka-id)))))
 
+(deftest tieturvallisuuspeiton-erittely-korkeamman-version-historia-voittaa-aktiivisen-vanhemman
+  (let [urakka-id (hae-raahen-maanteiden-hoitourakan-2023-2028-id)
+        parametrit {:hoitokauden-alkuvuosi 2024
+                    :urakka-idt #{urakka-id}
+                    :evk-idt #{}}
+        erittely #(first (kutsu-palvelua
+                          (:http-palvelin jarjestelma)
+                          :hae-tieturvallisuuspeiton-erittely
+                          +kayttaja-jvh+
+                          parametrit))]
+    (try
+      ;; Aktiivinen korkeampi versio ylikirjoitetaan: sen edellinen tulos on historiassa,
+      ;; vaikka aktiivinen pienempi versio on edelleen olemassa.
+      (tallenna-laskentaversio! urakka-id 1 "TIMESTAMP '2024-09-30 08:00:00'" 2000 "TIMESTAMP '2024-10-01 10:00:00'")
+      (tallenna-laskentaversio! urakka-id 2 "TIMESTAMP '2024-10-02 08:00:00'" 1500 "TIMESTAMP '2024-10-02 10:00:00'")
+      (tallenna-laskentaversio! urakka-id 2 "TIMESTAMP '2024-10-03 08:00:00'" 1400 "TIMESTAMP '2024-10-03 10:00:00'")
+      (let [rivi (erittely)]
+        (is (= 2 (:laskentaversio rivi)))
+        (is (= (java.sql.Timestamp/valueOf "2024-10-03 08:00:00")
+               (:verkko-luotu rivi)))
+        (is (= (java.sql.Timestamp/valueOf "2024-10-02 08:00:00")
+               (:edellinen-verkko-luotu rivi))
+            "Edellisen verkkoajan tulee tulla korkeamman version historiasta, ei aktiivisesta versiosta 1"))
+      (finally
+        (tyhjenna-peitto-testidata! urakka-id)))))
+
 (deftest tieturvallisuuspeiton-erittely-vaihtuva-versio-vertaa-aktiiviseen-edelliseen
   (let [urakka-id (hae-raahen-maanteiden-hoitourakan-2023-2028-id)
         parametrit {:hoitokauden-alkuvuosi 2024
