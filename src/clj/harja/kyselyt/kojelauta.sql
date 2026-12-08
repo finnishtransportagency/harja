@@ -76,7 +76,7 @@ SELECT u.id,
                     WHERE tp.urakka = u.id
                       AND tp.jakso_alku >= make_date(:hoitokauden_alkuvuosi::INTEGER, 10, 1)
                       AND tp.jakso_alku < make_date(:hoitokauden_alkuvuosi::INTEGER + 1, 10, 1)
-                    ORDER BY tp.jakso_alku, tp.laskentaversio DESC, tp.tulosversio DESC
+                    ORDER BY tp.jakso_alku, tp.laskentaversio DESC
                 ) uusin
        ) peitto ON peitto.jaksoja > 0
  WHERE

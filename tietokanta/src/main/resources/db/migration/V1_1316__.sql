@@ -139,72 +139,66 @@ LANGUAGE SQL STABLE AS $$
     ) r
 $$;
 
--- Tieturvallisuuspeiton tulosversiointi: jokainen muuttunut laskentatulos tallennetaan uutena versiona
-ALTER TABLE tieturvallisuuden_tarkastuspeitto
-    ADD COLUMN tulosversio INTEGER NOT NULL DEFAULT 1,
-    ADD CONSTRAINT tieturvallisuuden_tarkastuspeitto_tulosversio_check CHECK (tulosversio > 0);
+-- Tieturvallisuuspeiton voimassa oleva tulos päivitetään ON CONFLICT DO UPDATE -lauseella.
+-- DO UPDATE päivittää aina muokattu-ajan (laskennan aika, ks. hae-peittokartan-jakso.laskettu).
+-- Ylikirjoitettava (OLD) rivi säilytetään historiataulussa vain, kun jokin tuloksen data-sarake
+-- muuttuu. Pelkkä laskenta-ajan päivitys ei tuota historiariviä.
+CREATE TABLE tieturvallisuuden_tarkastuspeitto_historia
+(
+    historia_id BIGSERIAL PRIMARY KEY,
+    LIKE tieturvallisuuden_tarkastuspeitto
+);
 
-DO $$
-DECLARE
-    vanha_rajoitus TEXT;
-BEGIN
-    SELECT conname INTO vanha_rajoitus
-    FROM pg_constraint
-    WHERE conrelid = 'tieturvallisuuden_tarkastuspeitto'::REGCLASS
-      AND contype = 'u'
-      AND conkey = (
-          SELECT ARRAY_AGG(a.attnum ORDER BY a.attnum)
-          FROM pg_attribute a
-          WHERE a.attrelid = 'tieturvallisuuden_tarkastuspeitto'::REGCLASS
-            AND a.attname IN ('urakka', 'jakso_alku', 'laskentaversio')
-      );
+CREATE INDEX tieturvallisuuden_tarkastuspeitto_historia_jakso_idx
+    ON tieturvallisuuden_tarkastuspeitto_historia (urakka, jakso_alku, laskentaversio, historia_id);
 
-    IF vanha_rajoitus IS NOT NULL THEN
-        EXECUTE format('ALTER TABLE tieturvallisuuden_tarkastuspeitto DROP CONSTRAINT %I', vanha_rajoitus);
-    END IF;
-END $$;
+COMMENT ON TABLE tieturvallisuuden_tarkastuspeitto_historia IS
+    'Tieturvallisuuspeiton ylikirjoitetut voimassa olleet tulokset. Uusin historiarivi on edellinen tulos. Id on voimassa olevan rivin id, joten järjestys tehdään historia_id:llä.';
 
-ALTER TABLE tieturvallisuuden_tarkastuspeitto
-    ADD CONSTRAINT tieturvallisuuden_tarkastuspeitto_versio_uniikki
-        UNIQUE (urakka, jakso_alku, laskentaversio, tulosversio);
-
-COMMENT ON COLUMN tieturvallisuuden_tarkastuspeitto.tulosversio IS
-    'Saman urakan, jakson ja laskentaversion tuloksen versionumero. Uusin versio on voimassa oleva tulos, vanhat säilyvät.';
--- Tieturvallisuuspeiton tulosversion numerointi atomiseksi: versionumero lasketaan samassa
--- transaktiossa, jossa rivi lisätään, ja samanaikaiset lisäykset saman urakan, jakson ja
--- laskentaversion sisällä serialisoidaan transaktiolukolla. Näin ilman ulompaa lukkoa
--- kaksi samanaikaista tallennusta ei saa samaa versionumeroa.
-CREATE OR REPLACE FUNCTION tieturvallisuuden_tarkastuspeitto_seuraava_tulosversio()
+CREATE FUNCTION tieturvallisuuden_tarkastuspeitto_historioi()
     RETURNS TRIGGER
     LANGUAGE plpgsql
 AS
 $$
-DECLARE
-    seuraava_versio INTEGER;
 BEGIN
-    -- Lukkoavain ei saa riippua DateStyle-asetuksesta: jakso_alku muunnetaan epoch-mikrosekunneiksi
-    -- kokonaislukuna, jonka tekstiesitys on sama kaikilla istunnon asetuksilla.
-    PERFORM pg_advisory_xact_lock(
-        hashtextextended(
-            'tieturvallisuuden_tarkastuspeitto:' || NEW.urakka || ':'
-                || (EXTRACT(EPOCH FROM NEW.jakso_alku) * 1000000)::BIGINT::TEXT
-                || ':' || NEW.laskentaversio,
-            0));
-
-    SELECT COALESCE(MAX(v.tulosversio), 0) + 1
-      INTO seuraava_versio
-      FROM tieturvallisuuden_tarkastuspeitto v
-     WHERE v.urakka = NEW.urakka
-       AND v.jakso_alku = NEW.jakso_alku
-       AND v.laskentaversio = NEW.laskentaversio;
-
-    NEW.tulosversio := seuraava_versio;
+    INSERT INTO tieturvallisuuden_tarkastuspeitto_historia (
+        id, urakka, jakso_alku, jakso_loppu,
+        vaadittu_pituus, tarkka_pituus, toleroitu_pituus,
+        tarkka_pois_suljettu_pituus, toleroitu_pois_suljettu_pituus,
+        tarkastuksia, api_tarkastuksia, ui_tarkastuksia,
+        puutteellisia_tarkastuksia, laskennan_tila,
+        laskentaversio, verkko_luotu, tarkastusten_muutos, tarkastusten_tiiviste,
+        luotu, luoja, muokattu, muokkaaja
+    )
+    VALUES (
+        OLD.id, OLD.urakka, OLD.jakso_alku, OLD.jakso_loppu,
+        OLD.vaadittu_pituus, OLD.tarkka_pituus, OLD.toleroitu_pituus,
+        OLD.tarkka_pois_suljettu_pituus, OLD.toleroitu_pois_suljettu_pituus,
+        OLD.tarkastuksia, OLD.api_tarkastuksia, OLD.ui_tarkastuksia,
+        OLD.puutteellisia_tarkastuksia, OLD.laskennan_tila,
+        OLD.laskentaversio, OLD.verkko_luotu, OLD.tarkastusten_muutos, OLD.tarkastusten_tiiviste,
+        OLD.luotu, OLD.luoja, OLD.muokattu, OLD.muokkaaja
+    );
     RETURN NEW;
 END;
 $$;
 
-CREATE TRIGGER tieturvallisuuden_tarkastuspeitto_tulosversio
-    BEFORE INSERT
+CREATE TRIGGER tieturvallisuuden_tarkastuspeitto_historioi
+    BEFORE UPDATE
     ON tieturvallisuuden_tarkastuspeitto
     FOR EACH ROW
-EXECUTE PROCEDURE tieturvallisuuden_tarkastuspeitto_seuraava_tulosversio();
+    WHEN (OLD.jakso_loppu IS DISTINCT FROM NEW.jakso_loppu
+       OR OLD.vaadittu_pituus IS DISTINCT FROM NEW.vaadittu_pituus
+       OR OLD.tarkka_pituus IS DISTINCT FROM NEW.tarkka_pituus
+       OR OLD.toleroitu_pituus IS DISTINCT FROM NEW.toleroitu_pituus
+       OR OLD.tarkka_pois_suljettu_pituus IS DISTINCT FROM NEW.tarkka_pois_suljettu_pituus
+       OR OLD.toleroitu_pois_suljettu_pituus IS DISTINCT FROM NEW.toleroitu_pois_suljettu_pituus
+       OR OLD.tarkastuksia IS DISTINCT FROM NEW.tarkastuksia
+       OR OLD.api_tarkastuksia IS DISTINCT FROM NEW.api_tarkastuksia
+       OR OLD.ui_tarkastuksia IS DISTINCT FROM NEW.ui_tarkastuksia
+       OR OLD.puutteellisia_tarkastuksia IS DISTINCT FROM NEW.puutteellisia_tarkastuksia
+       OR OLD.laskennan_tila IS DISTINCT FROM NEW.laskennan_tila
+       OR OLD.verkko_luotu IS DISTINCT FROM NEW.verkko_luotu
+       OR OLD.tarkastusten_muutos IS DISTINCT FROM NEW.tarkastusten_muutos
+       OR OLD.tarkastusten_tiiviste IS DISTINCT FROM NEW.tarkastusten_tiiviste)
+EXECUTE PROCEDURE tieturvallisuuden_tarkastuspeitto_historioi();

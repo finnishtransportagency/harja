@@ -19,9 +19,7 @@ FROM urakka u
 CROSS JOIN kayttaja k
 WHERE u.nimi = 'Kittilän MHU 2025-2030'
   AND k.kayttajanimi = 'Integraatio'
-  AND NOT EXISTS (
-      SELECT 1 FROM tieturvallisuuden_tarkastuspeitto t
-       WHERE t.urakka = u.id AND t.jakso_alku = TIMESTAMP '2025-10-01' AND t.laskentaversio = 1);
+ON CONFLICT (urakka, jakso_alku, laskentaversio) DO NOTHING;
 
 -- Urakoiden tilanne -näkymän pysyvä peittokarttafixtuuri.
 -- Nykyinen geometrialaskenta käyttää saman jakson kahta tarkastusreittiä:
@@ -47,9 +45,7 @@ FROM urakka u
 CROSS JOIN kayttaja k
 WHERE u.nimi = 'POP MHU Kajaani 2025-2030'
   AND k.kayttajanimi = 'Integraatio'
-  AND NOT EXISTS (
-      SELECT 1 FROM tieturvallisuuden_tarkastuspeitto t
-       WHERE t.urakka = u.id AND t.jakso_alku = TIMESTAMP '2025-10-01' AND t.laskentaversio = 1);
+ON CONFLICT (urakka, jakso_alku, laskentaversio) DO NOTHING;
 
 -- Urakoiden tilanne -näkymän pysyvä valmis mittaririvi.
 INSERT INTO tieturvallisuuden_tarkastuspeitto (
@@ -72,9 +68,7 @@ FROM urakka u
 CROSS JOIN kayttaja k
 WHERE u.nimi = 'POP MHU Kajaani 2025-2030'
   AND k.kayttajanimi = 'Integraatio'
-  AND NOT EXISTS (
-      SELECT 1 FROM tieturvallisuuden_tarkastuspeitto t
-       WHERE t.urakka = u.id AND t.jakso_alku = TIMESTAMP '2025-10-15' AND t.laskentaversio = 1);
+ON CONFLICT (urakka, jakso_alku, laskentaversio) DO NOTHING;
 
 -- Tarkastusten API:n testijärjestelmä saa oikeuden vain tähän testiurakkaan.
 INSERT INTO kayttajan_lisaoikeudet_urakkaan (kayttaja, urakka, luoja, luotu, muokkaaja, muokattu)

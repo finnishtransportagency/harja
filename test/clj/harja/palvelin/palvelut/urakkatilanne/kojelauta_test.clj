@@ -309,31 +309,42 @@
              :urakka-idt nil
              :evk-idt #{}})))))
 
-(deftest tieturvallisuuspeiton-kooste-ja-erittely-valitsevat-saman-laskennan-uusimman-tulosversion
+(defn- tallenna-laskentaversio!
+  "Tallentaa saman laskentaversion tuloksen. Ensimmäinen kutsu lisää rivin, seuraavat päivittävät
+   sen paikallaan, jolloin tieturvallisuuden_tarkastuspeitto_historia-trigger kopioi edellisen tuloksen."
+  [urakka-id laskentaversio verkko-luotu-sql vaadittu muokattu-sql]
+  (i (format
+      "INSERT INTO tieturvallisuuden_tarkastuspeitto
+          (urakka, jakso_alku, jakso_loppu,
+           vaadittu_pituus, tarkka_pituus, toleroitu_pituus,
+           tarkka_pois_suljettu_pituus, toleroitu_pois_suljettu_pituus,
+           tarkastuksia, api_tarkastuksia, ui_tarkastuksia,
+           puutteellisia_tarkastuksia, laskennan_tila,
+           laskentaversio, verkko_luotu, luotu, muokattu, luoja, muokkaaja)
+        VALUES
+          (%s, TIMESTAMP '2024-10-01', TIMESTAMP '2024-10-15',
+           %s, 0, 0, 0, 0, 1, 1, 0, 0, 'valmis',
+           %s, %s, TIMESTAMP '2024-10-02 10:00:00', %s, %s, %s)
+        ON CONFLICT (urakka, jakso_alku, laskentaversio) DO UPDATE
+          SET vaadittu_pituus = EXCLUDED.vaadittu_pituus,
+              verkko_luotu = EXCLUDED.verkko_luotu,
+              muokattu = EXCLUDED.muokattu"
+      urakka-id vaadittu laskentaversio verkko-luotu-sql muokattu-sql (:id +kayttaja-jvh+) (:id +kayttaja-jvh+))))
+
+(defn- tyhjenna-peitto-testidata! [urakka-id]
+  (u (str "DELETE FROM tieturvallisuuden_tarkastuspeitto_historia WHERE urakka = " urakka-id))
+  (u (str "DELETE FROM tieturvallisuuden_tarkastuspeitto
+           WHERE urakka = " urakka-id " AND jakso_alku = TIMESTAMP '2024-10-01'")))
+
+(deftest tieturvallisuuspeiton-kooste-ja-erittely-valitsevat-saman-laskennan-uusimman-tuloksen
   (let [urakka-id (hae-raahen-maanteiden-hoitourakan-2023-2028-id)
-        kayttaja-id (:id +kayttaja-jvh+)
         parametrit {:hoitokauden-alkuvuosi 2024
                     :urakka-idt #{urakka-id}
                     :evk-idt #{}}]
     (try
-      ;; Sama laskentaversio kahdella tulosversiolla: vanha 2000 m, uusi 1000 m vaadittu pituus.
-      (i (format
-           "INSERT INTO tieturvallisuuden_tarkastuspeitto
-              (urakka, jakso_alku, jakso_loppu,
-               vaadittu_pituus, tarkka_pituus, toleroitu_pituus,
-               tarkka_pois_suljettu_pituus, toleroitu_pois_suljettu_pituus,
-               tarkastuksia, api_tarkastuksia, ui_tarkastuksia,
-               puutteellisia_tarkastuksia, laskennan_tila,
-               laskentaversio, tulosversio, verkko_luotu, luotu, muokattu, luoja, muokkaaja)
-            VALUES
-              (%s, TIMESTAMP '2024-10-01', TIMESTAMP '2024-10-15',
-               2000, 1000, 1500, 0, 0, 2, 1, 1, 0, 'valmis',
-               1, 1, TIMESTAMP '2024-09-30', TIMESTAMP '2024-10-02 10:00:00', TIMESTAMP '2024-10-02 10:00:00', %s, %s),
-              (%s, TIMESTAMP '2024-10-01', TIMESTAMP '2024-10-15',
-               1000, 800, 900, 0, 0, 1, 1, 0, 0, 'valmis',
-               1, 2, TIMESTAMP '2024-09-30', TIMESTAMP '2024-10-03 10:00:00', TIMESTAMP '2024-10-03 10:00:00', %s, %s)"
-           urakka-id kayttaja-id kayttaja-id
-           urakka-id kayttaja-id kayttaja-id))
+      ;; Sama laskentaversio: ensin 2000 m vaadittu, sitten 1000 m. Uusin tulos on voimassa.
+      (tallenna-laskentaversio! urakka-id 1 "TIMESTAMP '2024-09-30'" 2000 "TIMESTAMP '2024-10-02 10:00:00'")
+      (tallenna-laskentaversio! urakka-id 1 "TIMESTAMP '2024-09-30'" 1000 "TIMESTAMP '2024-10-03 10:00:00'")
       (let [rivi (first
                    (kutsu-palvelua
                      (:http-palvelin jarjestelma)
@@ -349,7 +360,6 @@
                        +kayttaja-jvh+
                        parametrit)]
         (is (= 1000M (:tieturvallisuuspeitto_vaadittu_pituus rivi)))
-        (is (= 800M (:tieturvallisuuspeitto_tarkka_pituus rivi)))
         (is (= 1 (count erittely)))
         (is (= 1 (:tarkastuksia (first erittely))))
         (is (= 1 (:laskentaversio (first erittely))))
@@ -357,34 +367,16 @@
         (is (= (java.sql.Timestamp/valueOf "2024-10-03 10:00:00")
                (:laskettu (first erittely)))))
       (finally
-        (u (str "DELETE FROM tieturvallisuuden_tarkastuspeitto
-                 WHERE urakka = " urakka-id
-             " AND jakso_alku = TIMESTAMP '2024-10-01'"))))))
+        (tyhjenna-peitto-testidata! urakka-id)))))
 
 (deftest tieturvallisuuspeiton-erittely-nayttaa-edellisen-version-verkko-ajan-vertailuna
   (let [urakka-id (hae-raahen-maanteiden-hoitourakan-2023-2028-id)
-        kayttaja-id (:id +kayttaja-jvh+)
         parametrit {:hoitokauden-alkuvuosi 2024
                     :urakka-idt #{urakka-id}
-                    :evk-idt #{}}
-        lisaa-versio! (fn [verkko-luotu vaadittu]
-                        (i (format
-                             "INSERT INTO tieturvallisuuden_tarkastuspeitto
-                                (urakka, jakso_alku, jakso_loppu,
-                                 vaadittu_pituus, tarkka_pituus, toleroitu_pituus,
-                                 tarkka_pois_suljettu_pituus, toleroitu_pois_suljettu_pituus,
-                                 tarkastuksia, api_tarkastuksia, ui_tarkastuksia,
-                                 puutteellisia_tarkastuksia, laskennan_tila,
-                                 laskentaversio, verkko_luotu, luotu, muokattu, luoja, muokkaaja)
-                              VALUES
-                                (%s, TIMESTAMP '2024-10-01', TIMESTAMP '2024-10-15',
-                                 %s, 0, 0, 0, 0, 1, 1, 0, 0, 'valmis',
-                                 1, %s, TIMESTAMP '2024-10-02 10:00:00', TIMESTAMP '2024-10-02 10:00:00', %s, %s)"
-                             urakka-id vaadittu verkko-luotu kayttaja-id kayttaja-id)))]
+                    :evk-idt #{}}]
     (try
-      ;; Vanha versio (tulosversio 1) ja uusi versio (tulosversio 2) samalla laskentaversiolla.
-      (lisaa-versio! "TIMESTAMP '2024-09-30 08:00:00'" 2000)
-      (lisaa-versio! "TIMESTAMP '2024-10-04 08:00:00'" 1000)
+      (tallenna-laskentaversio! urakka-id 1 "TIMESTAMP '2024-09-30 08:00:00'" 2000 "TIMESTAMP '2024-10-02 10:00:00'")
+      (tallenna-laskentaversio! urakka-id 1 "TIMESTAMP '2024-10-04 08:00:00'" 1000 "TIMESTAMP '2024-10-04 10:00:00'")
       (let [erittely (kutsu-palvelua
                        (:http-palvelin jarjestelma)
                        :hae-tieturvallisuuspeiton-erittely
@@ -398,53 +390,85 @@
         (is (= (java.sql.Timestamp/valueOf "2024-09-30 08:00:00")
                (:edellinen-verkko-luotu rivi))))
       (finally
-        (u (str "DELETE FROM tieturvallisuuden_tarkastuspeitto
-                 WHERE urakka = " urakka-id
-             " AND jakso_alku = TIMESTAMP '2024-10-01'"))))))
+        (tyhjenna-peitto-testidata! urakka-id)))))
 
 (deftest tieturvallisuuspeiton-erittely-vertailun-rajatapaukset
   (let [urakka-id (hae-raahen-maanteiden-hoitourakan-2023-2028-id)
-        kayttaja-id (:id +kayttaja-jvh+)
         parametrit {:hoitokauden-alkuvuosi 2024
                     :urakka-idt #{urakka-id}
                     :evk-idt #{}}
-        lisaa-versio! (fn [tulosversio verkko-luotu-sql vaadittu]
-                        (i (format
-                             "INSERT INTO tieturvallisuuden_tarkastuspeitto
-                                (urakka, jakso_alku, jakso_loppu,
-                                 vaadittu_pituus, tarkka_pituus, toleroitu_pituus,
-                                 tarkka_pois_suljettu_pituus, toleroitu_pois_suljettu_pituus,
-                                 tarkastuksia, api_tarkastuksia, ui_tarkastuksia,
-                                 puutteellisia_tarkastuksia, laskennan_tila,
-                                 laskentaversio, tulosversio, verkko_luotu, luotu, muokattu, luoja, muokkaaja)
-                              VALUES
-                                (%s, TIMESTAMP '2024-10-01', TIMESTAMP '2024-10-15',
-                                 %s, 0, 0, 0, 0, 1, 1, 0, 0, 'valmis',
-                                 1, %s, %s, TIMESTAMP '2024-10-02 10:00:00', TIMESTAMP '2024-10-02 10:00:00', %s, %s)"
-                             urakka-id vaadittu tulosversio verkko-luotu-sql kayttaja-id kayttaja-id)))
         erittely #(first (kutsu-palvelua
                            (:http-palvelin jarjestelma)
                            :hae-tieturvallisuuspeiton-erittely
                            +kayttaja-jvh+
                            parametrit))]
     (try
-      ;; Ensimmäisellä versiolla ei ole edellistä verkkoa.
-      (lisaa-versio! 1 "TIMESTAMP '2024-09-30 08:00:00'" 2000)
+      ;; Ensimmäisellä tuloksella ei ole edellistä verkkoa.
+      (tallenna-laskentaversio! urakka-id 1 "TIMESTAMP '2024-09-30 08:00:00'" 2000 "TIMESTAMP '2024-10-02 10:00:00'")
       (is (nil? (:edellinen-verkko-luotu (erittely))))
-      ;; Kolmas versio vertaa aina edeltävään (toiseksi uusimpaan) versioon.
-      (lisaa-versio! 2 "TIMESTAMP '2024-10-02 08:00:00'" 1500)
-      (lisaa-versio! 3 "TIMESTAMP '2024-10-04 08:00:00'" 1000)
+      ;; Jokainen uusi tulos vertaa aina edeltävään (toiseksi uusimpaan) tulokseen.
+      (tallenna-laskentaversio! urakka-id 1 "TIMESTAMP '2024-10-02 08:00:00'" 1500 "TIMESTAMP '2024-10-02 11:00:00'")
+      (tallenna-laskentaversio! urakka-id 1 "TIMESTAMP '2024-10-04 08:00:00'" 1000 "TIMESTAMP '2024-10-04 10:00:00'")
       (is (= 1000M (:vaadittu-pituus (erittely))))
       (is (= (java.sql.Timestamp/valueOf "2024-10-04 08:00:00") (:verkko-luotu (erittely))))
       (is (= (java.sql.Timestamp/valueOf "2024-10-02 08:00:00") (:edellinen-verkko-luotu (erittely))))
-      ;; NULL-verkkoarvo uusimmalla versiolla: ei virhettä, vertailu edelliseen versioon säilyy.
-      (lisaa-versio! 4 "NULL" 900)
+      ;; NULL-verkkoarvo uusimmalla tuloksella: ei virhettä, vertailu edelliseen tulokseen säilyy.
+      (tallenna-laskentaversio! urakka-id 1 "NULL" 900 "TIMESTAMP '2024-10-05 10:00:00'")
       (is (nil? (:verkko-luotu (erittely))))
       (is (= (java.sql.Timestamp/valueOf "2024-10-04 08:00:00") (:edellinen-verkko-luotu (erittely))))
       (finally
-        (u (str "DELETE FROM tieturvallisuuden_tarkastuspeitto
-                 WHERE urakka = " urakka-id
-             " AND jakso_alku = TIMESTAMP '2024-10-01'"))))))
+        (tyhjenna-peitto-testidata! urakka-id)))))
+
+(deftest tieturvallisuuspeiton-erittely-vertaa-uutta-laskentaversiota-edelliseen-verkkoon
+  (let [urakka-id (hae-raahen-maanteiden-hoitourakan-2023-2028-id)
+        parametrit {:hoitokauden-alkuvuosi 2024
+                    :urakka-idt #{urakka-id}
+                    :evk-idt #{}}
+        erittely #(first (kutsu-palvelua
+                          (:http-palvelin jarjestelma)
+                          :hae-tieturvallisuuspeiton-erittely
+                          +kayttaja-jvh+
+                          parametrit))]
+    (try
+      ;; Laskentaversio 1 ylikirjoitetaan: edellinen tulos, jonka verkkoaika 2024-09-30, jää historiaan.
+      (tallenna-laskentaversio! urakka-id 1 "TIMESTAMP '2024-09-30 08:00:00'" 2000 "TIMESTAMP '2024-10-02 10:00:00'")
+      (tallenna-laskentaversio! urakka-id 1 "TIMESTAMP '2024-10-01 08:00:00'" 1800 "TIMESTAMP '2024-10-02 12:00:00'")
+      ;; Uusi laskentaversio vertaa aktiiviseen versioon 1, joka on ylikirjoituksen jälkeen verkko 10-01.
+      (tallenna-laskentaversio! urakka-id 2 "TIMESTAMP '2024-10-03 08:00:00'" 1500 "TIMESTAMP '2024-10-03 10:00:00'")
+      (is (= 2 (:laskentaversio (erittely))))
+      (is (= (java.sql.Timestamp/valueOf "2024-10-03 08:00:00") (:verkko-luotu (erittely))))
+      (is (= (java.sql.Timestamp/valueOf "2024-10-01 08:00:00") (:edellinen-verkko-luotu (erittely))))
+      (finally
+        (tyhjenna-peitto-testidata! urakka-id)))))
+
+(deftest tieturvallisuuspeiton-erittely-vaihtuva-versio-vertaa-aktiiviseen-edelliseen
+  (let [urakka-id (hae-raahen-maanteiden-hoitourakan-2023-2028-id)
+        parametrit {:hoitokauden-alkuvuosi 2024
+                    :urakka-idt #{urakka-id}
+                    :evk-idt #{}}
+        erittely #(first (kutsu-palvelua
+                          (:http-palvelin jarjestelma)
+                          :hae-tieturvallisuuspeiton-erittely
+                          +kayttaja-jvh+
+                          parametrit))]
+    (try
+      ;; Suora 1 -> 2 ilman ylikirjoitusta: historiaa ei ole, edellinen on aktiivinen versio 1.
+      (tallenna-laskentaversio! urakka-id 1 "TIMESTAMP '2024-09-30 08:00:00'" 2000 "TIMESTAMP '2024-10-02 10:00:00'")
+      (tallenna-laskentaversio! urakka-id 2 "TIMESTAMP '2024-10-03 08:00:00'" 1500 "TIMESTAMP '2024-10-03 10:00:00'")
+      (is (= 2 (:laskentaversio (erittely))))
+      (is (= (java.sql.Timestamp/valueOf "2024-10-03 08:00:00") (:verkko-luotu (erittely))))
+      (is (= (java.sql.Timestamp/valueOf "2024-09-30 08:00:00") (:edellinen-verkko-luotu (erittely))))
+      (tyhjenna-peitto-testidata! urakka-id)
+      ;; Versio 1 ylikirjoitetaan kahdesti: historiassa on vanhoja tiloja, mutta aktiivinen versio 1
+      ;; (verkko 10-02) on versiosta 2 katsottuna edellinen tulos, ei historian uusin rivi (10-01).
+      (tallenna-laskentaversio! urakka-id 1 "TIMESTAMP '2024-09-30 08:00:00'" 2000 "TIMESTAMP '2024-10-02 10:00:00'")
+      (tallenna-laskentaversio! urakka-id 1 "TIMESTAMP '2024-10-01 08:00:00'" 1800 "TIMESTAMP '2024-10-02 12:00:00'")
+      (tallenna-laskentaversio! urakka-id 1 "TIMESTAMP '2024-10-02 08:00:00'" 1600 "TIMESTAMP '2024-10-02 14:00:00'")
+      (tallenna-laskentaversio! urakka-id 2 "TIMESTAMP '2024-10-03 08:00:00'" 1500 "TIMESTAMP '2024-10-03 10:00:00'")
+      (is (= 2 (:laskentaversio (erittely))))
+      (is (= (java.sql.Timestamp/valueOf "2024-10-02 08:00:00") (:edellinen-verkko-luotu (erittely))))
+      (finally
+        (tyhjenna-peitto-testidata! urakka-id)))))
 
 (deftest tieturvallisuuspeiton-erittely-haetaan-sallitulla-oikeudella
   (let [urakka-id (hae-raahen-maanteiden-hoitourakan-2023-2028-id)

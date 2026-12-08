@@ -46,13 +46,6 @@ WHERE u.tyyppi = 'teiden-hoito'
             AND tp.jakso_alku = make_timestamp(hoitovuosi.vuosi, 10, 1, 0, 0, 0)
                                     + jakso.numero * INTERVAL '14 days'
             AND tp.laskentaversio = :laskentaversio
-            AND tp.tulosversio = (
-                SELECT MAX(uusin.tulosversio)
-                FROM tieturvallisuuden_tarkastuspeitto uusin
-                WHERE uusin.urakka = tp.urakka
-                  AND uusin.jakso_alku = tp.jakso_alku
-                  AND uusin.laskentaversio = tp.laskentaversio
-            )
             AND tp.tarkastusten_tiiviste IS DISTINCT FROM
                 tieturvallisuuspeiton_tarkastustiiviste(tp.urakka, tp.jakso_alku, tp.jakso_loppu)
       )
@@ -320,7 +313,7 @@ JOIN urakka u ON u.id = tp.urakka
 JOIN organisaatio o ON o.id = u.elinvoimakeskus_id
 WHERE tp.urakka = :urakka_id
   AND tp.jakso_alku::DATE = :jakso_alku::DATE
-ORDER BY tp.laskentaversio DESC, tp.tulosversio DESC
+ORDER BY tp.laskentaversio DESC
 LIMIT 1;
 
 -- name: hae-erittely
@@ -351,13 +344,34 @@ SELECT
     tp.laskennan_tila AS "laskennan-tila",
     tp.laskentaversio,
     tp.verkko_luotu AS "verkko-luotu",
-    (SELECT edellinen.verkko_luotu
-       FROM tieturvallisuuden_tarkastuspeitto edellinen
-      WHERE edellinen.urakka = tp.urakka
-        AND edellinen.jakso_alku = tp.jakso_alku
-        AND (edellinen.laskentaversio, edellinen.tulosversio) < (tp.laskentaversio, tp.tulosversio)
-      ORDER BY edellinen.laskentaversio DESC, edellinen.tulosversio DESC
-      LIMIT 1) AS "edellinen-verkko-luotu",
+    CASE
+        -- Saman laskentaversion ylikirjoitus: edellinen tulos on historiassa.
+        WHEN EXISTS (
+            SELECT 1
+            FROM tieturvallisuuden_tarkastuspeitto_historia h
+            WHERE h.urakka = tp.urakka
+              AND h.jakso_alku = tp.jakso_alku
+              AND h.laskentaversio = tp.laskentaversio
+        ) THEN (
+            SELECT h.verkko_luotu
+            FROM tieturvallisuuden_tarkastuspeitto_historia h
+            WHERE h.urakka = tp.urakka
+              AND h.jakso_alku = tp.jakso_alku
+              AND h.laskentaversio = tp.laskentaversio
+            ORDER BY h.historia_id DESC
+            LIMIT 1
+        )
+        -- Uusi laskentaversio: edellinen tulos on aktiivinen aiempi versio.
+        ELSE (
+            SELECT ed.verkko_luotu
+            FROM tieturvallisuuden_tarkastuspeitto ed
+            WHERE ed.urakka = tp.urakka
+              AND ed.jakso_alku = tp.jakso_alku
+              AND ed.laskentaversio < tp.laskentaversio
+            ORDER BY ed.laskentaversio DESC
+            LIMIT 1
+        )
+    END AS "edellinen-verkko-luotu",
     COALESCE(tp.muokattu, tp.luotu) AS "laskettu"
 FROM tieturvallisuuden_tarkastuspeitto tp
 JOIN urakka u ON u.id = tp.urakka
@@ -366,13 +380,11 @@ WHERE tp.jakso_alku >= make_date(:hoitokauden_alkuvuosi::INTEGER, 10, 1)
   AND tp.jakso_alku < make_date((:hoitokauden_alkuvuosi + 1)::INTEGER, 10, 1)
   AND (:urakat_annettu IS NOT TRUE OR tp.urakka IN (:urakka_idt))
   AND (:evkt_annettu IS NOT TRUE OR u.elinvoimakeskus_id IN (:evk_idt))
-  AND (tp.laskentaversio, tp.tulosversio) = (
-      SELECT uusin.laskentaversio, uusin.tulosversio
+  AND tp.laskentaversio = (
+      SELECT MAX(uusin.laskentaversio)
       FROM tieturvallisuuden_tarkastuspeitto uusin
       WHERE uusin.urakka = tp.urakka
         AND uusin.jakso_alku = tp.jakso_alku
-      ORDER BY uusin.laskentaversio DESC, uusin.tulosversio DESC
-      LIMIT 1
   )
 ORDER BY o.elinvoimakeskusnumero, u.nimi, tp.jakso_alku;
 
@@ -391,6 +403,22 @@ VALUES (
     :tarkka_pois_suljettu_pituus, :toleroitu_pois_suljettu_pituus,
     :tarkastuksia, :api_tarkastuksia, :ui_tarkastuksia,
     :puutteellisia_tarkastuksia, :laskennan_tila,
-    :laskentaversio,
-    :verkko_luotu, :tarkastusten_muutos, :tarkastusten_tiiviste, :luoja, :luoja
-);
+    :laskentaversio, :verkko_luotu, :tarkastusten_muutos, :tarkastusten_tiiviste, :luoja, :luoja
+)
+ON CONFLICT (urakka, jakso_alku, laskentaversio) DO UPDATE
+SET jakso_loppu = EXCLUDED.jakso_loppu,
+    vaadittu_pituus = EXCLUDED.vaadittu_pituus,
+    tarkka_pituus = EXCLUDED.tarkka_pituus,
+    toleroitu_pituus = EXCLUDED.toleroitu_pituus,
+    tarkka_pois_suljettu_pituus = EXCLUDED.tarkka_pois_suljettu_pituus,
+    toleroitu_pois_suljettu_pituus = EXCLUDED.toleroitu_pois_suljettu_pituus,
+    tarkastuksia = EXCLUDED.tarkastuksia,
+    api_tarkastuksia = EXCLUDED.api_tarkastuksia,
+    ui_tarkastuksia = EXCLUDED.ui_tarkastuksia,
+    puutteellisia_tarkastuksia = EXCLUDED.puutteellisia_tarkastuksia,
+    laskennan_tila = EXCLUDED.laskennan_tila,
+    verkko_luotu = EXCLUDED.verkko_luotu,
+    tarkastusten_muutos = EXCLUDED.tarkastusten_muutos,
+    tarkastusten_tiiviste = EXCLUDED.tarkastusten_tiiviste,
+    muokattu = CURRENT_TIMESTAMP,
+    muokkaaja = EXCLUDED.muokkaaja;

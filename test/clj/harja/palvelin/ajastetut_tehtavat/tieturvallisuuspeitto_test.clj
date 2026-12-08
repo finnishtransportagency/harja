@@ -29,6 +29,27 @@
 
 (use-fixtures :once jarjestelma-fixture)
 
+(defn- tyhjenna-peitto! [urakka-id]
+  (u (str "DELETE FROM tieturvallisuuden_tarkastuspeitto_historia WHERE urakka = " urakka-id))
+  (u (str "DELETE FROM tieturvallisuuden_tarkastuspeitto WHERE urakka = " urakka-id)))
+
+(defn- voimassa-tarkastusmaarat [urakka-id jakso-alku]
+  (mapv :tarkastuksia
+        (q-map (str "SELECT tarkastuksia FROM tieturvallisuuden_tarkastuspeitto
+                  WHERE urakka = " urakka-id " AND jakso_alku = DATE '" jakso-alku "'
+                  ORDER BY laskentaversio"))))
+
+(defn- historia-kaikki [urakka-id]
+  (mapv :tarkastuksia
+        (q-map (str "SELECT tarkastuksia FROM tieturvallisuuden_tarkastuspeitto_historia
+                  WHERE urakka = " urakka-id " ORDER BY historia_id"))))
+
+(defn- historia-tarkastusmaarat [urakka-id jakso-alku]
+  (mapv :tarkastuksia
+        (q-map (str "SELECT tarkastuksia FROM tieturvallisuuden_tarkastuspeitto_historia
+                  WHERE urakka = " urakka-id " AND jakso_alku = DATE '" jakso-alku "'
+                  ORDER BY historia_id"))))
+
 (deftest suljetun-jakson-peitto-paivitetaan-tarkastusmuutoksesta
   (let [db (:db jarjestelma)
         urakka-id (hae-raahen-maanteiden-hoitourakan-2023-2028-id)
@@ -89,7 +110,7 @@
                (q (str "SELECT tarkka_pituus
                          FROM tieturvallisuuden_tarkastuspeitto
                         WHERE urakka = " urakka-id
-                     " AND jakso_alku = DATE '2023-10-01' ORDER BY tulosversio DESC LIMIT 1"))))
+                      " AND jakso_alku = DATE '2023-10-01' ORDER BY laskentaversio DESC LIMIT 1"))))
           "Myöhemmin saapunut tarkastus päivittää suljetun jakson")
       (u "UPDATE tieturvallisuusverkko
              SET geometria = ST_GeomFromText('LINESTRING(0 0, 1500 0)'),
@@ -104,7 +125,7 @@
                (q (str "SELECT vaadittu_pituus
                           FROM tieturvallisuuden_tarkastuspeitto
                          WHERE urakka = " urakka-id
-                     " AND jakso_alku = DATE '2023-10-01' ORDER BY tulosversio DESC LIMIT 1"))))
+                      " AND jakso_alku = DATE '2023-10-01' ORDER BY laskentaversio DESC LIMIT 1"))))
           "Tieturvallisuusverkon päivitys ei muuta tallennettua snapshotia")
       (u (str "UPDATE tarkastus
                   SET poistettu = TRUE,
@@ -119,20 +140,20 @@
       (is (true? (ffirst (q (str "SELECT verkko_luotu = TIMESTAMP '2099-01-01'
                                   FROM tieturvallisuuden_tarkastuspeitto
                                  WHERE urakka = " urakka-id
-                             " AND jakso_alku = DATE '2023-10-01' ORDER BY tulosversio DESC LIMIT 1"))))
+                                 " AND jakso_alku = DATE '2023-10-01' ORDER BY laskentaversio DESC LIMIT 1"))))
           "Tarkastusmuutoksesta laskettu vanha jakso tallentaa uuden verkon ajankohdan")
       (is (= 0M
              (ffirst
                (q (str "SELECT tarkka_pituus
                           FROM tieturvallisuuden_tarkastuspeitto
                          WHERE urakka = " urakka-id
-                     " AND jakso_alku = DATE '2023-10-01' ORDER BY tulosversio DESC LIMIT 1"))))
+                      " AND jakso_alku = DATE '2023-10-01' ORDER BY laskentaversio DESC LIMIT 1"))))
           "Poistettu tarkastus päivittää suljetun jakson")
       (is (zero?
             (tieturvallisuuspeitto/laske-laskettavat-jaksot db laskenta-aika))
           "Sama poisto ei jää uudelleenlaskettavaksi")
       (finally
-        (u (str "DELETE FROM tieturvallisuuden_tarkastuspeitto WHERE urakka = " urakka-id))
+        (tyhjenna-peitto! urakka-id)
         (u (str "DELETE FROM tarkastus WHERE urakka = " urakka-id
                 " AND aika BETWEEN TIMESTAMP '2023-10-10' AND TIMESTAMP '2023-10-16'"))
         (u "DELETE FROM tieturvallisuusverkko
@@ -163,7 +184,7 @@
         tarkastusmaarat #(mapv :tarkastuksia
                            (q-map (str "SELECT DISTINCT ON (jakso_alku) tarkastuksia FROM tieturvallisuuden_tarkastuspeitto
                                         WHERE urakka = " urakka-id " AND jakso_alku IN ('2023-10-01', '2023-10-15')
-                                        ORDER BY jakso_alku, laskentaversio DESC, tulosversio DESC")))]
+                                        ORDER BY jakso_alku, laskentaversio DESC")))]
     (try
       (is (= 2 (tieturvallisuuspeitto/laske-laskettavat-jaksot db laskenta-aika rajaus)))
       (is (= [2 0] (tarkastusmaarat)))
@@ -189,7 +210,7 @@
       (is (= [1 1] (tarkastusmaarat)))
       (is (zero? (tieturvallisuuspeitto/laske-laskettavat-jaksot db laskenta-aika yoajon-rajaus)))
       (finally
-        (u (str "DELETE FROM tieturvallisuuden_tarkastuspeitto WHERE urakka = " urakka-id))
+        (tyhjenna-peitto! urakka-id)
         (doseq [id idt]
           (u (str "DELETE FROM tarkastus WHERE id = " id)))))))
 
@@ -211,11 +232,11 @@
       (is (true? (ffirst (q (str "SELECT (EXTRACT(EPOCH FROM t.muokattu) * 1000000)::bigint < p.tarkastusten_muutos
                                   FROM tarkastus t JOIN tieturvallisuuden_tarkastuspeitto p ON p.urakka = t.urakka
                                   WHERE t.id = " (first idt) " AND p.jakso_alku = '2023-10-01'
-                                  ORDER BY p.tulosversio DESC LIMIT 1")))))
+                                  ORDER BY p.laskentaversio DESC LIMIT 1")))))
       (is (= 1 (tieturvallisuuspeitto/laske-laskettavat-jaksot db laskenta-aika yoajon-rajaus)))
       (is (zero? (tieturvallisuuspeitto/laske-laskettavat-jaksot db laskenta-aika yoajon-rajaus)))
       (finally
-        (u (str "DELETE FROM tieturvallisuuden_tarkastuspeitto WHERE urakka = " urakka-id))
+        (tyhjenna-peitto! urakka-id)
         (doseq [id idt]
           (u (str "DELETE FROM tarkastus WHERE id = " id)))))))
 
@@ -229,7 +250,7 @@
         yoajon-rajaus (assoc rajaus :yoajon-alku #inst "2023-10-17T00:00:00.000-00:00")
         tarkastusmaara #(ffirst (q (str "SELECT tarkastuksia FROM tieturvallisuuden_tarkastuspeitto
                                        WHERE urakka = " urakka-id " AND jakso_alku = '2023-10-01'
-                                       ORDER BY tulosversio DESC LIMIT 1")))
+                                       ORDER BY laskentaversio DESC LIMIT 1")))
         laske-jakso q/laske-urakan-jakso]
     (try
       (is (= 1 (tieturvallisuuspeitto/laske-laskettavat-jaksot db laskenta-aika rajaus)))
@@ -252,26 +273,24 @@
       (is (= 1 (tarkastusmaara)))
       (is (zero? (tieturvallisuuspeitto/laske-laskettavat-jaksot db laskenta-aika yoajon-rajaus)))
       (finally
-        (u (str "DELETE FROM tieturvallisuuden_tarkastuspeitto WHERE urakka = " urakka-id))
+        (tyhjenna-peitto! urakka-id)
         (doseq [id idt]
           (u (str "DELETE FROM tarkastus WHERE id = " id)))))))
 
-(deftest muuttunut-tarkastusjakso-tallentaa-uuden-tulosversion-ja-sailyttaa-vanhan
+(deftest muuttunut-tarkastusjakso-paivittaa-tuloksen-ja-sailyttaa-edellisen-historiaan
   (let [db (:db jarjestelma)
         urakka-id (hae-raahen-maanteiden-hoitourakan-2023-2028-id)
         luoja (hae-kayttajan-id-kayttajanimella "Integraatio")
         idt (luo-peittoajon-testitarkastukset! urakka-id luoja)
         laskenta-aika #inst "2023-10-17T12:00:00.000-00:00"
         rajaus {:urakka-id urakka-id :hoitokauden-alkuvuosi 2023}
-        tulosversiot #(q (str "SELECT tulosversio, tarkastuksia
-                               FROM tieturvallisuuden_tarkastuspeitto
-                               WHERE urakka = " urakka-id " AND jakso_alku = '2023-10-01'
-                               ORDER BY tulosversio"))]
+        historia #(historia-tarkastusmaarat urakka-id "2023-10-01")]
     (try
       (is (= 1 (tieturvallisuuspeitto/laske-laskettavat-jaksot db laskenta-aika rajaus)))
       (u (str "UPDATE tarkastus SET poistettu = TRUE, muokattu = NOW() WHERE id = " (first idt)))
       (is (= 1 (tieturvallisuuspeitto/laske-laskettavat-jaksot db laskenta-aika rajaus)))
-      (is (= [[1 2] [2 1]] (tulosversiot)))
+      (is (= [2] (historia)) "Muuttunut tulos säilyttää edellisen tuloksen historiassa")
+      (is (= [1] (voimassa-tarkastusmaarat urakka-id "2023-10-01")))
       (let [[jakso] (q/hae-peittokartan-jakso db {:urakka_id urakka-id :jakso_alku "2023-10-01"})]
         (is (= 1 (:tarkastuksia jakso))))
       (let [rivit (q/hae-erittely db {:hoitokauden_alkuvuosi 2023
@@ -281,9 +300,9 @@
                                       :evk_idt nil})]
         (is (= [1] (map :tarkastuksia (filter #(= urakka-id (:urakka-id %)) rivit)))))
       (is (zero? (tieturvallisuuspeitto/laske-laskettavat-jaksot db laskenta-aika rajaus)))
-      (is (= [[1 2] [2 1]] (tulosversiot)))
+      (is (= [2] (historia)) "Muuttumaton uusinta ajo ei tuota historiariviä")
       (finally
-        (u (str "DELETE FROM tieturvallisuuden_tarkastuspeitto WHERE urakka = " urakka-id))
+        (tyhjenna-peitto! urakka-id)
         (doseq [id idt]
           (u (str "DELETE FROM tarkastus WHERE id = " id)))))))
 
@@ -500,62 +519,26 @@
                                   :laskettu))]
     (try
       (is (= 1 (tieturvallisuuspeitto/laske-laskettavat-jaksot db laskenta-aika rajaus)))
-      ;; Vanha, ennen tulosversiointia paikallaan päivitetty rivi: luotu on ensimmäinen luontihetki,
-      ;; muokattu viimeisin laskenta.
+      ;; Rivi on päivitetty paikallaan: luotu on ensimmäinen luontihetki, muokattu viimeisin laskenta.
       (u (str "UPDATE tieturvallisuuden_tarkastuspeitto
                SET luotu = TIMESTAMP '2023-10-01 08:00:00', muokattu = TIMESTAMP '2023-10-20 12:00:00'
                WHERE urakka = " urakka-id " AND jakso_alku = '2023-10-01'"))
       (is (= vanha-laskenta (peittokartan-laskettu)))
       (is (= vanha-laskenta (erittelyn-laskettu)))
-      ;; Uusi tulosversio: laskettu on sen oma laskenta-ajankohta, ei vanhan rivin luotu.
+      ;; Muuttunut tulos: laskettu on uuden laskennan ajankohta, ei vanhan rivin luotu.
       (u (str "UPDATE tarkastus SET poistettu = TRUE, muokattu = NOW() WHERE id = " (first idt)))
       (is (= 1 (tieturvallisuuspeitto/laske-laskettavat-jaksot db laskenta-aika rajaus)))
       (let [uusi (ffirst (q (str "SELECT muokattu FROM tieturvallisuuden_tarkastuspeitto
                                  WHERE urakka = " urakka-id " AND jakso_alku = '2023-10-01'
-                                 AND tulosversio = 2")))]
+                                 AND laskentaversio = 1")))]
         (is (= uusi (peittokartan-laskettu)))
         (is (.after (peittokartan-laskettu) vanha-laskenta)))
       (finally
-        (u (str "DELETE FROM tieturvallisuuden_tarkastuspeitto WHERE urakka = " urakka-id))
+        (tyhjenna-peitto! urakka-id)
         (doseq [id idt]
           (u (str "DELETE FROM tarkastus WHERE id = " id)))))))
 
-(deftest samanaikaiset-tulosversiot-saavat-perakkaiset-numerot
-  (let [db (:db jarjestelma)
-        urakka-id (hae-raahen-maanteiden-hoitourakan-2023-2028-id)
-        luoja (hae-kayttajan-id-kayttajanimella "Integraatio")
-        jakso-alku #inst "2023-10-01T00:00:00.000-00:00"
-        jakso-loppu #inst "2023-10-15T00:00:00.000-00:00"
-        laskettu-tulos (first (q/laske-urakan-jakso db {:urakka_id urakka-id
-                                                        :jakso_alku jakso-alku
-                                                        :jakso_loppu jakso-loppu
-                                                        :karttageometriat false}))
-        tulos (merge laskettu-tulos
-                     {:laskentaversio 1
-                      :jakso_alku jakso-alku
-                      :jakso_loppu jakso-loppu
-                      :urakka_id urakka-id
-                      :luoja luoja})
-        tallenna! #(q/tallenna-urakan-jakso! % tulos)
-        odottava (atom nil)
-        versiot #(mapv :tulosversio
-                   (q-map (str "SELECT tulosversio FROM tieturvallisuuden_tarkastuspeitto
-                                WHERE urakka = " urakka-id "
-                                ORDER BY tulosversio")))]
-    (try
-      (tallenna! db)
-      (jdbc/with-db-transaction [yhteys db]
-        (tallenna! yhteys)
-        ;; Toinen yhteys odottaa ensimmäisen transaktion committia eikä saa samaa versionumeroa.
-        (let [toinen (future (tallenna! db))]
-          (is (= ::odottaa (deref toinen 500 ::odottaa)))
-          (reset! odottava toinen)))
-      (is (= 1 (deref @odottava 10000 ::aikakatkaisu)))
-      (is (= [1 2 3] (versiot)))
-      (finally
-        (u (str "DELETE FROM tieturvallisuuden_tarkastuspeitto WHERE urakka = " urakka-id))))))
-
-(deftest siirto-sailyttaa-molempien-jaksojen-tulosversiot-ja-poiston-jalkeen
+(deftest siirto-sailyttaa-edelliset-tulokset-historiassa-ja-poiston-jalkeen
   (let [db (:db jarjestelma)
         urakka-id (hae-raahen-maanteiden-hoitourakan-2023-2028-id)
         luoja (hae-kayttajan-id-kayttajanimella "Integraatio")
@@ -563,30 +546,30 @@
         rajaus {:urakka-id urakka-id :hoitokauden-alkuvuosi 2023}
         yoajon-rajaus (assoc rajaus :yoajon-alku #inst "2023-10-31T00:00:00.000-00:00")
         idt (luo-peittoajon-testitarkastukset! urakka-id luoja)
-        jakson-tarkastusmaarat (fn [jakso-alku]
-                                 (mapv :tarkastuksia
-                                   (q-map (str "SELECT tarkastuksia FROM tieturvallisuuden_tarkastuspeitto
-                                                WHERE urakka = " urakka-id
-                                               " AND jakso_alku = DATE '" jakso-alku "'
-                                                ORDER BY tulosversio"))))]
+        historia (fn [jakso-alku] (historia-tarkastusmaarat urakka-id jakso-alku))
+        voimassa (fn [jakso-alku] (voimassa-tarkastusmaarat urakka-id jakso-alku))]
     (try
       (is (= 2 (tieturvallisuuspeitto/laske-laskettavat-jaksot db laskenta-aika rajaus)))
       (u (str "UPDATE tarkastus SET aika = '2023-10-16', muokattu = NOW() WHERE id = " (second idt)))
       (is (= 2 (tieturvallisuuspeitto/laske-laskettavat-jaksot db laskenta-aika yoajon-rajaus)))
-      ;; Siirto: molemmat jaksot saavat uuden version, vanha versio säilyy.
-      (is (= [2 1] (jakson-tarkastusmaarat "2023-10-01")))
-      (is (= [0 1] (jakson-tarkastusmaarat "2023-10-15")))
+      ;; Siirto: molemmat jaksot päivittyvät, edelliset tulokset säilyvät historiassa.
+      (is (= [1] (voimassa "2023-10-01")))
+      (is (= [1] (voimassa "2023-10-15")))
+      (is (= [2] (historia "2023-10-01")))
+      (is (= [0] (historia "2023-10-15")))
       (u (str "UPDATE tarkastus SET poistettu = TRUE, muokattu = NOW() WHERE id = " (first idt)))
       (is (= 1 (tieturvallisuuspeitto/laske-laskettavat-jaksot db laskenta-aika yoajon-rajaus)))
-      ;; Poiston jälkeen aiemmat versiot ovat edelleen tallessa.
-      (is (= [2 1 0] (jakson-tarkastusmaarat "2023-10-01")))
-      (is (= [0 1] (jakson-tarkastusmaarat "2023-10-15")))
+      ;; Poiston jälkeen aiemmat tulokset ovat edelleen tallessa.
+      (is (= [0] (voimassa "2023-10-01")))
+      (is (= [2 1] (historia "2023-10-01")))
+      (is (= [1] (voimassa "2023-10-15")))
+      (is (= [0] (historia "2023-10-15")))
       (finally
-        (u (str "DELETE FROM tieturvallisuuden_tarkastuspeitto WHERE urakka = " urakka-id))
+        (tyhjenna-peitto! urakka-id)
         (doseq [id idt]
           (u (str "DELETE FROM tarkastus WHERE id = " id)))))))
 
-(deftest epaonnistunut-tallennus-ei-jata-tulosversiota-kantaan
+(deftest epaonnistunut-tallennus-ei-jata-tulosta-kantaan
   (let [db (:db jarjestelma)
         urakka-id (hae-raahen-maanteiden-hoitourakan-2023-2028-id)
         luoja (hae-kayttajan-id-kayttajanimella "Integraatio")
@@ -602,16 +585,93 @@
                       :jakso_loppu jakso-loppu
                       :urakka_id urakka-id
                       :luoja luoja})
-        versiot #(mapv :tulosversio
-                   (q-map (str "SELECT tulosversio FROM tieturvallisuuden_tarkastuspeitto
-                                WHERE urakka = " urakka-id "
-                                ORDER BY tulosversio")))]
+        laskentaversiot #(mapv :laskentaversio
+                               (q-map (str "SELECT laskentaversio FROM tieturvallisuuden_tarkastuspeitto
+                                        WHERE urakka = " urakka-id)))]
     (try
       (q/tallenna-urakan-jakso! db tulos)
-      (is (= [1] (versiot)))
-      ;; Virheellinen tiiviste rikkoo tarkistuksen: rivi ei saa jäädä kantaan eikä versiota kasvaa.
+      (is (= [1] (laskentaversiot)))
+      ;; Virheellinen tiiviste rikkoo tarkistuksen: rivi ei saa jäädä kantaan eikä historiaan tule riviä.
       (is (thrown? Exception
-            (q/tallenna-urakan-jakso! db (assoc tulos :tarkastusten_tiiviste "virheellinen"))))
-      (is (= [1] (versiot)))
+                   (q/tallenna-urakan-jakso! db (assoc tulos :tarkastusten_tiiviste "virheellinen"))))
+      (is (= [1] (laskentaversiot)))
+      (is (empty? (historia-tarkastusmaarat urakka-id "2023-10-01")))
       (finally
-        (u (str "DELETE FROM tieturvallisuuden_tarkastuspeitto WHERE urakka = " urakka-id))))))
+        (tyhjenna-peitto! urakka-id)))))
+
+(deftest on-conflict-kirjoitus-muuttumattomalla-ja-muuttuvalla-datalla
+  (let [db (:db jarjestelma)
+        urakka-id (hae-raahen-maanteiden-hoitourakan-2023-2028-id)
+        luoja (hae-kayttajan-id-kayttajanimella "Integraatio")
+        jakso-alku #inst "2023-10-01T00:00:00.000-00:00"
+        jakso-loppu #inst "2023-10-15T00:00:00.000-00:00"
+        laskettu-tulos (first (q/laske-urakan-jakso db {:urakka_id urakka-id
+                                                        :jakso_alku jakso-alku
+                                                        :jakso_loppu jakso-loppu
+                                                        :karttageometriat false}))
+        tulos (merge laskettu-tulos
+                     {:laskentaversio 1
+                      :jakso_alku jakso-alku
+                      :jakso_loppu jakso-loppu
+                      :urakka_id urakka-id
+                      :luoja luoja})
+        muokattu #(:muokattu (first (q-map (str "SELECT muokattu FROM tieturvallisuuden_tarkastuspeitto
+                                                 WHERE urakka = " urakka-id " AND laskentaversio = 1"))))]
+    (try
+      (tyhjenna-peitto! urakka-id)
+      (q/tallenna-urakan-jakso! db tulos)
+      (let [alku (muokattu)]
+        (Thread/sleep 20)
+        ;; Muuttumaton data: muokattu (laskennan aika) päivittyy, mutta historiariviä ei synny.
+        (q/tallenna-urakan-jakso! db tulos)
+        (is (not= alku (muokattu)) "Muuttumaton ajo päivittää laskennan ajan")
+        (is (empty? (historia-kaikki urakka-id)))
+        (Thread/sleep 20)
+        ;; Muuttunut data: edellinen rivi siirtyy historiaan ja muokattu päivittyy.
+        (q/tallenna-urakan-jakso! db (assoc tulos :tarkastuksia (inc (:tarkastuksia tulos))))
+        (is (not= alku (muokattu)) "Muuttunut ajo päivittää muokattu-ajan")
+        (is (= [(:tarkastuksia tulos)] (historia-kaikki urakka-id))
+            "Edellinen tulos siirtyy historiaan täsmälleen kerran"))
+      (finally
+        (tyhjenna-peitto! urakka-id)))))
+
+(deftest historiakirjoitus-peruuntuu-virheen-sattuessa-samassa-transaktiossa
+  (let [db (:db jarjestelma)
+        urakka-id (hae-raahen-maanteiden-hoitourakan-2023-2028-id)
+        luoja (hae-kayttajan-id-kayttajanimella "Integraatio")
+        jakso-alku #inst "2023-10-01T00:00:00.000-00:00"
+        jakso-loppu #inst "2023-10-15T00:00:00.000-00:00"
+        laskettu-tulos (first (q/laske-urakan-jakso db {:urakka_id urakka-id
+                                                        :jakso_alku jakso-alku
+                                                        :jakso_loppu jakso-loppu
+                                                        :karttageometriat false}))
+        tulos (merge laskettu-tulos
+                     {:laskentaversio 1
+                      :jakso_alku jakso-alku
+                      :jakso_loppu jakso-loppu
+                      :urakka_id urakka-id
+                      :luoja luoja})
+        alkuperainen (:tarkastuksia tulos)
+        historia-sisalla (atom nil)]
+    (try
+      (tyhjenna-peitto! urakka-id)
+      ;; Ensimmäinen tallennus on committoitu, joten rollbackin kohde on olemassa.
+      (q/tallenna-urakan-jakso! db tulos)
+      (is (thrown? Exception
+                   (jdbc/with-db-transaction [yhteys db]
+              ;; Muutos laukaisee triggerin: edellinen tulos kirjoittuu historiaan transaktion sisällä.
+                     (q/tallenna-urakan-jakso! yhteys (assoc tulos :tarkastuksia (inc alkuperainen)))
+                     (reset! historia-sisalla
+                             (mapv :tarkastuksia
+                                   (jdbc/query yhteys [(str "SELECT tarkastuksia FROM tieturvallisuuden_tarkastuspeitto_historia
+                                                      WHERE urakka = " urakka-id " ORDER BY historia_id")])))
+                     (throw (Exception. "Simuloitu virhe myöhemmässä vaiheessa")))))
+      (is (= [alkuperainen] @historia-sisalla) "Trigger kirjoitti historian transaktion sisällä")
+      (is (= [alkuperainen] (mapv :tarkastuksia
+                                  (q-map (str "SELECT tarkastuksia FROM tieturvallisuuden_tarkastuspeitto
+                                               WHERE urakka = " urakka-id))))
+          "Voimassa oleva rivi palautuu ennalleen")
+      (is (empty? (historia-kaikki urakka-id))
+          "Historiarivi peruutettiin samassa rollbackissa")
+      (finally
+        (tyhjenna-peitto! urakka-id)))))
