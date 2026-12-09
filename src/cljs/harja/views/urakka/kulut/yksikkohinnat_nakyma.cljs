@@ -225,7 +225,7 @@
                     :solun-luokka solun-luokka-fn}
 
                    {:otsikko "Tehtävä"
-                    :leveys "63%"
+                    :leveys "53%"
                     :nimi :tehtavan_nimi
                     :hae identity
                     :solun-luokka solun-luokka-fn
@@ -277,7 +277,7 @@
                     :varoita [[:ei-tyhja "Anna arvo"]]}
 
                    {:otsikko "Hinta ilman indeksikorjausta\u2028€ / yksikkö"
-                    :leveys "10%"
+                    :leveys "15%"
                     :nimi :yksikkohinta
                     :tasaa :oikea
                     :tyyppi :numero
@@ -293,24 +293,25 @@
                       [:div.indeksikorjattu-yksikkohinta
                        [:span.indeksikorjattu-yksikkohinta-otsikko
                         "Indeksikorjattu hinta\u2028€ / yksikkö"]
-                       [:button.indeksikorjattu-yksikkohinta-ikoni
-                        {:type "button"
-                         :title "Indeksikorjatun hinnan laskeminen"
-                         :aria-label "Indeksikorjatun hinnan laskeminen"
-                         :on-click
-                         (fn [_]
-                           (modal/nayta!
-                             {:otsikko "Indeksikorjatun hinnan laskeminen"
-                              :footer [napit/sulje #(modal/piilota!)]
-                              :modal-luokka "harja-modal-keskitetty-leveampi"
-                              :luokka "modal-dialog-keskitetty-leveampi"}
-                             [:div
-                              [:p "Ensimmäisenä urakkavuotena ei tehdä indeksikorjausta."]
-                              [:p "Indeksikorjaus tehdään aina 2. urakkavuodesta lähtien urakkavuoden ensimmäisenä päivänä 1.10. käyttäen seuraavaa laskukaavaa:"]
-                              [:p "Indeksikorjattuhinta = alkuperäinen hinta × (vertailukuukauden indeksiluku / perusluku)"]
-                              [:p "Tässä urakassa on käytössä " urakan-indeksi (when urakan-perusluku (str ", jonka perusluku on " urakan-perusluku)) "."]]))}
-                        (ikonit/nelio-info)]])
-                    :leveys "10%"
+                       (when tallennustila?
+                         [:button.indeksikorjattu-yksikkohinta-ikoni
+                          {:type "button"
+                           :title "Indeksikorjatun hinnan laskeminen"
+                           :aria-label "Indeksikorjatun hinnan laskeminen"
+                           :on-click
+                           (fn [_]
+                             (modal/nayta!
+                               {:otsikko "Indeksikorjatun hinnan laskeminen"
+                                :footer [napit/sulje #(modal/piilota!)]
+                                :modal-luokka "harja-modal-keskitetty-leveampi"
+                                :luokka "modal-dialog-keskitetty-leveampi"}
+                               [:div
+                                [:p "Ensimmäisenä urakkavuotena ei tehdä indeksikorjausta."]
+                                [:p "Indeksikorjaus tehdään aina 2. urakkavuodesta lähtien urakkavuoden ensimmäisenä päivänä 1.10. käyttäen seuraavaa laskukaavaa:"]
+                                [:p "Indeksikorjattuhinta = alkuperäinen hinta × (vertailukuukauden indeksiluku / perusluku)"]
+                                [:p "Tässä urakassa on käytössä " urakan-indeksi (when urakan-perusluku (str ", jonka perusluku on " urakan-perusluku)) "."]]))}
+                          (ikonit/nelio-info)])])
+                    :leveys "15%"
                     :nimi :indeksikorjattu_yksikkohinta
                     :tyyppi :numero
                     :solun-luokka solun-luokka-fn
