@@ -73,6 +73,31 @@
                :tieturvallisuuspeitto_tarkka_pituus nil}]
              :tieturvallisuuspeitto_tarkka_pituus)))))
 
+(deftest tyhjat-jaksot-summautuvat-yhteenvetoon
+  (testing "Osittain tyhjien urakoiden jaksot näkyvät yhteenvedossa"
+    (is (= {:tyhjia-jaksoja 2}
+           (urakkatilanne/tyhjia-jaksoja-yhteenveto
+             [{:tieturvallisuuspeitto_tyhjia_jaksoja 1}
+              {:tieturvallisuuspeitto_tyhjia_jaksoja 1}]))))
+  (testing "Puuttuvat tyhjät jaksot eivät muutu nollaksi"
+    (is (= {:tyhjia-jaksoja 0}
+           (urakkatilanne/tyhjia-jaksoja-yhteenveto
+             [{:tieturvallisuuspeitto_tyhjia_jaksoja 0}
+              {:tieturvallisuuspeitto_tyhjia_jaksoja nil}]))))
+  (testing "Huomautus näytetään vain, kun osa jaksoista on tyhjiä"
+    (is (true? (urakkatilanne/osittain-tyhjia?
+                 [{:tieturvallisuuspeitto_tyhjia_jaksoja 1
+                   :tieturvallisuuspeitto_jaksoja 2}])))
+    (testing "Kaikki jaksot tyhjiä -> ei mixed-period-huomautusta"
+      (is (false? (urakkatilanne/osittain-tyhjia?
+                    [{:tieturvallisuuspeitto_tyhjia_jaksoja 2
+                      :tieturvallisuuspeitto_jaksoja 2}
+                     {:tieturvallisuuspeitto_tyhjia_jaksoja 1
+                      :tieturvallisuuspeitto_jaksoja 1}]))))
+    (is (false? (urakkatilanne/osittain-tyhjia?
+                  [{:tieturvallisuuspeitto_tyhjia_jaksoja 0
+                    :tieturvallisuuspeitto_jaksoja 2}])))))
+
 (deftest peittokartan-jaksot-ovat-valitun-urakan-aikajarjestyksessa
   (is (= [#inst "2025-10-01T00:00:00.000-00:00"
           #inst "2025-10-15T00:00:00.000-00:00"]
