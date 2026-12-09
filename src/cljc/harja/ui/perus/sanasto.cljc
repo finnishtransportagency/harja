@@ -49,6 +49,16 @@
                    :less "sanasto.less"
                    :arvot #{:alku :keskelle :loppu}
                    :oletus :alku}
+   :paatasaus {:kuvaus "Vaakasuuntainen tasaus lasten välillä: alku, keskelle, loppu tai välein."
+               :omistaja :jaettu
+               :less "sanasto.less"
+               :arvot #{:alku :keskelle :loppu :valiin}
+               :oletus :alku}
+   :ristitasaus {:kuvaus "Pystysuuntainen tasaus rivin sisällä: alku, keskelle, loppu tai venytä."
+                 :omistaja :jaettu
+                 :less "sanasto.less"
+                 :arvot #{:alku :keskelle :loppu :venyta}
+                 :oletus :keskelle}
    :ruudukkojako {:kuvaus "Ruudukon sarakejako: tasainen tai suhde (esim. 2-1)."
                   :omistaja :jaettu
                   :less "sanasto.less"

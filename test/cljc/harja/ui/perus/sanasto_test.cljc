@@ -96,3 +96,17 @@
       (is (keyword? omistaja) "omistaja on avainsana")
       (is (and (string? less) (not (str/blank? less))) "less on tiedostonimi")
       (is (contains? arvot oletus) "oletus kuuluu arvoihin"))))
+
+(deftest vaaka-tasaukset-ovat-sanastoja
+  (is (= {:arvot #{:alku :keskelle :loppu :valiin}
+          :oletus :alku
+          :less "sanasto.less"}
+         (select-keys (:paatasaus sanasto/sanastot) [:arvot :oletus :less])))
+  (is (= {:arvot #{:alku :keskelle :loppu :venyta}
+          :oletus :keskelle
+          :less "sanasto.less"}
+         (select-keys (:ristitasaus sanasto/sanastot) [:arvot :oletus :less])))
+  (is (= "ui-paatasaus-valiin" (sanasto/luokat :paatasaus :valiin)))
+  (is (= "ui-ristitasaus-venyta" (sanasto/luokat :ristitasaus :venyta)))
+  (is (thrown? #?(:clj AssertionError :cljs js/Error)
+        (sanasto/luokat :paatasaus :venyta))))

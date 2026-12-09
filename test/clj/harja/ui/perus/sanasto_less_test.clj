@@ -22,7 +22,9 @@
    :nappivariantti "nappi"
    :tekstintasaus "ui-tekstintasaus"
    :ruudukkojako "ui-ruudukkojako"
-   :reuna "ui-reuna"})
+   :reuna "ui-reuna"
+   :paatasaus "ui-paatasaus"
+   :ristitasaus "ui-ristitasaus"})
 
 (def ^:private etuliitteen-poikkeukset
   "Luokat, jotka alkavat etuliitteellä mutta eivät ole sanaston arvoja.

@@ -534,11 +534,11 @@
     :bootstrap-tila :ei-riippuvuutta
     :kuvaus "Vaakasuuntainen flex-asettelu, joka omistaa lasten välit, rivityksen ja tasaukset."
     :funktio "harja.ui.perus.layout.vaaka/vaaka"
-    :sanastot {:vali :vali}
+    :sanastot {:vali :vali :tasaus :paatasaus :ristitasaus :ristitasaus}
     :asetukset {:vali {:tyyppi :keyword :pakollinen? false :kuvaus "Lasten väli: :pieni, :keski tai :suuri."}
                 :rivita? {:tyyppi :boolean :pakollinen? false :oletus false :kuvaus "Rivittää lapset seuraavalle riville tilan loppuessa."}
-                :tasaus {:tyyppi :keyword :arvot #{:alku :keskelle :loppu :valiin} :pakollinen? false :oletus :alku :kuvaus "Päätasaus: :alku, :keskelle, :loppu tai :valiin."}
-                :ristitasaus {:tyyppi :keyword :arvot #{:alku :keskelle :loppu :venyta} :pakollinen? false :oletus :keskelle :kuvaus "Ristitasaus: :alku, :keskelle, :loppu tai :venyta."}
+                :tasaus {:tyyppi :keyword :pakollinen? false :kuvaus "Päätasaus: :alku, :keskelle, :loppu tai :valiin."}
+                :ristitasaus {:tyyppi :keyword :pakollinen? false :kuvaus "Ristitasaus: :alku, :keskelle, :loppu tai :venyta."}
                 :data-cy {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "E2E-testien tunniste."}
                 :luokka {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "Lisäluokka."}}}
    {:id :sailio

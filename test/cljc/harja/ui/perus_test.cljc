@@ -167,7 +167,7 @@
                            :ristitasaus :loppu}
                  [:button "Tallenna"]
                  [:button "Peruuta"])]
-    (is (= "ui-vaaka ui-vali-suuri ui-vaaka-rivita ui-vaaka-tasaus-valiin ui-vaaka-ristitasaus-loppu"
+    (is (= "ui-vaaka ui-vali-suuri ui-vaaka-rivita ui-paatasaus-valiin ui-ristitasaus-loppu"
           (:class (attribuutit hiccup))))
     (is (= "toiminnot" (:data-cy (attribuutit hiccup))))
     (is (= [[:button "Tallenna"] [:button "Peruuta"]]
