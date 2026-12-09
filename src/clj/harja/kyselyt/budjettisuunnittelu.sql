@@ -110,6 +110,7 @@ SELECT ut.id,
        ut.indeksikorjaus_vahvistettu                                                          AS "indeksikorjaus-vahvistettu",
        ut.vahvistaja,
        ut.versio,
+       COALESCE(t.summa, 0)                                                                   AS "oikaisut-summa",
        (ut.tavoitehinta_indeksikorjattu + COALESCE(t.summa, 0))                               AS "tavoitehinta-oikaistu",
        (ut.tavoitehinta_indeksikorjattu + COALESCE(t.summa, 0) + -- Tavoitehinta + mahdolliset oikaisut
         COALESCE(hli.hoitokauden_lopun_indeksikorjaus, 0))  -- Hoitovuoden lopun indeksikorjaus
@@ -129,7 +130,7 @@ SELECT ut.id,
        ut.laskutusraja                                                                        AS "laskutusraja",
        ut.laskutusraja_alkuperainen                                                           AS "laskutusraja-alkuperainen",
        (COALESCE(SUM(pmuutokset.summa),0) + COALESCE(SUM(mmuutokset.summa),0)
-           + COALESCE(SUM(jmuutokset.summa), 0))                                             AS "kirjallisesti-sovitut-muutokset",
+           + COALESCE(SUM(jmuutokset.summa), 0))                                              AS "kirjallisesti-sovitut-muutokset",
        SUM(pmuutokset.summa)                                                                  AS "pysyvat-muutokset",
        SUM(mmuutokset.summa)                                                                  AS "muutostyo-muutokset",
        SUM(jmuutokset.summa)                                                                  AS "jjh-muutokset",
