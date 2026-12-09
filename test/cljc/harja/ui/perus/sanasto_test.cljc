@@ -1,5 +1,6 @@
 (ns harja.ui.perus.sanasto-test
-  (:require [clojure.test :refer [deftest is testing]]
+  (:require [clojure.string :as str]
+            [clojure.test :refer [deftest is testing]]
             [harja.ui.perus.sanasto :as sanasto]))
 
 (deftest luokat-validoi-ja-kayttaa-oletusta
@@ -44,25 +45,25 @@
 (deftest savy-ja-kenttaleveys-sanastot
   (is (= {:arvot #{:ei :neutraali :info :varoitus :onnistui :virhe}
           :oletus :ei}
-        (:savy sanasto/sanastot)))
+         (select-keys (:savy sanasto/sanastot) [:arvot :oletus])))
   (is (= {:arvot #{:pieni :keski :suuri :taysi}
           :oletus :suuri}
-        (:sivuleveys sanasto/sanastot)))
+         (select-keys (:sivuleveys sanasto/sanastot) [:arvot :oletus])))
   (is (= {:arvot #{:pieni :keski :suuri :taysi :sisalto}
           :oletus :taysi}
-        (:kenttaleveys sanasto/sanastot)))
+         (select-keys (:kenttaleveys sanasto/sanastot) [:arvot :oletus])))
   (is (= {:arvot #{:alku :keskelle :loppu}
           :oletus :alku}
-        (:tekstintasaus sanasto/sanastot)))
+         (select-keys (:tekstintasaus sanasto/sanastot) [:arvot :oletus])))
   (is (= {:arvot #{:perus :alaotsikko}
           :oletus :perus}
-        (:tekstityyli sanasto/sanastot)))
+         (select-keys (:tekstityyli sanasto/sanastot) [:arvot :oletus])))
   (is (= {:arvot #{:pilleri :tunniste}
           :oletus :pilleri}
-        (:merkkimuoto sanasto/sanastot)))
+         (select-keys (:merkkimuoto sanasto/sanastot) [:arvot :oletus])))
   (is (= {:arvot #{:tasainen :2-1 :7-5 :5-7}
           :oletus :tasainen}
-        (:ruudukkojako sanasto/sanastot))))
+         (select-keys (:ruudukkojako sanasto/sanastot) [:arvot :oletus]))))
 
 (deftest sanastovariaatio-ohjaimet-ovat-vakaita
   (is (= [{:asetus :leveys
@@ -76,3 +77,12 @@
         (sanasto/variaatiot {:savy :savy :leveys :kenttaleveys})))
   (is (thrown? #?(:clj AssertionError :cljs js/Error)
         (sanasto/variaatiot {:leveys :tuntematon}))))
+
+(deftest sanastoilla-on-metadata
+  (doseq [[nimi {:keys [arvot oletus kuvaus omistaja less]}] sanasto/sanastot]
+    (testing (str nimi)
+      (is (string? kuvaus) "kuvaus on merkkijono")
+      (is (not (str/blank? kuvaus)) "kuvaus ei ole tyhjä")
+      (is (keyword? omistaja) "omistaja on avainsana")
+      (is (and (string? less) (not (str/blank? less))) "less on tiedostonimi")
+      (is (contains? arvot oletus) "oletus kuuluu arvoihin"))))

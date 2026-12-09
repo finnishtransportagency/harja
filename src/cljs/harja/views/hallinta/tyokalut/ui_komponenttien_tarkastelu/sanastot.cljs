@@ -23,20 +23,35 @@
               :savy :neutraali
               :muoto :tunniste}])
 
-(defn- sanasto-kortti [sanasto-id {:keys [arvot oletus]} avaa-komponentti!]
+(def ^:private omistaja-tekstit
+  {:jaettu "Jaettu"
+   :komponentti "Komponentti"
+   :legacy "Legacy"})
+
+(defn- omistaja-arvo [sanasto-id omistaja]
+  [:span {:data-cy (str "ui-sanasto-omistaja-" (name sanasto-id))}
+   (get omistaja-tekstit omistaja (name omistaja))])
+
+(defn- less-arvo [sanasto-id less]
+  [:span {:data-cy (str "ui-sanasto-less-" (name sanasto-id))}
+   less])
+
+(defn- sanasto-kortti [sanasto-id {:keys [arvot oletus kuvaus omistaja less]} avaa-komponentti!]
   (let [komponentit (komponentit-kayttavat sanasto-id)
         id (str "ui-sanasto-" (name sanasto-id))]
     [ui/kortti {:id id
                 :otsikko (nimi sanasto-id)
                 :otsikkotaso 3
-                :kuvaus (str "Jaettu sanasto :" (name sanasto-id))
+                :kuvaus kuvaus
                 :merkki {:teksti (str (count komponentit) " komponenttia")
                          :savy (if (seq komponentit) :onnistui :varoitus)}
                 :data-cy id}
      [ui/pino {:vali :pieni}
       [ui/tekstirooli {:teksti "Oletusarvo ja sallitut arvot"
                        :tyyli :alaotsikko}]
-      [ui/tietolista {:rivit [{:otsikko "Oletus" :arvo [:code (str ":" (name oletus))]}
+      [ui/tietolista {:rivit [{:otsikko "Omistaja" :arvo [omistaja-arvo sanasto-id omistaja]}
+                               {:otsikko "LESS" :arvo [less-arvo sanasto-id less]}
+                               {:otsikko "Oletus" :arvo [:code (str ":" (name oletus))]}
                                {:otsikko "Arvoja" :arvo (count arvot)}]
                       :tiivis? true
                       :data-cy (str id "-tiedot")}]

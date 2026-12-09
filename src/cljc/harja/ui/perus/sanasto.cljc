@@ -3,24 +3,51 @@
   (:require [clojure.string :as str]))
 
 (def sanastot
-  {:vali {:arvot #{:pieni :keski :suuri}
-           :oletus :keski}
-   :sivuleveys {:arvot #{:pieni :keski :suuri :taysi}
+  {:vali {:kuvaus "Komponenttien ja ryhmien välin askel (8/16/24 px)."
+          :omistaja :jaettu
+          :less "sanasto.less"
+          :arvot #{:pieni :keski :suuri}
+          :oletus :keski}
+   :sivuleveys {:kuvaus "Sailion leveys: pieni, keski, suuri tai täysi."
+                :omistaja :jaettu
+                :less "sailio.less"
+                :arvot #{:pieni :keski :suuri :taysi}
                 :oletus :suuri}
-   :savy {:arvot #{:ei :neutraali :info :varoitus :onnistui :virhe}
+   :savy {:kuvaus "Komponentin tilan väri: ei, neutraali, info, varoitus, onnistui tai virhe."
+          :omistaja :jaettu
+          :less "sanasto.less"
+          :arvot #{:ei :neutraali :info :varoitus :onnistui :virhe}
           :oletus :ei}
-   :kenttaleveys {:arvot #{:pieni :keski :suuri :sisalto :taysi}
+   :kenttaleveys {:kuvaus "Kentän leveys: pieni, keski, suuri, sisältö tai täysi."
+                  :omistaja :jaettu
+                  :less "sanasto.less"
+                  :arvot #{:pieni :keski :suuri :sisalto :taysi}
                   :oletus :taysi}
-   :tekstityyli {:arvot #{:perus :alaotsikko}
+   :tekstityyli {:kuvaus "Tekstin tyyli: perus tai alaotsikko."
+                 :omistaja :jaettu
+                 :less "sanasto.less"
+                 :arvot #{:perus :alaotsikko}
                  :oletus :perus}
-   :merkkimuoto {:arvot #{:pilleri :tunniste}
+   :merkkimuoto {:kuvaus "Merkin muoto: pilleri tai tunniste."
+                 :omistaja :jaettu
+                 :less "sanasto.less"
+                 :arvot #{:pilleri :tunniste}
                  :oletus :pilleri}
    ;; Nappivariantit kääntyvät nykyisiksi nappi-luokiksi: (luokat "nappi" :nappivariantti :myonteinen).
-   :nappivariantti {:arvot #{:ensisijainen :toissijainen :reunaton :myonteinen :kielteinen :varoitus}
+   :nappivariantti {:kuvaus "Napin väri ja tyyli. Legacy-silta, jota ei ole vielä portattu."
+                    :omistaja :legacy
+                    :less "napit.less"
+                    :arvot #{:ensisijainen :toissijainen :reunaton :myonteinen :kielteinen :varoitus}
                     :oletus :ensisijainen}
-   :tekstintasaus {:arvot #{:alku :keskelle :loppu}
+   :tekstintasaus {:kuvaus "Tekstin vaakatasaus: alku, keskelle tai loppu."
+                   :omistaja :jaettu
+                   :less "sanasto.less"
+                   :arvot #{:alku :keskelle :loppu}
                    :oletus :alku}
-   :ruudukkojako {:arvot #{:tasainen :2-1 :5-7 :7-5}
+   :ruudukkojako {:kuvaus "Ruudukon sarakejako: tasainen tai suhde (esim. 2-1)."
+                  :omistaja :jaettu
+                  :less "sanasto.less"
+                  :arvot #{:tasainen :2-1 :5-7 :7-5}
                   :oletus :tasainen}})
 
 (defn variaatiot

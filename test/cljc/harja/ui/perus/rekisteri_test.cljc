@@ -58,34 +58,45 @@
   (is (= :nappi (:id (rekisteri/hae :nappi))))
   (is (nil? (rekisteri/hae :ei-ole))))
 
-(deftest rekisterin-sanastot-vastaavat-yhteisia-sanastoja
-  (let [odotetut {:pino {:vali :vali}
-                  :vaaka {:vali :vali}
-                  :sailio {:leveys :sivuleveys
-                           :sisareuna :vali}
-                  :osio {:vali :vali}
-                  :ruudukko {:vali :vali
-                             :jako :ruudukkojako}
-                  :kortti {:savy :savy
-                           :reuna :savy}
-                  :tekstirooli {:tyyli :tekstityyli}
-                  :laatikko {:savy :savy
-                             :reuna :savy
-                             :sisennys :vali
-                             :leveys :kenttaleveys}
-                  :merkki {:savy :savy
-                           :muoto :merkkimuoto}
-                  :suodatin {:leveys :kenttaleveys}
-                  :kenttaryhma {:leveys :kenttaleveys}}]
-    (doseq [[komponentti-id kaytetyt-sanastot] odotetut
-            :let [komponentti (rekisteri/hae komponentti-id)]]
-      (is (= kaytetyt-sanastot (:sanastot komponentti)))
-      (doseq [[asetus sanasto-id] kaytetyt-sanastot
-              :let [{:keys [arvot oletus]} (get sanasto/sanastot sanasto-id)]]
-        (is (= arvot (get-in komponentti [:asetukset asetus :arvot])))
-        (is (= oletus (get-in komponentti [:asetukset asetus :oletus])))
-        (is (= (str "ui-" (name sanasto-id) "-" (name oletus))
-               (sanasto/luokat sanasto-id)))))))
+(defn- puuttuvat-sanastoviitteet
+  "Asetukset, joiden inline :arvot vastaa sanastoa, mutta joita ei ole viitattu :sanastot-kentässä."
+  [komponentit]
+  (for [{:keys [id sanastot asetukset]} komponentit
+        [asetus {:keys [arvot]}] asetukset
+        :when arvot
+        :let [osumat (set (for [[sanasto-id {sanasto-arvot :arvot}] sanasto/sanastot
+                                :when (= sanasto-arvot arvot)]
+                            sanasto-id))]
+        :when (and (seq osumat) (not (contains? osumat (get sanastot asetus))))]
+    [id asetus osumat]))
+
+(deftest rekisterin-sanastoviitteet-johdetaan-sanastosta
+  (doseq [{:keys [id sanastot]} rekisteri/komponentit
+          [asetus sanasto-id] sanastot
+          :let [{:keys [arvot oletus]} (get sanasto/sanastot sanasto-id)
+                asetuksen-maaritys (get-in (rekisteri/hae id) [:asetukset asetus])]]
+    (is (= arvot (:arvot asetuksen-maaritys)))
+    ;; :nappivariantti on nimetty poikkeus (D6): sen oletus ei ole rekisterissä.
+    (when-not (= :nappivariantti sanasto-id)
+      (is (= oletus (:oletus asetuksen-maaritys)))
+      (is (= (str "ui-" (name sanasto-id) "-" (name oletus))
+             (sanasto/luokat sanasto-id))))))
+
+(deftest rekisterissa-ei-ole-sanastoa-kopioivia-inline-arvoja-ilman-viitetta
+  (is (empty? (puuttuvat-sanastoviitteet rekisteri/komponentit)))
+  (is (= [[:testi :vali #{:vali}]]
+         (vec (puuttuvat-sanastoviitteet
+                [{:id :testi
+                  :sanastot {}
+                  :asetukset {:vali {:arvot #{:pieni :keski :suuri}}}}])))))
+
+(deftest sanastoviitteet-osoittavat-olemassaoleviin-sanastoihin
+  (let [viitatut (set (for [{:keys [sanastot]} rekisteri/komponentit
+                            sanasto-id (vals sanastot)]
+                        sanasto-id))]
+    (is (every? #(contains? sanasto/sanastot %) viitatut))
+    (is (= (set (keys sanasto/sanastot)) viitatut)
+      "jokainen sanasto on käytössä vähintään yhdessä komponentissa")))
 
 (deftest simulaattorin-ikonit-ovat-johdettu-yhteinen-tunnusjoukko
   (doseq [id [:ikoni-ja-teksti :nappi :linkki :info-laatikko]]
