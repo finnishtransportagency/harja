@@ -8,6 +8,6 @@
   Väli on nimetty tokeni `:pieni`, `:keski` tai `:suuri`."
   [{:keys [data-cy luokka vali]
     :or {vali :keski}} & lapset]
-  (into [:div {:class (apurit/luokat "ui-pino" (sanasto/luokat :vali vali) luokka)
+  (into [:div {:class (apurit/luokat "ui-pino" (sanasto/luokka :vali vali) luokka)
                :data-cy data-cy}]
     lapset))

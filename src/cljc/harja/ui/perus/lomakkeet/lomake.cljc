@@ -11,7 +11,7 @@
          (fn? submit-fn)]}
   (let [otsikko-id (when otsikko (str id "-otsikko"))
         alku [:form {:id id
-                     :class (apurit/luokat "ui-lomake" (sanasto/luokat :vali vali) luokka)
+                     :class (apurit/luokat "ui-lomake" (sanasto/luokka :vali vali) luokka)
                      :data-cy (or data-cy id)
                      :aria-labelledby otsikko-id
                      :on-submit (fn [tapahtuma]

@@ -10,7 +10,7 @@
                                           :sisennys :vali
                                           :leveys :kenttaleveys}
                            asetukset)
-                         (sanasto/luokat :reuna reuna)
+                         (sanasto/luokka :reuna reuna)
                          luokka)
                :data-cy data-cy}]
     sisalto))

@@ -161,7 +161,7 @@
                              (when @naulattu? "nappi-naulattu ")
                              (when ikoninappi? "nappi-ikoni ")
                              (when variantti
-                               (str (sanasto/luokat "nappi" :nappivariantti variantti) " "))
+                               (str (sanasto/nappi-luokka variantti) " "))
                              luokka)
              :tab-index tabindex
              :aria-label (or aria-label

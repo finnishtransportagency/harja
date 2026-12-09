@@ -80,11 +80,11 @@
     (when-not (= :nappivariantti sanasto-id)
       (is (= oletus (:oletus asetuksen-maaritys)))
       (is (= (str "ui-" (name sanasto-id) "-" (name oletus))
-             (sanasto/luokat sanasto-id))))))
+             (sanasto/luokka sanasto-id))))))
 
 (deftest rekisterissa-ei-ole-sanastoa-kopioivia-inline-arvoja-ilman-viitetta
   (is (empty? (puuttuvat-sanastoviitteet rekisteri/komponentit)))
-  (is (= [[:testi :vali #{:vali}]]
+  (is (= [[:testi :vali #{:vali :otsikkoleveys}]]
          (vec (puuttuvat-sanastoviitteet
                 [{:id :testi
                   :sanastot {}

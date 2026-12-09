@@ -11,7 +11,7 @@
   (into [:div {:class (apurit/luokat "ui-ruudukko"
                          (str "ui-ruudukko-palstoja-" palstoja)
                          (sanasto/luokat {:jako :ruudukkojako} asetukset)
-                         (sanasto/luokat :vali vali)
+                         (sanasto/luokka :vali vali)
                          luokka)
                :data-cy data-cy}]
     lapset))

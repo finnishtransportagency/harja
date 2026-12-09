@@ -13,7 +13,7 @@
   (let [otsikko-id (str id "-otsikko")
         otsikkotagi (keyword (str "h" otsikkotaso))]
     [:section {:id id
-               :class (apurit/luokat "ui-osio" (sanasto/luokat :vali vali) luokka)
+               :class (apurit/luokat "ui-osio" (sanasto/luokka :vali vali) luokka)
                :aria-labelledby otsikko-id
                :data-cy (or data-cy id)}
      [otsikkotagi {:id otsikko-id :class "ui-osio-otsikko"} otsikko]

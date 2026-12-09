@@ -5,24 +5,23 @@
 
 (deftest luokat-validoi-ja-kayttaa-oletusta
   (testing "jaettu luokka käyttää oletusta"
-    (is (= "ui-vali-keski" (sanasto/luokat :vali)))
-    (is (= "ui-sivuleveys-suuri" (sanasto/luokat :sivuleveys)))
+    (is (= "ui-vali-keski" (sanasto/luokka :vali)))
+    (is (= "ui-sivuleveys-suuri" (sanasto/luokka :sivuleveys)))
     (is (= "ui-savy-ei ui-kenttaleveys-taysi"
            (sanasto/luokat {:savy :savy :leveys :kenttaleveys} {}))))
   (testing "annetun arvon luokka palautetaan"
-    (is (= "ui-vali-pieni" (sanasto/luokat :vali :pieni)))
-    (is (= "ui-sailio-leveys-keski"
-           (sanasto/luokat "ui-sailio-leveys" :sivuleveys :keski)))
+    (is (= "ui-vali-pieni" (sanasto/luokka :vali :pieni)))
+    (is (= "ui-sivuleveys-keski" (sanasto/luokka :sivuleveys :keski)))
     (is (= "ui-savy-info ui-kenttaleveys-pieni"
            (sanasto/luokat {:savy :savy :leveys :kenttaleveys}
              {:savy :info :leveys :pieni})))
     (is (= "ui-kenttaleveys-sisalto"
-           (sanasto/luokat :kenttaleveys :sisalto))))
+           (sanasto/luokka :kenttaleveys :sisalto))))
   (testing "tuntematon sanasto tai arvo hylätään"
     (is (thrown? #?(:clj AssertionError :cljs js/Error)
-          (sanasto/luokat :vali :massiivinen)))
+          (sanasto/luokka :vali :massiivinen)))
     (is (thrown? #?(:clj AssertionError :cljs js/Error)
-          (sanasto/luokat :tuntematon :pieni)))
+          (sanasto/luokka :tuntematon :pieni)))
     (is (thrown? #?(:clj AssertionError :cljs js/Error)
           (sanasto/luokat {:savy :savy} {:savy :ei-tama})))))
 
@@ -36,11 +35,11 @@
             :varoitus "nappi-varoitus"}
           (into {}
             (map (fn [variantti]
-                   [variantti (sanasto/luokat "nappi" :nappivariantti variantti)]))
+                   [variantti (sanasto/nappi-luokka variantti)]))
             (get-in sanasto/sanastot [:nappivariantti :arvot])))))
   (testing "tuntematon variantti hylätään"
     (is (thrown? #?(:clj AssertionError :cljs js/Error)
-          (sanasto/luokat "nappi" :nappivariantti :pilla)))))
+          (sanasto/nappi-luokka :pilla)))))
 
 (deftest savy-ja-kenttaleveys-sanastot
   (is (= {:arvot #{:ei :neutraali :info :varoitus :onnistui :virhe}
@@ -70,10 +69,10 @@
           :oletus :ei
           :less "sanasto.less"}
          (select-keys (:reuna sanasto/sanastot) [:arvot :oletus :less])))
-  (is (= "ui-reuna-info" (sanasto/luokat :reuna :info)))
-  (is (= "ui-reuna-ei" (sanasto/luokat :reuna)))
+  (is (= "ui-reuna-info" (sanasto/luokka :reuna :info)))
+  (is (= "ui-reuna-ei" (sanasto/luokka :reuna)))
   (is (thrown? #?(:clj AssertionError :cljs js/Error)
-        (sanasto/luokat :reuna :pilla))))
+        (sanasto/luokka :reuna :pilla))))
 
 (deftest sanastovariaatio-ohjaimet-ovat-vakaita
   (is (= [{:asetus :leveys
@@ -106,13 +105,13 @@
           :oletus :keskelle
           :less "sanasto.less"}
          (select-keys (:ristitasaus sanasto/sanastot) [:arvot :oletus :less])))
-  (is (= "ui-paatasaus-valiin" (sanasto/luokat :paatasaus :valiin)))
-  (is (= "ui-ristitasaus-venyta" (sanasto/luokat :ristitasaus :venyta)))
+  (is (= "ui-paatasaus-valiin" (sanasto/luokka :paatasaus :valiin)))
+  (is (= "ui-ristitasaus-venyta" (sanasto/luokka :ristitasaus :venyta)))
   (is (thrown? #?(:clj AssertionError :cljs js/Error)
-        (sanasto/luokat :paatasaus :venyta))))
+        (sanasto/luokka :paatasaus :venyta))))
 
 (deftest otsikkoleveys-on-sanasto
   (testing "tietolistan otsikkoleveys käyttää sanastoa, oletus keski"
     (is (= {:arvot #{:pieni :keski :suuri} :oletus :keski}
            (select-keys (get sanasto/sanastot :otsikkoleveys) [:arvot :oletus])))
-    (is (= "ui-otsikkoleveys-suuri" (sanasto/luokat "ui-otsikkoleveys" :otsikkoleveys :suuri)))))
+    (is (= "ui-otsikkoleveys-suuri" (sanasto/luokka :otsikkoleveys :suuri)))))

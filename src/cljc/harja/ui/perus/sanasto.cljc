@@ -90,18 +90,23 @@
     (assert (contains? arvot arvo) (str "Tuntematon arvo sanastolle " sanasto ": " arvo))
     arvo))
 
-(defn luokat
-  "Palauttaa sanaston CSS-luokan. Arvon puuttuessa käytetään sanaston oletusta.
-
-  Kolmiargumenttinen muoto säilyttää komponentin nykyisen luokkaetuliitteen."
+(defn luokka
+  "Palauttaa yhden sanaston CSS-luokan. Arvon puuttuessa käytetään sanaston oletusta."
   ([sanasto]
-   (luokat sanasto nil))
+   (luokka sanasto nil))
   ([sanasto annettu-arvo]
-   (if (map? sanasto)
-     (->> sanasto
-       (map (fn [[asetus sanasto-id]]
-              (luokat sanasto-id (get annettu-arvo asetus))))
-       (str/join " "))
-     (str "ui-" (name sanasto) "-" (name (arvo sanasto annettu-arvo)))))
-  ([luokka-etuliite sanasto annettu-arvo]
-   (str luokka-etuliite "-" (name (arvo sanasto annettu-arvo)))))
+   (str "ui-" (name sanasto) "-" (name (arvo sanasto annettu-arvo)))))
+
+(defn luokat
+  "Palauttaa useamman sanaston luokat välilyönnillä erotettuna.
+  `sanastot` on kartta asetus → sanasto ja `asetukset` kartta asetus → annettu arvo."
+  [sanastot asetukset]
+  (->> sanastot
+    (map (fn [[asetus sanasto]]
+           (luokka sanasto (get asetukset asetus))))
+    (str/join " ")))
+
+(defn nappi-luokka
+  "Palauttaa napin variantin CSS-luokan."
+  [variantti]
+  (str "nappi-" (name (arvo :nappivariantti variantti))))

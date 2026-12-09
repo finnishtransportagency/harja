@@ -10,10 +10,10 @@
     :or {vali :keski rivita? false}} & lapset]
   {:pre [(boolean? rivita?)]}
   (into [:div {:class (apurit/luokat "ui-vaaka"
-                        (sanasto/luokat :vali vali)
+                        (sanasto/luokka :vali vali)
                         (when rivita? "ui-vaaka-rivita")
-                        (sanasto/luokat :paatasaus tasaus)
-                        (sanasto/luokat :ristitasaus ristitasaus)
+                        (sanasto/luokka :paatasaus tasaus)
+                        (sanasto/luokka :ristitasaus ristitasaus)
                         luokka)
                :data-cy data-cy}]
     lapset))
