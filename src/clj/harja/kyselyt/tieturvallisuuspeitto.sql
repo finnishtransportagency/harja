@@ -8,13 +8,13 @@ SELECT
     + (jakso.numero + 1) * INTERVAL '14 days' AS "jakso-loppu"
 FROM urakka u
 CROSS JOIN LATERAL generate_series(
-    GREATEST(EXTRACT(YEAR FROM u.alkupvm)::INTEGER, 2023),
+    GREATEST(EXTRACT(YEAR FROM u.alkupvm)::INTEGER, :peittolaskennan_alkuvuosi),
     EXTRACT(YEAR FROM u.loppupvm)::INTEGER
 ) AS hoitovuosi(vuosi)
 CROSS JOIN generate_series(0, 25) AS jakso(numero)
 WHERE u.tyyppi = 'teiden-hoito'
   AND u.urakkanro IS NOT NULL
-  AND u.alkupvm >= DATE '2023-10-01'
+  AND u.alkupvm >= :peittolaskennan_kayttoonottopaiva::DATE
   AND u.alkupvm <= make_date(hoitovuosi.vuosi, 10, 1)
                     + jakso.numero * INTERVAL '14 days'
   AND make_date(hoitovuosi.vuosi + 1, 10, 1) >=
@@ -42,12 +42,47 @@ WHERE u.tyyppi = 'teiden-hoito'
       OR EXISTS (
           SELECT 1
           FROM tieturvallisuuden_tarkastuspeitto tp
+          CROSS JOIN LATERAL (
+              -- Sama tarkastusjoukko ja tiivistemuoto kuin laske-urakan-jakso (tarkastusjoukko-CTE).
+              -- Aikarajat tulevat tallennetulta riviltä tp, jotta tiiviste vastaa tallennettua jaksoa.
+              WITH tarkastusjoukko AS (
+                  SELECT
+                      t.id,
+                      t.aika,
+                      t.luotu,
+                      t.muokattu,
+                      t.lahde,
+                      t.sijainti,
+                      t.alkuperainen_sijainti
+                  FROM tarkastus t
+                  WHERE t.urakka = tp.urakka
+                    AND t.tyyppi = 'tieturvallisuus'::tarkastustyyppi
+                    AND t.poistettu IS NOT TRUE
+                    AND t.lahde IN ('harja-api', 'harja-ui')
+                    AND t.aika >= CASE
+                        WHEN tp.jakso_alku =
+                             make_timestamp(EXTRACT(YEAR FROM tp.jakso_alku)::INTEGER, 10, 1, 0, 0, 0)
+                            THEN tp.jakso_alku
+                        ELSE tp.jakso_alku + INTERVAL '24 hours'
+                    END
+                    AND t.aika < tp.jakso_loppu + INTERVAL '24 hours'
+              )
+              SELECT encode(sha256(convert_to(COALESCE(
+                  string_agg(r.tiiviste, '' ORDER BY r.id, r.tiiviste), ''), 'UTF8')), 'hex') AS tiiviste
+              FROM (
+                  SELECT t.id, encode(sha256(convert_to(jsonb_build_array(
+                      t.id, t.aika, t.luotu, t.muokattu, t.lahde,
+                      encode(ST_AsEWKB(t.sijainti), 'hex'),
+                      encode(ST_AsEWKB(t.alkuperainen_sijainti), 'hex')
+                  )::TEXT, 'UTF8')), 'hex') AS tiiviste
+                  FROM tarkastusjoukko t
+              ) r
+          ) tt
           WHERE tp.urakka = u.id
             AND tp.jakso_alku = make_timestamp(hoitovuosi.vuosi, 10, 1, 0, 0, 0)
                                     + jakso.numero * INTERVAL '14 days'
             AND tp.laskentaversio = :laskentaversio
-            AND tp.tarkastusten_tiiviste IS DISTINCT FROM
-                tieturvallisuuspeiton_tarkastustiiviste(tp.urakka, tp.jakso_alku, tp.jakso_loppu)
+            AND tp.tarkastusten_tiiviste IS DISTINCT FROM tt.tiiviste
       )
   )
 ORDER BY u.id, "jakso-alku";
@@ -66,12 +101,12 @@ SELECT DISTINCT
 FROM urakka u
 JOIN organisaatio o ON o.id = u.elinvoimakeskus_id
 CROSS JOIN LATERAL generate_series(
-    GREATEST(EXTRACT(YEAR FROM u.alkupvm)::INTEGER, 2023),
+    GREATEST(EXTRACT(YEAR FROM u.alkupvm)::INTEGER, :peittolaskennan_alkuvuosi),
     EXTRACT(YEAR FROM u.loppupvm)::INTEGER
 ) AS hoitovuosi(vuosi)
 WHERE u.tyyppi = 'teiden-hoito'
   AND u.urakkanro IS NOT NULL
-  AND u.alkupvm >= DATE '2023-10-01'
+  AND u.alkupvm >= :peittolaskennan_kayttoonottopaiva::DATE
   AND u.alkupvm <= make_date(hoitovuosi.vuosi, 10, 1)
   AND make_date(hoitovuosi.vuosi, 10, 1) + INTERVAL '14 days'
       <= u.loppupvm::TIMESTAMP + INTERVAL '1 day'
@@ -107,14 +142,18 @@ pois_suljettu_verkko AS (
     WHERE tv.tie BETWEEN 20001 AND 29999
       AND ST_Intersects(tv.geometria, u.alue)
 ),
-tarkastukset AS (
+-- Kanoninen tarkastusjoukko: tyyppi, lähde, poistettu-suodatus ja 24 h tarkastusikkuna.
+-- Kaikki tarkastusjoukon käyttäjät (tarkastukset, uusin muutos ja tiiviste) lukevat tästä CTE:stä.
+-- Jakson valmistumisen 24 h viive (hae-laskettavat-jaksot) on eri sääntö eikä kuulu tähän.
+tarkastusjoukko AS MATERIALIZED (
     SELECT
-        CASE
-        WHEN t.lahde = 'harja-api' THEN COALESCE(t.alkuperainen_sijainti, t.sijainti)
-        WHEN t.lahde = 'harja-ui' THEN t.sijainti
-        END AS geometria,
+        t.id,
+        t.aika,
+        t.luotu,
+        t.muokattu,
         t.lahde,
-        t.alkuperainen_sijainti IS NULL AS alkuperainen_puuttuu
+        t.sijainti,
+        t.alkuperainen_sijainti
     FROM tarkastus t
     WHERE t.urakka = :urakka_id
       AND t.tyyppi = 'tieturvallisuus'::tarkastustyyppi
@@ -128,20 +167,34 @@ tarkastukset AS (
       END
       AND t.aika < :jakso_loppu::TIMESTAMP + INTERVAL '24 hours'
 ),
+tarkastukset AS (
+    SELECT
+        CASE
+        WHEN t.lahde = 'harja-api' THEN COALESCE(t.alkuperainen_sijainti, t.sijainti)
+        WHEN t.lahde = 'harja-ui' THEN t.sijainti
+        END AS geometria,
+        t.lahde,
+        t.alkuperainen_sijainti IS NULL AS alkuperainen_puuttuu
+    FROM tarkastusjoukko t
+),
 tarkastusten_uusin_muutos AS (
     SELECT (EXTRACT(EPOCH FROM MAX(COALESCE(t.muokattu, t.luotu)))
             * 1000000)::BIGINT AS tarkastusten_muutos
-    FROM tarkastus t
-    WHERE t.urakka = :urakka_id
-      AND t.tyyppi = 'tieturvallisuus'::tarkastustyyppi
-      AND t.lahde IN ('harja-api', 'harja-ui')
-      AND t.aika >= CASE
-          WHEN :jakso_alku::TIMESTAMP =
-               make_timestamp(EXTRACT(YEAR FROM :jakso_alku::TIMESTAMP)::INTEGER, 10, 1, 0, 0, 0)
-              THEN :jakso_alku::TIMESTAMP
-          ELSE :jakso_alku::TIMESTAMP + INTERVAL '24 hours'
-      END
-      AND t.aika < :jakso_loppu::TIMESTAMP + INTERVAL '24 hours'
+    FROM tarkastusjoukko t
+),
+-- Sama tiivistemuoto kuin tieturvallisuuspeiton_tarkastustiiviste (V1_1316): rivikohtaiset
+-- SHA-256-tiivisteet järjestettynä id:n mukaan, tyhjä joukko tiivistyy tyhjästä merkkijonosta.
+tarkastusjoukon_tiiviste AS (
+    SELECT encode(sha256(convert_to(COALESCE(
+        string_agg(r.tiiviste, '' ORDER BY r.id, r.tiiviste), ''), 'UTF8')), 'hex') AS tiiviste
+    FROM (
+        SELECT t.id, encode(sha256(convert_to(jsonb_build_array(
+            t.id, t.aika, t.luotu, t.muokattu, t.lahde,
+            encode(ST_AsEWKB(t.sijainti), 'hex'),
+            encode(ST_AsEWKB(t.alkuperainen_sijainti), 'hex')
+        )::TEXT, 'UTF8')), 'hex') AS tiiviste
+        FROM tarkastusjoukko t
+    ) r
 ),
 tarkastusreitit AS (
     SELECT
@@ -248,12 +301,13 @@ laskenta AS (
         END AS pois_suljettu_verkko_geometria,
         3067 AS geometrioiden_srid,
         tm.tarkastusten_muutos,
-        tieturvallisuuspeiton_tarkastustiiviste(:urakka_id::INTEGER, :jakso_alku::TIMESTAMP, :jakso_loppu::TIMESTAMP) AS tarkastusten_tiiviste,
+        tt.tiiviste AS tarkastusten_tiiviste,
         v.luotu AS verkko_luotu
     FROM urakka_verkko v
     CROSS JOIN pois_suljettu_verkko p
     CROSS JOIN puskurit r
     CROSS JOIN tarkastusten_uusin_muutos tm
+    CROSS JOIN tarkastusjoukon_tiiviste tt
     CROSS JOIN geometriat g
 )
 SELECT
