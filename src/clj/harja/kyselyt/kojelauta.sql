@@ -60,10 +60,10 @@ SELECT u.id,
                SUM(uusin.tarkka_pituus) AS tarkka_pituus,
                SUM(uusin.toleroitu_pituus) AS toleroitu_pituus,
                CASE
-                   WHEN BOOL_OR(uusin.laskennan_tila = 'puutteellinen') THEN 'puutteellinen'
-                   WHEN BOOL_OR(uusin.laskennan_tila = 'ei-vaadittua-verkkoa') THEN 'ei-vaadittua-verkkoa'
-                   WHEN BOOL_OR(uusin.laskennan_tila = 'ei-tarkastuksia') THEN 'ei-tarkastuksia'
-                   ELSE 'valmis'
+               WHEN BOOL_OR(uusin.laskennan_tila = 'puutteellinen') THEN 'puutteellinen'
+               WHEN BOOL_OR(uusin.laskennan_tila = 'ei-vaadittua-verkkoa') THEN 'ei-vaadittua-verkkoa'
+               WHEN BOOL_OR(uusin.laskennan_tila = 'ei-tarkastuksia') THEN 'ei-tarkastuksia'
+               ELSE 'valmis'
                END AS tila,
                COUNT(*)::INTEGER AS jaksoja
            FROM (

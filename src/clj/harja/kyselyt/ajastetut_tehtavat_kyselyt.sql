@@ -72,9 +72,9 @@ WITH lukon_tila AS (
 SELECT
     id,
     CASE
-        WHEN tila IN ('aloitettu', 'kaynnissa') AND NOT l.kaynnissa
-            THEN 'virhe'
-        ELSE tila
+    WHEN tila IN ('aloitettu', 'kaynnissa') AND NOT l.kaynnissa
+    THEN 'virhe'
+    ELSE tila
     END AS tila,
     kaynnistetty,
     valmistunut,
@@ -135,9 +135,9 @@ WITH lukon_tila AS (
 )
 SELECT
     CASE
-        WHEN a.onnistunut IS NULL AND NOT l.kaynnissa
-            THEN FALSE
-        ELSE a.onnistunut
+    WHEN a.onnistunut IS NULL AND NOT l.kaynnissa
+    THEN FALSE
+    ELSE a.onnistunut
     END AS onnistunut,
     a.kaynnistetty,
     a.valmistunut,
@@ -146,10 +146,10 @@ SELECT
     a.hoitokauden_alkuvuosi AS "hoitokauden-alkuvuosi",
     a.elinvoimakeskus AS "evk-id",
     CASE
-        WHEN a.onnistunut IS FALSE
-            OR (a.onnistunut IS NULL AND NOT l.kaynnissa)
-            THEN 'Tieturvallisuuspeiton päivitys epäonnistui. Tarkista palvelinloki.'
-        ELSE NULL
+    WHEN a.onnistunut IS FALSE
+    OR (a.onnistunut IS NULL AND NOT l.kaynnissa)
+    THEN 'Tieturvallisuuspeiton päivitys epäonnistui. Tarkista palvelinloki.'
+    ELSE NULL
     END AS "virheviesti"
 FROM ajastetut_tehtavat a
 CROSS JOIN lukon_tila l

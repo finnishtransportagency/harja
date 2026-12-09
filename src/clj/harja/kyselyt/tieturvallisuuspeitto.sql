@@ -3,9 +3,9 @@ SELECT
     u.id AS "urakka-id",
     hoitovuosi.vuosi AS "hoitokauden-alkuvuosi",
     make_timestamp(hoitovuosi.vuosi, 10, 1, 0, 0, 0)
-        + jakso.numero * INTERVAL '14 days' AS "jakso-alku",
+    + jakso.numero * INTERVAL '14 days' AS "jakso-alku",
     make_timestamp(hoitovuosi.vuosi, 10, 1, 0, 0, 0)
-        + (jakso.numero + 1) * INTERVAL '14 days' AS "jakso-loppu"
+    + (jakso.numero + 1) * INTERVAL '14 days' AS "jakso-loppu"
 FROM urakka u
 CROSS JOIN LATERAL generate_series(
     GREATEST(EXTRACT(YEAR FROM u.alkupvm)::INTEGER, 2023),
@@ -110,8 +110,8 @@ pois_suljettu_verkko AS (
 tarkastukset AS (
     SELECT
         CASE
-            WHEN t.lahde = 'harja-api' THEN COALESCE(t.alkuperainen_sijainti, t.sijainti)
-            WHEN t.lahde = 'harja-ui' THEN t.sijainti
+        WHEN t.lahde = 'harja-api' THEN COALESCE(t.alkuperainen_sijainti, t.sijainti)
+        WHEN t.lahde = 'harja-ui' THEN t.sijainti
         END AS geometria,
         t.lahde,
         t.alkuperainen_sijainti IS NULL AS alkuperainen_puuttuu
@@ -167,32 +167,32 @@ geometriat AS (
     SELECT
         v.geometria AS vaadittu_verkko,
         CASE
-            WHEN :karttageometriat IS NOT TRUE OR
-                 p.geometria IS NULL OR r.toleranssipuskuri IS NULL THEN NULL
-            WHEN ST_CoveredBy(p.geometria, r.toleranssipuskuri) THEN p.geometria
-            WHEN ST_Disjoint(p.geometria, r.toleranssipuskuri) THEN
-                ST_GeomFromText('LINESTRING EMPTY', 3067)
-            ELSE ST_Intersection(p.geometria, r.toleranssipuskuri)
+        WHEN :karttageometriat IS NOT TRUE OR
+        p.geometria IS NULL OR r.toleranssipuskuri IS NULL THEN NULL
+        WHEN ST_CoveredBy(p.geometria, r.toleranssipuskuri) THEN p.geometria
+        WHEN ST_Disjoint(p.geometria, r.toleranssipuskuri) THEN
+        ST_GeomFromText('LINESTRING EMPTY', 3067)
+        ELSE ST_Intersection(p.geometria, r.toleranssipuskuri)
         END AS pois_suljettu_verkko,
         r.reitti AS tarkastusreitit,
         CASE
-            WHEN v.geometria IS NULL OR r.tarkka_puskuri IS NULL THEN NULL
-            WHEN ST_CoveredBy(v.geometria, r.tarkka_puskuri) THEN v.geometria
-            WHEN ST_Disjoint(v.geometria, r.tarkka_puskuri) THEN
-                ST_GeomFromText('LINESTRING EMPTY', 3067)
-            ELSE ST_Intersection(v.geometria, r.tarkka_puskuri)
+        WHEN v.geometria IS NULL OR r.tarkka_puskuri IS NULL THEN NULL
+        WHEN ST_CoveredBy(v.geometria, r.tarkka_puskuri) THEN v.geometria
+        WHEN ST_Disjoint(v.geometria, r.tarkka_puskuri) THEN
+        ST_GeomFromText('LINESTRING EMPTY', 3067)
+        ELSE ST_Intersection(v.geometria, r.tarkka_puskuri)
         END AS tarkka_peitto,
         CASE
-            WHEN v.geometria IS NULL OR r.toleranssipuskuri IS NULL THEN NULL
-            WHEN ST_CoveredBy(v.geometria, r.toleranssipuskuri) THEN v.geometria
-            WHEN ST_Disjoint(v.geometria, r.toleranssipuskuri) THEN
-                ST_GeomFromText('LINESTRING EMPTY', 3067)
-            ELSE ST_Intersection(v.geometria, r.toleranssipuskuri)
+        WHEN v.geometria IS NULL OR r.toleranssipuskuri IS NULL THEN NULL
+        WHEN ST_CoveredBy(v.geometria, r.toleranssipuskuri) THEN v.geometria
+        WHEN ST_Disjoint(v.geometria, r.toleranssipuskuri) THEN
+        ST_GeomFromText('LINESTRING EMPTY', 3067)
+        ELSE ST_Intersection(v.geometria, r.toleranssipuskuri)
         END AS toleroitu_peitto,
         CASE
-            WHEN :karttageometriat IS NOT TRUE OR v.geometria IS NULL THEN NULL
-            WHEN r.toleranssipuskuri IS NULL THEN v.geometria
-            ELSE ST_Difference(v.geometria, r.toleranssipuskuri)
+        WHEN :karttageometriat IS NOT TRUE OR v.geometria IS NULL THEN NULL
+        WHEN r.toleranssipuskuri IS NULL THEN v.geometria
+        ELSE ST_Difference(v.geometria, r.toleranssipuskuri)
         END AS kattamaton_verkko
     FROM urakka_verkko v
     CROSS JOIN pois_suljettu_verkko p
@@ -204,16 +204,16 @@ laskenta AS (
         COALESCE(ST_Length(g.tarkka_peitto), 0) AS tarkka_pituus,
         COALESCE(ST_Length(g.toleroitu_peitto), 0) AS toleroitu_pituus,
         CASE
-            WHEN p.geometria IS NULL OR r.reitti IS NULL THEN 0
-            WHEN ST_CoveredBy(p.geometria, r.tarkka_puskuri) THEN ST_Length(p.geometria)
-            WHEN ST_Disjoint(p.geometria, r.tarkka_puskuri) THEN 0
-            ELSE ST_Length(ST_Intersection(p.geometria, r.tarkka_puskuri))
+        WHEN p.geometria IS NULL OR r.reitti IS NULL THEN 0
+        WHEN ST_CoveredBy(p.geometria, r.tarkka_puskuri) THEN ST_Length(p.geometria)
+        WHEN ST_Disjoint(p.geometria, r.tarkka_puskuri) THEN 0
+        ELSE ST_Length(ST_Intersection(p.geometria, r.tarkka_puskuri))
         END AS tarkka_pois_suljettu_pituus,
         CASE
-            WHEN p.geometria IS NULL OR r.reitti IS NULL THEN 0
-            WHEN ST_CoveredBy(p.geometria, r.toleranssipuskuri) THEN ST_Length(p.geometria)
-            WHEN ST_Disjoint(p.geometria, r.toleranssipuskuri) THEN 0
-            ELSE ST_Length(ST_Intersection(p.geometria, r.toleranssipuskuri))
+        WHEN p.geometria IS NULL OR r.reitti IS NULL THEN 0
+        WHEN ST_CoveredBy(p.geometria, r.toleranssipuskuri) THEN ST_Length(p.geometria)
+        WHEN ST_Disjoint(p.geometria, r.toleranssipuskuri) THEN 0
+        ELSE ST_Length(ST_Intersection(p.geometria, r.toleranssipuskuri))
         END AS toleroitu_pois_suljettu_pituus,
         COALESCE(r.tarkastuksia, 0) AS tarkastuksia,
         COALESCE(r.api_tarkastuksia, 0) AS api_tarkastuksia,
@@ -223,28 +223,28 @@ laskenta AS (
         COALESCE(ST_Length(g.kattamaton_verkko), 0) AS kattamaton_verkko_pituus,
         COALESCE(ST_Length(g.pois_suljettu_verkko), 0) AS pois_suljettu_verkko_pituus,
         CASE
-            WHEN :karttageometriat IS TRUE THEN
-                ST_SetSRID(ST_SimplifyPreserveTopology(g.vaadittu_verkko, 1), 3067)
+        WHEN :karttageometriat IS TRUE THEN
+        ST_SetSRID(ST_SimplifyPreserveTopology(g.vaadittu_verkko, 1), 3067)
         END AS vaadittu_verkko_geometria,
         CASE
-            WHEN :karttageometriat IS TRUE THEN
-                ST_SetSRID(ST_SimplifyPreserveTopology(g.tarkastusreitit, 1), 3067)
+        WHEN :karttageometriat IS TRUE THEN
+        ST_SetSRID(ST_SimplifyPreserveTopology(g.tarkastusreitit, 1), 3067)
         END AS tarkastusreitit_geometria,
         CASE
-            WHEN :karttageometriat IS TRUE THEN
-                ST_SetSRID(ST_SimplifyPreserveTopology(g.tarkka_peitto, 1), 3067)
+        WHEN :karttageometriat IS TRUE THEN
+        ST_SetSRID(ST_SimplifyPreserveTopology(g.tarkka_peitto, 1), 3067)
         END AS tarkka_peitto_geometria,
         CASE
-            WHEN :karttageometriat IS TRUE THEN
-                ST_SetSRID(ST_SimplifyPreserveTopology(g.toleroitu_peitto, 1), 3067)
+        WHEN :karttageometriat IS TRUE THEN
+        ST_SetSRID(ST_SimplifyPreserveTopology(g.toleroitu_peitto, 1), 3067)
         END AS toleroitu_peitto_geometria,
         CASE
-            WHEN :karttageometriat IS TRUE THEN
-                ST_SetSRID(ST_SimplifyPreserveTopology(g.kattamaton_verkko, 1), 3067)
+        WHEN :karttageometriat IS TRUE THEN
+        ST_SetSRID(ST_SimplifyPreserveTopology(g.kattamaton_verkko, 1), 3067)
         END AS kattamaton_verkko_geometria,
         CASE
-            WHEN :karttageometriat IS TRUE THEN
-                ST_SetSRID(ST_SimplifyPreserveTopology(g.pois_suljettu_verkko, 1), 3067)
+        WHEN :karttageometriat IS TRUE THEN
+        ST_SetSRID(ST_SimplifyPreserveTopology(g.pois_suljettu_verkko, 1), 3067)
         END AS pois_suljettu_verkko_geometria,
         3067 AS geometrioiden_srid,
         tm.tarkastusten_muutos,
@@ -280,10 +280,10 @@ SELECT
     tarkastusten_tiiviste,
     verkko_luotu,
     CASE
-        WHEN vaadittu_pituus = 0 THEN 'ei-vaadittua-verkkoa'
-        WHEN tarkastuksia = 0 THEN 'ei-tarkastuksia'
-        WHEN puutteellisia_tarkastuksia > 0 THEN 'puutteellinen'
-        ELSE 'valmis'
+    WHEN vaadittu_pituus = 0 THEN 'ei-vaadittua-verkkoa'
+    WHEN tarkastuksia = 0 THEN 'ei-tarkastuksia'
+    WHEN puutteellisia_tarkastuksia > 0 THEN 'puutteellinen'
+    ELSE 'valmis'
     END AS laskennan_tila
 FROM laskenta;
 
@@ -328,12 +328,12 @@ SELECT
     tp.tarkka_pituus AS "tarkka-pituus",
     tp.toleroitu_pituus AS "toleroitu-pituus",
     CASE
-        WHEN tp.vaadittu_pituus = 0 THEN NULL
-        ELSE ROUND(tp.tarkka_pituus / tp.vaadittu_pituus * 100, 1)
+    WHEN tp.vaadittu_pituus = 0 THEN NULL
+    ELSE ROUND(tp.tarkka_pituus / tp.vaadittu_pituus * 100, 1)
     END AS "tarkka-prosentti",
     CASE
-        WHEN tp.vaadittu_pituus = 0 THEN NULL
-        ELSE ROUND(tp.toleroitu_pituus / tp.vaadittu_pituus * 100, 1)
+    WHEN tp.vaadittu_pituus = 0 THEN NULL
+    ELSE ROUND(tp.toleroitu_pituus / tp.vaadittu_pituus * 100, 1)
     END AS "toleroitu-prosentti",
     tp.tarkka_pois_suljettu_pituus AS "pois-suljettu-tarkka-pituus",
     tp.toleroitu_pois_suljettu_pituus AS "pois-suljettu-toleroitu-pituus",
