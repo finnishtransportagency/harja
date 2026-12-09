@@ -288,6 +288,43 @@
                  WHERE urakka = " urakka-id
              " AND jakso_alku IN (TIMESTAMP '2024-10-01', TIMESTAMP '2024-10-15')"))))))
 
+(deftest kojelauta-nayttaa-peiton-kun-vain-osa-jaksoista-on-tyhjia
+  (let [urakka-id (hae-raahen-maanteiden-hoitourakan-2023-2028-id)]
+    (try
+      (i (format
+           "INSERT INTO tieturvallisuuden_tarkastuspeitto
+              (urakka, jakso_alku, jakso_loppu,
+               vaadittu_pituus, tarkka_pituus, toleroitu_pituus,
+               tarkka_pois_suljettu_pituus, toleroitu_pois_suljettu_pituus,
+               tarkastuksia, api_tarkastuksia, ui_tarkastuksia,
+               puutteellisia_tarkastuksia, laskennan_tila,
+               laskentaversio, verkko_luotu, luoja, muokkaaja)
+            VALUES
+              (%s, TIMESTAMP '2024-10-01', TIMESTAMP '2024-10-15',
+               1000, 500, 700, 0, 0, 1, 1, 0, 0, 'valmis',
+               1, TIMESTAMP '2024-09-30', %s, %s),
+              (%s, TIMESTAMP '2024-10-15', TIMESTAMP '2024-10-29',
+               1000, 0, 0, 0, 0, 0, 0, 0, 0, 'ei-tarkastuksia',
+               1, TIMESTAMP '2024-09-30', %s, %s)"
+           urakka-id (:id +kayttaja-jvh+) (:id +kayttaja-jvh+)
+           urakka-id (:id +kayttaja-jvh+) (:id +kayttaja-jvh+)))
+      (let [rivi (first
+                   (kutsu-palvelua
+                     (:http-palvelin jarjestelma)
+                     :hae-urakat-kojelautaan
+                     +kayttaja-jvh+
+                     {:urakkatyyppi :hoito
+                      :hoitokauden-alkuvuosi 2024
+                      :urakka-idt #{urakka-id}
+                      :evk-idt #{}}))]
+        (is (= "valmis" (:tieturvallisuuspeitto_tila rivi)))
+        (is (= 1 (:tieturvallisuuspeitto_tyhjia_jaksoja rivi)))
+        (is (= 2000M (:tieturvallisuuspeitto_vaadittu_pituus rivi))))
+      (finally
+        (u (str "DELETE FROM tieturvallisuuden_tarkastuspeitto
+                 WHERE urakka = " urakka-id
+             " AND jakso_alku IN (TIMESTAMP '2024-10-01', TIMESTAMP '2024-10-15')"))))))
+
 (deftest kojelauta-hylkaa-virheellisen-mittaririvin
   (with-redefs [kojelauta-kyselyt/hae-hoidon-urakat-kojelautaan
                 (fn [_ _]

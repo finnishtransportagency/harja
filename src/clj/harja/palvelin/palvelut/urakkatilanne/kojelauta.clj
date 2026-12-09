@@ -107,6 +107,7 @@
 (s/def ::tieturvallisuuspeitto_toleroitu_pituus (s/nilable ::ei-negatiivinen-pituus))
 (s/def ::tieturvallisuuspeitto_tila
   (s/nilable #{"valmis" "puutteellinen" "ei-vaadittua-verkkoa" "ei-tarkastuksia"}))
+(s/def ::tieturvallisuuspeitto_tyhjia_jaksoja (s/nilable nat-int?))
 (s/def ::tieturvallisuuspeitto_jaksoja (s/nilable nat-int?))
 (s/def ::mittaririvi
   (s/keys :req-un [::valitavoitteet_eraantyneet
@@ -116,7 +117,8 @@
                    ::tieturvallisuuspeitto_tarkka_pituus
                    ::tieturvallisuuspeitto_toleroitu_pituus
                    ::tieturvallisuuspeitto_tila
-                   ::tieturvallisuuspeitto_jaksoja]))
+                   ::tieturvallisuuspeitto_jaksoja]
+         :opt-un [::tieturvallisuuspeitto_tyhjia_jaksoja]))
 (s/def ::tarkka-prosentti ::prosentti)
 (s/def ::toleroitu-prosentti ::prosentti)
 (s/def ::peittokartta-kooste

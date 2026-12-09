@@ -82,6 +82,9 @@
        [:<>
         [peitto-rivi "Tarkka" tarkka]
         [peitto-rivi "Toleranssi" toleroitu]
+        (when (urakkatilanne/osittain-tyhjia? [rivi])
+          [yleiset/tila-indikaattori "kesken"
+           {:fmt-fn (constantly "Osasta jaksoja puuttuu tarkastuksia")}])
         (when (= "puutteellinen" tila)
           [yleiset/tila-indikaattori "kesken"
            {:fmt-fn (constantly "Puutteellisia tarkastuksia")}])
@@ -110,7 +113,10 @@
         toleroitu (urakkatilanne/peitto-yhteenveto urakat toleroitu-avain)
         yhteenveto (or (peitto-tila-teksti urakat tarkka nil)
                      (str "Tarkka " (fmt/prosentti (:prosentti tarkka))
-                       ", toleranssi " (fmt/prosentti (:prosentti toleroitu))))]
+                       ", toleranssi " (fmt/prosentti (:prosentti toleroitu))))
+        yhteenveto (if (urakkatilanne/osittain-tyhjia? urakat)
+                     (str yhteenveto ", osasta jaksoja puuttuu tarkastuksia")
+                     yhteenveto)]
     (if (pos? (:vaatimukset tarkka))
       (str yhteenveto " (" (:lasketut tarkka) " / "
         (:vaatimukset tarkka) " urakkaa laskettu)")

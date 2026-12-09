@@ -48,6 +48,7 @@ SELECT u.id,
        peitto.tarkka_pituus                                    AS tieturvallisuuspeitto_tarkka_pituus,
        peitto.toleroitu_pituus                                 AS tieturvallisuuspeitto_toleroitu_pituus,
        peitto.tila                                             AS tieturvallisuuspeitto_tila,
+       peitto.tyhjia_jaksoja                                  AS tieturvallisuuspeitto_tyhjia_jaksoja,
        peitto.jaksoja                                          AS tieturvallisuuspeitto_jaksoja,
        up.laskutusraja_kaytossa,
        up.muutosten_hallinta,
@@ -62,9 +63,10 @@ SELECT u.id,
                CASE
                WHEN BOOL_OR(uusin.laskennan_tila = 'puutteellinen') THEN 'puutteellinen'
                WHEN BOOL_OR(uusin.laskennan_tila = 'ei-vaadittua-verkkoa') THEN 'ei-vaadittua-verkkoa'
-               WHEN BOOL_OR(uusin.laskennan_tila = 'ei-tarkastuksia') THEN 'ei-tarkastuksia'
+               WHEN BOOL_AND(uusin.laskennan_tila = 'ei-tarkastuksia') THEN 'ei-tarkastuksia'
                ELSE 'valmis'
                END AS tila,
+               COUNT(*) FILTER (WHERE uusin.laskennan_tila = 'ei-tarkastuksia')::INTEGER AS tyhjia_jaksoja,
                COUNT(*)::INTEGER AS jaksoja
            FROM (
                     SELECT DISTINCT ON (tp.jakso_alku)

@@ -18,6 +18,17 @@
    :eraantyneet
    (summaa-maarat urakat :valitavoitteet_eraantyneet)})
 
+(defn tyhjia-jaksoja-yhteenveto [urakat]
+  {:tyhjia-jaksoja
+   (or (summaa-maarat urakat :tieturvallisuuspeitto_tyhjia_jaksoja) 0)})
+
+(defn osittain-tyhjia?
+  "Tosi, kun osa jaksoista on tyhjiä, mutta kaikkia ei ole. Kaikki tyhjät jaksot säilyttävät 'Ei tarkastuksia' -tilan."
+  [urakat]
+  (let [tyhjia (:tyhjia-jaksoja (tyhjia-jaksoja-yhteenveto urakat))
+        jaksoja (or (summaa-maarat urakat :tieturvallisuuspeitto_jaksoja) 0)]
+    (< 0 tyhjia jaksoja)))
+
 (defn peitto-yhteenveto [urakat peitetty-avain]
   (when-let [virheellinen (first (remove #(boolean? (:tieturvallisuuspeitto_vaatimus %)) urakat))]
     (throw (ex-info "Tieturvallisuuspeiton vaatimus ei ole kelvollinen"
