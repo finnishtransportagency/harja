@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://harja.vayla.fi/schemas/ilmoitustoimenpiteen-kirjaaminen-request.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["otsikko"],
+  "properties": {
+    "otsikko": { "$ref": "./entities/otsikko.schema.json" },
+    "ilmoitustoimenpide": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["aika", "tyyppi", "ilmoittaja", "kasittelija"],
+      "properties": {
+        "aika": { "type": "string", "format": "date-time" },
+        "tyyppi": { "enum": ["vastaanotto", "aloitus", "muutos", "lopetus", "vastaus"] },
+        "aiheutti-toimenpiteita": { "type": "boolean" },
+        "ilmoittaja": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["henkilo", "organisaatio"],
+          "properties": {
+            "henkilo": { "$ref": "./entities/henkilo.schema.json" },
+            "organisaatio": { "$ref": "./entities/organisaatio.schema.json" }
+          }
+        },
+        "kasittelija": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["henkilo", "organisaatio"],
+          "properties": {
+            "henkilo": { "$ref": "./entities/henkilo.schema.json" },
+            "organisaatio": { "$ref": "./entities/organisaatio.schema.json" }
+          }
+        },
+        "vapaateksti": { "type": "string" }
+      }
+    }
+  }
+}

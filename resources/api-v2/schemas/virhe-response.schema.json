@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://harja.vayla.fi/schemas/virhe-response.schema.json",
+  "type": "object",
+  "properties": {
+    "virheet": {
+      "type": "array",
+      "maxItems": 100,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "virhe": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": { "koodi": { "type": "string" }, "viesti": { "type": "string" } }
+          }
+        }
+      }
+    }
+  }
+}

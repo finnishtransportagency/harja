@@ -1,0 +1,12 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://harja.vayla.fi/schemas/entities/sijainti-myos-vanhat-kaistat.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "koordinaatit": { "$ref": "./koordinaattisijainti.schema.json" },
+    "tie": { "$ref": "./tiesijainti-myos-vanhat-kaistat.schema.json" },
+    "linkki": { "$ref": "./linkkisijainti.schema.json" },
+    "viivageometria": { "$ref": "./viivageometriasijainti.schema.json" }
+  }
+}

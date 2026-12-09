@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://harja.vayla.fi/schemas/entities/viivageometriasijainti.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "type": { "const": "LineString" },
+    "coordinates": {
+      "type": "array",
+      "items": {
+        "type": "array",
+        "minItems": 2,
+        "maxItems": 2,
+        "prefixItems": [
+          { "type": "number", "minimum": 60000, "maximum": 736400 },
+          { "type": "number", "minimum": 6500000, "maximum": 7800000 }
+        ],
+        "items": false
+      }
+    }
+  },
+  "required": ["type", "coordinates"]
+}

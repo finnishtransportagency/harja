@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://harja.vayla.fi/schemas/ilmoitusten-haku-response.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "ilmoitukset": {
+      "type": "array",
+      "maxItems": 1000,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "ilmoitus": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "ilmoitusid",
+              "tila",
+              "ilmoitettu",
+              "valitetty-harjaan",
+              "valitetty-urakkaan",
+              "vastaanotettu-harjaan",
+              "ilmoitustyyppi",
+              "yhteydenottopyynto",
+              "ilmoittaja",
+              "lahettaja",
+              "sijainti"
+            ],
+            "properties": {
+              "ilmoitusid": { "type": "integer" },
+              "tunniste": { "type": "string" },
+              "tila": { "enum": ["kuittaamaton", "vastaanotettu", "aloitettu", "lopetettu", "ei-valitetty"] },
+              "alueurakkanumero": { "type": ["string", "integer"] },
+              "ilmoitettu": { "type": "string", "format": "date-time" },
+              "valitetty-harjaan": { "type": "string", "format": "date-time" },
+              "valitetty-urakkaan": { "type": "string", "format": "date-time" },
+              "vastaanotettu-harjaan": { "type": "string", "format": "date-time" },
+              "paivitetty-harjaan": { "type": "string", "format": "date-time" },
+              "ilmoitustyyppi": { "enum": ["tiedoitus", "toimenpidepyynto", "kysely"] },
+              "yhteydenottopyynto": { "type": "boolean" },
+              "ilmoittaja": { "$ref": "./entities/henkilo-opt.schema.json" },
+              "lahettaja": { "$ref": "./entities/henkilo-opt.schema.json" },
+              "emon-ilmoitusid": { "type": "integer" },
+              "kuvat": { "type": "array", "maxItems": 5, "items": { "type": "object", "additionalProperties": false, "properties": { "url": { "type": "string" } } } },
+              "selitteet": { "type": "array", "maxItems": 100, "items": { "type": "object", "additionalProperties": false, "properties": { "selite": { "type": "string" } } } },
+              "aihe": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "id": { "type": "integer" },
+                  "nimi": { "type": "string" }
+                }
+              },
+              "tarkenne": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "id": { "type": "integer" },
+                  "nimi": { "type": "string" }
+                }
+              },
+              "sijainti": { "$ref": "./entities/sijainti-myos-vanhat-kaistat.schema.json" },
+              "tienumero": { "type": "integer", "minimum": 0 },
+              "otsikko": { "type": "string" },
+              "paikankuvaus": { "type": "string" },
+              "lisatieto": { "type": "string" },
+              "aiheutti-toimenpiteita": { "type": "boolean" },
+              "kuittaukset": { "type": "array", "maxItems": 100, "items": { "type": "object", "additionalProperties": false, "properties": { "kuittaus": { "$ref": "./entities/toimenpidekuittaus.schema.json" } } } }
+            }
+          }
+        }
+      }
+    }
+  }
+}

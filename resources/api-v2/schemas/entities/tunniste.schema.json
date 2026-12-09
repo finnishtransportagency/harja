@@ -1,0 +1,8 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://harja.vayla.fi/schemas/entities/tunniste.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": { "id": { "type": "integer", "maximum": 2147483647 } },
+  "required": ["id"]
+}
