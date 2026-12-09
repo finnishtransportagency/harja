@@ -110,3 +110,9 @@
   (is (= "ui-ristitasaus-venyta" (sanasto/luokat :ristitasaus :venyta)))
   (is (thrown? #?(:clj AssertionError :cljs js/Error)
         (sanasto/luokat :paatasaus :venyta))))
+
+(deftest otsikkoleveys-on-sanasto
+  (testing "tietolistan otsikkoleveys käyttää sanastoa, oletus keski"
+    (is (= {:arvot #{:pieni :keski :suuri} :oletus :keski}
+           (select-keys (get sanasto/sanastot :otsikkoleveys) [:arvot :oletus])))
+    (is (= "ui-otsikkoleveys-suuri" (sanasto/luokat "ui-otsikkoleveys" :otsikkoleveys :suuri)))))

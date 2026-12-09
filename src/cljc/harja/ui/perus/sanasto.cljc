@@ -59,6 +59,11 @@
                  :less "sanasto.less"
                  :arvot #{:alku :keskelle :loppu :venyta}
                  :oletus :keskelle}
+   :otsikkoleveys {:kuvaus "Tietolistan otsikkopalstan leveys: pieni, keski tai suuri."
+                   :omistaja :jaettu
+                   :less "sanasto.less"
+                   :arvot #{:pieni :keski :suuri}
+                   :oletus :keski}
    :ruudukkojako {:kuvaus "Ruudukon sarakejako: tasainen tai suhde (esim. 2-1)."
                   :omistaja :jaettu
                   :less "sanasto.less"

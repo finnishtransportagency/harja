@@ -2,8 +2,7 @@
   "CLJC↔LESS-pariteettivahti: jokaisen sanaston arvo on LESS-luokka ja jokainen sanastoon
   kuuluva LESS-luokka vastaa sanaston arvoa.
 
-  Tilapäiset poikkeukset, jotka eivät kuulu vahdin piiriin:
-  - `ui-tietolista-otsikkoleveys-*` ei kuulu mihinkään sanastoon. Ticket 38 poistaa sen."
+  Tilapäiset poikkeukset, jotka eivät kuulu vahdin piiriin: ei tällä hetkellä."
   (:require [clojure.java.io :as io]
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
@@ -24,7 +23,8 @@
    :ruudukkojako "ui-ruudukkojako"
    :reuna "ui-reuna"
    :paatasaus "ui-paatasaus"
-   :ristitasaus "ui-ristitasaus"})
+   :ristitasaus "ui-ristitasaus"
+   :otsikkoleveys "ui-otsikkoleveys"})
 
 (def ^:private etuliitteen-poikkeukset
   "Luokat, jotka alkavat etuliitteellä mutta eivät ole sanaston arvoja.

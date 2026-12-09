@@ -426,7 +426,7 @@
         juuri (attribuutit hiccup)]
     (is (= :dl (first hiccup)))
     (is (= "urakan-tiedot" (:data-cy juuri)))
-    (is (= "ui-tietolista ui-tietolista-otsikkoleveys-suuri ui-tekstintasaus-loppu ui-tietolista-tiivis ui-tietolista-ilman-viivoja"
+    (is (= "ui-tietolista ui-otsikkoleveys-suuri ui-tekstintasaus-loppu ui-tietolista-tiivis ui-tietolista-ilman-viivoja"
           (:class juuri)))
     (is (= ["Urakka" "Tila"]
            (->> hiccup

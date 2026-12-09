@@ -2,7 +2,6 @@
   (:require [harja.ui.perus.apurit :as apurit]
             [harja.ui.perus.sanasto :as sanasto]))
 
-(def ^:private tietolista-otsikkoleveydet #{:pieni :keski :suuri})
 (def ^:private tietolista-sisennykset #{:ei :pieni :keski :suuri})
 
 (defn tietolista
@@ -12,18 +11,19 @@
     :as asetukset}]
   {:pre [(vector? rivit)
          (every? #(and (map? %)
-                       (contains? % :otsikko)
-                       (some? (:otsikko %))
-                       (contains? % :arvo)
-                       (tietolista-sisennykset (:sisennys % :ei))
-                       (boolean? (:korostettu? % false)))
+                    (contains? % :otsikko)
+                    (some? (:otsikko %))
+                    (contains? % :arvo)
+                    (tietolista-sisennykset (:sisennys % :ei))
+                    (boolean? (:korostettu? % false)))
            rivit)
-         (tietolista-otsikkoleveydet otsikkoleveys)
+         (contains? (get-in sanasto/sanastot [:otsikkoleveys :arvot]) otsikkoleveys)
          (boolean? tiivis?)
          (boolean? viivat?)]}
   (into [:dl {:class (apurit/luokat "ui-tietolista"
-                       (str "ui-tietolista-otsikkoleveys-" (name otsikkoleveys))
-                       (sanasto/luokat {:arvojen-tasaus :tekstintasaus} asetukset)
+                       (sanasto/luokat {:otsikkoleveys :otsikkoleveys
+                                        :arvojen-tasaus :tekstintasaus}
+                         asetukset)
                        (when tiivis? "ui-tietolista-tiivis")
                        (when-not viivat? "ui-tietolista-ilman-viivoja")
                        luokka)
