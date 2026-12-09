@@ -71,20 +71,10 @@ Komponentit eivät omista ulkoreunojaan. Vanhempi omistaa lasten välin `gap`-om
 
 Jaetut visuaaliset arvot määritellään kerran CLJC:ssä ja kerran LESSissä. Käyttöpaikka antaa nimetyn arvon komponentin public API:hin; se ei valitse sanaston CSS-luokkaa tai custom propertya itse.
 
-Nykyiset sanastot:
+Ainoa lähde on [`sanasto.cljc`](../../../src/cljc/harja/ui/perus/sanasto.cljc) (arvot, oletukset, `:kuvaus`, `:omistaja`, `:less`). Sanastojen käyttöpaikat näkyvät Sanastot-näkymässä ja rekisterissä (`:sanastot`). Älä kopioi arvolistaa tähän dokumenttiin.
 
-| Sanasto | Arvot | Oletus | Tyypillinen public API |
-| --- | --- | --- | --- |
-| `:vali` | `:pieni`, `:keski`, `:suuri` | `:keski` | `{:vali :pieni}` |
-| `:sivuleveys` | `:pieni`, `:keski`, `:suuri`, `:taysi` | `:suuri` | `{:leveys :taysi}` |
-| `:savy` | `:ei`, `:neutraali`, `:info`, `:varoitus`, `:onnistui`, `:virhe` | `:ei` | `{:savy :info}` |
-| `:kenttaleveys` | `:pieni`, `:keski`, `:suuri`, `:sisalto`, `:taysi` | `:taysi` | `{:leveys :sisalto}` |
-| `:tekstintasaus` | `:alku`, `:keskelle`, `:loppu` | `:alku` | `{:arvojen-tasaus :loppu}` |
-| `:tekstityyli` | `:perus`, `:alaotsikko` | `:perus` | `{:tyyli :alaotsikko}` |
-| `:merkkimuoto` | `:pilleri`, `:tunniste` | `:pilleri` | `{:muoto :tunniste}` |
-| `:nappivariantti` | `:ensisijainen`, `:toissijainen`, `:reunaton`, `:myonteinen`, `:kielteinen`, `:varoitus` | `:ensisijainen` (vain simulaattori/EDN; `napit/nappi` ei lisää luokkaa ilman asetusta) | `{:variantti :myonteinen}` |
+Käyttöpaikka antaa sanaston public API:hin, esimerkiksi `(sanasto/luokat {:savy :savy} asetukset)` tai `(sanasto/luokat {:leveys :kenttaleveys} asetukset)`.
 
-- Komponentti kutsuu sanastoa karttakäyttöliittymän kautta, esimerkiksi `(sanasto/luokat {:savy :savy} asetukset)` tai `(sanasto/luokat {:leveys :kenttaleveys} asetukset)`.
 - Komponentti asettaa sanastoluokan aina, myös oletusarvolla. Oletusluokka katkaisee CSS custom propertyn periytymisen: sisempi kortti ilman `:savy`-asetusta ei peri ulomman `:savy :info` -pintaa.
 - Rekisterimerkintään lisätään `:sanastot`, esimerkiksi `{:savy :savy}` tai `{:leveys :kenttaleveys}`. Rekisterin asetuksen `:arvot` ja `:oletus` vastaa `sanasto.cljc`-määritelmää.
 - Käyttöpaikka ei aseta luokkia kuten `:luokka "ui-savy-info"`, `:luokka "ui-kenttaleveys-pieni"` tai `:tyyli [:savy-info]`. `:luokka` on lisäluokka käyttöpaikan muulle identiteetille, ei sanaston kiertotie.

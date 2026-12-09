@@ -36,6 +36,7 @@ Tuotantonäkymässä komponentti kutsutaan Hiccup-vektorilla, esimerkiksi
 - `:ikoni` annetaan ikonitunnuksena (`:lisaa`, `:vahvista`, `:peruuta`, `:lataa`,
   `:raportti`, `:huomio`).
 - Taulukko- ja otsikko-arvo-komponentit saavat datan `:rivit`-asetuksella.
+- Sanastoarvot (`:savy`, `:vali`, `:kenttaleveys` jne.) ovat EDN:ssä vain `sanasto.cljc`:n `:arvot`-listan arvoja. Muu arvo ei ole kelvollinen esimerkki.
 
 Esimerkki on kelvollinen vain, jos se:
 

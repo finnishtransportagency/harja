@@ -15,6 +15,7 @@ löytyy sovelluksesta: Hallinta → Työkalut → "UI-komponenttien tarkastelu".
 | Komponentin public API, tila, suositus, Bootstrap-riippuvuus, vanhempisuhteet | `rekisteri.cljc` tai `lein komponenttirekisteri :id <id>`; suodatettu kysely palauttaa vain osuvat komponentit |
 | Rekisterimerkinnän kenttien säännöt | `rekisteri.cljc`:n ns-docstring; `rekisteri-test` valvoo niitä |
 | Simulaattorin kopioitava rakennemalli ja EDN:n dataraja | [`esimerkkisivut/`](./esimerkkisivut/README.md) |
+| Jaetut visuaaliset arvot (`:savy`, `:vali`, `:kenttaleveys` ja muut) | [`sanasto.cljc`](./sanasto.cljc) ja Sanastot-näkymä |
 | Komponentin toiminta selaimessa | Tarkastelusivu |
 | Komponentin kehittäminen ja validointi | [Skill](../../../../../.github/skills/komponenttijarjestelma/SKILL.md) |
 | Livi-pudotusvalikon tavoitesopimus (poistetaan porttauksen jälkeen) | [livi_pudotusvalikko_tavoite.md](./livi_pudotusvalikko_tavoite.md) |
