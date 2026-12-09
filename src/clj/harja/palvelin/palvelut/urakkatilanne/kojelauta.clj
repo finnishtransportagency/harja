@@ -4,6 +4,7 @@
             [com.stuartsierra.component :as component]
 
             [harja.geo :as geo]
+            [harja.domain.tieturvallisuuspeitto :as peitto-domain]
             [harja.kyselyt.kojelauta :as q]
             [harja.kyselyt.konversio :as konv]
             [harja.kyselyt.paatos-kyselyt :as paatos-kyselyt]
@@ -118,7 +119,7 @@
                    ::tieturvallisuuspeitto_toleroitu_pituus
                    ::tieturvallisuuspeitto_tila
                    ::tieturvallisuuspeitto_jaksoja]
-         :opt-un [::tieturvallisuuspeitto_tyhjia_jaksoja]))
+    :opt-un [::tieturvallisuuspeitto_tyhjia_jaksoja]))
 (s/def ::tarkka-prosentti ::prosentti)
 (s/def ::toleroitu-prosentti ::prosentti)
 (s/def ::peittokartta-kooste
@@ -186,10 +187,10 @@
   [indeksikertoimet {:keys [hoitokauden_alkuvuosi id] :as rivi}]
   (let [urakan-indeksikertoimet (get indeksikertoimet id)
         urakan-vuoden-indeksikerroin (:indeksikerroin
-                                       (first
-                                         (filter
-                                           #(= hoitokauden_alkuvuosi (:vuosi %))
-                                           urakan-indeksikertoimet)))]
+                                      (first
+                                        (filter
+                                          #(= hoitokauden_alkuvuosi (:vuosi %))
+                                          urakan-indeksikertoimet)))]
     (assoc rivi :indeksikerroin urakan-vuoden-indeksikerroin)))
 
 
@@ -210,7 +211,8 @@
                 :urakat_annettu (boolean (seq urakka-idt))
                 :urakka_idt urakka-idt
                 :evkt_annettu (boolean (seq evk-idt))
-                :evk_idt evk-idt}
+                :evk_idt evk-idt
+                :peittolaskennan_kayttoonottopaiva peitto-domain/+peittolaskennan-kayttoonottopaiva+}
 
         urakat (cond
                  ;; tässä kohti hoito = MHU, vanhoja alueurakoita ei tueta

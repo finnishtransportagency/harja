@@ -3,6 +3,7 @@
             [cheshire.core :as cheshire]
             [com.stuartsierra.component :as component]
             [harja.kyselyt.ajastetut-tehtavat-kyselyt :as ajastetut-tehtavat-kyselyt]
+            [harja.domain.tieturvallisuuspeitto :as peitto-domain]
             [harja.kyselyt.tieturvallisuuspeitto :as tieturvallisuuspeitto-kyselyt]
             [harja.palvelin.ajastetut-tehtavat.tieturvallisuuspeitto :as tieturvallisuuspeitto]
             [harja.palvelin.komponentit.tietokanta :as tietokanta]
@@ -17,6 +18,10 @@
                                  testi-http-palvelin
                                  testitietokanta
                                  u]]))
+
+(def peitto-sql-parametrit
+  {:peittolaskennan_alkuvuosi peitto-domain/+peittolaskennan-alkuvuosi+
+   :peittolaskennan_kayttoonottopaiva peitto-domain/+peittolaskennan-kayttoonottopaiva+})
 
 (defn jarjestelma-fixture [testit]
   (pudota-ja-luo-testitietokanta-templatesta)
@@ -181,7 +186,7 @@
   (let [evk-id (:evk-id
                 (first
                   (tieturvallisuuspeitto-kyselyt/hae-ajon-rajaukset
-                    (:db jarjestelma))))
+                    (:db jarjestelma) peitto-sql-parametrit)))
         rajaus {:kohde :elinvoimakeskus
                 :evk-id evk-id
                 :maksimikesto-sekunteina 600}]
@@ -202,7 +207,7 @@
   (let [evk-id (:evk-id
                 (first
                   (tieturvallisuuspeitto-kyselyt/hae-ajon-rajaukset
-                    (:db jarjestelma))))
+                    (:db jarjestelma) peitto-sql-parametrit)))
         rajaus {:kohde :elinvoimakeskus
                 :evk-id evk-id
                 :maksimikesto-sekunteina 600}
@@ -273,7 +278,7 @@
   (let [evk-id (:evk-id
                 (first
                   (tieturvallisuuspeitto-kyselyt/hae-ajon-rajaukset
-                    (:db jarjestelma))))
+                    (:db jarjestelma) peitto-sql-parametrit)))
         tyo-kaynnistetty (promise)]
     (with-redefs
       [tieturvallisuuspeitto/aja-tieturvallisuuspeiton-historiataytto
@@ -499,7 +504,7 @@
   (let [evk-id (:evk-id
                 (first
                   (tieturvallisuuspeitto-kyselyt/hae-ajon-rajaukset
-                    (:db jarjestelma))))
+                    (:db jarjestelma) peitto-sql-parametrit)))
         rajaus {:kohde :elinvoimakeskus
                 :evk-id evk-id
                 :maksimikesto-sekunteina 600}]
@@ -626,7 +631,7 @@
   (let [evk-id (:evk-id
                 (first
                   (tieturvallisuuspeitto-kyselyt/hae-ajon-rajaukset
-                    (:db jarjestelma))))
+                    (:db jarjestelma) peitto-sql-parametrit)))
         rajaus {:kohde :elinvoimakeskus
                 :evk-id evk-id
                 :maksimikesto-sekunteina 600}]
@@ -728,7 +733,7 @@
   (let [db (:db jarjestelma)
         evk-id (:evk-id
                 (first
-                  (tieturvallisuuspeitto-kyselyt/hae-ajon-rajaukset db)))
+                  (tieturvallisuuspeitto-kyselyt/hae-ajon-rajaukset db peitto-sql-parametrit)))
         rajaus {:kohde :elinvoimakeskus
                 :evk-id evk-id
                 :maksimikesto-sekunteina 600}]

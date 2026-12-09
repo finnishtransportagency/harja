@@ -2,6 +2,7 @@
   (:require [clojure.java.jdbc :as jdbc]
             [clojure.test :refer [deftest is use-fixtures]]
             [com.stuartsierra.component :as component]
+            [harja.domain.tieturvallisuuspeitto :as peitto-domain]
             [harja.palvelin.ajastetut-tehtavat.tieturvallisuuspeitto :as tieturvallisuuspeitto]
             [harja.palvelin.komponentit.tietokanta :as tietokanta]
             [harja.kyselyt.lukot :as lukot-kyselyt]
@@ -15,6 +16,10 @@
                                  q-map
                                  testitietokanta
                                  u]]))
+
+(deftest peittolaskennan-vakiot-kayttavat-yhteista-maaritelmaa
+  (is (= peitto-domain/+peittolaskennan-lukon-tunniste+
+         tieturvallisuuspeitto/+lukon-tunniste+)))
 
 (defn jarjestelma-fixture [testit]
   (pudota-ja-luo-testitietokanta-templatesta)
@@ -815,7 +820,9 @@
                                    :evk_annettu false
                                    :evk_id nil
                                    :hoitovuosi_annettu false
-                                   :hoitokauden_alkuvuosi nil}))))
+                                   :hoitokauden_alkuvuosi nil
+                                   :peittolaskennan_alkuvuosi peitto-domain/+peittolaskennan-alkuvuosi+
+                                   :peittolaskennan_kayttoonottopaiva peitto-domain/+peittolaskennan-kayttoonottopaiva+}))))
         tallenna-tiiviste! (fn []
                              (let [tulos (first (q/laske-urakan-jakso
                                                   db {:urakka_id urakka-id

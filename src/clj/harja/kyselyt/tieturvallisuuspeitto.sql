@@ -8,7 +8,7 @@ SELECT
     + (jakso.numero + 1) * INTERVAL '14 days' AS "jakso-loppu"
 FROM urakka u
 CROSS JOIN LATERAL generate_series(
-    GREATEST(EXTRACT(YEAR FROM u.alkupvm)::INTEGER, :peittolaskennan_alkuvuosi),
+    GREATEST(EXTRACT(YEAR FROM u.alkupvm)::INTEGER, :peittolaskennan_alkuvuosi::INTEGER),
     EXTRACT(YEAR FROM u.loppupvm)::INTEGER
 ) AS hoitovuosi(vuosi)
 CROSS JOIN generate_series(0, 25) AS jakso(numero)
@@ -101,7 +101,7 @@ SELECT DISTINCT
 FROM urakka u
 JOIN organisaatio o ON o.id = u.elinvoimakeskus_id
 CROSS JOIN LATERAL generate_series(
-    GREATEST(EXTRACT(YEAR FROM u.alkupvm)::INTEGER, :peittolaskennan_alkuvuosi),
+    GREATEST(EXTRACT(YEAR FROM u.alkupvm)::INTEGER, :peittolaskennan_alkuvuosi::INTEGER),
     EXTRACT(YEAR FROM u.loppupvm)::INTEGER
 ) AS hoitovuosi(vuosi)
 WHERE u.tyyppi = 'teiden-hoito'

@@ -5,6 +5,7 @@
             [harja.palvelin.ajastetut-tehtavat.kustannusarvioiden-toteumat :as kustannusarvioidut-toteumat]
             [harja.palvelin.ajastetut-tehtavat.tieturvallisuuspeitto :as tieturvallisuuspeitto]
             [harja.domain.oikeudet :as oikeudet]
+            [harja.domain.tieturvallisuuspeitto :as peitto-domain]
             [harja.palvelin.integraatiot.sampo.kasittely.maksuerat :as kasittely-maksuerat]
             [harja.palvelin.komponentit.http-palvelin :refer [julkaise-palvelu poista-palvelut]]
             [harja.palvelin.tyokalut.jatkuva-ajo :as jatkuva-ajo]
@@ -19,7 +20,8 @@
 
 (s/def ::urakka-id pos-int?)
 (s/def ::evk-id pos-int?)
-(s/def ::hoitokauden-alkuvuosi (s/and int? #(>= % 2023)))
+(s/def ::hoitokauden-alkuvuosi
+  (s/and int? #(>= % peitto-domain/+peittolaskennan-alkuvuosi+)))
 (s/def ::erankoko (s/and pos-int? #(<= % 1000)))
 (s/def ::ajon-kysely
   (s/keys :opt-un [::urakka-id ::evk-id ::hoitokauden-alkuvuosi ::erankoko]))
@@ -90,7 +92,9 @@
   tulos)
 
 (defn- hae-ajon-rajaukset! [db]
-  (let [rivit (tieturvallisuuspeitto-kyselyt/hae-ajon-rajaukset db)]
+  (let [rivit (tieturvallisuuspeitto-kyselyt/hae-ajon-rajaukset
+                db {:peittolaskennan_alkuvuosi peitto-domain/+peittolaskennan-alkuvuosi+
+                    :peittolaskennan_kayttoonottopaiva peitto-domain/+peittolaskennan-kayttoonottopaiva+})]
     (varmista-kyselytulos!
       (s/coll-of ::rajausrivi)
       rivit
@@ -197,7 +201,8 @@
                            (first
                              (ajastetut-tehtavat-kyselyt/hae-viimeisin-tieturvallisuuspeiton-yritys
                                db
-                               {:lukon_vanhenemisaika
+                               {:lukon_tunniste tieturvallisuuspeitto/+lukon-tunniste+
+                                :lukon_vanhenemisaika
                                 tieturvallisuuspeitto/+lukon-vanhenemisaika-sekunteina+}))
                            "Tieturvallisuuspeiton viimeisin yritys ei vastaa odotettua muotoa")
         viimeisin-onnistunut (varmista-ajoloki!
@@ -228,7 +233,9 @@
           :evk_annettu false
           :evk_id nil
           :hoitovuosi_annettu false
-          :hoitokauden_alkuvuosi nil}))
+          :hoitokauden_alkuvuosi nil
+          :peittolaskennan_alkuvuosi peitto-domain/+peittolaskennan-alkuvuosi+
+          :peittolaskennan_kayttoonottopaiva peitto-domain/+peittolaskennan-kayttoonottopaiva+}))
      :viimeisin-yritys viimeisin-yritys
      :viimeisin-onnistunut viimeisin-onnistunut
      :viimeisin-historiataytto (hae-viimeisin-historiataytto! db)

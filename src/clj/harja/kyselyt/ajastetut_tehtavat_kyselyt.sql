@@ -126,7 +126,7 @@ WITH lukon_tila AS (
     SELECT EXISTS (
         SELECT 1
         FROM lukko l
-        WHERE l.tunniste = 'tieturvallisuuspeiton_laskenta'
+        WHERE l.tunniste = :lukon_tunniste
           AND l.lukko IS NOT NULL
           AND l.lukittu >
               CURRENT_TIMESTAMP

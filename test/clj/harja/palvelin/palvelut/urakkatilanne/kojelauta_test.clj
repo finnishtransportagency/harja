@@ -4,6 +4,7 @@
             [com.stuartsierra.component :as component]
 
             [harja.pvm :as pvm]
+            [harja.domain.tieturvallisuuspeitto :as peitto-domain]
             [harja [testi :refer :all]]
             [harja.kyselyt.kojelauta :as kojelauta-kyselyt]
             [harja.kyselyt.tieturvallisuuspeitto :as tieturvallisuuspeitto-kyselyt]
@@ -169,7 +170,7 @@
 
     (testing "Kahden EVK:n erillisten hakujen summa vastaa yhdistettyä hakua"
       (is (= (count vastaus)
-            (+ (count psu-vastaus) (count lappi-vastaus)))
+             (+ (count psu-vastaus) (count lappi-vastaus)))
         "Yhdistetyn haun lukumäärä = PSU + Lappi"))))
 
 (deftest kojelautaan-tyhja-evk-suodatus-palauttaa-kaikki
@@ -327,7 +328,9 @@
 
 (deftest kojelauta-hylkaa-virheellisen-mittaririvin
   (with-redefs [kojelauta-kyselyt/hae-hoidon-urakat-kojelautaan
-                (fn [_ _]
+                (fn [_ parametrit]
+                  (is (= peitto-domain/+peittolaskennan-kayttoonottopaiva+
+                         (:peittolaskennan_kayttoonottopaiva parametrit)))
                   [{:valitavoitteet_eraantyneet 2
                     :valitavoitteet_toteutuneet 1
                     :tieturvallisuuspeitto_vaatimus true
@@ -1260,5 +1263,5 @@
     (is (= 1 (get-in vastaus-aloitettu [:valmis_hyvaksytty])) "valmis hyväksytty")
     (is (= kohteen-odotettu-virhe
           ;; kohteen id voi muuttua kun testidata elää, dissocataan id sen vuoksi niin testi on robustimpi
-          (dissoc (first (get-in vastaus-lahetys-epaonnistuu [:virheelliset_kohteet])) :id)) "Kohteen virhetiedot")))
+           (dissoc (first (get-in vastaus-lahetys-epaonnistuu [:virheelliset_kohteet])) :id)) "Kohteen virhetiedot")))
 

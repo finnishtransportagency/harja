@@ -5,6 +5,7 @@
             [harja.kyselyt.kayttajat :as kayttajat-kyselyt]
             [harja.kyselyt.lukot :as lukot-kyselyt]
             [harja.kyselyt.tieturvallisuuspeitto :as q]
+            [harja.domain.tieturvallisuuspeitto :as peitto-domain]
             [harja.palvelin.tyokalut.ajastettu-tehtava :as ajastettu-tehtava]
             [harja.palvelin.tyokalut.jatkuva-ajo :as jatkuva-ajo]
             [harja.palvelin.tyokalut.lukot :as lukitus]
@@ -35,7 +36,7 @@
 (s/def ::urakka-id pos-int?)
 (s/def ::evk-id pos-int?)
 (s/def ::hoitokauden-alkuvuosi
-  (s/and int? #(>= % 2023)))
+  (s/and int? #(>= % peitto-domain/+peittolaskennan-alkuvuosi+)))
 (s/def ::erankoko (s/and pos-int? #(<= % 1000)))
 (s/def ::yoajon-alku inst?)
 (s/def ::jakso-alku inst?)
@@ -127,7 +128,9 @@
        :evk_annettu (some? evk-id)
        :evk_id evk-id
        :hoitovuosi_annettu (some? hoitokauden-alkuvuosi)
-       :hoitokauden_alkuvuosi hoitokauden-alkuvuosi})
+       :hoitokauden_alkuvuosi hoitokauden-alkuvuosi
+       :peittolaskennan_alkuvuosi peitto-domain/+peittolaskennan-alkuvuosi+
+       :peittolaskennan_kayttoonottopaiva peitto-domain/+peittolaskennan-kayttoonottopaiva+})
     (mapv varmista-laskettava-jakso!)))
 
 (defn- kasittele-jakso!
@@ -203,7 +206,7 @@
        (count kasiteltavat-jaksot)))))
 
 ;; Vanhat palvelinversiot eivät käytä istuntolukkoa ja ne on pysäytettävä ennen käyttöönottoa.
-(def +lukon-tunniste+ "tieturvallisuuspeiton_laskenta")
+(def +lukon-tunniste+ peitto-domain/+peittolaskennan-lukon-tunniste+)
 
 (defn- aja-tieturvallisuuspeitto-lukittuna
   [db {:keys [urakka-id evk-id hoitokauden-alkuvuosi] :as rajaus}]
@@ -218,7 +221,9 @@
                           db
                           {:urakka_id urakka-id
                            :evk_id evk-id
-                           :hoitokauden_alkuvuosi hoitokauden-alkuvuosi}))
+                           :hoitokauden_alkuvuosi hoitokauden-alkuvuosi
+                           :peittolaskennan_alkuvuosi peitto-domain/+peittolaskennan-alkuvuosi+
+                           :peittolaskennan_kayttoonottopaiva peitto-domain/+peittolaskennan-kayttoonottopaiva+}))
                 edistyminen (atom {:kasitelty-maara 0
                                    :laskettavia-yhteensa nil
                                    :laskettavia-jaljella nil})

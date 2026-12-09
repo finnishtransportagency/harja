@@ -1,6 +1,7 @@
 (ns harja.kyselyt.tieturvallisuuspeitto-yoajo-test
   (:require [clojure.java.jdbc :as jdbc]
             [clojure.test :refer [deftest is]]
+            [harja.domain.tieturvallisuuspeitto :as peitto-domain]
             [harja.kyselyt.tieturvallisuuspeitto :as peitto]
             [harja.tyokalut.env :as env]))
 
@@ -14,7 +15,9 @@
                     :laskentaversio 1
                     :urakka_annettu false :urakka_id nil
                     :evk_annettu false :evk_id nil
-                    :hoitovuosi_annettu false :hoitokauden_alkuvuosi nil}]
+                    :hoitovuosi_annettu false :hoitokauden_alkuvuosi nil
+                    :peittolaskennan_alkuvuosi peitto-domain/+peittolaskennan-alkuvuosi+
+                    :peittolaskennan_kayttoonottopaiva peitto-domain/+peittolaskennan-kayttoonottopaiva+}]
     (jdbc/with-db-transaction [yhteys db]
       (doseq [sql ["CREATE TEMP TABLE urakka (id integer, tyyppi text, urakkanro text, alkupvm date, loppupvm date, elinvoimakeskus_id integer) ON COMMIT DROP"
                    "CREATE TEMP TABLE tieturvallisuuden_tarkastuspeitto (urakka integer, jakso_alku timestamp, jakso_loppu timestamp, laskentaversio integer, tarkastusten_muutos bigint, tarkastusten_tiiviste text) ON COMMIT DROP"
