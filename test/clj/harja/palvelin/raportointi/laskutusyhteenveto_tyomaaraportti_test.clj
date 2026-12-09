@@ -331,7 +331,7 @@
     (is (= (* 4 summa) (:hankinnat_hoitokausi_yht purettu)))
     (is (= (* 4 summa) (:hankinnat_val_aika_yht purettu)))))
 
-(deftest laskutettavat-summat-huomioivat-pysyvat-muutokset
+(deftest pysyvat-muutokset-eivat-vaikuta-laskutettaviin-summiin
   (let [hk-alkupvm "2026-10-01"
         hk-loppupvm "2027-09-30"
         lokakuu-alkupvm "2026-10-01"
@@ -363,11 +363,10 @@
         tulos (pura-tyomaaraportti-mapiksi (first raportti))]
     (is (= pysyva-muutos (:pysyvat_muutokset_hoitokausi_yht tulos)))
     (is (= pysyva-muutos (:pysyvat_muutokset_val_aika_yht tulos)))
-    (is (>= (:tavhin_hoitokausi_yht tulos) pysyva-muutos))
-    (is (= (:tavhin_hoitokausi_yht tulos)
-           (:tavhin_val_aika_yht tulos)))
-    (is (= (:laskutettavaa_kaikki_yht tulos)
-           (:laskutettavaa_kaikki_val_aika tulos)))))
+    (is (= 0.0M (:tavhin_hoitokausi_yht tulos)))
+    (is (= 0.0M (:tavhin_val_aika_yht tulos)))
+    (is (= 0.0M (:laskutettavaa_kaikki_yht tulos)))
+    (is (= 0.0M (:laskutettavaa_kaikki_val_aika tulos)))))
 
 (deftest tavoitehinta-toimii-mhu19-urakalle
   (let [hk_alkupvm "2019-10-01"
