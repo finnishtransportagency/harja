@@ -70,17 +70,6 @@ WHERE u.nimi = 'POP MHU Kajaani 2025-2030'
   AND k.kayttajanimi = 'Integraatio'
 ON CONFLICT (urakka, jakso_alku, laskentaversio) DO NOTHING;
 
--- Tarkastusten API:n testijärjestelmä saa oikeuden vain tähän testiurakkaan.
-INSERT INTO kayttajan_lisaoikeudet_urakkaan (kayttaja, urakka, luoja, luotu, muokkaaja, muokattu)
-SELECT k.id, u.id, i.id, CURRENT_TIMESTAMP, i.id, CURRENT_TIMESTAMP
-FROM kayttaja k
-CROSS JOIN urakka u
-CROSS JOIN kayttaja i
-WHERE k.kayttajanimi = 'yit-rakennus'
-  AND u.nimi = 'POP MHU Kajaani 2025-2030'
-  AND i.kayttajanimi = 'Integraatio'
-ON CONFLICT (urakka, kayttaja) DO NOTHING;
-
 -- Kajaanin MHU:n pysyvä yöajotesti:
 -- API-reitti on 50 m sivussa 22-tien osuudesta, ja UI-reitti osuu sekä
 -- vaadittuun tieverkkoon että 20000-sarjan verkkoon. Molemmat alkavat
