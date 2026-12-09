@@ -1328,7 +1328,8 @@ BEGIN
             erillishankinnat_hoitokausi_yht + 
             hjpalkkio_hoitokausi_yht + 
             muutostyo_hoitokausi_yht +
-            kaikki_rahavaraukset_hoitokausi_yht;
+            kaikki_rahavaraukset_hoitokausi_yht +
+            muut_kulut_hoitokausi_yht;
     
     -- Tavoitehinta valittu kk
     -- Nykyään tällä ei ole mitään tekemistä tavoitehinnan kanssa. Vaan tässä lasketaan yhteen kaikki kulut
@@ -1345,7 +1346,8 @@ BEGIN
             erillishankinnat_val_aika_yht + 
             hjpalkkio_val_aika_yht + 
             muutostyo_val_aika_yht +
-            kaikki_rahavaraukset_val_yht;
+            kaikki_rahavaraukset_val_yht +
+            muut_kulut_val_aika_yht;
 
     -- Budjettia jäljellä
     budjettia_jaljella := 0.0;
