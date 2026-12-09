@@ -248,7 +248,7 @@ laskenta AS (
         END AS pois_suljettu_verkko_geometria,
         3067 AS geometrioiden_srid,
         tm.tarkastusten_muutos,
-        tieturvallisuuspeiton_tarkastustiiviste(:urakka_id, :jakso_alku::TIMESTAMP, :jakso_loppu::TIMESTAMP) AS tarkastusten_tiiviste,
+        tieturvallisuuspeiton_tarkastustiiviste(:urakka_id::INTEGER, :jakso_alku::TIMESTAMP, :jakso_loppu::TIMESTAMP) AS tarkastusten_tiiviste,
         v.luotu AS verkko_luotu
     FROM urakka_verkko v
     CROSS JOIN pois_suljettu_verkko p

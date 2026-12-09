@@ -638,6 +638,39 @@
              " AND jakso_alku = TIMESTAMP '2025-10-01'
                AND laskentaversio = 99"))))))
 
+(deftest tieturvallisuuspeiton-peittokartta-hyvaksyy-long-urakka-idn
+  ;; HTTP-kutsussa urakka-id tulee Longina, jolloin JDBC lähettää sen bigint-tyyppisenä.
+  ;; Tarkastustiiviste-funktio hyväksyy vain integer-arvon, joten kyselyn pitää muuntaa se.
+  (let [urakka-id (hae-kajaanin-maanteiden-hoitourakan-2025-2030-id)
+        kayttaja-id (:id +kayttaja-jvh+)]
+    (try
+      (i (format
+           "INSERT INTO tieturvallisuuden_tarkastuspeitto
+              (urakka, jakso_alku, jakso_loppu,
+               vaadittu_pituus, tarkka_pituus, toleroitu_pituus,
+               tarkka_pois_suljettu_pituus, toleroitu_pois_suljettu_pituus,
+               tarkastuksia, api_tarkastuksia, ui_tarkastuksia,
+               puutteellisia_tarkastuksia, laskennan_tila,
+               laskentaversio, verkko_luotu, luoja, muokkaaja)
+            VALUES
+              (%s, TIMESTAMP '2025-10-01', TIMESTAMP '2025-10-15',
+               1, 1, 1, 0, 0, 1, 1, 0, 0, 'valmis',
+               99, TIMESTAMP '2025-09-30', %s, %s)"
+           urakka-id kayttaja-id kayttaja-id))
+      (let [vastaus (kutsu-palvelua
+                      (:http-palvelin jarjestelma)
+                      :hae-tieturvallisuuspeiton-karttatiedot
+                      +kayttaja-jvh+
+                      {:urakka-id (long urakka-id)
+                       :jakso-alku #inst "2025-10-01T00:00:00.000-00:00"})]
+        (is (= 99 (:laskentaversio vastaus)))
+        (is (some? (get-in vastaus [:uudelleen-laskettu :vaadittu-pituus]))))
+      (finally
+        (u (str "DELETE FROM tieturvallisuuden_tarkastuspeitto
+                 WHERE urakka = " urakka-id
+             " AND jakso_alku = TIMESTAMP '2025-10-01'
+               AND laskentaversio = 99"))))))
+
 (deftest tieturvallisuuspeiton-peittokartta-validoi-haun
   (is (thrown-with-msg?
         clojure.lang.ExceptionInfo
