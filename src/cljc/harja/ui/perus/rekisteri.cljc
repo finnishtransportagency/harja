@@ -625,7 +625,7 @@
     :kuvaus "Yleinen sisältölaatiko, jonka pinta, reuna, sisennys ja leveys valitaan nimetyistä sanastoista. Laatikko ei omista ulkomarginaalia."
     :funktio "harja.ui.perus.sisalto.laatikko/laatikko"
     :sanastot {:savy :savy
-               :reuna :savy
+               :reuna :reuna
                :sisennys :vali
                :leveys :kenttaleveys}
     :asetukset {:savy {:tyyppi :keyword :pakollinen? false :kuvaus "Laatikon pintasävy."}
@@ -688,7 +688,7 @@
     :bootstrap-tila :ei-riippuvuutta
     :kuvaus "Yhteen kuuluvaa sisältöä ryhmittelevä kortti. Otsake, sisältö ja alatunniste ovat erillisiä alueita; käyttöpaikka antaa sisällön, toiminnon ja tilan."
     :funktio "harja.ui.perus.sisalto.kortti/kortti"
-    :sanastot {:savy :savy :reuna :savy}
+    :sanastot {:savy :savy :reuna :reuna}
     :asetukset {:id {:tyyppi :merkkijono :pakollinen? true :oletus nil :kuvaus "Vakaa kortin id ja otsikkoyhteyden perusta."}
                 :otsikko {:tyyppi :hiccup :pakollinen? false :oletus nil :kuvaus "Kortin otsikko."}
                 :otsikkotaso {:tyyppi :numero :pakollinen? false :oletus 3 :kuvaus "Otsikkoelementin taso 1–6."}

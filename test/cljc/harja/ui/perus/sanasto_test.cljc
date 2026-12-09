@@ -65,6 +65,16 @@
           :oletus :tasainen}
          (select-keys (:ruudukkojako sanasto/sanastot) [:arvot :oletus]))))
 
+(deftest reuna-sanasto-on-jaettu-savysta-erillinen
+  (is (= {:arvot #{:ei :neutraali :info :varoitus :onnistui :virhe}
+          :oletus :ei
+          :less "sanasto.less"}
+         (select-keys (:reuna sanasto/sanastot) [:arvot :oletus :less])))
+  (is (= "ui-reuna-info" (sanasto/luokat :reuna :info)))
+  (is (= "ui-reuna-ei" (sanasto/luokat :reuna)))
+  (is (thrown? #?(:clj AssertionError :cljs js/Error)
+        (sanasto/luokat :reuna :pilla))))
+
 (deftest sanastovariaatio-ohjaimet-ovat-vakaita
   (is (= [{:asetus :leveys
            :sanasto :kenttaleveys

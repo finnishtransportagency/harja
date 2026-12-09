@@ -10,7 +10,7 @@
           :oletus :keski}
    :sivuleveys {:kuvaus "Sailion leveys: pieni, keski, suuri tai täysi."
                 :omistaja :jaettu
-                :less "sailio.less"
+                :less "sanasto.less"
                 :arvot #{:pieni :keski :suuri :taysi}
                 :oletus :suuri}
    :savy {:kuvaus "Komponentin tilan väri: ei, neutraali, info, varoitus, onnistui tai virhe."
@@ -18,6 +18,11 @@
           :less "sanasto.less"
           :arvot #{:ei :neutraali :info :varoitus :onnistui :virhe}
           :oletus :ei}
+   :reuna {:kuvaus "Komponentin reunan väri: ei, neutraali, info, varoitus, onnistui tai virhe."
+           :omistaja :jaettu
+           :less "sanasto.less"
+           :arvot #{:ei :neutraali :info :varoitus :onnistui :virhe}
+           :oletus :ei}
    :kenttaleveys {:kuvaus "Kentän leveys: pieni, keski, suuri, sisältö tai täysi."
                   :omistaja :jaettu
                   :less "sanasto.less"

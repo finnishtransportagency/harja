@@ -10,7 +10,7 @@
                                           :sisennys :vali
                                           :leveys :kenttaleveys}
                            asetukset)
-                         (sanasto/luokat "ui-laatikko-reuna" :savy reuna)
+                         (sanasto/luokat :reuna reuna)
                          luokka)
                :data-cy data-cy}]
     sisalto))

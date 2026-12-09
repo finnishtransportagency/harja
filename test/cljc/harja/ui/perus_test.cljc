@@ -61,7 +61,7 @@
                               :data-cy "kohdistus"}
                  [:span "Sisältö"])]
     (is (= :div (first hiccup)))
-    (is (= "ui-laatikko ui-savy-info ui-vali-pieni ui-kenttaleveys-sisalto ui-laatikko-reuna-varoitus"
+    (is (= "ui-laatikko ui-savy-info ui-vali-pieni ui-kenttaleveys-sisalto ui-reuna-varoitus"
            (:class (attribuutit hiccup))))
     (is (= "kohdistus" (:data-cy (attribuutit hiccup))))
     (is (= [:span "Sisältö"] (get hiccup 2)))))
@@ -188,7 +188,7 @@
                            :leveys :suuri
                            :sisareuna :pieni}
                  [:main "Sisältö"])]
-    (is (= "ui-sailio ui-sailio-leveys-suuri ui-sailio-sisareuna-pieni"
+    (is (= "ui-sailio ui-sivuleveys-suuri ui-vali-pieni"
           (:class (attribuutit hiccup))))
     (is (= "sivu" (:data-cy (attribuutit hiccup))))
     (is (nil? (:style (attribuutit hiccup))))
@@ -201,14 +201,14 @@
         (ui/sailio {:sisareuna :ei-vapaata-css} [:main]))))
 
 (deftest sailio-tukee-tayden-leveyden-sanastoa
-  (is (= "ui-sailio ui-sailio-leveys-taysi ui-sailio-sisareuna-pieni"
+  (is (= "ui-sailio ui-sivuleveys-taysi ui-vali-pieni"
         (:class (attribuutit
                   (ui/sailio {:leveys :taysi
                              :sisareuna :pieni}
                     [:main]))))))
 
 (deftest sailio-keskittaa-vain-kun-keskita-on-tosi
-  (is (= "ui-sailio ui-sailio-leveys-suuri ui-sailio-sisareuna-keski ui-sailio-keskita"
+  (is (= "ui-sailio ui-sivuleveys-suuri ui-vali-keski ui-sailio-keskita"
         (:class (attribuutit (ui/sailio {:keskita? true} [:main])))))
   (is (thrown? #?(:clj AssertionError :cljs js/Error)
         (ui/sailio {:keskita? :kylla} [:main]))))
@@ -275,11 +275,11 @@
         (ui/ruudukko {:jako :vapaa} [:article]))))
 
 (deftest kortti-asettaa-savy-sanaston-oletuksen-ja-arvon
-  (is (= "ui-kortti ui-savy-ei ui-kortti-reuna-ei"
+  (is (= "ui-kortti ui-savy-ei ui-reuna-ei"
         (:class (attribuutit (ui/kortti {:id "kortti"})))))
-  (is (= "ui-kortti ui-savy-info ui-kortti-reuna-ei"
+  (is (= "ui-kortti ui-savy-info ui-reuna-ei"
         (:class (attribuutit (ui/kortti {:id "kortti" :savy :info})))))
-  (is (= "ui-kortti ui-savy-ei ui-kortti-reuna-onnistui"
+  (is (= "ui-kortti ui-savy-ei ui-reuna-onnistui"
         (:class (attribuutit (ui/kortti {:id "kortti" :reuna :onnistui})))))
   (is (thrown? #?(:clj AssertionError :cljs js/Error)
         (ui/kortti {:id "kortti" :savy :tuntematon})))
@@ -502,7 +502,7 @@
           (:data-cy (attribuutit hiccup))))
     (is (= "urakkatiedot-otsikko"
           (:aria-labelledby (attribuutit hiccup))))
-    (is (= "ui-kortti ui-savy-ei ui-kortti-reuna-ei ui-kortti-pieni oma-kortti"
+    (is (= "ui-kortti ui-savy-ei ui-reuna-ei ui-kortti-pieni oma-kortti"
           (:class (attribuutit hiccup))))
     (is (= "Urakkatiedot"
           (nth (loyda hiccup :h2 (constantly true)) 2)))

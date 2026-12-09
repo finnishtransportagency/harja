@@ -68,8 +68,7 @@
                                otsikko)])]
     [:article {:id id
                :class (apurit/luokat "ui-kortti"
-                         (sanasto/luokat {:savy :savy} asetukset)
-                         (sanasto/luokat "ui-kortti-reuna" :savy reuna)
+                         (sanasto/luokat {:savy :savy :reuna :reuna} asetukset)
                          (when (= :pieni koko) "ui-kortti-pieni")
                          (when avattava? "ui-kortti-avattava")
                          (when avattava? (if auki? "ui-kortti-auki" "ui-kortti-kiinni"))

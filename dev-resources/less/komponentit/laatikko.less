@@ -6,7 +6,13 @@
   width: var(--ui-kenttaleveys);
   max-width: 100%;
   padding: var(--ui-vali);
-  border: var(--ui-laatikko-reunan-leveys) solid var(--ui-laatikko-reuna);
+  border: 0.0625rem solid var(--ui-reuna-vari);
   background: var(--ui-pinta);
   color: var(--ui-pinta-teksti);
+}
+
+.ui-laatikko.ui-reuna-ei,
+.ui-laatikko.ui-reuna-neutraali {
+  border-width: 0;
+  --ui-reuna-vari: transparent;
 }

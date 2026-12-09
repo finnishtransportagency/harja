@@ -3,9 +3,7 @@
   kuuluva LESS-luokka vastaa sanaston arvoa.
 
   Tilapäiset poikkeukset, jotka eivät kuulu vahdin piiriin:
-  - `ui-sailio-sisareuna-*`, `ui-kortti-reuna-*`, `ui-laatikko-reuna-*` ja `ui-tietolista-otsikkoleveys-*`
-    eivät kuulu mihinkään sanastoon. Ticket 37 ja 38 poistavat ne.
-  - `ui-sailio-leveys-*` on sanaston `:sivuleveys` nykyinen etuliite. Ticket 37 siirtää sen sanastoon."
+  - `ui-tietolista-otsikkoleveys-*` ei kuulu mihinkään sanastoon. Ticket 38 poistaa sen."
   (:require [clojure.java.io :as io]
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
@@ -16,14 +14,15 @@
 (def ^:private etuliitteet
   "Sanaston id → LESS-luokkien etuliite. Arvo on luokka `etuliite-arvo`."
   {:vali "ui-vali"
-   :sivuleveys "ui-sailio-leveys"
+   :sivuleveys "ui-sivuleveys"
    :savy "ui-savy"
    :kenttaleveys "ui-kenttaleveys"
    :tekstityyli "ui-tekstityyli"
    :merkkimuoto "ui-merkkimuoto"
    :nappivariantti "nappi"
    :tekstintasaus "ui-tekstintasaus"
-   :ruudukkojako "ui-ruudukkojako"})
+   :ruudukkojako "ui-ruudukkojako"
+   :reuna "ui-reuna"})
 
 (def ^:private etuliitteen-poikkeukset
   "Luokat, jotka alkavat etuliitteellä mutta eivät ole sanaston arvoja.

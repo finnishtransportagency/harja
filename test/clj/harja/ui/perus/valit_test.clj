@@ -119,16 +119,19 @@
   (is (= "1rem" (get (:ilmoitukset (first (saannot-valitsimelle ".ui-tekstityyli-alaotsikko")))
                    "--ui-teksti-koko")))
   (is (= "@green-dark"
-         (get (:ilmoitukset (first (saannot-valitsimelle ".ui-kortti-reuna-onnistui")))
-           "--ui-kortti-reuna"))))
+         (get (:ilmoitukset (first (saannot-valitsimelle ".ui-reuna-onnistui")))
+           "--ui-reuna-vari"))))
 
 (deftest laatikon-reuna-on-nimetty-sanastoarvo
-  (is (= "0"
-         (get (:ilmoitukset (first (saannot-valitsimelle ".ui-laatikko-reuna-ei")))
-           "--ui-laatikko-reunan-leveys")))
-  (is (= "0.0625rem"
-         (get (:ilmoitukset (first (saannot-valitsimelle ".ui-laatikko-reuna-virhe")))
-           "--ui-laatikko-reunan-leveys"))))
+  (is (= "transparent"
+         (get (:ilmoitukset (first (saannot-valitsimelle ".ui-laatikko.ui-reuna-ei")))
+           "--ui-reuna-vari")))
+  (is (= "transparent"
+         (get (:ilmoitukset (first (saannot-valitsimelle ".ui-laatikko.ui-reuna-neutraali")))
+           "--ui-reuna-vari")))
+  (is (= "@red-dark"
+         (get (:ilmoitukset (first (saannot-valitsimelle ".ui-reuna-virhe")))
+           "--ui-reuna-vari"))))
 
 (deftest merkkimuoto-maarittaa-badge-mitat
   (let [saanto (comp :ilmoitukset
