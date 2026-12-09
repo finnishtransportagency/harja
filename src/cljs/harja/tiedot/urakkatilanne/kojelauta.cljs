@@ -28,7 +28,7 @@
                          (filter #(and
                                     (:nimi %)
                                     (not= (.indexOf (.toLowerCase (:nimi %))
-                                            (.toLowerCase teksti)) -1))
+                                                    (.toLowerCase teksti)) -1))
                            urakat))]
             (vec (sort-by :nimi itemit)))))))
 

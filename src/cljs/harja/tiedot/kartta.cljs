@@ -99,13 +99,13 @@
     ;; Näin näkymissä, missä karttataso on palvelimella piirretty kuva, ei zoomia
     ;; resetoida koko ajan näyttämään urakka.
     (let [extent (reduce geo/yhdista-extent
-                         (keep #(-> % meta :extent) (vals @tasot/geometriat-kartalle)))]
+                   (keep #(-> % meta :extent) (vals @tasot/geometriat-kartalle)))]
       (log "EXTENT TASOISTA: " (pr-str extent))
       (if (not-empty (tasot/aktiiviset-nakymien-tasot))
         (when extent (keskita-kartta-alueeseen! (-> extent
-                                                    geo/laajenna-extent-prosentilla
-                                                    (geo/laajenna-pinta-alaan (apurit/min-pinta-ala-automaattiselle-zoomille
-                                                                                @nav/valittu-urakka)))))
+                                                  geo/laajenna-extent-prosentilla
+                                                  (geo/laajenna-pinta-alaan (apurit/min-pinta-ala-automaattiselle-zoomille
+                                                                              @nav/valittu-urakka)))))
         (zoomaa-valittuun-hallintayksikkoon-tai-urakkaan)))))
 
 (defn kuuntele-valittua! [atomi]
@@ -146,8 +146,8 @@
         poista-hover-kasittelija! (aseta-hover-kasittelija! kasittelija)]
 
     #(do (poista-klik-kasittelija!)
-         (poista-hover-kasittelija!)
-         (async/close! kanava))))
+       (poista-hover-kasittelija!)
+       (async/close! kanava))))
 
 (defn nayta-kartan-kontrollit!
   "Näyttää kartan päällä annetut kontrollit. Nimi on nämä kontrollit yksilöivä

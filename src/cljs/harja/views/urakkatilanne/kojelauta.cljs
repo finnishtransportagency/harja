@@ -65,7 +65,7 @@
          (let [valitut-evkt-uudet (cond
                                     (nil? (:id evk)) (if valittu? [] valitut-evkt)
                                     valittu? (conj (filterv #(not= (:id evk) (:id %)) valitut-evkt)
-                                                   (select-keys evk [:id :nimi :evknumero]))
+                                               (select-keys evk [:id :nimi :evknumero]))
                                     :else (filterv #(not= (:id evk) (:id %)) valitut-evkt))]
            (when-not (= valitut-evkt valitut-evkt-uudet)
              (e! (tiedot/->AsetaSuodatin :evkt valitut-evkt-uudet))
@@ -76,37 +76,37 @@
        [" Elinvoimakeskus valittu" " Elinvoimakeskusta valittu"]
        {:vayla-tyyli? true :disabled haku-kaynnissa?}]]
      [yleiset/pudotusvalikko
-       (if (= :paallystys (get-in valinnat [:urakkatyyppi :arvo]))
-         "Vuosi"
-         "Hoitokauden alkuvuosi")
-       {:valitse-fn #(do
-                       (e! (tiedot/->AsetaSuodatin :urakkavuosi %)))
-        :valinta (:urakkavuosi valinnat)
-        :vayla-tyyli? true
-        :disabled haku-kaynnissa?}
-       (mahdolliset-hoitokauden-alkuvuodet (pvm/nyt))]
+      (if (= :paallystys (get-in valinnat [:urakkatyyppi :arvo]))
+        "Vuosi"
+        "Hoitokauden alkuvuosi")
+      {:valitse-fn #(do
+                      (e! (tiedot/->AsetaSuodatin :urakkavuosi %)))
+       :valinta (:urakkavuosi valinnat)
+       :vayla-tyyli? true
+       :disabled haku-kaynnissa?}
+      (mahdolliset-hoitokauden-alkuvuodet (pvm/nyt))]
 
      [:div.label-ja-alasveto
-       [:label.alasvedon-otsikko {:for "urakkahaku"} "Hae urakkaa"]
-       [kentat/tee-kentta
-        {:elementin-id "urakkahaku" :tyyppi :haku
-         :nayta :nimi
-         :hae-kun-yli-n-merkkia 0
-         :lahde urakkahaku
-         :monivalinta? true
-         :tarkkaile-ulkopuolisia-muutoksia? true
-         :hakuikoni? true
-         :placeholder "Käytä suurennuslasia tai anna nimi"
-         :monivalinta-teksti #(case (count %)
-                                0 ""
-                                1 (:nimi (first %))
-                                (str (count %) " urakkaa valittu"))
-         :disabled? haku-kaynnissa?}
-        (r/wrap (:urakat valinnat) #(e! (tiedot/->AsetaSuodatin :urakat %)))]]
+      [:label.alasvedon-otsikko {:for "urakkahaku"} "Hae urakkaa"]
+      [kentat/tee-kentta
+       {:elementin-id "urakkahaku" :tyyppi :haku
+        :nayta :nimi
+        :hae-kun-yli-n-merkkia 0
+        :lahde urakkahaku
+        :monivalinta? true
+        :tarkkaile-ulkopuolisia-muutoksia? true
+        :hakuikoni? true
+        :placeholder "Käytä suurennuslasia tai anna nimi"
+        :monivalinta-teksti #(case (count %)
+                               0 ""
+                               1 (:nimi (first %))
+                               (str (count %) " urakkaa valittu"))
+        :disabled? haku-kaynnissa?}
+       (r/wrap (:urakat valinnat) #(e! (tiedot/->AsetaSuodatin :urakat %)))]]
      [:div.kojelauta-hae-nappi
-       [napit/yleinen-ensisijainen "Hae"
-        #(e! (tiedot/->HaeUrakat))
-        {:disabled haku-kaynnissa?}]]]))
+      [napit/yleinen-ensisijainen "Hae"
+       #(e! (tiedot/->HaeUrakat))
+       {:disabled haku-kaynnissa?}]]]))
 
 
 (defn listaus
