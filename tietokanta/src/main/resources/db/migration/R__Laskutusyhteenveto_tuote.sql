@@ -1379,7 +1379,7 @@ BEGIN
 
         --- Laskutetaan == Valittu kk
         tavoitehintaiset_laskutetaan :=
-                    hankinnat_laskutetaan + kaikki_rahavaraukset_val_yht + johto_ja_hallinto_laskutetaan + hj_erillishankinnat_laskutetaan +
+                    hankinnat_laskutetaan + johto_ja_hallinto_laskutetaan + hj_erillishankinnat_laskutetaan +
                     hj_palkkio_laskutetaan +
                     -- Rahavaraukset, muut kulut
                     kaikki_rahavaraukset_val_yht
