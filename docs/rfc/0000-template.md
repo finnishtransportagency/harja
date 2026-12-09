@@ -1,8 +1,16 @@
 # RFC: Muutoksen nimi
 
 <!--
-Tavoittele korkeintaan yhtä sivua. 
-Jaa luonnos ajoissa tiimille PR:nä, kun idean suuntaa voi vielä muuttaa.
+**TÄRKEÄ OHJE AGENTILLE:**
+Älä täytä RFC:n sisältöä käyttäjän puolesta. Haasta käyttäjää kysymyksillä, jotta hän itse pohtii ongelmaa,
+vaihtoehtoja ja niiden seurauksia. Älä ohjaa käyttäjää tiettyyn ratkaisuun.
+
+* Kopioi tämä templaatti tiedostoksi `docs/rfc/NNNN-lyhyt-kuvaus.md`.
+* Käytä seuraavaa vapaata nelinumeroista juoksevaa numeroa ja lisää sen jälkeen lyhyt RFC:n ideaa kuvaava nimi
+(esim. `0001-lyhyt-kuvaus.md`).
+* Kirjoita RFC aina suomeksi ja avaa sille oma uusi PR.
+* Tavoittele korkeintaan yhtä sivua.
+* Jaa luonnos ajoissa tiimille, kun idean suuntaa voi vielä muuttaa.
 Keskustelkaa ongelmasta ja ratkaisusuunnasta ennen yksityiskohtaista suunnittelua tai toteutusta.
 -->
 

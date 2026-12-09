@@ -37,6 +37,7 @@ Autentikointiin käytetään KOKAa.
   * [ActiveMQ Artemis](#activemq-artemis)
   * [Dokumentaatio](#dokumentaatio)
     * [Uuden kehittäjän ohjeet](#uuden-kehittäjän-ohjeet)
+    * [RFC:n lisääminen](#rfcn-lisääminen)
     * [Tietokanta](#tietokanta)
       * [Tietokantataulujen nimeäminen](#tietokantataulujen-nimeäminen)
     * [Namespacet](#namespacet)
@@ -389,6 +390,10 @@ Pysäytä ja poista kontti komennolla `docker rm -f activemq-artemis-itmf`.
 
 - Uuden harja-tiimiläisen ohjeet löytyy knowledgestä otsikolla "Uudelle tiimiläiselle".
 - Täältä löytyy tarvittavaa perehdytystä domainista, kehityskäytänteistä ja muusta.
+
+### RFC:n lisääminen
+
+Laadi RFC [templaatin ohjeiden](docs/rfc/0000-template.md) mukaisesti.
 
 ### Tietokanta
 
