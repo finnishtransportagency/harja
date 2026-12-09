@@ -369,6 +369,28 @@
              {:selitys (s/explain-data ::peittokartta-vastaus vastaus)})))
   vastaus)
 
+(defn- normalisoi-vertailuun
+  "Tekee vertailukopiosta sietävän: pituudet kuuden desimaalin metritarkkuuteen ja
+   verkon tuontiaika millisekuntitarkkuuteen. Nil säilyy nilinä eikä vastaa nollaa tai aikaleimaa.
+   Muut kentät palautetaan sellaisenaan. Käytetään vain :poikkeaa?-vertailussa."
+  [kooste]
+  (into {}
+    (map (fn [[avain arvo]]
+           [avain
+            (cond
+              (contains? #{:vaadittu-pituus :tarkka-pituus :toleroitu-pituus
+                           :tarkka-pois-suljettu-pituus :toleroitu-pois-suljettu-pituus}
+                avain)
+              (when (some? arvo)
+                (.setScale (bigdec arvo) 6 java.math.RoundingMode/HALF_UP))
+
+              (= :verkko-luotu avain)
+              (when (some? arvo)
+                (inst-ms arvo))
+
+              :else arvo)]))
+    kooste))
+
 (defn hae-tieturvallisuuspeiton-karttatiedot
   [db kayttaja tiedot]
   (oikeudet/vaadi-lukuoikeus oikeudet/urakkatilanne kayttaja)
@@ -412,20 +434,22 @@
          :tasot (muodosta-peittokarttatasot nykyinen-laskenta)
          :srid srid
          :poikkeaa? (not=
-                      (select-keys tallennettu
-                        [:vaadittu-pituus :tarkka-pituus :toleroitu-pituus
-                         :tarkka-pois-suljettu-pituus
-                         :toleroitu-pois-suljettu-pituus
-                         :tarkastuksia :api-tarkastuksia :ui-tarkastuksia
-                         :puutteellisia-tarkastuksia :laskennan-tila
-                         :verkko-luotu])
-                      (select-keys uudelleen-laskettu
-                        [:vaadittu-pituus :tarkka-pituus :toleroitu-pituus
-                         :tarkka-pois-suljettu-pituus
-                         :toleroitu-pois-suljettu-pituus
-                         :tarkastuksia :api-tarkastuksia :ui-tarkastuksia
-                         :puutteellisia-tarkastuksia :laskennan-tila
-                         :verkko-luotu]))}))))
+                      (normalisoi-vertailuun
+                        (select-keys tallennettu
+                          [:vaadittu-pituus :tarkka-pituus :toleroitu-pituus
+                           :tarkka-pois-suljettu-pituus
+                           :toleroitu-pois-suljettu-pituus
+                           :tarkastuksia :api-tarkastuksia :ui-tarkastuksia
+                           :puutteellisia-tarkastuksia :laskennan-tila
+                           :verkko-luotu]))
+                      (normalisoi-vertailuun
+                        (select-keys uudelleen-laskettu
+                          [:vaadittu-pituus :tarkka-pituus :toleroitu-pituus
+                           :tarkka-pois-suljettu-pituus
+                           :toleroitu-pois-suljettu-pituus
+                           :tarkastuksia :api-tarkastuksia :ui-tarkastuksia
+                           :puutteellisia-tarkastuksia :laskennan-tila
+                           :verkko-luotu])))}))))
 
 
 (defrecord KojelautaHallinta []

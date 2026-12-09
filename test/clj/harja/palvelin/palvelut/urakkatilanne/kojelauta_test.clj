@@ -771,6 +771,201 @@
                @laskenta-parametrit))
         (is (false? (:poikkeaa? vastaus)))))))
 
+(def ^:private peittokartta-tallennettu-perus
+  {:urakka-id 1
+   :urakka-nimi "Testiurakka"
+   :evk-id 2
+   :evk-nimi "Testikeskus"
+   :jakso-alku #inst "2025-10-01T00:00:00.000-00:00"
+   :jakso-loppu #inst "2025-10-15T00:00:00.000-00:00"
+   :laskentaversio 1
+   :vaadittu-pituus 1000M
+   :tarkka-pituus 900M
+   :toleroitu-pituus 950M
+   :tarkka-pois-suljettu-pituus 0M
+   :toleroitu-pois-suljettu-pituus 0M
+   :tarkastuksia 2
+   :api-tarkastuksia 1
+   :ui-tarkastuksia 1
+   :puutteellisia-tarkastuksia 0
+   :laskennan-tila "valmis"
+   :verkko-luotu (java.sql.Timestamp. (inst-ms #inst "2025-10-02T10:00:00.000-00:00"))
+   :laskettu #inst "2025-10-16T00:00:00.000-00:00"})
+
+(def ^:private peittokartta-laskenta-perus
+  {:vaadittu_pituus 1000.0
+   :tarkka_pituus 900.0
+   :toleroitu_pituus 950.0
+   :tarkka_pois_suljettu_pituus 0.0
+   :toleroitu_pois_suljettu_pituus 0.0
+   :tarkastuksia 2
+   :api_tarkastuksia 1
+   :ui_tarkastuksia 1
+   :puutteellisia_tarkastuksia 0
+   :laskennan_tila "valmis"
+   :verkko_luotu (java.sql.Timestamp. (inst-ms #inst "2025-10-02T10:00:00.000-00:00"))
+   :tarkastusreitit_pituus 0M
+   :kattamaton_verkko_pituus 0M
+   :pois_suljettu_verkko_pituus 0M
+   :geometrioiden_srid 3067
+   :tarkastusten_muutos nil})
+
+(defn- verkko-aika
+  "Palauttaa verkon tuontiajan, jonka sekunnin murto-osa on annettu nanosekunteina."
+  [murto-osa-nanos]
+  (doto (java.sql.Timestamp. (inst-ms #inst "2025-10-02T10:00:00.000-00:00"))
+    (.setNanos murto-osa-nanos)))
+
+(defn- peittokartan-vastaus-kyselyille
+  "Kutsuu julkista :hae-tieturvallisuuspeiton-karttatiedot-endpointia deterministisillä
+   tallennetulla ja uudelleen lasketulla rivillä. Parametrit ovat muutoksia perusrivistä."
+  [tallennettu-muutokset laskenta-muutokset]
+  (with-redefs [tieturvallisuuspeitto-kyselyt/hae-peittokartan-jakso
+                (fn [_ _]
+                  [(merge peittokartta-tallennettu-perus tallennettu-muutokset)])
+                tieturvallisuuspeitto-kyselyt/laske-urakan-jakso
+                (fn [_ _]
+                  [(merge peittokartta-laskenta-perus laskenta-muutokset)])]
+    (kutsu-palvelua
+      (:http-palvelin jarjestelma)
+      :hae-tieturvallisuuspeiton-karttatiedot
+      +kayttaja-jvh+
+      {:urakka-id 1
+       :jakso-alku #inst "2025-10-01T00:00:00.000-00:00"})))
+
+(def ^:private pituuskentat
+  "Tallennetun kentän ja uudelleen lasketun kentän vastinparit."
+  [[:vaadittu-pituus :vaadittu_pituus]
+   [:tarkka-pituus :tarkka_pituus]
+   [:toleroitu-pituus :toleroitu_pituus]
+   [:tarkka-pois-suljettu-pituus :tarkka_pois_suljettu_pituus]
+   [:toleroitu-pois-suljettu-pituus :toleroitu_pois_suljettu_pituus]])
+
+(deftest tieturvallisuuspeiton-peittokartta-ei-varoita-kajaanin-numeerisista-eroista
+  (let [vastaus (peittokartan-vastaus-kyselyille
+                  {:vaadittu-pituus 250126.294169661M
+                   :verkko-luotu (verkko-aika 74000000)}
+                  {:vaadittu_pituus 250126.29416966086
+                   :verkko_luotu (verkko-aika 74702000)})]
+    (is (false? (:poikkeaa? vastaus))
+      "Samat luvut ja sama verkko-aika millisekuntitasolla eivät saa laukaista varoitusta")
+    (is (= 250126.294169661M (get-in vastaus [:tallennettu :vaadittu-pituus]))
+      "Tallennettu pituus säilyy alkuperäisenä")
+    (is (= 250126.29416966086 (get-in vastaus [:uudelleen-laskettu :vaadittu-pituus]))
+      "Uudelleen lasketun pituuden vastaus säilyy alkuperäisenä")
+    (is (= (verkko-aika 74000000) (get-in vastaus [:tallennettu :verkko-luotu])))
+    (is (= (verkko-aika 74702000) (get-in vastaus [:uudelleen-laskettu :verkko-luotu])))))
+
+(deftest tieturvallisuuspeiton-peittokartta-ei-varoita-pituuksien-tyyppieroista
+  (doseq [[tallennettu-kentta laskenta-kentta] pituuskentat]
+    (is (false? (:poikkeaa?
+                 (peittokartan-vastaus-kyselyille
+                   {tallennettu-kentta 12.345678M}
+                   {laskenta-kentta 12.3456784})))
+      (str "Kenttä " tallennettu-kentta " ei saa laukaista varoitusta pelkästä tyyppi- tai liukulukueroista"))))
+
+(deftest tieturvallisuuspeiton-peittokartta-ei-varoita-nollasta-ja-tasasuuresta-aikaleimasta
+  (is (false? (:poikkeaa?
+               (peittokartan-vastaus-kyselyille
+                 {:tarkka-pituus 0M}
+                 {:tarkka_pituus 0.0}))))
+  (is (false? (:poikkeaa?
+               (peittokartan-vastaus-kyselyille
+                 {:verkko-luotu nil}
+                 {:verkko_luotu nil})))))
+
+(deftest tieturvallisuuspeiton-peittokartta-varoittaa-aidosta-pituusmuutoksesta
+  (doseq [[tallennettu-kentta laskenta-kentta] pituuskentat]
+    (is (true? (:poikkeaa?
+                (peittokartan-vastaus-kyselyille
+                  {tallennettu-kentta 12.345678M}
+                  {laskenta-kentta 12.346678})))
+      (str "Millimetrin muutos kentässä " tallennettu-kentta " pitää varoittaa"))
+    (is (true? (:poikkeaa?
+                (peittokartan-vastaus-kyselyille
+                  {tallennettu-kentta 12.345678M}
+                  {laskenta-kentta 12.345679})))
+      (str "Yhden mikrometrin muutos kentässä " tallennettu-kentta " pitää varoittaa"))))
+
+(deftest tieturvallisuuspeiton-peittokartta-varoittaa-muuttuneista-tarkastusmaaristä-ja-tilasta
+  (is (true? (:poikkeaa? (peittokartan-vastaus-kyselyille {:tarkastuksia 2} {:tarkastuksia 3}))))
+  (is (true? (:poikkeaa? (peittokartan-vastaus-kyselyille {:api-tarkastuksia 1} {:api_tarkastuksia 2}))))
+  (is (true? (:poikkeaa? (peittokartan-vastaus-kyselyille {:ui-tarkastuksia 1} {:ui_tarkastuksia 0}))))
+  (is (true? (:poikkeaa? (peittokartan-vastaus-kyselyille {:puutteellisia-tarkastuksia 0}
+                           {:puutteellisia_tarkastuksia 1}))))
+  (is (true? (:poikkeaa? (peittokartan-vastaus-kyselyille {:laskennan-tila "valmis"}
+                           {:laskennan_tila "puutteellinen"})))))
+
+(deftest tieturvallisuuspeiton-peittokartta-varoittaa-aidosti-eri-millisekunnista
+  (is (true? (:poikkeaa? (peittokartan-vastaus-kyselyille
+                           {:verkko-luotu (verkko-aika 74000000)}
+                           {:verkko_luotu (verkko-aika 75000000)}))))
+  (is (true? (:poikkeaa? (peittokartan-vastaus-kyselyille
+                           {:verkko-luotu (verkko-aika 74702000)}
+                           {:verkko_luotu (verkko-aika 75000000)})))))
+
+(deftest tieturvallisuuspeiton-peittokartta-varoittaa-nil-ja-aikaleimasta
+  (is (true? (:poikkeaa? (peittokartan-vastaus-kyselyille
+                           {:verkko-luotu nil}
+                           {:verkko_luotu (verkko-aika 74000000)}))))
+  (is (true? (:poikkeaa? (peittokartan-vastaus-kyselyille
+                           {:verkko-luotu (verkko-aika 74000000)}
+                           {:verkko_luotu nil})))))
+
+(deftest tieturvallisuuspeiton-peittokartta-pyoristaa-puolivalin-half-up-kuudennessa-desimaalissa
+  (testing "Puoliväli pyöristyy ylöspäin molemmin puolin 6. desimaalin rajaa"
+    (is (false? (:poikkeaa? (peittokartan-vastaus-kyselyille
+                              {:vaadittu-pituus 12.1234565M}
+                              {:vaadittu_pituus 12.123457M})))
+      "12.1234565 → 12.123457 (HALF_UP), joten sama vertailuarvo ei varoita")
+    (is (false? (:poikkeaa? (peittokartan-vastaus-kyselyille
+                              {:tarkka-pituus 12.1234575M}
+                              {:tarkka_pituus 12.123458M})))
+      "12.1234575 → 12.123458 (HALF_UP), joten sama vertailuarvo ei varoita")
+    (is (false? (:poikkeaa? (peittokartan-vastaus-kyselyille
+                              {:toleroitu-pituus 12.12345649M}
+                              {:toleroitu_pituus 12.123456M})))
+      "Alle puolivälin oleva arvo pyöristyy alas, joten sama vertailuarvo ei varoita")
+    (is (false? (:poikkeaa? (peittokartan-vastaus-kyselyille
+                              {:tarkka-pois-suljettu-pituus 12.12345650001M}
+                              {:tarkka_pois_suljettu_pituus 12.123457M})))
+      "Yli puolivälin oleva arvo pyöristyy ylös, joten sama vertailuarvo ei varoita")))
+
+(deftest tieturvallisuuspeiton-peittokartta-varoittaa-pyoristysrajan-yli
+  (testing "Pyöristysrajan yli menevä pieni pituusero näkyy"
+    (is (true? (:poikkeaa? (peittokartan-vastaus-kyselyille
+                             {:vaadittu-pituus 12.12345649M}
+                             {:vaadittu_pituus 12.12345650M})))
+      "12.12345649 → 12.123456 ja 12.1234565 → 12.123457, joten muutos varoittaa")
+    (is (true? (:poikkeaa? (peittokartan-vastaus-kyselyille
+                             {:tarkka-pituus 12.1234564999M}
+                             {:tarkka_pituus 12.1234565M})))
+      "Puoliviivan alapuolelta yli puolivälin siirtyminen varoittaa")
+    (is (true? (:poikkeaa? (peittokartan-vastaus-kyselyille
+                             {:toleroitu-pituus 12.123457M}
+                             {:toleroitu_pituus 12.123456M})))
+      "Yhden kuudennen desimaalin aito muutos (12.123457 → 12.123456) varoittaa")))
+
+(deftest tieturvallisuuspeiton-peittokartta-ei-varoita-saman-millisekunnin-sisaisesta-aikaerosta
+  (testing "Verkon tuontiaika katkaistaan millisekuntiin, joten saman ms:n sisäinen ero ei varoita"
+    (is (false? (:poikkeaa? (peittokartan-vastaus-kyselyille
+                              {:verkko-luotu (verkko-aika 74000000)}
+                              {:verkko_luotu (verkko-aika 74999999)})))
+      "74,000000 ja 74,999999 ms ovat molemmat millisekunnissa 74")
+    (is (false? (:poikkeaa? (peittokartan-vastaus-kyselyille
+                              {:verkko-luotu (verkko-aika 74999999)}
+                              {:verkko_luotu (verkko-aika 74000000)})))
+      "Sama tulos myös toisin päin")))
+
+(deftest tieturvallisuuspeiton-peittokartta-varoittaa-eri-millisekunnin-rajalla
+  (testing "Yhden nanosekunnin ero millisekuntirajan yli on eri millisekunti"
+    (is (true? (:poikkeaa? (peittokartan-vastaus-kyselyille
+                             {:verkko-luotu (verkko-aika 74999999)}
+                             {:verkko_luotu (verkko-aika 75000000)}))))
+    (is (true? (:poikkeaa? (peittokartan-vastaus-kyselyille
+                             {:verkko-luotu (verkko-aika 73999999)}
+                             {:verkko_luotu (verkko-aika 74000000)}))))))
+
 (deftest oulun-mhu-kojelautaan-aloittamatta
   (let [urakka-id (hae-urakan-id-nimella "Oulun MHU 2019-2024")
         vastaus (kutsu-palvelua (:http-palvelin jarjestelma)
