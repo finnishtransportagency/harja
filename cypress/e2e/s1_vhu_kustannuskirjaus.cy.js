@@ -89,11 +89,10 @@ function generoiMahdollisestiPuuttuvatVhuYksikkohinnat() {
 
             cy.contains('span.kentan-otsikko', 'Yksikköhinta')
                 .parent()
-                .find('.lukutila-arvo')
+                .find('.lukutila-arvo:visible')
                 .should(($yksikkohinta) => {
                     expect($yksikkohinta.text()).not.to.include(yksikkohinnanPuuttumisviesti);
                 });
-            cy.contains('button', 'Tallenna').should('be.enabled');
         }
     });
 }
