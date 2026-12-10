@@ -78,8 +78,86 @@ Käyttöpaikka antaa sanaston public API:hin, esimerkiksi `(sanasto/luokat {:sav
 - Komponentti asettaa sanastoluokan aina, myös oletusarvolla. Oletusluokka katkaisee CSS custom propertyn periytymisen: sisempi kortti ilman `:savy`-asetusta ei peri ulomman `:savy :info` -pintaa.
 - Rekisterimerkintään lisätään `:sanastot`, esimerkiksi `{:savy :savy}` tai `{:leveys :kenttaleveys}`. Rekisterin asetuksen `:arvot` ja `:oletus` vastaa `sanasto.cljc`-määritelmää.
 - Käyttöpaikka ei aseta luokkia kuten `:luokka "ui-savy-info"`, `:luokka "ui-kenttaleveys-pieni"` tai `:tyyli [:savy-info]`. `:luokka` on lisäluokka käyttöpaikan muulle identiteetille, ei sanaston kiertotie.
-- Jos komponentti tarvitsee toistuvan visuaalisen poikkeuksen tai uuden nimetyn arvon, lisää se sanastoon ennen käyttöpaikkaa: arvo ja oletus CLJC-sanakirjaan, CSS custom property tai token `sanasto.less`-tiedostoon, `:sanastot` rekisteriin sekä testi ja tarkastelukortti kaikille arvoille.
+- Jos komponentti tarvitsee toistuvan visuaalisen poikkeuksen tai uuden nimetyn arvon, lisää se sanastoon ennen käyttöpaikkaa. Vaiheet: [Lisää arvo tai sanasto](#lisää-arvo-tai-sanasto).
 - Älä tee yhden käyttöpaikan poikkeuksesta vapaata CSS:ää, pikseliarvoa, utility-luokkaa tai komponenttikohtaista map-muotoista `:tyyli`-listaa. Hyväksytyn poikkeuksen on oltava nimetty, validoitu ja kaikkien käyttämien komponenttien jaettava.
+
+## Lisää arvo tai sanasto
+
+Tämä kohta on ainoa paikka, jossa uuden arvon tai sanaston lisäämisen vaiheet kuvataan. Sanastovirheiden viestit viittaavat tähän kohtaan.
+
+Tarkista ensin [Sanastot ja komponenttien poikkeukset](#sanastot-ja-komponenttien-poikkeukset). Yhden käyttöpaikan tarpeeseen arvoa ei lisätä, katso [Milloin arvoa ei lisätä](#milloin-arvoa-ei-lisätä).
+
+### Uusi arvo olemassa olevaan sanastoon
+
+Esimerkki: `:tekstityyli`-sanastoon lisätään arvo `:muistutus`.
+
+1. Lisää arvo `:arvot`-joukkoon tiedostossa `src/cljc/harja/ui/perus/sanasto.cljc`. Arvon on oltava ASCII-avainsana.
+
+```clojure
+:tekstityyli {:kuvaus "Tekstin tyyli: perus, alaotsikko tai muistutus."
+              :omistaja :jaettu
+              :less "sanasto.less"
+              :arvot #{:perus :alaotsikko :muistutus}
+              :oletus :perus}
+```
+
+2. Lisää vastaava LESS-luokka tiedostoon `dev-resources/less/komponentit/sanasto.less`. Luokan nimi on `.ui-<sanasto>-<arvo>`. Käytä värejä vain muuttujina tiedostosta `dev-resources/less/vayla/colors.less`.
+
+```less
+.ui-tekstityyli-muistutus {
+  --ui-teksti-koko: 0.875rem;
+  --ui-teksti-paino: 400;
+  --ui-teksti-rivikorkeus: 1.25rem;
+}
+```
+
+3. Rekisteriä ei muuteta. Rekisterimerkintä viittaa sanastoon, ei yksittäiseen arvoon.
+
+4. Aja `lein test :only harja.ui.perus.sanasto-less-test`. Testi on punainen, kunnes arvo ja LESS-luokka vastaavat toisiaan.
+
+### Uusi sanasto
+
+Esimerkki: uusi sanasto `:varjo` arvoilla `:ei`, `:kevyt` ja `:syva`.
+
+1. Lisää sanasto `sanastot`-karttaan tiedostossa `src/cljc/harja/ui/perus/sanasto.cljc`. Aseta `:oletus` ja vähintään yksi arvo.
+
+```clojure
+:varjo {:kuvaus "Varjon syvyys kortilla."
+        :omistaja :jaettu
+        :less "sanasto.less"
+        :arvot #{:ei :kevyt :syva}
+        :oletus :ei}
+```
+
+2. Lisää etuliite `etuliitteet`-karttaan tiedostossa `test/clj/harja/ui/perus/sanasto_less_test.clj`. Etuliite määrää LESS-luokkien nimen.
+
+```clojure
+:varjo "ui-varjo"
+```
+
+3. Lisää jokaiselle arvolle LESS-luokka tiedostoon `dev-resources/less/komponentit/sanasto.less`. Luokka asettaa custom propertyn, jota komponentti lukee.
+
+```less
+.ui-varjo-ei {
+  --ui-varjo: none;
+}
+
+.ui-varjo-kevyt {
+  --ui-varjo: 0 1px 2px @gray150;
+}
+
+.ui-varjo-syva {
+  --ui-varjo: 0 4px 8px @gray100;
+}
+```
+
+4. Lisää rekisterimerkintään `:sanastot {:varjo :varjo}` ja käytä komponentissa `(sanasto/luokat {:varjo :varjo} asetukset)`.
+
+5. Aja `lein test :only harja.ui.perus.sanasto-less-test` ja `lein test :only harja.ui.perus.sanasto-kaytto-test`. Tarkastelunäkymän sanastokortit luodaan samasta `sanastot`-kartasta, joten uusi sanasto näkyy siellä ilman erillistä muutosta.
+
+### Milloin arvoa ei lisätä
+
+Jos arvo tarvitaan vain yhdessä käyttöpaikassa, älä lisää sitä sanastoon. Käytä kohdan [Sanastot ja komponenttien poikkeukset](#sanastot-ja-komponenttien-poikkeukset) sääntöä: poikkeus on nimetty, validoitu ja kaikkien käyttävien komponenttien jaettava.
 
 ## Komponentin kehittäminen
 
