@@ -68,12 +68,15 @@
           generoitu (mapv (fn [{:keys [tehtava tehtavan-yksikko
                                        yksikkohintaisen-tyon-yksikko
                                        maara arvioitu_kustannus]}]
-                            (let [yksikko (or yksikkohintaisen-tyon-yksikko tehtavan-yksikko)]
+                            (let [yksikko (or yksikkohintaisen-tyon-yksikko tehtavan-yksikko)
+                                  yksikkohinta (generoi-vhu-yksikkohinta yksikko)]
                               {:tehtava tehtava
                                :yksikko yksikko
                                :maara maara
                                :arvioitu_kustannus arvioitu_kustannus
-                               :yksikkohinta (generoi-vhu-yksikkohinta yksikko)
+                               :yksikkohinta yksikkohinta
+                               :indeksi_kaytossa false
+                               :indeksikorjattu_yksikkohinta yksikkohinta
                                :alkupvm alkupvm-sql
                                :loppupvm loppupvm-sql}))
                       tehtavat)]

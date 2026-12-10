@@ -176,7 +176,7 @@ describe('Sisävesiväylän urakan kulujen kirjaus', function () {
         ks.alustaKanta('Rentoselän urakka');
         valitseVesivaylaurakka('Rentoselän urakka');
         cy.intercept('POST', '**/_/tallenna-kulu').as('tallennaKulu');
-        cy.intercept('POST', 'hae-urakan-hintapaatokset').as('hae-hintapaatokset');
+        cy.intercept('POST', '**/_/hae-urakan-hintapaatokset').as('hae-hintapaatokset');
         cy.get('[data-cy="tabs-taso1-Kulut"]', {timeout: 20000})
             .should('be.visible')
             .click();
