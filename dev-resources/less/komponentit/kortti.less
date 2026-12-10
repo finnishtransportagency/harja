@@ -16,7 +16,7 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: @ui-vali-keski;
-  padding: @ui-vali-keski @ui-vali-keski 0;
+  padding: var(--ui-vali) var(--ui-vali) 0;
 }
 
 .ui-kortti-otsake-sisalto {
@@ -76,30 +76,15 @@
 
 .ui-kortti-sisalto,
 .ui-kortti-alatunniste {
-  padding: @ui-vali-keski;
+  padding: var(--ui-vali);
 }
 
 .ui-kortti-sisalto {
   display: flex;
   flex-direction: column;
-  gap: @ui-vali-keski;
+  gap: var(--ui-vali);
 }
 
 .ui-kortti-alatunniste {
   border-top: 1px solid @gray220;
-}
-
-.ui-kortti-pieni {
-  .ui-kortti-otsake {
-    padding: @ui-vali-pieni @ui-vali-pieni 0;
-  }
-
-  .ui-kortti-sisalto,
-  .ui-kortti-alatunniste {
-    padding: @ui-vali-pieni;
-  }
-
-  .ui-kortti-sisalto {
-    gap: @ui-vali-pieni;
-  }
 }
