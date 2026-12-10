@@ -151,6 +151,7 @@
         johto-ja-hallintokorvaus (+ johto-ja-hallintokorvaus jjh-muutokset)
         hoidonjohtopalkkio (or (get-in yhteenvedon-tiedot [:kustannukset :hoidonjohdonpalkkio-toteutunut]) 0)
         muut-kulut (or (get-in yhteenvedon-tiedot [:kustannukset :muukulu-tavoitehintainen-toteutunut]) 0)
+        siirrot-edelliselta-vuodelta (or (get-in yhteenvedon-tiedot [:kustannukset :siirto :siirto-toteutunut]) 0)
         toteuma-yht (or (get-in yhteenvedon-tiedot [:kustannukset-yhteensa :yht-toteutunut-summa]) 0)
 
         ;; Alitukset ja ylitykset
@@ -242,6 +243,11 @@
        [:div.flex-row.summa-rivi
         [:span "Muut kulut"]
         [:span (fmt/euro-opt false muut-kulut)]])
+
+     (when (> siirrot-edelliselta-vuodelta 0)
+       [:div.flex-row.summa-rivi
+        [:span "Siirto edelliseltä vuodelta"]
+        [:span (fmt/euro-opt false siirrot-edelliselta-vuodelta)]])
 
      [:hr]
 
