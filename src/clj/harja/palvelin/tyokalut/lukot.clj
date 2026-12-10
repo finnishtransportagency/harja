@@ -26,6 +26,11 @@
     (catch Exception sulkemisvirhe
       (.addSuppressed virhe sulkemisvirhe))))
 
+(defn- vapauta-istuntolukko! [yhteys nimiavaruus tunniste]
+  (when-not (istuntolukon-tulos!
+              (lukko/vapauta-istuntolukko yhteys nimiavaruus tunniste) :vapautettu "vapautustulos")
+    (throw (ex-info "Istuntolukon vapautus epäonnistui" {:tunniste tunniste}))))
+
 (defn aja-istuntolukolla [db tunniste suorita]
   (when-not (and (string? tunniste) (not (str/blank? tunniste)))
     (throw (ex-info "Istuntolukon tunnisteen on oltava epätyhjä merkkijono"
@@ -43,17 +48,24 @@
                     (throw e)))]
       (if-not saatu
         {:tila :lukossa}
-        (try
-          ;; Uusinta tarvitsee oman yhteyden, kun ajon yhteys suorittaa pitkää kyselyä.
-          (suorita (with-meta yhteys (assoc (meta yhteys) ::alkuperainen-db db)))
-          (finally
-            (try
-              (when-not (istuntolukon-tulos!
-                          (lukko/vapauta-istuntolukko yhteys nimiavaruus tunniste) :vapautettu "vapautustulos")
-                (throw (ex-info "Istuntolukon vapautus epäonnistui" {:tunniste tunniste})))
-              (catch Exception e
-                (katkaise-yhteys! yhteys e)
-                (throw e)))))))))
+        (let [tulos (try
+                      ;; Uusinta tarvitsee oman yhteyden, kun ajon yhteys suorittaa pitkää kyselyä.
+                      (suorita (with-meta yhteys (assoc (meta yhteys) ::alkuperainen-db db)))
+                      (catch Throwable ajovirhe
+                        ;; Ajon virhe on alkuperäinen syy, joten vapautuksen virhe ei saa korvata sitä.
+                        (try
+                          (vapauta-istuntolukko! yhteys nimiavaruus tunniste)
+                          (catch Throwable vapautusvirhe
+                            (log/error vapautusvirhe "Istuntolukon vapautus epäonnistui ajon virheen jälkeen" tunniste)
+                            (.addSuppressed ajovirhe vapautusvirhe)
+                            (katkaise-yhteys! yhteys ajovirhe)))
+                        (throw ajovirhe)))]
+          (try
+            (vapauta-istuntolukko! yhteys nimiavaruus tunniste)
+            (catch Throwable vapautusvirhe
+              (katkaise-yhteys! yhteys vapautusvirhe)
+              (throw vapautusvirhe)))
+          tulos)))))
 
 (defn aja-lukkoa-uusien [db tunniste omistaja aikaraja suorita]
   (let [tausta-db (or (::alkuperainen-db (meta db)) db)

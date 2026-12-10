@@ -29,6 +29,23 @@
               (lukitus/aja-istuntolukolla {} "testi" identity)))
         (is (true? @katkaistu?))))))
 
+(deftest vapautusvirhe-ei-peita-ajon-virhetta
+  (let [katkaistu? (atom false)]
+    (with-redefs [jdbc/get-connection (fn [& _]
+                                        (proxy [java.sql.Connection] []
+                                          (close [])
+                                          (abort [_] (reset! katkaistu? true))))
+                  lukot/varaa-istuntolukko (fn [& _] [{:saatu true}])
+                  lukot/vapauta-istuntolukko (fn [& _] (throw (ex-info "vapautusvirhe" {})))]
+      (let [poikkeus (try
+                       (lukitus/aja-istuntolukolla {} "testi"
+                         (fn [_] (throw (ex-info "ajovirhe" {}))))
+                       nil
+                       (catch Exception e e))]
+        (is (= "ajovirhe" (ex-message poikkeus)))
+        (is (some #(= "vapautusvirhe" (ex-message %)) (.getSuppressed poikkeus)))
+        (is (true? @katkaistu?))))))
+
 (deftest pitka-ajo-estaa-toisen-ajon-myos-lukon-vanhennuttua
   (let [istuntolukko (atom nil)
         aloitettu (promise)
@@ -112,6 +129,34 @@
                 (peitto/aja-tieturvallisuuspeitto :db {})))
           (is (= :ok (:tila (peitto/aja-tieturvallisuuspeitto :db {})))))
         (is (nil? @omistaja))))))
+
+(deftest paatoksen-tallennusvirhe-ei-peita-laskennan-virhetta
+  (let [omistaja (atom "oma")]
+    (with-redefs [lukitus/aja-istuntolukolla (fn [db _ suorita] (suorita db))
+                  lukot/varaa-lukko! (fn [& _] "oma")
+                  lukot/vapauta-lukko! (fn [_ _ tunniste]
+                                         (when (= tunniste @omistaja)
+                                           (reset! omistaja nil)
+                                           true))
+                  ajastetut-tehtavat/aloita-tieturvallisuuspeiton-paivitys<! (fn [& _] {:id 1})
+                  ajastetut-tehtavat/paata-tieturvallisuuspeiton-paivitys!
+                  (fn [_ {:keys [onnistunut]}]
+                    (when-not onnistunut
+                      (throw (ex-info "tallennusvirhe" {}))))
+                  peitto/laske-laskettavat-jaksot (fn [& _] (throw (ex-info "laskentavirhe" {})))]
+      (is (thrown-with-msg? clojure.lang.ExceptionInfo #"laskentavirhe"
+            (peitto/aja-tieturvallisuuspeitto :db {})))
+      (is (nil? @omistaja)))))
+
+(deftest lukon-vapautusvirhe-ei-peita-laskennan-virhetta
+  (with-redefs [lukitus/aja-istuntolukolla (fn [db _ suorita] (suorita db))
+                lukot/varaa-lukko! (fn [& _] "oma")
+                lukot/vapauta-lukko! (fn [& _] (throw (ex-info "vapautusvirhe" {})))
+                ajastetut-tehtavat/aloita-tieturvallisuuspeiton-paivitys<! (fn [& _] {:id 1})
+                ajastetut-tehtavat/paata-tieturvallisuuspeiton-paivitys! (fn [& _])
+                peitto/laske-laskettavat-jaksot (fn [& _] (throw (ex-info "laskentavirhe" {})))]
+    (is (thrown-with-msg? clojure.lang.ExceptionInfo #"laskentavirhe"
+          (peitto/aja-tieturvallisuuspeitto :db {})))))
 
 (deftest yoajo-jattaa-historian-kasinajolle
   (let [raja #inst "2026-10-01T00:00:00.000-00:00"

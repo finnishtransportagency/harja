@@ -208,60 +208,74 @@
 ;; Vanhat palvelinversiot eivät käytä istuntolukkoa ja ne on pysäytettävä ennen käyttöönottoa.
 (def +lukon-tunniste+ peitto-domain/+peittolaskennan-lukon-tunniste+)
 
+(defn- vapauta-tieturvallisuuspeiton-lukko! [db omistaja]
+  (when-not (lukot-kyselyt/vapauta-lukko! db +lukon-tunniste+ omistaja)
+    (log/error "Tieturvallisuuspeiton lukkoa ei voitu vapauttaa"
+      {:omistaja omistaja})))
+
 (defn- aja-tieturvallisuuspeitto-lukittuna
   [db {:keys [urakka-id evk-id hoitokauden-alkuvuosi] :as rajaus}]
   (if-let [omistaja (lukot-kyselyt/varaa-lukko!
                       db +lukon-tunniste+ +lukon-vanhenemisaika-sekunteina+)]
-    (try
-      (lukitus/aja-lukkoa-uusien
-        db +lukon-tunniste+ omistaja +lukon-vanhenemisaika-sekunteina+
-        (fn []
-          (let [ajo-id (:id
-                        (ajastetut-tehtavat-kyselyt/aloita-tieturvallisuuspeiton-paivitys<!
-                          db
-                          {:urakka_id urakka-id
-                           :evk_id evk-id
-                           :hoitokauden_alkuvuosi hoitokauden-alkuvuosi
-                           :peittolaskennan_alkuvuosi peitto-domain/+peittolaskennan-alkuvuosi+
-                           :peittolaskennan_kayttoonottopaiva peitto-domain/+peittolaskennan-kayttoonottopaiva+}))
-                edistyminen (atom {:kasitelty-maara 0
-                                   :laskettavia-yhteensa nil
-                                   :laskettavia-jaljella nil})
-                paivita-edistyminen!
-                (fn [{:keys [kasitelty-maara] :as uusi-edistyminen}]
-                  (reset! edistyminen uusi-edistyminen)
-                  (when (or (zero? kasitelty-maara)
-                          (zero? (mod kasitelty-maara 10)))
-                    (ajastetut-tehtavat-kyselyt/paivita-tieturvallisuuspeiton-paivityksen-edistyminen!
-                      db
-                      {:id ajo-id
-                       :kasitelty_maara kasitelty-maara})))]
-            (try
-              (let [maara (laske-laskettavat-jaksot db (java.util.Date.) rajaus paivita-edistyminen!)]
-                (ajastetut-tehtavat-kyselyt/paata-tieturvallisuuspeiton-paivitys!
-                  db
-                  {:id ajo-id
-                   :onnistunut true
-                   :virhe nil
-                   :kasitelty_maara maara})
-                (log/info "Tieturvallisuuspeiton laskenta käsitteli" maara "urakka-jaksoa.")
-                (merge {:tila :ok :kasitelty-maara maara}
-                  (into {}
-                    (remove (comp nil? val))
-                    (select-keys @edistyminen [:laskettavia-yhteensa :laskettavia-jaljella]))))
-              (catch Exception e
-                (log/error e "Tieturvallisuuspeiton päivitys epäonnistui")
-                (ajastetut-tehtavat-kyselyt/paata-tieturvallisuuspeiton-paivitys!
-                  db
-                  {:id ajo-id
-                   :onnistunut false
-                   :virhe (str e)
-                   :kasitelty_maara (:kasitelty-maara @edistyminen)})
-                (throw e))))))
-      (finally
-        (when-not (lukot-kyselyt/vapauta-lukko! db +lukon-tunniste+ omistaja)
-          (log/error "Tieturvallisuuspeiton lukkoa ei voitu vapauttaa"
-            {:omistaja omistaja}))))
+    (let [tulos (try
+                  (lukitus/aja-lukkoa-uusien
+                    db +lukon-tunniste+ omistaja +lukon-vanhenemisaika-sekunteina+
+                    (fn []
+                      (let [ajo-id (:id
+                                    (ajastetut-tehtavat-kyselyt/aloita-tieturvallisuuspeiton-paivitys<!
+                                      db
+                                      {:urakka_id urakka-id
+                                       :evk_id evk-id
+                                       :hoitokauden_alkuvuosi hoitokauden-alkuvuosi
+                                       :peittolaskennan_alkuvuosi peitto-domain/+peittolaskennan-alkuvuosi+
+                                       :peittolaskennan_kayttoonottopaiva peitto-domain/+peittolaskennan-kayttoonottopaiva+}))
+                            edistyminen (atom {:kasitelty-maara 0
+                                               :laskettavia-yhteensa nil
+                                               :laskettavia-jaljella nil})
+                            paivita-edistyminen!
+                            (fn [{:keys [kasitelty-maara] :as uusi-edistyminen}]
+                              (reset! edistyminen uusi-edistyminen)
+                              (when (or (zero? kasitelty-maara)
+                                      (zero? (mod kasitelty-maara 10)))
+                                (ajastetut-tehtavat-kyselyt/paivita-tieturvallisuuspeiton-paivityksen-edistyminen!
+                                  db
+                                  {:id ajo-id
+                                   :kasitelty_maara kasitelty-maara})))]
+                        (try
+                          (let [maara (laske-laskettavat-jaksot db (java.util.Date.) rajaus paivita-edistyminen!)]
+                            (ajastetut-tehtavat-kyselyt/paata-tieturvallisuuspeiton-paivitys!
+                              db
+                              {:id ajo-id
+                               :onnistunut true
+                               :virhe nil
+                               :kasitelty_maara maara})
+                            (log/info "Tieturvallisuuspeiton laskenta käsitteli" maara "urakka-jaksoa.")
+                            (merge {:tila :ok :kasitelty-maara maara}
+                              (into {}
+                                (remove (comp nil? val))
+                                (select-keys @edistyminen [:laskettavia-yhteensa :laskettavia-jaljella]))))
+                          (catch Exception e
+                            (log/error e "Tieturvallisuuspeiton päivitys epäonnistui")
+                            (try
+                              (ajastetut-tehtavat-kyselyt/paata-tieturvallisuuspeiton-paivitys!
+                                db
+                                {:id ajo-id
+                                 :onnistunut false
+                                 :virhe (str e)
+                                 :kasitelty_maara (:kasitelty-maara @edistyminen)})
+                              (catch Exception paatosvirhe
+                                ;; Alkuperäinen laskentavirhe on syy, joten päätöksen kirjoitusvirhe liitetään siihen.
+                                (.addSuppressed e paatosvirhe)))
+                            (throw e))))))
+                  (catch Throwable ajovirhe
+                    (try
+                      (vapauta-tieturvallisuuspeiton-lukko! db omistaja)
+                      (catch Throwable vapautusvirhe
+                        (log/error vapautusvirhe "Tieturvallisuuspeiton lukon vapautus epäonnistui ajon virheen jälkeen")
+                        (.addSuppressed ajovirhe vapautusvirhe)))
+                    (throw ajovirhe)))]
+      (vapauta-tieturvallisuuspeiton-lukko! db omistaja)
+      tulos)
     {:tila :lukossa}))
 
 (defn aja-tieturvallisuuspeitto
