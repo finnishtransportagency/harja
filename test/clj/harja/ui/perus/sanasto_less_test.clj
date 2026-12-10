@@ -4,6 +4,7 @@
 
   Tilapäiset poikkeukset, jotka eivät kuulu vahdin piiriin: ei tällä hetkellä."
   (:require [clojure.java.io :as io]
+            [clojure.set :as set]
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
             [harja.ui.perus.sanasto :as sanasto]))
@@ -37,6 +38,31 @@
     "nappi-murupolkualasveto"
     "nappi-naulattu"})
 
+(def ^:private ohje
+  "Tarkista ohjeistuksesta")
+
+(defn viesti-puuttuva-luokka
+  "Virheilmoitus, kun sanaston arvolle ei löydy LESS-luokkaa."
+  [sanasto-id arvo less]
+  (str "Sanastosta " sanasto-id " puuttuu LESS-luokka arvolle " arvo ". "
+    "Lisää tiedostoon " less " kopioitava sääntö: "
+    "." (get etuliitteet sanasto-id) "-" (name arvo) " { }. "
+    "Ohje: " ohje "."))
+
+(defn viesti-orpo-luokka
+  "Virheilmoitus, kun sanastoon kuuluva LESS-luokka ei vastaa yhtään arvoa."
+  [sanasto-id luokka less]
+  (str "LESS-luokka ." luokka " tiedostossa " less " ei vastaa sanaston " sanasto-id " arvoa. "
+    "Poista sääntö tiedostosta " less " tai lisää vastaava arvo sanasto.cljc:n :arvot-listaan. "
+    "Ohje: " ohje "."))
+
+(defn viesti-uusi-sanasto
+  "Virheilmoitus, kun sanastolla ei ole LESS-etuliitettä. Viittaa ohjeeseen, ei toista askeleita."
+  [sanasto-id]
+  (str "Sanastolla " sanasto-id " ei ole LESS-etuliitettä. "
+    "Lisää sanasto ohjeen mukaan. "
+    "Ohje: " ohje "."))
+
 (defn- tiedosto-nimella [nimi]
   (->> (file-seq (io/file less-juuri))
     (filter #(and (.isFile %) (= nimi (.getName %))))))
@@ -47,9 +73,28 @@
     (map second)
     set))
 
+(deftest viestit-ohjeistavat-korjaukseen
+  (testing "puuttuva LESS-luokka sisältää kopioitavan säännön ja tiedoston"
+    (let [viesti (viesti-puuttuva-luokka :savy :kiitos "sanasto.less")]
+      (is (str/includes? viesti ".ui-savy-kiitos {"))
+      (is (str/includes? viesti "sanasto.less"))))
+  (testing "orpo LESS-luokka kertoo poistamisen tai arvon lisäämisen vaihtoehdot"
+    (let [viesti (viesti-orpo-luokka :savy ".ui-savy-vanha" "sanasto.less")]
+      (is (str/includes? (str/lower-case viesti) "poista"))
+      (is (str/includes? (str/lower-case viesti) "lisää"))))
+  (testing "uusi sanasto viittaa ohjeeseen eikä toista askeleita"
+    (let [viesti (viesti-uusi-sanasto :uusi)]
+      (is (str/includes? viesti "Tarkista ohjeistuksesta"))
+      (is (not (str/includes? viesti "etuliitteet")))
+      (is (not (str/includes? viesti ":sanastot"))))))
+
 (deftest sanastoilla-on-etuliite
   (testing "jokaisella sanastolla on LESS-etuliite, eikä etuliitteitä ole ilman sanastoa"
-    (is (= (set (keys sanasto/sanastot)) (set (keys etuliitteet))))))
+    (let [ilman-etuliitetta (set/difference (set (keys sanasto/sanastot)) (set (keys etuliitteet)))
+          ilman-sanastoa (set/difference (set (keys etuliitteet)) (set (keys sanasto/sanastot)))]
+      (doseq [id ilman-etuliitetta]
+        (is false (viesti-uusi-sanasto id)))
+      (is (empty? ilman-sanastoa) (str "Etuliite ilman sanastoa: " (sort ilman-sanastoa))))))
 
 (deftest sanastojen-arvot-vastaavat-less-luokkia
   (doseq [[sanasto-id etuliite] etuliitteet
@@ -63,7 +108,9 @@
                                  (filter #(and (str/starts-with? % (str etuliite "-"))
                                             (not (etuliitteen-poikkeukset %))))
                                  luokat)]
-        (is (empty? (remove luokat odotetut))
-          (str "Puuttuvat LESS-luokat: " (sort (remove luokat odotetut))))
-        (is (empty? (remove odotetut etuliitteen-luokat))
-          (str "Orpo LESS-luokka sanastolle " sanasto-id ": " (sort (remove odotetut etuliitteen-luokat))))))))
+        (doseq [arvo arvot
+                :let [luokka (str etuliite "-" (name arvo))]
+                :when (not (luokat luokka))]
+          (is false (viesti-puuttuva-luokka sanasto-id arvo less)))
+        (doseq [luokka (sort (remove odotetut etuliitteen-luokat))]
+          (is false (viesti-orpo-luokka sanasto-id luokka less)))))))
