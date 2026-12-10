@@ -101,7 +101,7 @@
                     :leveys :keski
                     :data-cy "renderoijien-kattavuus-laatikko"}
         :lapset [{:komponentti :merkki
-                  :asetukset {:id "renderoijien-kattavuus-merkki"
+                  :asetukset {:data-cy "renderoijien-kattavuus-merkki"
                               :teksti "Merkki laatikon sisällä"
                               :savy :info}}]}
        {:komponentti :puu
