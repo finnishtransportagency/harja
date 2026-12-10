@@ -221,7 +221,8 @@ SELECT t.id,
        t.jarjestys,
        t.yksikko,
        tpi.id         as toimenpideinstanssi,
-       yth.yksikkohinta
+       yth.yksikkohinta AS yksikkohinta,
+       yth.indeksikorjattu_yksikkohinta AS indeksikorjattu_yksikkohinta
   FROM tehtava t
        JOIN toimenpideinstanssi tpi on tpi.toimenpide = t.emo and tpi.urakka = :urakka-id
        LEFT JOIN yksikkohintainen_tyo yth ON yth.tehtava = t.id
