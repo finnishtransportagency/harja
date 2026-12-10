@@ -1,5 +1,6 @@
 (ns harja.ui.perus.sanasto-test
-  (:require [clojure.string :as str]
+  (:require [clojure.set]
+            [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
             [harja.ui.perus.sanasto :as sanasto]))
 
@@ -77,7 +78,7 @@
 (deftest sanastovariaatio-ohjaimet-ovat-vakaita
   (is (= [{:asetus :leveys
            :sanasto :kenttaleveys
-           :arvot [:keski :pieni :sisalto :suuri :taysi]
+           :arvot [:pieni :keski :suuri :sisalto :taysi]
            :oletus :taysi}
           {:asetus :savy
            :sanasto :savy
@@ -115,3 +116,36 @@
     (is (= {:arvot #{:pieni :keski :suuri} :oletus :keski}
            (select-keys (get sanasto/sanastot :otsikkoleveys) [:arvot :oletus])))
     (is (= "ui-otsikkoleveys-suuri" (sanasto/luokka :otsikkoleveys :suuri)))))
+
+(deftest asteikkojen-jarjestys-on-pienimmasta-suurimpaan
+  (doseq [[nimi {:keys [arvot jarjestys]}] sanasto/sanastot
+          :when jarjestys]
+    (is (= arvot (set jarjestys)) (str nimi ": arvot johdetaan järjestyksestä"))
+    (is (apply distinct? jarjestys) (str nimi ": järjestyksessä ei ole toistoa")))
+  (is (= [:minimi :pieni :keski :suuri] (get-in sanasto/sanastot [:vali :jarjestys]))))
+
+(deftest jarjestetyt-arvot-noudattaa-asteikkoa-ja-aakkosia
+  (is (= [:minimi :pieni :keski :suuri]
+        (sanasto/jarjestetyt-arvot (:vali sanasto/sanastot))))
+  (is (= (vec (sort-by name (:arvot (:savy sanasto/sanastot))))
+        (sanasto/jarjestetyt-arvot (:savy sanasto/sanastot)))))
+
+(deftest merkitys-ja-tasaussanastot-jakavat-perusjoukon
+  (let [{savy :arvot} (:savy sanasto/sanastot)
+        {reuna :arvot} (:reuna sanasto/sanastot)
+        {teksti :arvot} (:tekstintasaus sanasto/sanastot)]
+    (is (= savy reuna) "savy ja reuna eivät eriä")
+    (is (clojure.set/subset? teksti (:arvot (:paatasaus sanasto/sanastot))))
+    (is (clojure.set/subset? teksti (:arvot (:ristitasaus sanasto/sanastot))))))
+
+(deftest etuliite-johdetaan-nimesta
+  (is (= "ui-vali" (sanasto/etuliite :vali)))
+  (is (= "nappi" (sanasto/etuliite :nappivariantti)) "legacy-poikkeus on nimetty sanastossa")
+  (is (thrown? #?(:clj AssertionError :cljs js/Error)
+        (sanasto/etuliite :tuntematon))))
+
+(deftest arvo-kysely-validoi-sanaston
+  (is (sanasto/arvo? :otsikkoleveys :keski))
+  (is (not (sanasto/arvo? :otsikkoleveys :massiivinen)))
+  (is (thrown? #?(:clj AssertionError :cljs js/Error)
+        (sanasto/arvo? :tuntematon :keski))))

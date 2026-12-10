@@ -17,7 +17,7 @@
 (def ^:private sanastoluokkien-etuliitteet
   (->> (keys sanasto/sanastot)
     (remove #{:nappivariantti})
-    (map #(str "ui-" (name %)))
+    (map sanasto/etuliite)
     set))
 
 (defn- kasin-asetettu-sanastoluokka?

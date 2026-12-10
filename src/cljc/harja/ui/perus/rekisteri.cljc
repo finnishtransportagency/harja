@@ -556,7 +556,7 @@
     :funktio "harja.ui.perus.layout.sailio/sailio"
     :sanastot {:leveys :sivuleveys :sisareuna :vali}
     :asetukset {:leveys {:tyyppi :keyword :pakollinen? false :kuvaus "Sisällön enimmäisleveys: :pieni, :keski, :suuri tai :taysi."}
-                :sisareuna {:tyyppi :keyword :pakollinen? false :kuvaus "Vaakasuuntainen sisäreuna: :pieni, :keski tai :suuri."}
+                :sisareuna {:tyyppi :keyword :pakollinen? false :kuvaus "Vaakasuuntainen sisäreuna: :minimi, :pieni, :keski tai :suuri."}
                 :keskita? {:tyyppi :boolean :pakollinen? false :oletus false :kuvaus "Keskittää säiliön vaakasuunnassa, kun sisältö on rajattua leveyttä kapeampi."}
                 :data-cy {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "E2E-testien tunniste."}
                 :luokka {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "Lisäluokka."}}}
@@ -630,7 +630,7 @@
                :leveys :kenttaleveys}
     :asetukset {:savy {:tyyppi :keyword :pakollinen? false :kuvaus "Laatikon pintasävy."}
                 :reuna {:tyyppi :keyword :pakollinen? false :kuvaus "Laatikon reunasävy. :ei piilottaa reunan."}
-                :sisennys {:tyyppi :keyword :pakollinen? false :kuvaus "Laatikon sisäreuna ja lasten väli: :pieni, :keski tai :suuri."}
+                :sisennys {:tyyppi :keyword :pakollinen? false :kuvaus "Laatikon sisäreuna ja lasten väli: :minimi, :pieni, :keski tai :suuri."}
                 :leveys {:tyyppi :keyword :pakollinen? false :kuvaus "Laatikon leveys."}
                 :data-cy {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "E2E-testien tunniste."}
                 :luokka {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "Lisäluokka juurielementille."}}}
@@ -651,7 +651,7 @@
     :asetukset {:id {:tyyppi :merkkijono :pakollinen? true :oletus nil :kuvaus "Vakaa osion id ja saavutettavuusyhteyden perusta."}
                 :otsikko {:tyyppi :hiccup :pakollinen? true :oletus nil :kuvaus "Osion otsikko."}
                 :otsikkotaso {:tyyppi :numero :pakollinen? false :oletus 2 :kuvaus "Otsikkoelementin taso 1–6."}
-                :vali {:tyyppi :keyword :pakollinen? false :kuvaus "Otsikon ja sisällön sekä sisällön lasten väli: :pieni, :keski tai :suuri."}
+                :vali {:tyyppi :keyword :pakollinen? false :kuvaus "Otsikon ja sisällön sekä sisällön lasten väli: :minimi, :pieni, :keski tai :suuri."}
                 :data-cy {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "E2E-testien tunniste, oletuksena id."}
                 :luokka {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "Lisäluokka."}}
     :simulaattori-asetukset {:data-cy {:tyyppi :merkkijono :pakollinen? true :oletus nil :kuvaus "Vakaa osion id, aria-labelledby-yhteys ja E2E-ankkuri simulaattorissa."}}}
@@ -688,7 +688,7 @@
     :bootstrap-tila :ei-riippuvuutta
     :kuvaus "Yhteen kuuluvaa sisältöä ryhmittelevä kortti. Otsake, sisältö ja alatunniste ovat erillisiä alueita; käyttöpaikka antaa sisällön, toiminnon ja tilan."
     :funktio "harja.ui.perus.sisalto.kortti/kortti"
-    :sanastot {:savy :savy :reuna :reuna}
+    :sanastot {:savy :savy :reuna :reuna :sisennys :vali}
     :asetukset {:id {:tyyppi :merkkijono :pakollinen? true :oletus nil :kuvaus "Vakaa kortin id ja otsikkoyhteyden perusta."}
                 :otsikko {:tyyppi :hiccup :pakollinen? false :oletus nil :kuvaus "Kortin otsikko."}
                 :otsikkotaso {:tyyppi :numero :pakollinen? false :oletus 3 :kuvaus "Otsikkoelementin taso 1–6."}
@@ -697,7 +697,7 @@
                 :merkki {:tyyppi :map :pakollinen? false :oletus nil :kuvaus "Valinnainen otsakkeen tila- tai päätösmerkki karttana {:teksti ... :savy ... :muoto ...}."}
                 :merkki-sijainti {:tyyppi :keyword :arvot #{:oikealle :otsikon-jalkeen} :pakollinen? false :oletus :oikealle :kuvaus "Merkin sijainti: otsakkeen oikea reuna tai heti otsikon jälkeen."}
                 :alatunniste {:tyyppi :hiccup :pakollinen? false :oletus nil :kuvaus "Kortin alatunniste, esimerkiksi toiminnot."}
-                :koko {:tyyppi :keyword :arvot #{:oletus :pieni} :pakollinen? false :oletus :oletus :kuvaus "Kortin tiheys: :oletus tai :pieni."}
+                :sisennys {:tyyppi :keyword :pakollinen? false :kuvaus "Kortin sisäreuna ja sisällön lasten väli: :minimi, :pieni, :keski tai :suuri."}
                 :savy {:tyyppi :keyword :pakollinen? false :kuvaus "Kortin pintasävy; :ei säilyttää läpinäkyvän pinnan."}
                 :reuna {:tyyppi :keyword :pakollinen? false :kuvaus "Kortin reunasävy. Sävy ei muuta kortin pintaa."}
                 :avattava? {:tyyppi :boolean :pakollinen? false :oletus false :kuvaus "Kun true, kortin sisältö avataan saavutettavalla kontrolloidulla painikkeella."}
@@ -1185,7 +1185,7 @@
     :kuvaus "Responsiivinen semanttinen otsikko-arvo-lista. Pitkät arvot rivityvät, nil-arvot jätetään pois ja otsikkoleveys valitaan nimetyllä tokenilla."
     :funktio "harja.ui.perus.sisalto.tietolista/tietolista"
     :sanastot {:otsikkoleveys :otsikkoleveys :arvojen-tasaus :tekstintasaus}
-    :asetukset {:rivit {:tyyppi :vektori :pakollinen? true :oletus nil :kuvaus "Rivit karttoina [{:otsikko ... :arvo ...}]. Rivikohtaiset valinnaiset asetukset: :sisennys (:ei, :pieni, :keski, :suuri) ja :korostettu?. Arvo voi olla merkkijono tai Hiccup."}
+    :asetukset {:rivit {:tyyppi :vektori :pakollinen? true :oletus nil :kuvaus "Rivit karttoina [{:otsikko ... :arvo ...}]. Rivikohtaiset valinnaiset asetukset: :sisennys (:vali-sanasto; ei asetusta = ei sisennystä) ja :korostettu?. Arvo voi olla merkkijono tai Hiccup."}
                 :otsikkoleveys {:tyyppi :keyword :pakollinen? false :kuvaus "Otsikkopalstan leveys: :pieni, :keski tai :suuri."}
                 :arvojen-tasaus {:tyyppi :keyword :pakollinen? false :kuvaus "Arvopalstan tekstin tasaus: :alku, :keskelle tai :loppu. Kapealla näytöllä tasaus palaa alkuun."}
                 :tiivis? {:tyyppi :boolean :pakollinen? false :oletus false :kuvaus "Käyttää pienempää pystysuuntaista sisäreunaa."}
@@ -1253,7 +1253,8 @@
     :slotit #{:ensisijainen :toissijainen}
     :tilat #{:normaali}
     :variantit #{:varoitus :onnistunut :neutraali :vahva-ilmoitus :huolto}
-    :yhteiset-variantit {:onnistui :onnistunut :info :neutraali :varoitus :varoitus}
+    ;; Legacy `:varoitus` on punainen ja tarkoittaa käytössä virhettä; keltainen varoitus on `:vahva-ilmoitus`.
+    :yhteiset-variantit {:onnistui :onnistunut :info :neutraali :varoitus :vahva-ilmoitus :virhe :varoitus}
     :sallitut-vanhemmat #{:sivu :pino :vaaka :osio :ruudukko :panel :kortti :laatikko}
     :bootstrap-tila :ei-riippuvuutta
     :kuvaus "Tyypitelty ilmoitus ensisijaisella ja toissijaisella viestillä. Sulkeminen on valinnainen."

@@ -84,11 +84,11 @@
 
 (deftest rekisterissa-ei-ole-sanastoa-kopioivia-inline-arvoja-ilman-viitetta
   (is (empty? (puuttuvat-sanastoviitteet rekisteri/komponentit)))
-  (is (= [[:testi :vali #{:vali :otsikkoleveys}]]
+  (is (= [[:testi :vali #{:vali}]]
          (vec (puuttuvat-sanastoviitteet
                 [{:id :testi
                   :sanastot {}
-                  :asetukset {:vali {:arvot #{:pieni :keski :suuri}}}}])))))
+                  :asetukset {:vali {:arvot #{:minimi :pieni :keski :suuri}}}}])))))
 
 (deftest sanastoviitteet-osoittavat-olemassaoleviin-sanastoihin
   (let [viitatut (set (for [{:keys [sanastot]} rekisteri/komponentit
@@ -142,6 +142,19 @@
   (let [viesti (rekisteri/hae :viesti)]
     (is (= (:variantit viesti)
            (set (vals (:yhteiset-variantit viesti)))))))
+
+(deftest yhteiset-variantit-osoittavat-komponentin-omiin-variantteihin
+  (doseq [{:keys [id variantit yhteiset-variantit]} rekisteri/komponentit
+          :when (seq yhteiset-variantit)]
+    (is (every? variantit (vals yhteiset-variantit))
+      (str id ": yhteinen variantti osoittaa tuntemattomaan omaan varianttiin"))))
+
+(deftest info-laatikon-legacy-varoitus-on-virhe
+  (let [{:keys [yhteiset-variantit]} (rekisteri/hae :info-laatikko)]
+    (is (= :varoitus (:virhe yhteiset-variantit))
+      "legacy :varoitus on punainen ja tarkoittaa virhettä")
+    (is (= :vahva-ilmoitus (:varoitus yhteiset-variantit))
+      "keltainen varoitus on legacy :vahva-ilmoitus")))
 
 (deftest virheet-tunnistaa-suosituksen-puutteet
   (let [ok (first rekisteri/komponentit)

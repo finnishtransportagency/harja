@@ -4,7 +4,6 @@
             [harja.ui.perus.sanasto :as sanasto]
             [harja.ui.perus.sisalto.merkki :as merkki]))
 
-(def ^:private kortti-koot #{:oletus :pieni})
 (def ^:private kortti-merkki-avaimet #{:teksti :savy :muoto})
 (def ^:private kortti-merkki-sijainnit #{:oikealle :otsikon-jalkeen})
 
@@ -13,17 +12,17 @@
 
   Avattava kortti on kontrolloitu: käyttöpaikka omistaa `:auki?`-tilan ja saa uuden arvon
   `:vaihda-fn`-callbackilta."
-  [{:keys [id otsikko otsikkotaso kuvaus toiminto alatunniste data-cy luokka koko
-           avattava? auki? vaihda-fn reuna merkki-sijainti]
+  [{:keys [id otsikko otsikkotaso kuvaus toiminto alatunniste data-cy luokka
+           avattava? auki? vaihda-fn reuna sisennys merkki-sijainti]
     merkki-asetukset :merkki
-    :or {koko :oletus
+    :or {sisennys :keski
          otsikkotaso 3
          avattava? false
          reuna :ei
          merkki-sijainti :oikealle} :as asetukset} & sisalto]
   {:pre [(and (string? id) (not (str/blank? id)))
          (and (integer? otsikkotaso) (<= 1 otsikkotaso 6))
-         (kortti-koot koko)
+         (sanasto/arvo? :vali sisennys)
          (boolean? avattava?)
          (kortti-merkki-sijainnit merkki-sijainti)
          (or (nil? merkki-asetukset)
@@ -68,8 +67,7 @@
                                otsikko)])]
     [:article {:id id
                :class (apurit/luokat "ui-kortti"
-                         (sanasto/luokat {:savy :savy :reuna :reuna} asetukset)
-                         (when (= :pieni koko) "ui-kortti-pieni")
+                         (sanasto/luokat {:savy :savy :reuna :reuna :sisennys :vali} asetukset)
                          (when avattava? "ui-kortti-avattava")
                          (when avattava? (if auki? "ui-kortti-auki" "ui-kortti-kiinni"))
                          (when merkki-otsikon-jalkeen? "ui-kortti-merkki-otsikon-jalkeen")

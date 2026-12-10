@@ -800,7 +800,7 @@
              (merge {:id (:data-cy asetukset)
                      :data-cy "ui-simulaattori-kortti"}
                (select-keys asetukset
-                 [:otsikko :otsikkotaso :kuvaus :toiminto :merkki :alatunniste :koko :savy
+                 [:otsikko :otsikkotaso :kuvaus :toiminto :merkki :alatunniste :sisennys :savy
                   :reuna :merkki-sijainti :avattava? :data-cy :luokka])
                (when (:avattava? asetukset)
                  {:auki? @auki?

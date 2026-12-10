@@ -275,11 +275,11 @@
         (ui/ruudukko {:jako :vapaa} [:article]))))
 
 (deftest kortti-asettaa-savy-sanaston-oletuksen-ja-arvon
-  (is (= "ui-kortti ui-savy-ei ui-reuna-ei"
+  (is (= "ui-kortti ui-savy-ei ui-reuna-ei ui-vali-keski"
         (:class (attribuutit (ui/kortti {:id "kortti"})))))
-  (is (= "ui-kortti ui-savy-info ui-reuna-ei"
+  (is (= "ui-kortti ui-savy-info ui-reuna-ei ui-vali-keski"
         (:class (attribuutit (ui/kortti {:id "kortti" :savy :info})))))
-  (is (= "ui-kortti ui-savy-ei ui-reuna-onnistui"
+  (is (= "ui-kortti ui-savy-ei ui-reuna-onnistui ui-vali-keski"
         (:class (attribuutit (ui/kortti {:id "kortti" :reuna :onnistui})))))
   (is (thrown? #?(:clj AssertionError :cljs js/Error)
         (ui/kortti {:id "kortti" :savy :tuntematon})))
@@ -468,12 +468,23 @@
         korostettu (loyda hiccup :dt
                      #(str/includes? (:class %) "ui-tietolista-rivi-korostettu"))
         sisennetty (loyda hiccup :dt
-                     #(str/includes? (:class %) "ui-tietolista-rivi-sisennys-pieni"))]
+                     #(str/includes? (:class %) "ui-vali-pieni"))]
     (is (= "Tavoitehinnan muutokset" (nth korostettu 2)))
     (is (= "Kirjallisesti sovitut muutokset" (nth sisennetty 2)))
     (is (empty? (filter #(and (vector? %)
                              (= "Piilotettu rivi" (nth % 2 nil)))
                   hiccup)))))
+
+(deftest kortti-sisennys-kayttaa-vali-sanastoa
+  (is (= "ui-kortti ui-savy-ei ui-reuna-ei ui-vali-minimi"
+        (:class (attribuutit (ui/kortti {:id "kortti" :sisennys :minimi})))))
+  (is (thrown? #?(:clj AssertionError :cljs js/Error)
+        (ui/kortti {:id "kortti" :sisennys :iso}))))
+
+(deftest tietolista-sisennys-ei-hyvaksy-ei-arvoa
+  (is (thrown? #?(:clj AssertionError :cljs js/Error)
+        (ui/tietolista {:rivit [{:otsikko "Rivi" :arvo "Arvo" :sisennys :ei}]}))
+    "ei sisennystä tarkoittaa asetuksen puuttumista"))
 
 (deftest tietolista-hylkaa-virheellisen-summariviasetuksen
   (is (thrown? #?(:clj AssertionError :cljs js/Error)
@@ -492,7 +503,7 @@
                             :kuvaus "Keskeiset tiedot valitusta urakasta."
                             :toiminto [:button "Muokkaa"]
                             :alatunniste [:button "Sulje"]
-                            :koko :pieni
+                            :sisennys :pieni
                             :luokka "oma-kortti"}
                    [:p "Sisältö"])]
     (is (= :article (first hiccup)))
@@ -502,7 +513,7 @@
           (:data-cy (attribuutit hiccup))))
     (is (= "urakkatiedot-otsikko"
           (:aria-labelledby (attribuutit hiccup))))
-    (is (= "ui-kortti ui-savy-ei ui-reuna-ei ui-kortti-pieni oma-kortti"
+    (is (= "ui-kortti ui-savy-ei ui-reuna-ei ui-vali-pieni oma-kortti"
           (:class (attribuutit hiccup))))
     (is (= "Urakkatiedot"
           (nth (loyda hiccup :h2 (constantly true)) 2)))

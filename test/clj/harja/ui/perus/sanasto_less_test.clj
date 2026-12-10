@@ -11,22 +11,6 @@
 
 (def ^:private less-juuri "dev-resources/less")
 
-(def ^:private etuliitteet
-  "Sanaston id → LESS-luokkien etuliite. Arvo on luokka `etuliite-arvo`."
-  {:vali "ui-vali"
-   :sivuleveys "ui-sivuleveys"
-   :savy "ui-savy"
-   :kenttaleveys "ui-kenttaleveys"
-   :tekstityyli "ui-tekstityyli"
-   :merkkimuoto "ui-merkkimuoto"
-   :nappivariantti "nappi"
-   :tekstintasaus "ui-tekstintasaus"
-   :ruudukkojako "ui-ruudukkojako"
-   :reuna "ui-reuna"
-   :paatasaus "ui-paatasaus"
-   :ristitasaus "ui-ristitasaus"
-   :otsikkoleveys "ui-otsikkoleveys"})
-
 (def ^:private etuliitteen-poikkeukset
   "Luokat, jotka alkavat etuliitteellä mutta eivät ole sanaston arvoja.
   `nappi-disabloitu` on tila eikä nappivariantti. Muut ovat napin muokkaajia (koko, asettelu, ikoni)."
@@ -46,7 +30,7 @@
   [sanasto-id arvo less]
   (str "Sanastosta " sanasto-id " puuttuu LESS-luokka arvolle " arvo ". "
     "Lisää tiedostoon " less " kopioitava sääntö: "
-    "." (get etuliitteet sanasto-id) "-" (name arvo) " { }. "
+    "." (sanasto/etuliite sanasto-id) "-" (name arvo) " { }. "
     "Ohje: " ohje "."))
 
 (defn viesti-orpo-luokka
@@ -54,13 +38,6 @@
   [sanasto-id luokka less]
   (str "LESS-luokka ." luokka " tiedostossa " less " ei vastaa sanaston " sanasto-id " arvoa. "
     "Poista sääntö tiedostosta " less " tai lisää vastaava arvo sanasto.cljc:n :arvot-listaan. "
-    "Ohje: " ohje "."))
-
-(defn viesti-uusi-sanasto
-  "Virheilmoitus, kun sanastolla ei ole LESS-etuliitettä. Viittaa ohjeeseen, ei toista askeleita."
-  [sanasto-id]
-  (str "Sanastolla " sanasto-id " ei ole LESS-etuliitettä. "
-    "Lisää sanasto ohjeen mukaan. "
     "Ohje: " ohje "."))
 
 (defn- tiedosto-nimella [nimi]
@@ -81,20 +58,7 @@
   (testing "orpo LESS-luokka kertoo poistamisen tai arvon lisäämisen vaihtoehdot"
     (let [viesti (viesti-orpo-luokka :savy ".ui-savy-vanha" "sanasto.less")]
       (is (str/includes? (str/lower-case viesti) "poista"))
-      (is (str/includes? (str/lower-case viesti) "lisää"))))
-  (testing "uusi sanasto viittaa ohjeeseen eikä toista askeleita"
-    (let [viesti (viesti-uusi-sanasto :uusi)]
-      (is (str/includes? viesti "Tarkista ohjeistuksesta"))
-      (is (not (str/includes? viesti "etuliitteet")))
-      (is (not (str/includes? viesti ":sanastot"))))))
-
-(deftest sanastoilla-on-etuliite
-  (testing "jokaisella sanastolla on LESS-etuliite, eikä etuliitteitä ole ilman sanastoa"
-    (let [ilman-etuliitetta (set/difference (set (keys sanasto/sanastot)) (set (keys etuliitteet)))
-          ilman-sanastoa (set/difference (set (keys etuliitteet)) (set (keys sanasto/sanastot)))]
-      (doseq [id ilman-etuliitetta]
-        (is false (viesti-uusi-sanasto id)))
-      (is (empty? ilman-sanastoa) (str "Etuliite ilman sanastoa: " (sort ilman-sanastoa))))))
+      (is (str/includes? (str/lower-case viesti) "lisää")))))
 
 (deftest vaaka-tasaus-sanastot-kayttavat-custom-propertyja
   (let [sanasto-less (slurp (first (tiedosto-nimella "sanasto.less")))
@@ -116,8 +80,9 @@
       "vaaka käyttää ristitasausen custom propertya")))
 
 (deftest sanastojen-arvot-vastaavat-less-luokkia
-  (doseq [[sanasto-id etuliite] etuliitteet
+  (doseq [sanasto-id (keys sanasto/sanastot)
           :let [{:keys [arvot less]} (sanasto/sanastot sanasto-id)
+                etuliite (sanasto/etuliite sanasto-id)
                 tiedostot (tiedosto-nimella less)]]
     (testing (str sanasto-id " → " less)
       (is (seq tiedostot) (str "Tiedoston " less " pitää löytyä"))

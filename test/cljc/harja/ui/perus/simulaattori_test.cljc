@@ -270,11 +270,11 @@
 (deftest kortti-hylkaa-virheellisen-tokenin
   (is (= ["kortti: :data-cy pitää olla ei-tyhjä merkkijono"
           "kortti: :otsikkotaso pitää olla kokonaisluku 1–6"
-          "kortti: asetus :koko sisältää tuntemattoman arvon :iso"]
+          "kortti: asetus :sisennys sisältää tuntemattoman arvon :iso"]
          (simulaattori/virheet
            [{:komponentti :kortti
              :asetukset {:data-cy " "
-                         :koko :iso
+                         :sisennys :iso
                          :otsikkotaso 7}}]))))
 
 (deftest avattava-kortti-vaatii-kontrolloidun-tilan-ja-otsikon

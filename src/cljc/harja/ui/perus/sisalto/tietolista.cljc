@@ -2,8 +2,6 @@
   (:require [harja.ui.perus.apurit :as apurit]
             [harja.ui.perus.sanasto :as sanasto]))
 
-(def ^:private tietolista-sisennykset #{:ei :pieni :keski :suuri})
-
 (defn tietolista
   "Semanttinen otsikko-arvo-lista. Vain nil-arvoiset rivit jätetään pois."
   [{:keys [rivit data-cy luokka otsikkoleveys tiivis? viivat?]
@@ -14,10 +12,11 @@
                     (contains? % :otsikko)
                     (some? (:otsikko %))
                     (contains? % :arvo)
-                    (tietolista-sisennykset (:sisennys % :ei))
+                    (or (nil? (:sisennys %))
+                        (sanasto/arvo? :vali (:sisennys %)))
                     (boolean? (:korostettu? % false)))
            rivit)
-         (contains? (get-in sanasto/sanastot [:otsikkoleveys :arvot]) otsikkoleveys)
+         (sanasto/arvo? :otsikkoleveys otsikkoleveys)
          (boolean? tiivis?)
          (boolean? viivat?)]}
   (into [:dl {:class (apurit/luokat "ui-tietolista"
@@ -30,11 +29,12 @@
               :data-cy data-cy}]
     (mapcat
       (fn [indeksi {:keys [otsikko arvo sisennys korostettu?]
-                    :or {sisennys :ei korostettu? false}}]
+                    :or {korostettu? false}}]
         (when (some? arvo)
           (let [riviluokat (apurit/luokat
-                             (when (not= :ei sisennys)
-                               (str "ui-tietolista-rivi-sisennys-" (name sisennys)))
+                             (when sisennys
+                               (apurit/luokat "ui-tietolista-rivi-sisennys"
+                                 (sanasto/luokka :vali sisennys)))
                              (when korostettu? "ui-tietolista-rivi-korostettu"))]
             [^{:key (str "otsikko-" indeksi)}
              [:dt {:class (apurit/luokat "ui-tietolista-otsikko" riviluokat)} otsikko]

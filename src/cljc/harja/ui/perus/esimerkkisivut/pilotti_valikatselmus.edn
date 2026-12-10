@@ -295,7 +295,7 @@
                                                                     :asetukset {:data-cy "pilotti-valikatselmus-tavoitehinnan-alitus-yhteenveto"
                                                                                 :otsikko "Tavoitehinnan alitus"
                                                                                 :otsikkotaso 4
-                                                                                :koko :pieni
+                                                                                :sisennys :pieni
                                                                                 :reuna :onnistui
                                                                                 :merkki {:teksti "0,00"
                                                                                          :savy :ei}}

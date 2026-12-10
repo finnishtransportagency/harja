@@ -36,7 +36,7 @@
   [:span {:data-cy (str "ui-sanasto-less-" (name sanasto-id))}
    less])
 
-(defn- sanasto-kortti [sanasto-id {:keys [arvot oletus kuvaus omistaja less]} avaa-komponentti!]
+(defn- sanasto-kortti [sanasto-id {:keys [arvot oletus kuvaus omistaja less] :as sanasto} avaa-komponentti!]
   (let [komponentit (komponentit-kayttavat sanasto-id)
         id (str "ui-sanasto-" (name sanasto-id))]
     [ui/kortti {:id id
@@ -58,7 +58,7 @@
       [ui/vaaka {:vali :pieni
                  :rivita? true
                  :data-cy (str id "-arvot")}
-       (for [arvo (sort-by name arvot)]
+       (for [arvo (sanasto/jarjestetyt-arvot sanasto)]
          ^{:key arvo}
          [arvo-merkki sanasto-id arvo])]
       [ui/pino {:vali :pieni
