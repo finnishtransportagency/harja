@@ -542,15 +542,17 @@
                           :sopimus sopimus-id
                           :tehtava (:id tehtava)}]
     (yksikkohintaiset-kyselyt/lisaa-urakan-yksikkohintainen-tyo<!
-      db (assoc hinta-parametrit :yksikkohinta 12.3456M :alkupvm alku :loppupvm loppu))
+      db (assoc hinta-parametrit :yksikkohinta 12.3456M :alkupvm alku :loppupvm loppu :indeksi_kaytossa false :indeksikorjattu_yksikkohinta 12.3456M))
     (yksikkohintaiset-kyselyt/lisaa-urakan-yksikkohintainen-tyo<!
-      db (assoc hinta-parametrit :yksikkohinta 98.7654M :alkupvm toinen-alku :loppupvm toinen-loppu))
+      db (assoc hinta-parametrit :yksikkohinta 98.7654M :alkupvm toinen-alku :loppupvm toinen-loppu :indeksi_kaytossa false :indeksikorjattu_yksikkohinta 98.7654M))
     (yksikkohintaiset-kyselyt/lisaa-urakan-yksikkohintainen-tyo<!
       db (assoc hinta-parametrit
            :sopimus toinen-sopimus-id
            :yksikkohinta 87.6543M
            :alkupvm alku
-           :loppupvm loppu))
+           :loppupvm loppu
+           :indeksi_kaytossa false
+           :indeksikorjattu_yksikkohinta 87.6543M))
     (let [ryhmat-uudelleen (tehtavaryhmat-ja-toimenpiteet db +kayttaja-jvh+ {:urakka-id urakka-id})
           ryhma-idt (map :tehtavaryhma-id ryhmat-uudelleen)
           tehtavat (hae-tehtavaryhman-tehtavat-urakalle

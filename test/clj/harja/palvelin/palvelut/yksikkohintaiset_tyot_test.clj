@@ -91,8 +91,10 @@
     (doseq [{:keys [tehtava tehtavan-yksikko yksikkohintaisen-tyon-yksikko]} hinnoittelemattomat]
       (yksikkohintaiset-q/lisaa-urakan-yksikkohintainen-tyo<!
         db {:maara 10M
+            :indeksi_kaytossa false
             :yksikko (or yksikkohintaisen-tyon-yksikko tehtavan-yksikko)
             :yksikkohinta 12.3456M
+            :indeksikorjattu_yksikkohinta 12.3456M
             :arvioitu_kustannus 123.456M
             :kayttaja (:id user)
             :kuukausi nil

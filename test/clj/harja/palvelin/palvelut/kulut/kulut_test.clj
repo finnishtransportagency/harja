@@ -397,6 +397,8 @@
               {:maara maara
                :yksikko "kpl"
                :yksikkohinta yksikkohinta
+               :indeksi_kaytossa false
+               :indeksikorjattu_yksikkohinta yksikkohinta
                :arvioitu_kustannus (* maara yksikkohinta)
                :kayttaja (:id +kayttaja-jvh+)
                :kuukausi nil
