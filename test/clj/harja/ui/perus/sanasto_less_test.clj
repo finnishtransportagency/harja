@@ -90,6 +90,16 @@
     (is (str/includes? tietolista-less "grid-template-columns: var(--ui-otsikkoleveys);")
       "tietolista käyttää otsikkoleveyden custom propertya")))
 
+(deftest tekstivari-kayttaa-tekstivarin-custom-propertya
+  (let [sanasto-less (slurp (first (tiedosto-nimella "sanasto.less")))]
+    (doseq [[arvo vari] [["perus" "inherit"]
+                          ["toissijainen" "@gray75"]
+                          ["varoitus" "@lemon-dark"]
+                          ["onnistui" "@green-darker"]
+                          ["virhe" "@red-dark"]]]
+      (is (str/includes? sanasto-less (str "--ui-teksti-vari: " vari ";"))
+        (str "ui-tekstivari-" arvo " määrittää tekstivärin")))))
+
 (deftest sanastojen-arvot-vastaavat-less-luokkia
   (doseq [sanasto-id (keys sanasto/sanastot)
           :let [{:keys [arvot less]} (sanasto/sanastot sanasto-id)

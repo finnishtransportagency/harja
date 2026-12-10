@@ -573,9 +573,11 @@
     :bootstrap-tila :ei-riippuvuutta
     :kuvaus "Turvallinen datavetoinen teksti. Komponentti ei tulkitse HTML:ää, valitsee tekstin kappale- tai rivielementin eikä omista ulkomarginaalia."
     :funktio "harja.ui.perus.sisalto.tekstirooli/tekstirooli"
-    :sanastot {:tyyli :tekstityyli}
+    :sanastot {:tyyli :tekstityyli
+               :vari :tekstivari}
     :asetukset {:teksti {:tyyppi :merkkijono :pakollinen? true :oletus nil :kuvaus "Näytettävä kappaleteksti."}
                 :tyyli {:tyyppi :keyword :pakollinen? false :kuvaus "Tekstin typografinen tyyli: perus tai alaotsikko."}
+                :vari {:tyyppi :keyword :pakollinen? false :kuvaus "Tekstin semanttinen väri: perus, toissijainen, varoitus, onnistui tai virhe."}
                 :elementti {:tyyppi :keyword :arvot #{:kappale :rivi} :pakollinen? false :oletus :kappale :kuvaus "Tekstin semanttinen elementti: kappale (p) tai rivi (span)."}
                 :data-cy {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "E2E-testien tunniste."}
                 :luokka {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "Lisäluokka juurielementille."}}}

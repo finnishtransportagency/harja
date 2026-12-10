@@ -655,7 +655,7 @@
 (defn- tekstirooli-simulaattorissa [solmu _tila _lapsi-fn]
   [ui/tekstirooli
    (merge {:data-cy "ui-simulaattori-tekstirooli"}
-     (select-keys (:asetukset solmu) [:teksti :tyyli :elementti :data-cy :luokka]))])
+     (select-keys (:asetukset solmu) [:teksti :tyyli :vari :elementti :data-cy :luokka]))])
 
 (register! :tekstirooli {:esikatselu tekstirooli
                         :renderoi tekstirooli-simulaattorissa})

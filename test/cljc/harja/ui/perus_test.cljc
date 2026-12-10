@@ -32,9 +32,17 @@
                               :tyyli :alaotsikko
                               :data-cy "tarjoushinnat-kuvaus"})]
         (is (= :p (first hiccup)))
-        (is (= "ui-tekstirooli ui-tekstityyli-alaotsikko" (:class (attribuutit hiccup))))
+        (is (= "ui-tekstirooli ui-tekstityyli-alaotsikko ui-tekstivari-perus" (:class (attribuutit hiccup))))
         (is (= "tarjoushinnat-kuvaus" (:data-cy (attribuutit hiccup))))
         (is (= "Tarjouksen mukaisten tavoitehintojen syöttö." (get hiccup 2)))))))
+
+(deftest tekstirooli-valitsee-tekstivarin
+  (is (= "ui-tekstirooli ui-tekstityyli-perus ui-tekstivari-virhe"
+         (:class (attribuutit (ui/tekstirooli {:teksti "Virhe" :vari :virhe})))))
+  (is (= "ui-tekstirooli ui-tekstityyli-perus ui-tekstivari-perus"
+         (:class (attribuutit (ui/tekstirooli {:teksti "Oletus"})))))
+  (is (thrown? #?(:clj AssertionError :cljs js/Error)
+        (ui/tekstirooli {:teksti "Urakka" :vari :mainos}))))
 
 (deftest tekstirooli-hylkaa-tuntemattoman-tekstityylin
   (is (thrown? #?(:clj AssertionError :cljs js/Error)
@@ -45,7 +53,7 @@
                                 :elementti :rivi
                                 :data-cy "tilateksti"})]
     (is (= :span (first hiccup)))
-    (is (= "ui-tekstirooli ui-tekstityyli-perus"
+    (is (= "ui-tekstirooli ui-tekstityyli-perus ui-tekstivari-perus"
            (:class (attribuutit hiccup))))
     (is (= "tilateksti" (:data-cy (attribuutit hiccup))))))
 

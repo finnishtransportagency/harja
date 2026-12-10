@@ -13,7 +13,9 @@
          (contains? tekstiroolin-elementit elementti)]}
   [(get tekstiroolin-elementit elementti)
    {:class (apurit/luokat "ui-tekstirooli"
-              (sanasto/luokat {:tyyli :tekstityyli} asetukset)
+              (sanasto/luokat {:tyyli :tekstityyli
+                                :vari :tekstivari}
+                asetukset)
               luokka)
     :data-cy data-cy}
    teksti])

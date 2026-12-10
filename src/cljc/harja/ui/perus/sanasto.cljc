@@ -49,6 +49,11 @@
                  :less "sanasto.less"
                  :arvot #{:perus :alaotsikko}
                  :oletus :perus}
+   :tekstivari {:kuvaus "Tekstin semanttinen väri: perus, toissijainen, varoitus, onnistui tai virhe."
+                :omistaja :jaettu
+                :less "sanasto.less"
+                :arvot #{:perus :toissijainen :varoitus :onnistui :virhe}
+                :oletus :perus}
    :merkkimuoto {:kuvaus "Merkin muoto: pilleri tai tunniste."
                  :omistaja :jaettu
                  :less "sanasto.less"

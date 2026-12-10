@@ -42,6 +42,14 @@
     (is (thrown? #?(:clj AssertionError :cljs js/Error)
           (sanasto/nappi-luokka :pilla)))))
 
+(deftest tekstivari-sanasto
+  (is (= {:arvot #{:perus :toissijainen :varoitus :onnistui :virhe}
+          :oletus :perus
+          :less "sanasto.less"}
+         (select-keys (:tekstivari sanasto/sanastot) [:arvot :oletus :less])))
+  (is (= "ui-tekstivari-virhe" (sanasto/luokka :tekstivari :virhe)))
+  (is (= "ui-tekstivari-perus" (sanasto/luokka :tekstivari))))
+
 (deftest savy-ja-kenttaleveys-sanastot
   (is (= {:arvot #{:ei :neutraali :info :varoitus :onnistui :virhe}
           :oletus :ei}
