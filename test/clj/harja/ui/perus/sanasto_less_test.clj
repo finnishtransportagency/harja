@@ -96,6 +96,25 @@
         (is false (viesti-uusi-sanasto id)))
       (is (empty? ilman-sanastoa) (str "Etuliite ilman sanastoa: " (sort ilman-sanastoa))))))
 
+(deftest vaaka-tasaus-sanastot-kayttavat-custom-propertyja
+  (let [sanasto-less (slurp (first (tiedosto-nimella "sanasto.less")))
+        vaaka-less (slurp (first (tiedosto-nimella "vaaka.less")))]
+    (doseq [[luokka arvo] [["ui-paatasaus-alku" "flex-start"]
+                            ["ui-paatasaus-keskelle" "center"]
+                            ["ui-paatasaus-loppu" "flex-end"]
+                            ["ui-paatasaus-valiin" "space-between"]
+                            ["ui-ristitasaus-alku" "flex-start"]
+                            ["ui-ristitasaus-keskelle" "center"]
+                            ["ui-ristitasaus-loppu" "flex-end"]
+                            ["ui-ristitasaus-venyta" "stretch"]]]
+      (let [property (if (str/starts-with? luokka "ui-paatasaus") "--ui-paatasaus" "--ui-ristitasaus")]
+        (is (str/includes? sanasto-less (str property ": " arvo ";"))
+          (str luokka " määrittää " property "-arvon"))))
+    (is (str/includes? vaaka-less "justify-content: var(--ui-paatasaus);")
+      "vaaka käyttää päätasauksen custom propertya")
+    (is (str/includes? vaaka-less "align-items: var(--ui-ristitasaus);")
+      "vaaka käyttää ristitasausen custom propertya")))
+
 (deftest sanastojen-arvot-vastaavat-less-luokkia
   (doseq [[sanasto-id etuliite] etuliitteet
           :let [{:keys [arvot less]} (sanasto/sanastot sanasto-id)
