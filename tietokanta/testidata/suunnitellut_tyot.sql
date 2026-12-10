@@ -194,14 +194,23 @@ WHERE nimi = 'Urakan yhteiset kustannukset TP'
         'kauppamerenkulku'::vv_vaylatyyppi);
 
 -- Rentoselän TPI:t
-insert into toimenpideinstanssi (urakka, nimi, toimenpide, alkupvm, loppupvm)
-values ((SELECT id
-         FROM urakka
-         WHERE nimi = 'Rentoselän urakka'),
-         'Hoito, Vesiväylät',
-         (SELECT id
-         FROM toimenpide
-         WHERE nimi = 'Hoito, Vesiväylät'), '2026-10-01', '2031-09-30');
+INSERT INTO toimenpideinstanssi (urakka, nimi, toimenpide, alkupvm, loppupvm, luoja, luotu)
+SELECT u.id,
+       'Hoito, Vesiväylät TP',
+       tp.id,
+       u.alkupvm,
+       u.loppupvm,
+       k.id,
+       CURRENT_TIMESTAMP
+FROM urakka u
+         JOIN toimenpide tp ON tp.koodi = 'VV1' AND tp.poistettu IS NOT TRUE
+         JOIN kayttaja k ON k.kayttajanimi = 'Integraatio'
+WHERE u.nimi = 'Rentoselän urakka'
+  AND u.tyyppi = 'vesivayla-hoito'
+  AND NOT EXISTS (SELECT 1
+                  FROM toimenpideinstanssi tpi
+                  WHERE tpi.urakka = u.id
+                    AND tpi.toimenpide = tp.id);
 
 -- Vesiväylien suunnitellut työt
 
