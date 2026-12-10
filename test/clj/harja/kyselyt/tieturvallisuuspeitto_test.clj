@@ -1,11 +1,11 @@
-(ns harja.kyselyt.tieturvallisuuspeitto-yoajo-test
+(ns harja.kyselyt.tieturvallisuuspeitto-test
   (:require [clojure.java.jdbc :as jdbc]
             [clojure.test :refer [deftest is]]
             [harja.domain.tieturvallisuuspeitto :as peitto-domain]
             [harja.kyselyt.tieturvallisuuspeitto :as peitto]
             [harja.tyokalut.env :as env]))
 
-(deftest yoajo-jattaa-vanhan-historian-kasinajolle
+(deftest yoajon-alku-rajaa-vanhan-historian-kasinajolle
   (let [db {:subprotocol "postgresql"
             :subname (str "//" (env/env "HARJA_TIETOKANTA_HOST" "localhost") ":"
                        (env/env "HARJA_TIETOKANTA_PORTTI" 5432) "/harjatest")
