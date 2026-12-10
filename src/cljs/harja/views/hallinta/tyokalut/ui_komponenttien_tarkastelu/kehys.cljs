@@ -50,8 +50,9 @@
     [:p kuvaus]]
    [:div.ui-tarkastelu-tyopoyta
     navigaatio
-    sisalto
-    sopimus]])
+    [:div.ui-tarkastelu-sisaltopalsta
+     sisalto
+     sopimus]]])
 
 (defn navigaatio
   "Poikkeus: raa'at napit, koska `napit/nappi` ei välitä `aria-current`-tilaa eikä hyväksy

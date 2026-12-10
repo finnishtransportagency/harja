@@ -76,6 +76,13 @@
   margin-top: 2rem;
 }
 
+.ui-tarkastelu-sisaltopalsta {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-width: 0;
+}
+
 .ui-tarkastelu-navigaatio,
 .ui-tarkastelu-sopimus,
 .ui-tarkastelu-sisalto {
@@ -249,7 +256,6 @@
 }
 
 .ui-tarkastelu-sopimus {
-  grid-column: 1 / -1;
   overflow-wrap: anywhere;
 
   dl {
@@ -299,10 +305,6 @@
   .ui-tarkastelu-tyopoyta {
     grid-template-columns: 12rem minmax(0, 1fr);
   }
-
-  .ui-tarkastelu-sopimus {
-    grid-column: 1 / -1;
-  }
 }
 
 @media (max-width: 42rem) {
@@ -318,8 +320,7 @@
     max-height: 16rem;
   }
 
-  .ui-tarkastelu-sisalto,
-  .ui-tarkastelu-sopimus {
+  .ui-tarkastelu-sisalto {
     margin-top: 1rem;
   }
 }
