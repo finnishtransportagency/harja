@@ -79,6 +79,17 @@
     (is (str/includes? vaaka-less "align-items: var(--ui-ristitasaus);")
       "vaaka käyttää ristitasausen custom propertya")))
 
+(deftest tietolistan-otsikkoleveys-kayttaa-custom-propertya
+  (let [sanasto-less (slurp (first (tiedosto-nimella "sanasto.less")))
+        tietolista-less (slurp (first (tiedosto-nimella "tietolista.less")))]
+    (doseq [[arvo palstat] [["pieni" "minmax(8rem, 1fr) minmax(0, 3fr)"]
+                             ["keski" "minmax(10rem, 1fr) minmax(0, 2fr)"]
+                             ["suuri" "minmax(14rem, 2fr) minmax(0, 3fr)"]]]
+      (is (str/includes? sanasto-less (str "--ui-otsikkoleveys: " palstat ";"))
+        (str "ui-otsikkoleveys-" arvo " määrittää otsikkoleveyden")))
+    (is (str/includes? tietolista-less "grid-template-columns: var(--ui-otsikkoleveys);")
+      "tietolista käyttää otsikkoleveyden custom propertya")))
+
 (deftest sanastojen-arvot-vastaavat-less-luokkia
   (doseq [sanasto-id (keys sanasto/sanastot)
           :let [{:keys [arvot less]} (sanasto/sanastot sanasto-id)
