@@ -468,6 +468,7 @@
 
 (defonce tila (atom {:yleiset {:urakka {}}
                      :hallinta-hairiot {}
+                     :hallinta-kayttoliittyma-inventaario {}
                      :laatupoikkeamat laatupoikkeamat-default
                      :laskutus laskutus-default
                      :lupaukset lupaukset-default
@@ -489,6 +490,7 @@
                      :sanktiot-ja-bonukset sanktiot-ja-bonukset-default}))
 
 (defonce hallinta-hairiot (cursor tila [:hallinta-hairiot]))
+(defonce hallinta-kayttoliittyma-inventaario (cursor tila [:hallinta-kayttoliittyma-inventaario]))
 
 (defonce tiemerkinta-korjaukset (cursor tila [:tiemerkinta-korjaukset]))
 (defonce tiemerkinta-yhteenveto (cursor tila [:tiemerkinta-yhteenveto]))
