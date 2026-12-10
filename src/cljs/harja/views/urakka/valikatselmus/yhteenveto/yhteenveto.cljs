@@ -244,7 +244,7 @@
         [:span "Muut kulut"]
         [:span (fmt/euro-opt false muut-kulut)]])
 
-     (when (> siirrot-edelliselta-vuodelta 0)
+     (when (not= siirrot-edelliselta-vuodelta 0)
        [:div.flex-row.summa-rivi
         [:span "Siirto edelliseltä vuodelta"]
         [:span (fmt/euro-opt false siirrot-edelliselta-vuodelta)]])
