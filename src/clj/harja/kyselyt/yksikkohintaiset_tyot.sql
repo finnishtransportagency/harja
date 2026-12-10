@@ -7,6 +7,8 @@ SELECT
   yt.maara,
   yt.yksikko,
   yt.yksikkohinta,
+  yt.indeksi_kaytossa,
+  yt.indeksikorjattu_yksikkohinta,
   yt.tehtava,
   yt.urakka,
   yt.sopimus,
@@ -36,15 +38,32 @@ WHERE
   hinnoittelu @> '{yksikkohintainen}'
 ORDER BY tpk.nimi;
 
+-- name: hae-urakan-yksikkohintaisten-toiden-viimeisin-muokkaus
+SELECT
+    GREATEST(COALESCE(yt.muokattu, yt.luotu), yt.luotu) AS viimeisin_muokkaus,
+    CASE
+        WHEN k.piilota_nimi IS TRUE THEN 'Järjestelmän ylläpito'
+        ELSE CONCAT(k.etunimi, ' ', k.sukunimi)
+        END AS viimeisin_muokkaaja
+FROM yksikkohintainen_tyo yt
+         LEFT JOIN kayttaja k
+                   ON COALESCE(NULLIF(TRIM(yt.muokkaaja), ''), yt.luoja::text) = k.id::text
+WHERE yt.urakka = :urakka
+  AND (yt.muokattu IS NOT NULL OR yt.luotu IS NOT NULL)
+ORDER BY viimeisin_muokkaus DESC NULLS LAST,
+    yt.id DESC
+    LIMIT 1;
+
 -- name: paivita-urakan-yksikkohintainen-tyo!
 -- Päivittää urakan hoitokauden yksikkohintaiset tyot
 UPDATE yksikkohintainen_tyo
-SET maara              = :maara,
-    yksikko            = :yksikko,
-    yksikkohinta       = :yksikkohinta,
-    arvioitu_kustannus = :arvioitu_kustannus,
-    muokkaaja          = :kayttaja,
-    muokattu           = current_timestamp
+SET maara                           = :maara,
+    yksikkohinta                    = :yksikkohinta,
+    indeksi_kaytossa                = :indeksi_kaytossa,
+    indeksikorjattu_yksikkohinta    = :indeksikorjattu_yksikkohinta,
+    arvioitu_kustannus              = :arvioitu_kustannus,
+    muokkaaja                       = :kayttaja,
+    muokattu                        = current_timestamp
 WHERE urakka = :urakka
   AND sopimus = :sopimus
   AND tehtava = :tehtava
@@ -55,10 +74,14 @@ WHERE urakka = :urakka
 INSERT INTO yksikkohintainen_tyo
 (maara, yksikko, yksikkohinta,
  urakka, sopimus, tehtava,
- alkupvm, loppupvm, luoja, arvioitu_kustannus, luotu, kuukausi, vuosi)
-VALUES (:maara, :yksikko, :yksikkohinta,
-        :urakka, :sopimus, :tehtava,
-        :alkupvm, :loppupvm, :kayttaja, :arvioitu_kustannus, current_timestamp, :kuukausi, :vuosi);
+ alkupvm, loppupvm, luoja, arvioitu_kustannus, luotu,
+ kuukausi, vuosi, indeksi_kaytossa, indeksikorjattu_yksikkohinta)
+SELECT :maara, t.yksikko, :yksikkohinta,
+       :urakka, :sopimus, t.id,
+       :alkupvm, :loppupvm, :kayttaja, :arvioitu_kustannus, current_timestamp,
+       :kuukausi, :vuosi, :indeksi_kaytossa, :indeksikorjattu_yksikkohinta
+FROM tehtava t
+WHERE t.id = :tehtava;
 
 -- name: merkitse-kustannussuunnitelmat-likaisiksi!
 -- Merkitsee yksikköhintaisia töitä vastaavat kustannussuunnitelmat likaisiksi: lähtetetään seuraavassa päivittäisessä lähetyksessä

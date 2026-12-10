@@ -439,6 +439,143 @@
       (is (> laskutusraja-jalkeen laskutusraja-ennen)
         "Laskutusrajan pitäisi nousta kun pysyvän muutoksen tavoitehinnan muutos on positiivinen"))))
 
+(deftest pysyva-muutos-paivittaa-voimassaolon-hoitovuoden-laskutusrajan
+  (let [urakka-id (hae-urakan-id-nimella "POP MHU Kajaani 2025-2030")
+        hoitovuoden-alkuvuosi 2025
+        seuraavan-hoitovuoden-alkuvuosi (inc hoitovuoden-alkuvuosi)
+        hoitokaudet (mapv (fn [vuosi]
+                            [(pvm/hoitokauden-alkupvm vuosi)
+                             (pvm/paivan-lopussa (pvm/hoitokauden-loppupvm (inc vuosi)))])
+                      (range 2025 2030))
+
+        _ (apurit/poista-tarjoukset-tietokannasta! urakka-id)
+
+        ;; Täytä kustikset 1 ja 2 vuosille
+        _ (apurit/tallenna-kustannussuunnitelma-ja-tarjous!
+            (:db jarjestelma) +kayttaja-jvh+ urakka-id hoitovuoden-alkuvuosi
+            (:johto-ja-hallintokorvaukset-2025 apurit/johto-ja-hallinto-tietomalli-2025))
+
+        _ (apurit/tallenna-kustannussuunnitelma-ja-tarjous!
+            (:db jarjestelma) +kayttaja-jvh+ urakka-id seuraavan-hoitovuoden-alkuvuosi
+            (:johto-ja-hallintokorvaukset-2025 apurit/johto-ja-hallinto-tietomalli-2025))
+
+        seuraavan-vuoden-hankinnat (-> apurit/hankinnat-tietomalli
+                                     apurit/poista-yhteenvetorivi-toimenpiteilta
+                                     (apurit/paivita-hankintojen-toimenpideinstanssi-id
+                                       (kust-kyselyt/hae-urakan-toimenpiteet (:db jarjestelma) {:urakkaid urakka-id})))
+
+        _ (kust-kyselyt/tallenna-kilpailutettavat-hankinnat
+            (:db jarjestelma) +kayttaja-jvh+ urakka-id seuraavan-hoitovuoden-alkuvuosi
+            (mapv #(assoc % :alkukausi 0 :loppukausi 0) (:toimenpiteet seuraavan-vuoden-hankinnat)))
+
+        ;; Vahvista kustikset 1 ja 2 vuosille, jotta laskutusraja tulee kantaan
+        _ (vahvista-tai-kumoa-tavoite-ja-kattohinta! urakka-id hoitovuoden-alkuvuosi true)
+        _ (vahvista-tai-kumoa-tavoite-ja-kattohinta! urakka-id seuraavan-hoitovuoden-alkuvuosi true)
+        _ (vahvista-tai-kumoa-tavoite-ja-kattohinta! urakka-id seuraavan-hoitovuoden-alkuvuosi false)
+        _ (vahvista-tai-kumoa-tavoite-ja-kattohinta! urakka-id hoitovuoden-alkuvuosi false)
+
+        hae-laskutusraja (fn [hoitokausi]
+                           (ffirst (q (format "SELECT laskutusraja FROM urakka_tavoite
+                                               WHERE urakka = %s AND hoitokausi = %s"
+                                        urakka-id hoitokausi))))
+
+        eka-hk-laskutusraja-ennen (hae-laskutusraja 1)
+        toka-hk-laskutusraja-ennen (hae-laskutusraja 2)
+        toimenpideinstanssi-id (ffirst (q (str "SELECT id FROM toimenpideinstanssi WHERE urakka = " urakka-id " LIMIT 1")))
+
+        summa 10000
+
+        muutos (fn [vuosi summa]
+                 {:tyyppi "pysyva"
+                  :nimi (str "Pysyvä muutos hoitovuodelle " vuosi)
+                  :syy "Testitarkoitus"
+                  :voimassa_alkaen (pvm/->pvm (str "01.11." vuosi))
+                  :kustannusvaikutukset [{:toimenpideinstanssi toimenpideinstanssi-id
+                                          :kustannuslaji "hankintakustannukset"
+                                          :summa summa
+                                          :hoitokauden_alkuvuosi vuosi}]})
+
+        _ (is (and
+                (number? eka-hk-laskutusraja-ennen)
+                (pos? eka-hk-laskutusraja-ennen))
+            "Ensimmäisen hoitovuoden laskutusraja on olemassa")
+
+        _ (is (and
+                (number? toka-hk-laskutusraja-ennen)
+                (pos? toka-hk-laskutusraja-ennen))
+            "Toisen hoitovuoden laskutusraja on olemassa")
+
+        ;; Valittuna 2. hoitokausi
+        ;; mutta muutos voimassa 1. hoitokausi
+        ;; -> pitäisi muuttaa 1. hk laskutusrajaa
+        _ (kutsu-palvelua (:http-palvelin jarjestelma)
+            :tallenna-muutos +kayttaja-jvh+
+            {:urakka-id urakka-id
+             :valittu-hoitokausi (second hoitokaudet)
+             :hoitokaudet hoitokaudet
+             :muutos (muutos hoitovuoden-alkuvuosi summa)})
+
+        eka-hk-laskutusraja-jalkeen (hae-laskutusraja 1)
+        toka-hk-laskutusraja-jalkeen (hae-laskutusraja 2)
+
+        _ (is (= (+ eka-hk-laskutusraja-ennen summa) eka-hk-laskutusraja-jalkeen)
+            "Muutoksen voimassa_alkaen korottaa vain sen vuoden laskutusrajaa (1. hk)")
+
+        ;; Tämä on tarkoitus, laskutusraja tulee korottaa muutoksen voimassa_alkaen perusteella
+        _ (is (= toka-hk-laskutusraja-ennen toka-hk-laskutusraja-jalkeen)
+            "Toisen hoitovuoden laskutusraja ei muutu, vaikka se oli valittu hoitokausi")
+
+        ;; Vise-versa:
+        ;;
+        ;; Valittuna 1. hoitokausi
+        ;; mutta muutos voimassa 2. hoitokausi -> 
+        ;; -> pitäisi muuttaa 2. hk laskutusrajaa
+        _ (kutsu-palvelua (:http-palvelin jarjestelma)
+            :tallenna-muutos +kayttaja-jvh+
+            {:urakka-id urakka-id
+             :valittu-hoitokausi (first hoitokaudet)
+             :hoitokaudet hoitokaudet
+             :muutos (muutos seuraavan-hoitovuoden-alkuvuosi summa)})
+
+        eka-hk-laskutusraja-jalkeen (hae-laskutusraja 1)
+        toka-hk-laskutusraja-jalkeen (hae-laskutusraja 2)
+
+
+        ;; Tämä on tarkoitus, laskutusraja tulee korottaa muutoksen voimassa_alkaen perusteella
+        _ (is (= eka-hk-laskutusraja-jalkeen eka-hk-laskutusraja-jalkeen)
+            "Ekan hoitovuoden laskutusraja ei muutu, vaikka se oli valittu hoitokausi")
+
+        _ (is (= (+ toka-hk-laskutusraja-ennen summa) toka-hk-laskutusraja-jalkeen)
+            "Muutoksen voimassa_alkaen korottaa vain sen vuoden laskutusrajaa (2. hk)")
+
+
+        ;; Vielä:
+        ;; Lukitaan 1. hoitovuosi
+        ;; Valittuna 1. hoitovuosi
+        ;; Voimassa alkaen 2. hoitovuodella
+        _ (vahvista-tai-kumoa-tavoite-ja-kattohinta! urakka-id hoitovuoden-alkuvuosi true)
+
+        eka-hk-laskutusraja-ennen (hae-laskutusraja 1)
+        toka-hk-laskutusraja-ennen (hae-laskutusraja 1)
+
+        _ (kutsu-palvelua (:http-palvelin jarjestelma)
+            :tallenna-muutos +kayttaja-jvh+
+            {:urakka-id urakka-id
+             :valittu-hoitokausi (first hoitokaudet)
+             :hoitokaudet hoitokaudet
+             :muutos (muutos seuraavan-hoitovuoden-alkuvuosi summa)})
+
+        eka-hk-laskutusraja-jalkeen (hae-laskutusraja 1)
+        toka-hk-laskutusraja-jalkeen (hae-laskutusraja 2)
+
+        ;;  Vain toisen vuoden laskutusraja vaihtuu
+        ;;  ja tallennus onnistuu vaikka 1. hk on lukittuna 
+        _ (is (= eka-hk-laskutusraja-ennen eka-hk-laskutusraja-jalkeen)
+            "Eka hk laskutusraja ei muutu")
+
+        _ (is (not= toka-hk-laskutusraja-ennen toka-hk-laskutusraja-jalkeen)
+            "Toka hk laskutusraja muuttuu, ja tallennus onnistui")]))
+
 (deftest laskutusraja-ei-nouse-kun-pysyva-muutos-negatiivinen
   (let [urakka-id (hae-urakan-id-nimella "POP MHU Kajaani 2025-2030")
         hoitovuoden-alkuvuosi 2025
