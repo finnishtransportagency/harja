@@ -94,6 +94,16 @@
        {:komponentti :koodi
         :asetukset {:teksti "{:komponentti :tilaviesti :asetukset {:tila :onnistui}}"
                     :data-cy "renderoijien-kattavuus-koodi"}}
+       {:komponentti :laatikko
+        :asetukset {:savy :neutraali
+                    :reuna :neutraali
+                    :sisennys :pieni
+                    :leveys :keski
+                    :data-cy "renderoijien-kattavuus-laatikko"}
+        :lapset [{:komponentti :merkki
+                  :asetukset {:id "renderoijien-kattavuus-merkki"
+                              :teksti "Merkki laatikon sisällä"
+                              :savy :info}}]}
        {:komponentti :puu
         :asetukset {:solmut [{:teksti ":pino"
                               :lapset [{:teksti ":tilaviesti"}
