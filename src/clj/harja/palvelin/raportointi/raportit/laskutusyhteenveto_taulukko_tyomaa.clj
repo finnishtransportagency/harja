@@ -132,11 +132,17 @@
     :avain_hoitokausi :lisatyot_hoitokausi_yht}])
 
 
-(defn- tavoitehintaan-vaikuttavat-rivit [hoitokauden-alkuvuosi urakan-alkuvuosi]
+(defn- tavoitehintaan-vaikuttavat-rivit [hoitokauden-alkuvuosi urakan-alkuvuosi siirto-rivi-naytetaan?]
   [{:lihavoi? false
     :otsikko "Muut tavoitehintaan vaikuttavat kulut"
     :avain_yht :muut_kulut_val_aika
     :avain_hoitokausi :muut_kulut_hoitokausi}
+
+   (when siirto-rivi-naytetaan?
+     {:lihavoi? false
+      :otsikko "Siirto edelliseltä vuodelta"
+      :avain_yht :hk_siirrot_ed_vuodelta_val_aika_yht
+      :avain_hoitokausi :hk_valikatselmus_siirrot_ed_vuodelta})
 
    ;; Saadaan näyttää, jos urakka alkaa 2025 tai aiemmillekin urakoille, mutta vasta -26 hoitovuonna
    (when (or (>= urakan-alkuvuosi 2025) (>= hoitokauden-alkuvuosi 2026))
@@ -264,7 +270,7 @@
 
 (defn taulukko-tyomaakokous
   [{:keys [data otsikko laskutettu-teksti laskutetaan-teksti
-           kyseessa-kk-vali? sheet-nimi tavoitehintainen?
+           kyseessa-kk-vali? kyseessa-hoitokausi-vali? sheet-nimi tavoitehintainen?
            hoitokauden-alkuvuosi urakan-alkuvuosi]}]
   (let [rahavaraukset-nimet (konversio/pgarray->vector (:rahavaraus_nimet data))
         rahavaraukset-val-aika (konversio/pgarray->vector (:val_aika_yht_array data))
@@ -300,7 +306,12 @@
                 (and
                   tavoitehintainen?
                   (= "Muut tavoitehintaan vaikuttavat kulut" otsikko))
-                (tee-taulukko-rivit data kyseessa-kk-vali? (tavoitehintaan-vaikuttavat-rivit hoitokauden-alkuvuosi urakan-alkuvuosi)))]
+                (tee-taulukko-rivit data kyseessa-kk-vali?
+                  (tavoitehintaan-vaikuttavat-rivit
+                    hoitokauden-alkuvuosi
+                    urakan-alkuvuosi
+                    (or kyseessa-hoitokausi-vali?
+                      (not (zero? (or (:hk_valikatselmus_siirrot_ed_vuodelta data) 0M)))))))]
 
     [:taulukko {:sheet-nimi sheet-nimi
                 :viimeinen-rivi-yhteenveto? false
@@ -462,7 +473,7 @@
                            [(tee-vuosittainen-taulukko rahavaraus-vuosidata "Rahavaraukset" rahavarausrivit)
                             (tee-vuosittainen-taulukko vuosidata "Muut tavoitehintaan vaikuttavat kulut"
                               (yhdista-rivimaaritykset
-                                (map #(tavoitehintaan-vaikuttavat-rivit (:hoitovuosi %) urakan-alkuvuosi)
+                                (map #(tavoitehintaan-vaikuttavat-rivit (:hoitovuosi %) urakan-alkuvuosi true)
                                   vuosidata)))]))
           ei-tavoitehintaiset-taulukko
           (tee-vuosittainen-taulukko tavoitehinnan-ulkopuolisten-vuosidata "Kustannus"
