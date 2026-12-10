@@ -110,6 +110,7 @@ SELECT ut.id,
        ut.indeksikorjaus_vahvistettu                                                          AS "indeksikorjaus-vahvistettu",
        ut.vahvistaja,
        ut.versio,
+       COALESCE(t.summa, 0)                                                                   AS "oikaisut-summa",
        (ut.tavoitehinta_indeksikorjattu + COALESCE(t.summa, 0))                               AS "tavoitehinta-oikaistu",
        (ut.tavoitehinta_indeksikorjattu + COALESCE(t.summa, 0) + -- Tavoitehinta + mahdolliset oikaisut
         COALESCE(hli.hoitokauden_lopun_indeksikorjaus, 0))  -- Hoitovuoden lopun indeksikorjaus
@@ -129,7 +130,7 @@ SELECT ut.id,
        ut.laskutusraja                                                                        AS "laskutusraja",
        ut.laskutusraja_alkuperainen                                                           AS "laskutusraja-alkuperainen",
        (COALESCE(SUM(pmuutokset.summa),0) + COALESCE(SUM(mmuutokset.summa),0)
-           + COALESCE(SUM(jmuutokset.summa), 0))                                             AS "kirjallisesti-sovitut-muutokset",
+           + COALESCE(SUM(jmuutokset.summa), 0))                                              AS "kirjallisesti-sovitut-muutokset",
        SUM(pmuutokset.summa)                                                                  AS "pysyvat-muutokset",
        SUM(mmuutokset.summa)                                                                  AS "muutostyo-muutokset",
        SUM(jmuutokset.summa)                                                                  AS "jjh-muutokset",
@@ -498,6 +499,37 @@ set tavoitehinta_indeksikorjattu           = muuttuneet.tavoitehinta_indeksikorj
     muokattu                               = NOW()
     from muuttuneet
 where muuttuneet.id = urakka_tavoite.id;
+
+-- name: paivita-yksikkohintaiset-tyot-indeksille!
+WITH muuttuneet AS (
+    SELECT yt.id,
+           yt.indeksikorjattu_yksikkohinta AS vanha,
+           indeksikorjaa(
+               yt.yksikkohinta,
+               :vuosi::INTEGER,
+               10,
+               u.id
+           ) AS uusi
+    FROM yksikkohintainen_tyo yt
+             JOIN urakka u ON u.id = yt.urakka
+    WHERE u.indeksi = :nimi
+      AND yt.indeksi_kaytossa IS TRUE
+      AND :kuukausi = 8
+      AND yt.alkupvm >= make_date(:vuosi::INTEGER, 10, 1)
+      AND yt.alkupvm < make_date((:vuosi::INTEGER + 1), 10, 1)
+      AND yt.yksikkohinta IS NOT NULL
+)
+UPDATE yksikkohintainen_tyo yt
+SET indeksikorjattu_yksikkohinta = muuttuneet.uusi,
+    muokkaaja = (
+        SELECT id
+        FROM kayttaja
+        WHERE kayttajanimi = 'Integraatio'
+    ),
+    muokattu = CURRENT_TIMESTAMP
+    FROM muuttuneet
+WHERE yt.id = muuttuneet.id
+  AND muuttuneet.vanha IS DISTINCT FROM muuttuneet.uusi;
 
 -- name: hae-urakoiden-tarjoushinnat
 SELECT u.id                           AS urakka,

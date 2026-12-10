@@ -1,5 +1,9 @@
 -- name: hae-paikkaus-kustannukset
--- Hakee könttänä muiden paikkausten, reikäpaikkausten sekä ylläpidon kustannusten tiedot
+-- Hakee könttänä muiden paikkausten, reikäpaikkausten sekä ylläpidon kustannusten tiedot.
+-- Muuttujat :alkuaika ja :loppuaika rajaavat tarkasteltavan ajanjakson.
+-- Haku palauttaa kustannukset, jotka liittyvät tilattuihin paikkauskohteisiin, joiden valmistumisaika
+-- osuu hakuajankohtaan sekä kustannukset, jotka liittyvät reikäpaikkauksiin, joiden loppumisajankohta
+-- osuu hakuajankohtaan. Lisäksi palautetaan muut urakassa kirjatut kustannukset.
 SELECT id, 
        tyomenetelma, 
        kustannustyyppi,
@@ -19,8 +23,8 @@ FROM (
         paikkauskohde_tyomenetelma pt ON pt.id = pk.tyomenetelma 
     WHERE 
         pk.poistettu = FALSE 
-        AND (:alkuaika::DATE IS NULL OR pk.luotu >= :alkuaika::DATE)
-        AND (:loppuaika::DATE IS NULL OR pk.luotu <= :loppuaika::DATE)
+        AND (:alkuaika::DATE IS NULL OR pk.valmistumispvm >= :alkuaika::DATE)
+        AND (:loppuaika::DATE IS NULL OR pk.valmistumispvm <= :loppuaika::DATE)
         AND pk."urakka-id" = :urakka-id
     GROUP BY 
         pt.nimi, pt.id
@@ -38,7 +42,7 @@ FROM (
         paikkauskohde_tyomenetelma pt
     LEFT JOIN 
         paikkaus p ON pt.id = p.tyomenetelma AND p."urakka-id" = :urakka-id
-                  AND (:alkuaika::DATE IS NULL OR p.alkuaika >= :alkuaika::DATE)
+                  AND (:alkuaika::DATE IS NULL OR p.loppuaika >= :alkuaika::DATE)
                   AND (:loppuaika::DATE IS NULL OR p.loppuaika <= :loppuaika::DATE)
                   AND p.poistettu = FALSE
                   AND p."paikkaus-tyyppi" = 'reikapaikkaus'

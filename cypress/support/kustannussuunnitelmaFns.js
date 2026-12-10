@@ -421,6 +421,13 @@ export function alustaKanta(urakkaNimi) {
             .then((tulos) => {
                 console.log("Poista tarjous - tulos:", tulos)});
 
+        // Poista urakan yksikköhintaiset työt
+        cy.exec(terminaaliKomento + 'psql -h localhost -U harja harja -c ' +
+            "\"DELETE FROM yksikkohintainen_tyo " +
+            `WHERE urakka = (SELECT id FROM urakka WHERE nimi = '${urakkaNimi}');\"`)
+            .then((tulos) => {
+                console.log("Poista yksikköhintaiset työt - tulos:", tulos);
+            });
     });
 }
 
