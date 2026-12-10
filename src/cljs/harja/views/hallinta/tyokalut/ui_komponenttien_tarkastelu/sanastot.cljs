@@ -78,6 +78,46 @@
                  (str/includes? (str/lower-case (name %)) haku))
             (keys sanasto/sanastot))))
 
+(defn- omistaja-ryhma [omistaja]
+  (cond
+    (= :jaettu omistaja) :yleiset
+    (= :legacy omistaja) :legacy
+    :else :komponentin-omat))
+
+(defn- ryhmitellyt-sanastot [sanasto-idt]
+  (->> sanasto-idt
+       (group-by #(omistaja-ryhma (get-in sanasto/sanastot [% :omistaja])))
+       (sort-by (fn [[ryhma _]]
+                  ({:yleiset 0
+                    :komponentin-omat 1
+                    :legacy 2}
+                   ryhma)))
+       (map (fn [[ryhma sanasto-idt]] [ryhma (sort-by name sanasto-idt)]))))
+
+(defn- ryhma-otsikko [ryhma sanasto-idt]
+  (case ryhma
+    :yleiset "Yleiset"
+    :legacy "Legacy"
+    :komponentin-omat (str "Komponentin omat: "
+                           (->> sanasto-idt
+                                (map #(get-in sanasto/sanastot [% :omistaja]))
+                                distinct
+                                (map #(or (:nimi (rekisteri/hae %)) (name %)))
+                                sort
+                                (str/join ", ")))))
+
+(defn- sanastoryhma [ryhma sanasto-idt avaa-komponentti!]
+  (let [ankkuri (str "ui-sanastot-osio-" (name ryhma))]
+    [ui/osio {:id ankkuri
+              :otsikko (ryhma-otsikko ryhma sanasto-idt)
+              :data-cy ankkuri}
+     [ui/ruudukko {:jako :tasainen
+                   :vali :keski
+                   :data-cy (str ankkuri "-kortit")}
+      (for [sanasto-id sanasto-idt]
+        ^{:key sanasto-id}
+        [sanasto-kortti sanasto-id (get sanasto/sanastot sanasto-id) avaa-komponentti!])]]))
+
 (defn sivu [avaa-komponentti!]
   (r/with-let [haku (r/atom "")]
     (let [sanastot (sort-by name (osumat @haku))]
@@ -108,12 +148,11 @@
                          :tyyli :alaotsikko
                          :data-cy "ui-sanastot-tulosmaara"}]
         (if (seq sanastot)
-          [ui/ruudukko {:jako :tasainen
-                        :vali :keski
-                        :data-cy "ui-sanastot-kortit"}
-           (for [sanasto-id sanastot]
-             ^{:key sanasto-id}
-             [sanasto-kortti sanasto-id (get sanasto/sanastot sanasto-id) avaa-komponentti!])]
+          (into [ui/pino {:vali :suuri
+                          :data-cy "ui-sanastot-ryhmat"}]
+                (for [[ryhma ryhman-sanastot] (ryhmitellyt-sanastot sanastot)]
+                  ^{:key ryhma}
+                  [sanastoryhma ryhma ryhman-sanastot avaa-komponentti!]))
           [ui/tilaviesti {:tila :onnistui
                           :viesti "Hakuehdolla ei löytynyt sanastoja."
                           :data-cy "ui-sanastot-ei-osumia"}])]])))

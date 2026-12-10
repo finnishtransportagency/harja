@@ -2,6 +2,7 @@
   (:require [clojure.set]
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
+            [harja.ui.perus.rekisteri :as rekisteri]
             [harja.ui.perus.sanasto :as sanasto]))
 
 (deftest luokat-validoi-ja-kayttaa-oletusta
@@ -95,6 +96,35 @@
         (sanasto/variaatiot {:savy :savy :leveys :kenttaleveys})))
   (is (thrown? #?(:clj AssertionError :cljs js/Error)
         (sanasto/variaatiot {:leveys :tuntematon}))))
+
+(def ^:private yleisen-sanaston-poikkeukset
+  {:tekstityyli "Typografinen tyyli on yleinen käsite, vaikka tekstirooli on tällä hetkellä ainoa käyttäjä."
+   :tekstivari "Semanttinen tekstiväri on yleinen käsite, vaikka tekstirooli on tällä hetkellä ainoa käyttäjä."
+   :tekstintasaus "Tekstin tasaus on yleinen käsite, vaikka tietolista on tällä hetkellä ainoa käyttäjä."
+   :paatasaus "Päätasaus on yleinen layout-käsite, vaikka vaaka on tällä hetkellä ainoa käyttäjä."
+   :ristitasaus "Ristitasaus on yleinen layout-käsite, vaikka vaaka on tällä hetkellä ainoa käyttäjä."})
+
+(deftest sanastojen-omistajat-johdetaan-rekisterista
+  (let [kayttajat (reduce (fn [tulos {:keys [id sanastot]}]
+                            (reduce-kv (fn [tulos _ sanasto-id]
+                                         (update tulos sanasto-id (fnil conj #{}) id))
+                              tulos sanastot))
+                  {}
+                  rekisteri/komponentit)]
+    (doseq [[sanasto-id {:keys [omistaja]}] sanasto/sanastot
+            :let [kayttavat (get kayttajat sanasto-id #{})]]
+      (testing (str sanasto-id)
+        (is (or (= omistaja :jaettu)
+                (= omistaja :legacy)
+                (contains? (set (map :id rekisteri/komponentit)) omistaja)))
+        (if (= omistaja :legacy)
+          (is (= :legacy omistaja) "Legacy-sanasto on nimetty poikkeus")
+          (if (= omistaja :jaettu)
+            (is (or (<= 2 (count kayttavat))
+                    (contains? yleisen-sanaston-poikkeukset sanasto-id))
+              (str "Sanastolla " sanasto-id " pitää olla vähintään kaksi käyttäjää tai perusteltu poikkeus"))
+            (is (= #{omistaja} kayttavat)
+              (str "Komponentin oma sanasto " sanasto-id " kuuluu vain omistajalle " omistaja))))))))
 
 (deftest sanastoilla-on-metadata
   (doseq [[nimi {:keys [arvot oletus kuvaus omistaja less]}] sanasto/sanastot]

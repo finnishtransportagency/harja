@@ -24,7 +24,7 @@
             :oletus :keski})
    :sivuleveys (asteikko
                  {:kuvaus "Sailion leveys: pieni, keski, suuri tai täysi."
-                  :omistaja :jaettu
+                  :omistaja :sailio
                   :less "sanasto.less"
                   :jarjestys [:pieni :keski :suuri :taysi]
                   :oletus :suuri})
@@ -55,7 +55,7 @@
                 :arvot #{:perus :toissijainen :varoitus :onnistui :virhe}
                 :oletus :perus}
    :merkkimuoto {:kuvaus "Merkin muoto: pilleri tai tunniste."
-                 :omistaja :jaettu
+                 :omistaja :merkki
                  :less "sanasto.less"
                  :arvot #{:pilleri :tunniste}
                  :oletus :pilleri}
@@ -83,12 +83,12 @@
                  :oletus :keskelle}
    :otsikkoleveys (asteikko
                     {:kuvaus "Tietolistan otsikkopalstan leveys: pieni, keski tai suuri."
-                     :omistaja :jaettu
+                     :omistaja :tietolista
                      :less "sanasto.less"
                      :jarjestys [:pieni :keski :suuri]
                      :oletus :keski})
    :ruudukkojako {:kuvaus "Ruudukon sarakejako: tasainen tai suhde (esim. 2-1)."
-                  :omistaja :jaettu
+                  :omistaja :ruudukko
                   :less "sanasto.less"
                   :arvot #{:tasainen :2-1 :5-7 :7-5}
                   :oletus :tasainen}})

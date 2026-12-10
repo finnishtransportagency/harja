@@ -73,6 +73,8 @@ Jaetut visuaaliset arvot määritellään kerran CLJC:ssä ja kerran LESSissä. 
 
 Ainoa lähde on [`sanasto.cljc`](../../../src/cljc/harja/ui/perus/sanasto.cljc) (arvot, oletukset, `:kuvaus`, `:omistaja`, `:less`). Sanastojen käyttöpaikat näkyvät Sanastot-näkymässä ja rekisterissä (`:sanastot`). Älä kopioi arvolistaa tähän dokumenttiin.
 
+Omistaja kertoo, missä sanaston merkitys päätetään: `:jaettu` on yleinen sanasto, jota useat komponentit voivat käyttää, kun taas komponentti-id:n omistama sanasto kuuluu vain kyseisen komponentin public API:in. `:legacy` säilytetään vain yhteensopivuussyistä eikä sille tehdä uusia käyttöpaikkoja. Valitse komponentin oma omistaja, kun arvojen merkitys ei ole siirrettävissä toiseen komponenttiin; käytä jaettua omistajaa vain, kun sama merkitys säilyy komponenteista riippumatta.
+
 Käyttöpaikka antaa sanaston public API:hin, esimerkiksi `(sanasto/luokat {:savy :savy} asetukset)` tai `(sanasto/luokat {:leveys :kenttaleveys} asetukset)`.
 
 - Komponentti asettaa sanastoluokan aina, myös oletusarvolla. Oletusluokka katkaisee CSS custom propertyn periytymisen: sisempi kortti ilman `:savy`-asetusta ei peri ulomman `:savy :info` -pintaa.
@@ -119,7 +121,7 @@ Esimerkki: `:tekstityyli`-sanastoon lisätään arvo `:muistutus`.
 
 Esimerkki: uusi sanasto `:varjo` arvoilla `:ei`, `:kevyt` ja `:syva`.
 
-1. Lisää sanasto `sanastot`-karttaan tiedostossa `src/cljc/harja/ui/perus/sanasto.cljc`. Aseta `:oletus` ja vähintään yksi arvo.
+1. Lisää sanasto `sanastot`-karttaan tiedostossa `src/cljc/harja/ui/perus/sanasto.cljc`. Aseta `:oletus` ja vähintään yksi arvo. Asteikoille (pieni → suuri) anna `:jarjestys`-vektori ja kääri määritelmä `asteikko`-funktioon, jolloin `:arvot` johdetaan siitä ja tarkastelu näyttää arvot oikeassa järjestyksessä. Merkitys- ja tasaussanastot johdetaan jaetuista joukoista (`savyt`, `tasaukset`).
 
 ```clojure
 :varjo {:kuvaus "Varjon syvyys kortilla."
@@ -129,11 +131,7 @@ Esimerkki: uusi sanasto `:varjo` arvoilla `:ei`, `:kevyt` ja `:syva`.
         :oletus :ei}
 ```
 
-2. Lisää etuliite `etuliitteet`-karttaan tiedostossa `test/clj/harja/ui/perus/sanasto_less_test.clj`. Etuliite määrää LESS-luokkien nimen.
-
-```clojure
-:varjo "ui-varjo"
-```
+2. LESS-luokkien etuliite johdetaan nimestä (`ui-<sanasto>`), joten sitä ei lisätä erikseen. Poikkeus on legacy-sanasto, jolla on `:etuliite`-avain.
 
 3. Lisää jokaiselle arvolle LESS-luokka tiedostoon `dev-resources/less/komponentit/sanasto.less`. Luokka asettaa custom propertyn, jota komponentti lukee.
 
