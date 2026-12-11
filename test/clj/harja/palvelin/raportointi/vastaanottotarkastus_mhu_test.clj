@@ -734,8 +734,8 @@
   (let [db (:db jarjestelma)
         urakka-id (hae-urakan-id-nimella "EPO MHU Kokkola 2024-2029, P")
         hoitokaudet (urakat-q/hae-urakan-hoitokaudet db urakka-id)
-        tavoitehinnan-oikaissun-summa 10000M                        ;; Tämä on tallennettu testidatassa
-        siirto 60000M                                      ;; Tämä on tallennettu testidatassa
+        tavoitehinnan-oikaissun-summa 10000M ;; Tämä on tallennettu testidatassa
+        siirto 60000M ;; Tämä on tallennettu testidatassa
         edellinen-hoitokausi (first (filter #(= 2024 (pvm/vuosi (:alkupvm %))) hoitokaudet))
         edellisen-vuoden-kustannukset (:taulukon-rivit
                                        (valikatselmus-palvelu/hae-kustannukset-jarjestettyna
@@ -764,9 +764,9 @@
         raportin-rivi (first (filter #(and (vector? %) (= "2025-2026" (first %)))
                                (nth raportin-taulukko 3)))
         odotetut-hankintakustannukset (+ (or (:hankintakustannukset-toteutunut kustannukset) 0)
-                                        (or (:rahavaraukset-toteutunut kustannukset) 0))
-        odotetut-muut-kulut (+ (or (:muukulu-tavoitehintainen-toteutunut kustannukset) 0)
-                              (or (:siirto-toteutunut kustannukset) 0))]
+                                        (or (:rahavaraukset-toteutunut kustannukset) 0)
+                                        (or (:siirto-toteutunut kustannukset) 0))
+        odotetut-muut-kulut (or (:muukulu-tavoitehintainen-toteutunut kustannukset) 0)]
     (testing "10 000 euron tavoitehinnan oikaisu ja päätös ovat käytössä"
       (is (= tavoitehinnan-oikaissun-summa (:summa tavoitehinnan-oikaisu)))
       (is (some? tavoitehinnan-muutospaatos))
@@ -786,9 +786,9 @@
         (is (= siirto (- edellisen-vuoden-hankintakustannukset (:kattohinta kattohinnan-ylityspaatos))))))
     (testing "edellisen hoitovuoden kattohinnan ylityksen siirto haetaan kustannuksiksi"
       (is (= siirto (:siirto-toteutunut kustannukset))))
-    (testing "Siirto ei sisälly vastaanottotarkastusraportin hankintakustannuksiin"
+    (testing "Siirto sisältyy vastaanottotarkastusraportin hankintakustannuksiin"
       (is (= odotetut-hankintakustannukset (second raportin-rivi))))
-    (testing "Siirto sisältyy vastaanottotarkastusraportin muut kulut"
+    (testing "Siirto ei sisälly vastaanottotarkastusraportin muut kulut osioon"
       (is (= odotetut-muut-kulut (nth raportin-rivi 6))))))
 
 (deftest testaa-laskutusyhteenveto-taulukko-toimii
