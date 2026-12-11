@@ -11,9 +11,10 @@
    :huomio [ikonit/harja-icon-status-alert]})
 
 (defn renderoi [tunnus]
-  (assert (sanasto/arvo? :ikoni tunnus)
-    (str "Tuntematon ikonitunnus " tunnus ". Käytä sanaston :ikoni arvoa."))
-  (let [ikoni (get renderoijat tunnus)]
-    (assert ikoni
-      (str "Ikonisanaston renderoija puuttuu tunnukselta " tunnus "."))
-    ikoni))
+  (when (and tunnus (not= "" tunnus))
+    (assert (sanasto/arvo? :ikoni tunnus)
+      (str "Tuntematon ikonitunnus " tunnus ". Käytä sanaston :ikoni arvoa."))
+    (let [ikoni (get renderoijat tunnus)]
+      (assert ikoni
+        (str "Ikonisanaston renderoija puuttuu tunnukselta " tunnus "."))
+      ikoni)))
