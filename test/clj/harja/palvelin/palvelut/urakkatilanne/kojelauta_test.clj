@@ -4,7 +4,10 @@
             [com.stuartsierra.component :as component]
 
             [harja.pvm :as pvm]
+            [harja.domain.tieturvallisuuspeitto :as peitto-domain]
             [harja [testi :refer :all]]
+            [harja.kyselyt.kojelauta :as kojelauta-kyselyt]
+            [harja.kyselyt.tieturvallisuuspeitto :as tieturvallisuuspeitto-kyselyt]
             [harja.kyselyt.urakat :as urakka-kyselyt]
             [harja.kyselyt.paatos-kyselyt :as paatos-kyselyt]
             [harja.palvelin.komponentit.tietokanta :as tietokanta]
@@ -167,7 +170,7 @@
 
     (testing "Kahden EVK:n erillisten hakujen summa vastaa yhdistettyä hakua"
       (is (= (count vastaus)
-            (+ (count psu-vastaus) (count lappi-vastaus)))
+             (+ (count psu-vastaus) (count lappi-vastaus)))
         "Yhdistetyn haun lukumäärä = PSU + Lappi"))))
 
 (deftest kojelautaan-tyhja-evk-suodatus-palauttaa-kaikki
@@ -195,8 +198,776 @@
                                                           :urakka-idt [iin-mhu-urakka-id]
                                                           :evk-idt #{}})]
     (is (= (:indeksikerroin (first vastaus)) 1.298) "Indeksikerroin palautuu oikein")
+    (is (false? (:tieturvallisuuspeitto_vaatimus (first vastaus))))
     (is (str/includes? vastaus "Iin MHU") "Iin MHU")
     (is (= 1 (count vastaus)) "Urakoiden lukumäärä")))
+
+(deftest valtakunnallisten-valitavoitteiden-maarat-nousevat-kojelautaan
+  (let [urakka-id (hae-urakan-id-nimella "Iin MHU 2021-2026")
+        valtakunnallinen-id (ffirst (q "SELECT id FROM valitavoite
+                                        WHERE urakka IS NULL
+                                          AND takaraja IS NOT NULL
+                                        ORDER BY id
+                                        LIMIT 1"))]
+    (try
+      (i (format
+           "INSERT INTO valitavoite
+              (urakka, nimi, takaraja, valmis_pvm, valtakunnallinen_valitavoite, poistettu)
+            VALUES
+              (%s, 'Kojelauta ajoissa', DATE '2025-03-01', DATE '2025-03-01', %s, false),
+              (%s, 'Kojelauta myohassa', DATE '2025-04-01', DATE '2025-04-02', %s, false),
+              (%s, 'Kojelauta kesken', DATE '2025-05-01', NULL, %s, false),
+              (%s, 'Kojelauta tuleva', DATE '2099-01-01', NULL, %s, false),
+              (%s, 'Kojelauta poistettu', DATE '2025-06-01', NULL, %s, true),
+              (%s, 'Kojelauta ilman takarajaa', NULL, NULL, %s, false),
+              (%s, 'Kojelauta paikallinen', DATE '2025-07-01', NULL, NULL, false)"
+           urakka-id valtakunnallinen-id
+           urakka-id valtakunnallinen-id
+           urakka-id valtakunnallinen-id
+           urakka-id valtakunnallinen-id
+           urakka-id valtakunnallinen-id
+           urakka-id valtakunnallinen-id
+           urakka-id))
+      (let [vastaus (kutsu-palvelua
+                      (:http-palvelin jarjestelma)
+                      :hae-urakat-kojelautaan
+                      +kayttaja-jvh+
+                      {:urakkatyyppi :hoito
+                       :hoitokauden-alkuvuosi 2024
+                       :urakka-idt #{urakka-id}
+                       :evk-idt #{}})
+            rivi (first vastaus)]
+        (is (= 3 (:valitavoitteet_eraantyneet rivi)))
+        (is (= 1 (:valitavoitteet_toteutuneet rivi))))
+      (finally
+        (u (str "DELETE FROM valitavoite
+                 WHERE urakka = " urakka-id
+             " AND nimi LIKE 'Kojelauta %'"))))))
+
+(deftest tieturvallisuuspeiton-kooste-kayttaa-jaksojen-summia-ja-uutta-versiota
+  (let [urakka-id (hae-raahen-maanteiden-hoitourakan-2023-2028-id)
+        kayttaja-id (:id +kayttaja-jvh+)]
+    (try
+      (i (format
+           "INSERT INTO tieturvallisuuden_tarkastuspeitto
+              (urakka, jakso_alku, jakso_loppu,
+               vaadittu_pituus, tarkka_pituus, toleroitu_pituus,
+               tarkka_pois_suljettu_pituus, toleroitu_pois_suljettu_pituus,
+               tarkastuksia, api_tarkastuksia, ui_tarkastuksia,
+               puutteellisia_tarkastuksia, laskennan_tila,
+               laskentaversio, verkko_luotu, luoja, muokkaaja)
+            VALUES
+              (%s, TIMESTAMP '2024-10-01', TIMESTAMP '2024-10-15',
+               1000, 800, 900, 0, 0, 1, 1, 0, 0, 'valmis',
+               1, TIMESTAMP '2024-09-30', %s, %s),
+              (%s, TIMESTAMP '2024-10-01', TIMESTAMP '2024-10-15',
+               2000, 1000, 1500, 0, 0, 2, 1, 1, 0, 'valmis',
+               2, TIMESTAMP '2024-09-30', %s, %s),
+              (%s, TIMESTAMP '2024-10-15', TIMESTAMP '2024-10-29',
+               1000, 800, 900, 100, 200, 1, 1, 0, 1, 'puutteellinen',
+               2, TIMESTAMP '2024-09-30', %s, %s)"
+           urakka-id kayttaja-id kayttaja-id
+           urakka-id kayttaja-id kayttaja-id
+           urakka-id kayttaja-id kayttaja-id))
+      (let [rivi (first
+                   (kutsu-palvelua
+                     (:http-palvelin jarjestelma)
+                     :hae-urakat-kojelautaan
+                     +kayttaja-jvh+
+                     {:urakkatyyppi :hoito
+                      :hoitokauden-alkuvuosi 2024
+                      :urakka-idt #{urakka-id}
+                      :evk-idt #{}}))]
+        (is (= 3000M (:tieturvallisuuspeitto_vaadittu_pituus rivi)))
+        (is (true? (:tieturvallisuuspeitto_vaatimus rivi)))
+        (is (= 1800M (:tieturvallisuuspeitto_tarkka_pituus rivi)))
+        (is (= 2400M (:tieturvallisuuspeitto_toleroitu_pituus rivi)))
+        (is (= "puutteellinen" (:tieturvallisuuspeitto_tila rivi)))
+        (is (= 2 (:tieturvallisuuspeitto_jaksoja rivi))))
+      (finally
+        (u (str "DELETE FROM tieturvallisuuden_tarkastuspeitto
+                 WHERE urakka = " urakka-id
+             " AND jakso_alku IN (TIMESTAMP '2024-10-01', TIMESTAMP '2024-10-15')"))))))
+
+(deftest kojelauta-nayttaa-peiton-kun-vain-osa-jaksoista-on-tyhjia
+  (let [urakka-id (hae-raahen-maanteiden-hoitourakan-2023-2028-id)]
+    (try
+      (i (format
+           "INSERT INTO tieturvallisuuden_tarkastuspeitto
+              (urakka, jakso_alku, jakso_loppu,
+               vaadittu_pituus, tarkka_pituus, toleroitu_pituus,
+               tarkka_pois_suljettu_pituus, toleroitu_pois_suljettu_pituus,
+               tarkastuksia, api_tarkastuksia, ui_tarkastuksia,
+               puutteellisia_tarkastuksia, laskennan_tila,
+               laskentaversio, verkko_luotu, luoja, muokkaaja)
+            VALUES
+              (%s, TIMESTAMP '2024-10-01', TIMESTAMP '2024-10-15',
+               1000, 500, 700, 0, 0, 1, 1, 0, 0, 'valmis',
+               1, TIMESTAMP '2024-09-30', %s, %s),
+              (%s, TIMESTAMP '2024-10-15', TIMESTAMP '2024-10-29',
+               1000, 0, 0, 0, 0, 0, 0, 0, 0, 'ei-tarkastuksia',
+               1, TIMESTAMP '2024-09-30', %s, %s)"
+           urakka-id (:id +kayttaja-jvh+) (:id +kayttaja-jvh+)
+           urakka-id (:id +kayttaja-jvh+) (:id +kayttaja-jvh+)))
+      (let [rivi (first
+                   (kutsu-palvelua
+                     (:http-palvelin jarjestelma)
+                     :hae-urakat-kojelautaan
+                     +kayttaja-jvh+
+                     {:urakkatyyppi :hoito
+                      :hoitokauden-alkuvuosi 2024
+                      :urakka-idt #{urakka-id}
+                      :evk-idt #{}}))]
+        (is (= "valmis" (:tieturvallisuuspeitto_tila rivi)))
+        (is (= 1 (:tieturvallisuuspeitto_tyhjia_jaksoja rivi)))
+        (is (= 2000M (:tieturvallisuuspeitto_vaadittu_pituus rivi))))
+      (finally
+        (u (str "DELETE FROM tieturvallisuuden_tarkastuspeitto
+                 WHERE urakka = " urakka-id
+             " AND jakso_alku IN (TIMESTAMP '2024-10-01', TIMESTAMP '2024-10-15')"))))))
+
+(deftest kojelauta-hylkaa-virheellisen-mittaririvin
+  (with-redefs [kojelauta-kyselyt/hae-hoidon-urakat-kojelautaan
+                (fn [_ parametrit]
+                  (is (= peitto-domain/+peittolaskennan-kayttoonottopaiva+
+                         (:peittolaskennan_kayttoonottopaiva parametrit)))
+                  [{:valitavoitteet_eraantyneet 2
+                    :valitavoitteet_toteutuneet 1
+                    :tieturvallisuuspeitto_vaatimus true
+                    :tieturvallisuuspeitto_vaadittu_pituus 100M
+                    :tieturvallisuuspeitto_tarkka_pituus 50M
+                    :tieturvallisuuspeitto_toleroitu_pituus 75M
+                    :tieturvallisuuspeitto_jaksoja 1}])]
+    (is (thrown-with-msg?
+          clojure.lang.ExceptionInfo
+          #"mittaririvi"
+          (kojelauta/hae-urakat-kojelautaan
+            nil
+            +kayttaja-jvh+
+            {:urakkatyyppi :hoito
+             :hoitokauden-alkuvuosi 2024
+             :urakka-idt nil
+             :evk-idt #{}})))))
+
+(defn- tallenna-laskentaversio!
+  "Tallentaa saman laskentaversion tuloksen. Ensimmäinen kutsu lisää rivin, seuraavat päivittävät
+   sen paikallaan, jolloin tieturvallisuuden_tarkastuspeitto_historia-trigger kopioi edellisen tuloksen."
+  [urakka-id laskentaversio verkko-luotu-sql vaadittu muokattu-sql]
+  (i (format
+       "INSERT INTO tieturvallisuuden_tarkastuspeitto
+          (urakka, jakso_alku, jakso_loppu,
+           vaadittu_pituus, tarkka_pituus, toleroitu_pituus,
+           tarkka_pois_suljettu_pituus, toleroitu_pois_suljettu_pituus,
+           tarkastuksia, api_tarkastuksia, ui_tarkastuksia,
+           puutteellisia_tarkastuksia, laskennan_tila,
+           laskentaversio, verkko_luotu, luotu, muokattu, luoja, muokkaaja)
+        VALUES
+          (%s, TIMESTAMP '2024-10-01', TIMESTAMP '2024-10-15',
+           %s, 0, 0, 0, 0, 1, 1, 0, 0, 'valmis',
+           %s, %s, TIMESTAMP '2024-10-02 10:00:00', %s, %s, %s)
+        ON CONFLICT (urakka, jakso_alku, laskentaversio) DO UPDATE
+          SET vaadittu_pituus = EXCLUDED.vaadittu_pituus,
+              verkko_luotu = EXCLUDED.verkko_luotu,
+              muokattu = EXCLUDED.muokattu"
+       urakka-id vaadittu laskentaversio verkko-luotu-sql muokattu-sql (:id +kayttaja-jvh+) (:id +kayttaja-jvh+))))
+
+(defn- tyhjenna-peitto-testidata! [urakka-id]
+  (u (str "DELETE FROM tieturvallisuuden_tarkastuspeitto_historia WHERE urakka = " urakka-id))
+  (u (str "DELETE FROM tieturvallisuuden_tarkastuspeitto
+           WHERE urakka = " urakka-id " AND jakso_alku = TIMESTAMP '2024-10-01'")))
+
+(deftest tieturvallisuuspeiton-kooste-ja-erittely-valitsevat-saman-laskennan-uusimman-tuloksen
+  (let [urakka-id (hae-raahen-maanteiden-hoitourakan-2023-2028-id)
+        parametrit {:hoitokauden-alkuvuosi 2024
+                    :urakka-idt #{urakka-id}
+                    :evk-idt #{}}]
+    (try
+      ;; Sama laskentaversio: ensin 2000 m vaadittu, sitten 1000 m. Uusin tulos on voimassa.
+      (tallenna-laskentaversio! urakka-id 1 "TIMESTAMP '2024-09-30'" 2000 "TIMESTAMP '2024-10-02 10:00:00'")
+      (tallenna-laskentaversio! urakka-id 1 "TIMESTAMP '2024-09-30'" 1000 "TIMESTAMP '2024-10-03 10:00:00'")
+      (let [rivi (first
+                   (kutsu-palvelua
+                     (:http-palvelin jarjestelma)
+                     :hae-urakat-kojelautaan
+                     +kayttaja-jvh+
+                     {:urakkatyyppi :hoito
+                      :hoitokauden-alkuvuosi 2024
+                      :urakka-idt #{urakka-id}
+                      :evk-idt #{}}))
+            erittely (kutsu-palvelua
+                       (:http-palvelin jarjestelma)
+                       :hae-tieturvallisuuspeiton-erittely
+                       +kayttaja-jvh+
+                       parametrit)]
+        (is (= 1000M (:tieturvallisuuspeitto_vaadittu_pituus rivi)))
+        (is (= 1 (count erittely)))
+        (is (= 1 (:tarkastuksia (first erittely))))
+        (is (= 1 (:laskentaversio (first erittely))))
+        (is (= 1000M (:vaadittu-pituus (first erittely))))
+        (is (= (java.sql.Timestamp/valueOf "2024-10-03 10:00:00")
+               (:laskettu (first erittely)))))
+      (finally
+        (tyhjenna-peitto-testidata! urakka-id)))))
+
+(deftest tieturvallisuuspeiton-erittely-nayttaa-edellisen-version-verkko-ajan-vertailuna
+  (let [urakka-id (hae-raahen-maanteiden-hoitourakan-2023-2028-id)
+        parametrit {:hoitokauden-alkuvuosi 2024
+                    :urakka-idt #{urakka-id}
+                    :evk-idt #{}}]
+    (try
+      (tallenna-laskentaversio! urakka-id 1 "TIMESTAMP '2024-09-30 08:00:00'" 2000 "TIMESTAMP '2024-10-02 10:00:00'")
+      (tallenna-laskentaversio! urakka-id 1 "TIMESTAMP '2024-10-04 08:00:00'" 1000 "TIMESTAMP '2024-10-04 10:00:00'")
+      (let [erittely (kutsu-palvelua
+                       (:http-palvelin jarjestelma)
+                       :hae-tieturvallisuuspeiton-erittely
+                       +kayttaja-jvh+
+                       parametrit)
+            rivi (first erittely)]
+        (is (= 1 (count erittely)))
+        (is (= 1000M (:vaadittu-pituus rivi)))
+        (is (= (java.sql.Timestamp/valueOf "2024-10-04 08:00:00")
+               (:verkko-luotu rivi)))
+        (is (= (java.sql.Timestamp/valueOf "2024-09-30 08:00:00")
+               (:edellinen-verkko-luotu rivi))))
+      (finally
+        (tyhjenna-peitto-testidata! urakka-id)))))
+
+(deftest tieturvallisuuspeiton-erittely-vertailun-rajatapaukset
+  (let [urakka-id (hae-raahen-maanteiden-hoitourakan-2023-2028-id)
+        parametrit {:hoitokauden-alkuvuosi 2024
+                    :urakka-idt #{urakka-id}
+                    :evk-idt #{}}
+        erittely #(first (kutsu-palvelua
+                           (:http-palvelin jarjestelma)
+                           :hae-tieturvallisuuspeiton-erittely
+                           +kayttaja-jvh+
+                           parametrit))]
+    (try
+      ;; Ensimmäisellä tuloksella ei ole edellistä verkkoa.
+      (tallenna-laskentaversio! urakka-id 1 "TIMESTAMP '2024-09-30 08:00:00'" 2000 "TIMESTAMP '2024-10-02 10:00:00'")
+      (is (nil? (:edellinen-verkko-luotu (erittely))))
+      ;; Jokainen uusi tulos vertaa aina edeltävään (toiseksi uusimpaan) tulokseen.
+      (tallenna-laskentaversio! urakka-id 1 "TIMESTAMP '2024-10-02 08:00:00'" 1500 "TIMESTAMP '2024-10-02 11:00:00'")
+      (tallenna-laskentaversio! urakka-id 1 "TIMESTAMP '2024-10-04 08:00:00'" 1000 "TIMESTAMP '2024-10-04 10:00:00'")
+      (is (= 1000M (:vaadittu-pituus (erittely))))
+      (is (= (java.sql.Timestamp/valueOf "2024-10-04 08:00:00") (:verkko-luotu (erittely))))
+      (is (= (java.sql.Timestamp/valueOf "2024-10-02 08:00:00") (:edellinen-verkko-luotu (erittely))))
+      ;; NULL-verkkoarvo uusimmalla tuloksella: ei virhettä, vertailu edelliseen tulokseen säilyy.
+      (tallenna-laskentaversio! urakka-id 1 "NULL" 900 "TIMESTAMP '2024-10-05 10:00:00'")
+      (is (nil? (:verkko-luotu (erittely))))
+      (is (= (java.sql.Timestamp/valueOf "2024-10-04 08:00:00") (:edellinen-verkko-luotu (erittely))))
+      (finally
+        (tyhjenna-peitto-testidata! urakka-id)))))
+
+(deftest tieturvallisuuspeiton-erittely-vertaa-uutta-laskentaversiota-edelliseen-verkkoon
+  (let [urakka-id (hae-raahen-maanteiden-hoitourakan-2023-2028-id)
+        parametrit {:hoitokauden-alkuvuosi 2024
+                    :urakka-idt #{urakka-id}
+                    :evk-idt #{}}
+        erittely #(first (kutsu-palvelua
+                           (:http-palvelin jarjestelma)
+                           :hae-tieturvallisuuspeiton-erittely
+                           +kayttaja-jvh+
+                           parametrit))]
+    (try
+      ;; Laskentaversio 1 ylikirjoitetaan: edellinen tulos, jonka verkkoaika 2024-09-30, jää historiaan.
+      (tallenna-laskentaversio! urakka-id 1 "TIMESTAMP '2024-09-30 08:00:00'" 2000 "TIMESTAMP '2024-10-02 10:00:00'")
+      (tallenna-laskentaversio! urakka-id 1 "TIMESTAMP '2024-10-01 08:00:00'" 1800 "TIMESTAMP '2024-10-02 12:00:00'")
+      ;; Uusi laskentaversio vertaa aktiiviseen versioon 1, joka on ylikirjoituksen jälkeen verkko 10-01.
+      (tallenna-laskentaversio! urakka-id 2 "TIMESTAMP '2024-10-03 08:00:00'" 1500 "TIMESTAMP '2024-10-03 10:00:00'")
+      (is (= 2 (:laskentaversio (erittely))))
+      (is (= (java.sql.Timestamp/valueOf "2024-10-03 08:00:00") (:verkko-luotu (erittely))))
+      (is (= (java.sql.Timestamp/valueOf "2024-10-01 08:00:00") (:edellinen-verkko-luotu (erittely))))
+      (finally
+        (tyhjenna-peitto-testidata! urakka-id)))))
+
+(deftest tieturvallisuuspeiton-erittely-korkeamman-version-historia-voittaa-aktiivisen-vanhemman
+  (let [urakka-id (hae-raahen-maanteiden-hoitourakan-2023-2028-id)
+        parametrit {:hoitokauden-alkuvuosi 2024
+                    :urakka-idt #{urakka-id}
+                    :evk-idt #{}}
+        erittely #(first (kutsu-palvelua
+                           (:http-palvelin jarjestelma)
+                           :hae-tieturvallisuuspeiton-erittely
+                           +kayttaja-jvh+
+                           parametrit))]
+    (try
+      ;; Aktiivinen korkeampi versio ylikirjoitetaan: sen edellinen tulos on historiassa,
+      ;; vaikka aktiivinen pienempi versio on edelleen olemassa.
+      (tallenna-laskentaversio! urakka-id 1 "TIMESTAMP '2024-09-30 08:00:00'" 2000 "TIMESTAMP '2024-10-01 10:00:00'")
+      (tallenna-laskentaversio! urakka-id 2 "TIMESTAMP '2024-10-02 08:00:00'" 1500 "TIMESTAMP '2024-10-02 10:00:00'")
+      (tallenna-laskentaversio! urakka-id 2 "TIMESTAMP '2024-10-03 08:00:00'" 1400 "TIMESTAMP '2024-10-03 10:00:00'")
+      (let [rivi (erittely)]
+        (is (= 2 (:laskentaversio rivi)))
+        (is (= (java.sql.Timestamp/valueOf "2024-10-03 08:00:00")
+               (:verkko-luotu rivi)))
+        (is (= (java.sql.Timestamp/valueOf "2024-10-02 08:00:00")
+               (:edellinen-verkko-luotu rivi))
+          "Edellisen verkkoajan tulee tulla korkeamman version historiasta, ei aktiivisesta versiosta 1"))
+      (finally
+        (tyhjenna-peitto-testidata! urakka-id)))))
+
+(deftest tieturvallisuuspeiton-erittely-vaihtuva-versio-vertaa-aktiiviseen-edelliseen
+  (let [urakka-id (hae-raahen-maanteiden-hoitourakan-2023-2028-id)
+        parametrit {:hoitokauden-alkuvuosi 2024
+                    :urakka-idt #{urakka-id}
+                    :evk-idt #{}}
+        erittely #(first (kutsu-palvelua
+                           (:http-palvelin jarjestelma)
+                           :hae-tieturvallisuuspeiton-erittely
+                           +kayttaja-jvh+
+                           parametrit))]
+    (try
+      ;; Suora 1 -> 2 ilman ylikirjoitusta: historiaa ei ole, edellinen on aktiivinen versio 1.
+      (tallenna-laskentaversio! urakka-id 1 "TIMESTAMP '2024-09-30 08:00:00'" 2000 "TIMESTAMP '2024-10-02 10:00:00'")
+      (tallenna-laskentaversio! urakka-id 2 "TIMESTAMP '2024-10-03 08:00:00'" 1500 "TIMESTAMP '2024-10-03 10:00:00'")
+      (is (= 2 (:laskentaversio (erittely))))
+      (is (= (java.sql.Timestamp/valueOf "2024-10-03 08:00:00") (:verkko-luotu (erittely))))
+      (is (= (java.sql.Timestamp/valueOf "2024-09-30 08:00:00") (:edellinen-verkko-luotu (erittely))))
+      (tyhjenna-peitto-testidata! urakka-id)
+      ;; Versio 1 ylikirjoitetaan kahdesti: historiassa on vanhoja tiloja, mutta aktiivinen versio 1
+      ;; (verkko 10-02) on versiosta 2 katsottuna edellinen tulos, ei historian uusin rivi (10-01).
+      (tallenna-laskentaversio! urakka-id 1 "TIMESTAMP '2024-09-30 08:00:00'" 2000 "TIMESTAMP '2024-10-02 10:00:00'")
+      (tallenna-laskentaversio! urakka-id 1 "TIMESTAMP '2024-10-01 08:00:00'" 1800 "TIMESTAMP '2024-10-02 12:00:00'")
+      (tallenna-laskentaversio! urakka-id 1 "TIMESTAMP '2024-10-02 08:00:00'" 1600 "TIMESTAMP '2024-10-02 14:00:00'")
+      (tallenna-laskentaversio! urakka-id 2 "TIMESTAMP '2024-10-03 08:00:00'" 1500 "TIMESTAMP '2024-10-03 10:00:00'")
+      (is (= 2 (:laskentaversio (erittely))))
+      (is (= (java.sql.Timestamp/valueOf "2024-10-02 08:00:00") (:edellinen-verkko-luotu (erittely))))
+      (finally
+        (tyhjenna-peitto-testidata! urakka-id)))))
+
+(deftest tieturvallisuuspeiton-erittely-haetaan-sallitulla-oikeudella
+  (let [urakka-id (hae-raahen-maanteiden-hoitourakan-2023-2028-id)
+        kayttaja-id (:id +kayttaja-jvh+)
+        parametrit {:hoitokauden-alkuvuosi 2024
+                    :urakka-idt #{urakka-id}
+                    :evk-idt #{}}
+        _ (i (format
+               "INSERT INTO tieturvallisuuden_tarkastuspeitto
+                  (urakka, jakso_alku, jakso_loppu,
+                   vaadittu_pituus, tarkka_pituus, toleroitu_pituus,
+                   tarkka_pois_suljettu_pituus, toleroitu_pois_suljettu_pituus,
+                   tarkastuksia, api_tarkastuksia, ui_tarkastuksia,
+                   puutteellisia_tarkastuksia, laskennan_tila,
+                   laskentaversio, verkko_luotu, luoja, muokkaaja)
+                VALUES
+                  (%s, TIMESTAMP '2024-10-01', TIMESTAMP '2024-10-15',
+                   1000, 800, 900, 100, 200, 2, 1, 1, 1, 'puutteellinen',
+                   1, TIMESTAMP '2024-09-30', %s, %s)"
+               urakka-id kayttaja-id kayttaja-id))
+        vastaus (kutsu-palvelua
+                  (:http-palvelin jarjestelma)
+                  :hae-tieturvallisuuspeiton-erittely
+                  +kayttaja-jvh+
+                  parametrit)
+        rivi (first vastaus)]
+    (is (= 1 (count vastaus)))
+    (is (= urakka-id (:urakka-id rivi)))
+    (is (= 80M (:tarkka-prosentti rivi)))
+    (is (= 90M (:toleroitu-prosentti rivi)))
+    (is (= 1 (:api-tarkastuksia rivi)))
+    (is (= 1 (:ui-tarkastuksia rivi)))
+    (is (= "puutteellinen" (:laskennan-tila rivi)))
+    (is (thrown-with-msg?
+          clojure.lang.ExceptionInfo
+          #"Hoitokauden alkuvuosi"
+          (kutsu-palvelua
+            (:http-palvelin jarjestelma)
+            :hae-tieturvallisuuspeiton-erittely
+            +kayttaja-jvh+
+            (assoc parametrit :hoitokauden-alkuvuosi nil))))
+    (is (thrown? Exception
+          (kutsu-palvelua
+            (:http-palvelin jarjestelma)
+            :hae-tieturvallisuuspeiton-erittely
+            +kayttaja-urakan-vastuuhenkilo+
+            parametrit)))
+    (u (str "DELETE FROM tieturvallisuuden_tarkastuspeitto
+              WHERE urakka = " urakka-id
+         " AND jakso_alku = TIMESTAMP '2024-10-01'"))))
+
+(deftest tieturvallisuuspeiton-peittokartta-vertaa-tallennettua-nykyiseen
+  (let [urakka-id (hae-kajaanin-maanteiden-hoitourakan-2025-2030-id)
+        kayttaja-id (:id +kayttaja-jvh+)
+        jakso-alku #inst "2025-10-01T00:00:00.000-00:00"
+        jakso-loppu #inst "2025-10-15T00:00:00.000-00:00"
+        kanoninen (first
+                    (tieturvallisuuspeitto-kyselyt/laske-urakan-jakso
+                      (:db jarjestelma)
+                      {:urakka_id urakka-id
+                       :jakso_alku jakso-alku
+                       :jakso_loppu jakso-loppu
+                       :karttageometriat false}))]
+    (try
+      (i (format
+           "INSERT INTO tieturvallisuuden_tarkastuspeitto
+              (urakka, jakso_alku, jakso_loppu,
+               vaadittu_pituus, tarkka_pituus, toleroitu_pituus,
+               tarkka_pois_suljettu_pituus, toleroitu_pois_suljettu_pituus,
+               tarkastuksia, api_tarkastuksia, ui_tarkastuksia,
+               puutteellisia_tarkastuksia, laskennan_tila,
+               laskentaversio, verkko_luotu, luoja, muokkaaja)
+            VALUES
+              (%s, TIMESTAMP '2025-10-01', TIMESTAMP '2025-10-15',
+               1, 1, 1, 0, 0, 1, 1, 0, 0, 'valmis',
+               99, TIMESTAMP '2025-09-30', %s, %s)"
+           urakka-id kayttaja-id kayttaja-id))
+      (let [vastaus (kutsu-palvelua
+                      (:http-palvelin jarjestelma)
+                      :hae-tieturvallisuuspeiton-karttatiedot
+                      +kayttaja-jvh+
+                      {:urakka-id urakka-id
+                       :jakso-alku jakso-alku})]
+        (is (= 99 (:laskentaversio vastaus)))
+        (is (= 1M (get-in vastaus [:tallennettu :vaadittu-pituus])))
+        (is (= (:vaadittu_pituus kanoninen)
+               (get-in vastaus [:uudelleen-laskettu :vaadittu-pituus])))
+        (is (= (:tarkka_pituus kanoninen)
+               (get-in vastaus [:uudelleen-laskettu :tarkka-pituus])))
+        (is (= (:toleroitu_pois_suljettu_pituus kanoninen)
+               (some #(when (= :pois-suljettu-verkko (:tunniste %))
+                        (:pituus %))
+                 (:tasot vastaus)))
+          "20 000-sarjan taso näyttää tarkastusreittien osuman, ei koko verkkoa")
+        (is (true? (:poikkeaa? vastaus)))
+        (is (= #{:vaadittu-verkko :tarkastusreitit :tarkka-peitto
+                 :toleroitu-peitto :kattamaton-verkko :pois-suljettu-verkko}
+               (into #{} (map :tunniste) (:tasot vastaus))))
+        (is (< (count (pr-str vastaus)) 5000000)
+          "Yhden pysyvän fixturen vastaus pysyy 5 Mt:n rajassa"))
+      (finally
+        (u (str "DELETE FROM tieturvallisuuden_tarkastuspeitto
+                 WHERE urakka = " urakka-id
+             " AND jakso_alku = TIMESTAMP '2025-10-01'
+               AND laskentaversio = 99"))))))
+
+(deftest tieturvallisuuspeiton-peittokartta-hyvaksyy-long-urakka-idn
+  ;; HTTP-kutsussa urakka-id tulee Longina, jolloin JDBC lähettää sen bigint-tyyppisenä.
+  ;; Tarkastustiiviste-funktio hyväksyy vain integer-arvon, joten kyselyn pitää muuntaa se.
+  (let [urakka-id (hae-kajaanin-maanteiden-hoitourakan-2025-2030-id)
+        kayttaja-id (:id +kayttaja-jvh+)]
+    (try
+      (i (format
+           "INSERT INTO tieturvallisuuden_tarkastuspeitto
+              (urakka, jakso_alku, jakso_loppu,
+               vaadittu_pituus, tarkka_pituus, toleroitu_pituus,
+               tarkka_pois_suljettu_pituus, toleroitu_pois_suljettu_pituus,
+               tarkastuksia, api_tarkastuksia, ui_tarkastuksia,
+               puutteellisia_tarkastuksia, laskennan_tila,
+               laskentaversio, verkko_luotu, luoja, muokkaaja)
+            VALUES
+              (%s, TIMESTAMP '2025-10-01', TIMESTAMP '2025-10-15',
+               1, 1, 1, 0, 0, 1, 1, 0, 0, 'valmis',
+               99, TIMESTAMP '2025-09-30', %s, %s)"
+           urakka-id kayttaja-id kayttaja-id))
+      (let [vastaus (kutsu-palvelua
+                      (:http-palvelin jarjestelma)
+                      :hae-tieturvallisuuspeiton-karttatiedot
+                      +kayttaja-jvh+
+                      {:urakka-id (long urakka-id)
+                       :jakso-alku #inst "2025-10-01T00:00:00.000-00:00"})]
+        (is (= 99 (:laskentaversio vastaus)))
+        (is (some? (get-in vastaus [:uudelleen-laskettu :vaadittu-pituus]))))
+      (finally
+        (u (str "DELETE FROM tieturvallisuuden_tarkastuspeitto
+                 WHERE urakka = " urakka-id
+             " AND jakso_alku = TIMESTAMP '2025-10-01'
+               AND laskentaversio = 99"))))))
+
+(deftest tieturvallisuuspeiton-peittokartta-validoi-haun
+  (is (thrown-with-msg?
+        clojure.lang.ExceptionInfo
+        #"karttatietohaku"
+        (kutsu-palvelua
+          (:http-palvelin jarjestelma)
+          :hae-tieturvallisuuspeiton-karttatiedot
+          +kayttaja-jvh+
+          {:urakka-id "ei-numero"
+           :jakso-alku "2025-10-01"}))))
+
+(deftest tieturvallisuuspeiton-peittokartta-vaatii-urakkatilanneoikeuden
+  (is (thrown?
+        clojure.lang.ExceptionInfo
+        (kutsu-palvelua
+          (:http-palvelin jarjestelma)
+          :hae-tieturvallisuuspeiton-karttatiedot
+          +kayttaja-urakan-vastuuhenkilo+
+          {:urakka-id 1
+           :jakso-alku #inst "2025-10-01T00:00:00.000-00:00"}))))
+
+(deftest tieturvallisuuspeiton-peittokartta-hylkaa-puuttuvan-jakson
+  (is (thrown-with-msg?
+        clojure.lang.ExceptionInfo
+        #"jakso puuttuu"
+        (kutsu-palvelua
+          (:http-palvelin jarjestelma)
+          :hae-tieturvallisuuspeiton-karttatiedot
+          +kayttaja-jvh+
+          {:urakka-id (hae-raahen-maanteiden-hoitourakan-2023-2028-id)
+           :jakso-alku #inst "2099-10-01T00:00:00.000-00:00"}))))
+
+(deftest tieturvallisuuspeiton-peittokartta-hylkaa-virheellisen-kyselytuloksen
+  (with-redefs [tieturvallisuuspeitto-kyselyt/hae-peittokartan-jakso
+                (fn [_ _] [{}])]
+    (is (thrown-with-msg?
+          clojure.lang.ExceptionInfo
+          #"peittokartan jakso ei vastaa"
+          (kojelauta/hae-tieturvallisuuspeiton-karttatiedot
+            (:db jarjestelma)
+            +kayttaja-jvh+
+            {:urakka-id 1
+             :jakso-alku #inst "2025-10-01T00:00:00.000-00:00"})))))
+
+(deftest tieturvallisuuspeiton-peittokartta-palauttaa-tyhjat-geometriat-tilana
+  (let [laskenta-parametrit (atom nil)]
+    (with-redefs [tieturvallisuuspeitto-kyselyt/hae-peittokartan-jakso
+                  (fn [_ _]
+                    [{:urakka-id 1
+                      :urakka-nimi "Tyhjä urakka"
+                      :evk-id 2
+                      :evk-nimi "Testikeskus"
+                      :jakso-alku #inst "2025-10-01T00:00:00.000-00:00"
+                      :jakso-loppu #inst "2025-10-15T00:00:00.000-00:00"
+                      :vaadittu-pituus 0M
+                      :tarkka-pituus 0M
+                      :toleroitu-pituus 0M
+                      :tarkka-pois-suljettu-pituus 0M
+                      :toleroitu-pois-suljettu-pituus 0M
+                      :tarkastuksia 0
+                      :api-tarkastuksia 0
+                      :ui-tarkastuksia 0
+                      :puutteellisia-tarkastuksia 0
+                      :laskennan-tila "ei-vaadittua-verkkoa"
+                      :laskentaversio 1
+                      :verkko-luotu nil
+                      :laskettu #inst "2025-10-16T00:00:00.000-00:00"}])
+                  tieturvallisuuspeitto-kyselyt/laske-urakan-jakso
+                  (fn [_ parametrit]
+                    (reset! laskenta-parametrit parametrit)
+                    [{:vaadittu_pituus 0M
+                      :tarkka_pituus 0M
+                      :toleroitu_pituus 0M
+                      :tarkka_pois_suljettu_pituus 0M
+                      :toleroitu_pois_suljettu_pituus 0M
+                      :tarkastuksia 0
+                      :api_tarkastuksia 0
+                      :ui_tarkastuksia 0
+                      :puutteellisia_tarkastuksia 0
+                      :laskennan_tila "ei-vaadittua-verkkoa"
+                      :verkko_luotu nil
+                      :tarkastusreitit_pituus 0M
+                      :kattamaton_verkko_pituus 0M
+                      :pois_suljettu_verkko_pituus 0M
+                      :geometrioiden_srid 3067
+                      :tarkastusten_muutos nil}])]
+      (let [vastaus (kojelauta/hae-tieturvallisuuspeiton-karttatiedot
+                      (:db jarjestelma)
+                      +kayttaja-jvh+
+                      {:urakka-id 1
+                       :jakso-alku #inst "2025-10-01T00:00:00.000-00:00"})]
+        (is (= "ei-vaadittua-verkkoa" (get-in vastaus [:uudelleen-laskettu :laskennan-tila])))
+        (is (every? nil? (map :geometria (:tasot vastaus))))
+        (is (= {:urakka_id 1
+                :jakso_alku #inst "2025-10-01T00:00:00.000-00:00"
+                :jakso_loppu #inst "2025-10-15T00:00:00.000-00:00"
+                :karttageometriat true}
+               @laskenta-parametrit))
+        (is (false? (:poikkeaa? vastaus)))))))
+
+(def ^:private peittokartta-tallennettu-perus
+  {:urakka-id 1
+   :urakka-nimi "Testiurakka"
+   :evk-id 2
+   :evk-nimi "Testikeskus"
+   :jakso-alku #inst "2025-10-01T00:00:00.000-00:00"
+   :jakso-loppu #inst "2025-10-15T00:00:00.000-00:00"
+   :laskentaversio 1
+   :vaadittu-pituus 1000M
+   :tarkka-pituus 900M
+   :toleroitu-pituus 950M
+   :tarkka-pois-suljettu-pituus 0M
+   :toleroitu-pois-suljettu-pituus 0M
+   :tarkastuksia 2
+   :api-tarkastuksia 1
+   :ui-tarkastuksia 1
+   :puutteellisia-tarkastuksia 0
+   :laskennan-tila "valmis"
+   :verkko-luotu (java.sql.Timestamp. (inst-ms #inst "2025-10-02T10:00:00.000-00:00"))
+   :laskettu #inst "2025-10-16T00:00:00.000-00:00"})
+
+(def ^:private peittokartta-laskenta-perus
+  {:vaadittu_pituus 1000.0
+   :tarkka_pituus 900.0
+   :toleroitu_pituus 950.0
+   :tarkka_pois_suljettu_pituus 0.0
+   :toleroitu_pois_suljettu_pituus 0.0
+   :tarkastuksia 2
+   :api_tarkastuksia 1
+   :ui_tarkastuksia 1
+   :puutteellisia_tarkastuksia 0
+   :laskennan_tila "valmis"
+   :verkko_luotu (java.sql.Timestamp. (inst-ms #inst "2025-10-02T10:00:00.000-00:00"))
+   :tarkastusreitit_pituus 0M
+   :kattamaton_verkko_pituus 0M
+   :pois_suljettu_verkko_pituus 0M
+   :geometrioiden_srid 3067
+   :tarkastusten_muutos nil})
+
+(defn- verkko-aika
+  "Palauttaa verkon tuontiajan, jonka sekunnin murto-osa on annettu nanosekunteina."
+  [murto-osa-nanos]
+  (doto (java.sql.Timestamp. (inst-ms #inst "2025-10-02T10:00:00.000-00:00"))
+    (.setNanos murto-osa-nanos)))
+
+(defn- peittokartan-vastaus-kyselyille
+  "Kutsuu julkista :hae-tieturvallisuuspeiton-karttatiedot-endpointia deterministisillä
+   tallennetulla ja uudelleen lasketulla rivillä. Parametrit ovat muutoksia perusrivistä."
+  [tallennettu-muutokset laskenta-muutokset]
+  (with-redefs [tieturvallisuuspeitto-kyselyt/hae-peittokartan-jakso
+                (fn [_ _]
+                  [(merge peittokartta-tallennettu-perus tallennettu-muutokset)])
+                tieturvallisuuspeitto-kyselyt/laske-urakan-jakso
+                (fn [_ _]
+                  [(merge peittokartta-laskenta-perus laskenta-muutokset)])]
+    (kutsu-palvelua
+      (:http-palvelin jarjestelma)
+      :hae-tieturvallisuuspeiton-karttatiedot
+      +kayttaja-jvh+
+      {:urakka-id 1
+       :jakso-alku #inst "2025-10-01T00:00:00.000-00:00"})))
+
+(def ^:private pituuskentat
+  "Tallennetun kentän ja uudelleen lasketun kentän vastinparit."
+  [[:vaadittu-pituus :vaadittu_pituus]
+   [:tarkka-pituus :tarkka_pituus]
+   [:toleroitu-pituus :toleroitu_pituus]
+   [:tarkka-pois-suljettu-pituus :tarkka_pois_suljettu_pituus]
+   [:toleroitu-pois-suljettu-pituus :toleroitu_pois_suljettu_pituus]])
+
+(deftest tieturvallisuuspeiton-peittokartta-ei-varoita-kajaanin-numeerisista-eroista
+  (let [vastaus (peittokartan-vastaus-kyselyille
+                  {:vaadittu-pituus 250126.294169661M
+                   :verkko-luotu (verkko-aika 74000000)}
+                  {:vaadittu_pituus 250126.29416966086
+                   :verkko_luotu (verkko-aika 74702000)})]
+    (is (false? (:poikkeaa? vastaus))
+      "Samat luvut ja sama verkko-aika millisekuntitasolla eivät saa laukaista varoitusta")
+    (is (= 250126.294169661M (get-in vastaus [:tallennettu :vaadittu-pituus]))
+      "Tallennettu pituus säilyy alkuperäisenä")
+    (is (= 250126.29416966086 (get-in vastaus [:uudelleen-laskettu :vaadittu-pituus]))
+      "Uudelleen lasketun pituuden vastaus säilyy alkuperäisenä")
+    (is (= (verkko-aika 74000000) (get-in vastaus [:tallennettu :verkko-luotu])))
+    (is (= (verkko-aika 74702000) (get-in vastaus [:uudelleen-laskettu :verkko-luotu])))))
+
+(deftest tieturvallisuuspeiton-peittokartta-ei-varoita-pituuksien-tyyppieroista
+  (doseq [[tallennettu-kentta laskenta-kentta] pituuskentat]
+    (is (false? (:poikkeaa?
+                 (peittokartan-vastaus-kyselyille
+                   {tallennettu-kentta 12.345678M}
+                   {laskenta-kentta 12.3456784})))
+      (str "Kenttä " tallennettu-kentta " ei saa laukaista varoitusta pelkästä tyyppi- tai liukulukueroista"))))
+
+(deftest tieturvallisuuspeiton-peittokartta-ei-varoita-nollasta-ja-tasasuuresta-aikaleimasta
+  (is (false? (:poikkeaa?
+               (peittokartan-vastaus-kyselyille
+                 {:tarkka-pituus 0M}
+                 {:tarkka_pituus 0.0}))))
+  (is (false? (:poikkeaa?
+               (peittokartan-vastaus-kyselyille
+                 {:verkko-luotu nil}
+                 {:verkko_luotu nil})))))
+
+(deftest tieturvallisuuspeiton-peittokartta-varoittaa-aidosta-pituusmuutoksesta
+  (doseq [[tallennettu-kentta laskenta-kentta] pituuskentat]
+    (is (true? (:poikkeaa?
+                (peittokartan-vastaus-kyselyille
+                  {tallennettu-kentta 12.345678M}
+                  {laskenta-kentta 12.346678})))
+      (str "Millimetrin muutos kentässä " tallennettu-kentta " pitää varoittaa"))
+    (is (true? (:poikkeaa?
+                (peittokartan-vastaus-kyselyille
+                  {tallennettu-kentta 12.345678M}
+                  {laskenta-kentta 12.345679})))
+      (str "Yhden mikrometrin muutos kentässä " tallennettu-kentta " pitää varoittaa"))))
+
+(deftest tieturvallisuuspeiton-peittokartta-varoittaa-muuttuneista-tarkastusmaaristä-ja-tilasta
+  (is (true? (:poikkeaa? (peittokartan-vastaus-kyselyille {:tarkastuksia 2} {:tarkastuksia 3}))))
+  (is (true? (:poikkeaa? (peittokartan-vastaus-kyselyille {:api-tarkastuksia 1} {:api_tarkastuksia 2}))))
+  (is (true? (:poikkeaa? (peittokartan-vastaus-kyselyille {:ui-tarkastuksia 1} {:ui_tarkastuksia 0}))))
+  (is (true? (:poikkeaa? (peittokartan-vastaus-kyselyille {:puutteellisia-tarkastuksia 0}
+                           {:puutteellisia_tarkastuksia 1}))))
+  (is (true? (:poikkeaa? (peittokartan-vastaus-kyselyille {:laskennan-tila "valmis"}
+                           {:laskennan_tila "puutteellinen"})))))
+
+(deftest tieturvallisuuspeiton-peittokartta-varoittaa-aidosti-eri-millisekunnista
+  (is (true? (:poikkeaa? (peittokartan-vastaus-kyselyille
+                           {:verkko-luotu (verkko-aika 74000000)}
+                           {:verkko_luotu (verkko-aika 75000000)}))))
+  (is (true? (:poikkeaa? (peittokartan-vastaus-kyselyille
+                           {:verkko-luotu (verkko-aika 74702000)}
+                           {:verkko_luotu (verkko-aika 75000000)})))))
+
+(deftest tieturvallisuuspeiton-peittokartta-varoittaa-nil-ja-aikaleimasta
+  (is (true? (:poikkeaa? (peittokartan-vastaus-kyselyille
+                           {:verkko-luotu nil}
+                           {:verkko_luotu (verkko-aika 74000000)}))))
+  (is (true? (:poikkeaa? (peittokartan-vastaus-kyselyille
+                           {:verkko-luotu (verkko-aika 74000000)}
+                           {:verkko_luotu nil})))))
+
+(deftest tieturvallisuuspeiton-peittokartta-pyoristaa-puolivalin-half-up-kuudennessa-desimaalissa
+  (testing "Puoliväli pyöristyy ylöspäin molemmin puolin 6. desimaalin rajaa"
+    (is (false? (:poikkeaa? (peittokartan-vastaus-kyselyille
+                              {:vaadittu-pituus 12.1234565M}
+                              {:vaadittu_pituus 12.123457M})))
+      "12.1234565 → 12.123457 (HALF_UP), joten sama vertailuarvo ei varoita")
+    (is (false? (:poikkeaa? (peittokartan-vastaus-kyselyille
+                              {:tarkka-pituus 12.1234575M}
+                              {:tarkka_pituus 12.123458M})))
+      "12.1234575 → 12.123458 (HALF_UP), joten sama vertailuarvo ei varoita")
+    (is (false? (:poikkeaa? (peittokartan-vastaus-kyselyille
+                              {:toleroitu-pituus 12.12345649M}
+                              {:toleroitu_pituus 12.123456M})))
+      "Alle puolivälin oleva arvo pyöristyy alas, joten sama vertailuarvo ei varoita")
+    (is (false? (:poikkeaa? (peittokartan-vastaus-kyselyille
+                              {:tarkka-pois-suljettu-pituus 12.12345650001M}
+                              {:tarkka_pois_suljettu_pituus 12.123457M})))
+      "Yli puolivälin oleva arvo pyöristyy ylös, joten sama vertailuarvo ei varoita")))
+
+(deftest tieturvallisuuspeiton-peittokartta-varoittaa-pyoristysrajan-yli
+  (testing "Pyöristysrajan yli menevä pieni pituusero näkyy"
+    (is (true? (:poikkeaa? (peittokartan-vastaus-kyselyille
+                             {:vaadittu-pituus 12.12345649M}
+                             {:vaadittu_pituus 12.12345650M})))
+      "12.12345649 → 12.123456 ja 12.1234565 → 12.123457, joten muutos varoittaa")
+    (is (true? (:poikkeaa? (peittokartan-vastaus-kyselyille
+                             {:tarkka-pituus 12.1234564999M}
+                             {:tarkka_pituus 12.1234565M})))
+      "Puoliviivan alapuolelta yli puolivälin siirtyminen varoittaa")
+    (is (true? (:poikkeaa? (peittokartan-vastaus-kyselyille
+                             {:toleroitu-pituus 12.123457M}
+                             {:toleroitu_pituus 12.123456M})))
+      "Yhden kuudennen desimaalin aito muutos (12.123457 → 12.123456) varoittaa")))
+
+(deftest tieturvallisuuspeiton-peittokartta-ei-varoita-saman-millisekunnin-sisaisesta-aikaerosta
+  (testing "Verkon tuontiaika katkaistaan millisekuntiin, joten saman ms:n sisäinen ero ei varoita"
+    (is (false? (:poikkeaa? (peittokartan-vastaus-kyselyille
+                              {:verkko-luotu (verkko-aika 74000000)}
+                              {:verkko_luotu (verkko-aika 74999999)})))
+      "74,000000 ja 74,999999 ms ovat molemmat millisekunnissa 74")
+    (is (false? (:poikkeaa? (peittokartan-vastaus-kyselyille
+                              {:verkko-luotu (verkko-aika 74999999)}
+                              {:verkko_luotu (verkko-aika 74000000)})))
+      "Sama tulos myös toisin päin")))
+
+(deftest tieturvallisuuspeiton-peittokartta-varoittaa-eri-millisekunnin-rajalla
+  (testing "Yhden nanosekunnin ero millisekuntirajan yli on eri millisekunti"
+    (is (true? (:poikkeaa? (peittokartan-vastaus-kyselyille
+                             {:verkko-luotu (verkko-aika 74999999)}
+                             {:verkko_luotu (verkko-aika 75000000)}))))
+    (is (true? (:poikkeaa? (peittokartan-vastaus-kyselyille
+                             {:verkko-luotu (verkko-aika 73999999)}
+                             {:verkko_luotu (verkko-aika 74000000)}))))))
 
 (deftest oulun-mhu-kojelautaan-aloittamatta
   (let [urakka-id (hae-urakan-id-nimella "Oulun MHU 2019-2024")
@@ -492,5 +1263,5 @@
     (is (= 1 (get-in vastaus-aloitettu [:valmis_hyvaksytty])) "valmis hyväksytty")
     (is (= kohteen-odotettu-virhe
           ;; kohteen id voi muuttua kun testidata elää, dissocataan id sen vuoksi niin testi on robustimpi
-          (dissoc (first (get-in vastaus-lahetys-epaonnistuu [:virheelliset_kohteet])) :id)) "Kohteen virhetiedot")))
+           (dissoc (first (get-in vastaus-lahetys-epaonnistuu [:virheelliset_kohteet])) :id)) "Kohteen virhetiedot")))
 

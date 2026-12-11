@@ -1,13 +1,24 @@
 (ns harja.views.hallinta.tyokalut.ajastukset-nakyma
   "Työkalu kaikkien yöllisten ja muiden ajastusten käynnistämiseen käsin."
   (:require [harja.ui.debug :as debug]
-            [tuck.core :refer [tuck send-value! send-async!]]
+            [tuck.core :refer [tuck]]
             [harja.domain.oikeudet :as oikeudet]
+            [harja.ui.komponentti :as komp]
             [harja.ui.napit :as napit]
-            [harja.tiedot.hallinta.tyokalut.ajastukset-tiedot :as ajastukset-tiedot]))
+            [harja.tiedot.hallinta.tyokalut.ajastukset-tiedot :as ajastukset-tiedot]
+            [harja.views.hallinta.tyokalut.tieturvallisuuspeitto-nakyma :as tieturvallisuuspeitto-nakyma]))
 
 (defn ajastukset-listattuna [e! app]
   [:div
+   [:div.row
+    [:div.col-md-6
+     [tieturvallisuuspeitto-nakyma/paivitys
+      e! (:tieturvallisuuspeitto app)]]]
+   [:div.row
+    [:div.col-md-6
+     [tieturvallisuuspeitto-nakyma/historiataytto
+      e! (:tieturvallisuuspeiton-historiataytto app)]]]
+
    [:div.row
     [:div.col-md-6
      [:h3 "Suunniteltujen kustannusten siirto toteumiksi"]]]
@@ -40,13 +51,18 @@
        [:div [napit/tallenna "Muodosta maksuerät"
               #(e! (ajastukset-tiedot/->AjaKasitteleUrakatMaksueriksi))]])]]])
 
-(defn nayta-ajastukset* [e! app]
+(defn nayta-ajastukset* [e! _app]
   (if
     (oikeudet/voi-kirjoittaa? oikeudet/hallinta-toteumatyokalu)
-    [:div
-     [debug/debug app]
-     [:h2 "Aja käsin erilaisia yöllisiä ja muita ajastuksia."]
-     [ajastukset-listattuna e! app]]
+    (komp/luo
+      (komp/sisaan-ulos
+        #(e! (ajastukset-tiedot/->AloitaAjastustenTilaseuranta))
+        #(e! (ajastukset-tiedot/->LopetaAjastustenTilaseuranta)))
+      (fn [e! app]
+        [:div
+         [debug/debug app]
+         [:h2 "Aja käsin erilaisia yöllisiä ja muita ajastuksia."]
+         [ajastukset-listattuna e! app]]))
     [:div "Ei oikeuksia"]))
 
 (defn nayta-ajastukset []

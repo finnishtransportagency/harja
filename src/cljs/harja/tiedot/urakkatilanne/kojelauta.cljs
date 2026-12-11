@@ -2,9 +2,15 @@
   (:require [harja.fmt :as fmt]
             [harja.math :as math]
             [harja.pvm :as pvm]
+            [cljs.spec.alpha :as s]
+            [clojure.string :as str]
+            [harja.domain.urakkatilanne :as urakkatilanne]
+            [harja.geo :as geo]
+            [harja.tiedot.kartta :as kartta-tiedot]
             [harja.ui.viesti :as viesti]
             [harja.ui.protokollat :as protokollat]
             [harja.ui.yleiset :as yleiset]
+            [harja.views.kartta.tasot :as karttatasot]
             [reagent.core :refer [atom] :as reagent]
             [harja.tiedot.navigaatio :as nav]
             [tuck.core :as tuck]
@@ -22,11 +28,16 @@
                          (filter #(and
                                     (:nimi %)
                                     (not= (.indexOf (.toLowerCase (:nimi %))
-                                            (.toLowerCase teksti)) -1))
+                                                    (.toLowerCase teksti)) -1))
                            urakat))]
             (vec (sort-by :nimi itemit)))))))
 
 (def tila (atom {:urakat []
+                 :tieturvallisuus-erittely-haku? false
+                 :tieturvallisuus-peittokartta {:tila :suljettu
+                                                :nakyvat-tasot #{}
+                                                :muutosilmoitus-nakyvilla? false
+                                                :vertailu-auki? false}
                  :valinnat {:urakkatyyppi {:nimi "Hoito" :arvo :hoito}
                             :evkt []
                             :urakat #{}
@@ -165,6 +176,193 @@
 (defrecord HaeUrakat [])
 (defrecord HaeUrakatOnnistui [vastaus])
 (defrecord HaeUrakatEpaonnistui [vastaus])
+(defrecord LataaTieturvallisuusErittely [urakka-id])
+(defrecord LataaTieturvallisuusErittelyOnnistui [vastaus])
+(defrecord LataaTieturvallisuusErittelyEpaonnistui [vastaus])
+(defrecord AvaaTieturvallisuusPeittokartta [urakka-id urakka-nimi])
+(defrecord TieturvallisuusPeittokartanJaksotOnnistui [vastaus])
+(defrecord TieturvallisuusPeittokartanJaksotEpaonnistui [vastaus])
+(defrecord ValitseTieturvallisuusPeittokartanJakso [jakso])
+(defrecord HaeTieturvallisuusPeittokartanTiedot [])
+(defrecord TieturvallisuusPeittokarttaOnnistui [vastaus])
+(defrecord TieturvallisuusPeittokarttaEpaonnistui [vastaus])
+(defrecord VaihdaTieturvallisuusPeittokartanTaso [tunniste])
+(defrecord AsetaTieturvallisuusPeittokartanVertailunAvoimuus [auki?])
+(defrecord SuljeTieturvallisuusPeittokartta [])
+
+(s/def ::tunniste
+  #{:vaadittu-verkko :tarkastusreitit :tarkka-peitto
+    :toleroitu-peitto :kattamaton-verkko :pois-suljettu-verkko})
+(s/def ::geometria (s/nilable :harja.geo/geometria))
+(s/def ::pituus (s/nilable number?))
+(s/def ::lahde string?)
+(s/def ::srid #(= 3067 %))
+(s/def ::peittokarttataso
+  (s/keys :req-un [::tunniste ::geometria ::pituus ::lahde ::srid]))
+(s/def ::tasot
+  (s/and
+    (s/every ::peittokarttataso :min-count 6 :max-count 6)
+    #(= (count %) (count (into #{} (map :tunniste) %)))))
+(s/def ::vaadittu-pituus (s/and number? #(<= 0 %)))
+(s/def ::tarkka-pituus ::vaadittu-pituus)
+(s/def ::toleroitu-pituus ::vaadittu-pituus)
+(s/def ::tarkka-prosentti (s/nilable number?))
+(s/def ::toleroitu-prosentti (s/nilable number?))
+(s/def ::tarkka-pois-suljettu-pituus ::vaadittu-pituus)
+(s/def ::toleroitu-pois-suljettu-pituus ::vaadittu-pituus)
+(s/def ::tarkastuksia nat-int?)
+(s/def ::api-tarkastuksia nat-int?)
+(s/def ::ui-tarkastuksia nat-int?)
+(s/def ::puutteellisia-tarkastuksia nat-int?)
+(s/def ::verkko-luotu (s/nilable pvm/pvm?))
+(s/def ::laskennan-tila string?)
+(s/def ::peittokartta-kooste
+  (s/keys :req-un [::vaadittu-pituus ::tarkka-pituus ::toleroitu-pituus
+                   ::tarkka-prosentti ::toleroitu-prosentti
+                   ::tarkka-pois-suljettu-pituus
+                   ::toleroitu-pois-suljettu-pituus
+                   ::tarkastuksia ::api-tarkastuksia ::ui-tarkastuksia
+                   ::puutteellisia-tarkastuksia ::laskennan-tila
+                   ::verkko-luotu]))
+(s/def ::urakka-id pos-int?)
+(s/def ::jakso-alku pvm/pvm?)
+(s/def ::jakso-loppu pvm/pvm?)
+(s/def ::urakka-nimi string?)
+(s/def ::urakka (s/keys :req-un [::urakka-id ::urakka-nimi]))
+(s/def ::jakso (s/keys :req-un [::jakso-alku ::jakso-loppu]))
+(s/def ::laskentaversio pos-int?)
+(s/def ::tallennettu ::peittokartta-kooste)
+(s/def ::uudelleen-laskettu ::peittokartta-kooste)
+(s/def ::poikkeaa? boolean?)
+(s/def ::peittokartta-vastaus
+  (s/keys :req-un [::urakka ::jakso ::laskentaversio ::tallennettu
+                   ::uudelleen-laskettu ::tasot ::srid ::poikkeaa?]))
+
+(def +peittokarttatasot+
+  {:vaadittu-verkko {:otsikko "Vaadittu verkko"
+                     :vari "#404040"
+                     :leveys 2
+                     :katkoviiva [10 5]}
+   :tarkastusreitit {:otsikko "Raakatarkastusreitit"
+                     :vari "#005eb8"
+                     :leveys 5}
+   :tarkka-peitto {:otsikko "Tarkka peitto"
+                   :vari "#007a3d"
+                   :leveys 6}
+   :toleroitu-peitto {:otsikko "Toleranssipeitto"
+                      :vari "#f28e00"
+                      :leveys 7
+                      :katkoviiva [3 4]}
+   :kattamaton-verkko {:otsikko "Kattamaton verkko"
+                       :vari "#d8292f"
+                       :leveys 4
+                       :katkoviiva [8 4]}
+   :pois-suljettu-verkko {:otsikko "20 000-sarjan pois suljettu verkko"
+                          :vari "#6f2c91"
+                          :leveys 4
+                          :katkoviiva [2 3]}})
+
+(def +peittokarttatasojen-tunnisteet+ (set (keys +peittokarttatasot+)))
+
+(defn- peittokartta-geometria [taso tarkastustiedot]
+  (let [{:keys [tunniste geometria pituus lahde]} taso
+        {:keys [otsikko vari leveys katkoviiva]} (+peittokarttatasot+ tunniste)
+        {:keys [tarkastuksia api-tarkastuksia ui-tarkastuksia]} tarkastustiedot]
+    {:type tunniste
+     :nimi (str otsikko ". "
+             (fmt/pituus-opt pituus) ". Lähde: " lahde
+             ". Tarkastuksia " tarkastuksia
+             " (API " api-tarkastuksia ", UI " ui-tarkastuksia ").")
+     :alue (cond-> (assoc geometria
+                     :stroke {:color vari
+                              :width leveys})
+             katkoviiva (assoc-in [:stroke :dash] katkoviiva))}))
+
+(defn- nayta-peittokarttatasot! [vastaus nakyvat-tasot]
+  (doseq [tunniste +peittokarttatasojen-tunnisteet+]
+    (karttatasot/poista-geometria! tunniste))
+  (doseq [{:keys [tunniste geometria] :as taso} (:tasot vastaus)
+          :when (and geometria (contains? nakyvat-tasot tunniste))]
+    (karttatasot/nayta-geometria!
+      tunniste
+      (peittokartta-geometria taso (:uudelleen-laskettu vastaus))))
+  (when-let [geometriat (seq (keep :geometria (:tasot vastaus)))]
+    (kartta-tiedot/keskita-kartta-alueeseen!
+      (-> (geo/extent-monelle geometriat)
+        (geo/laajenna-extent-prosentilla [0.05 0.05 0.05 0.05])))))
+
+(defn- poista-peittokarttatasot! []
+  (doseq [tunniste +peittokarttatasojen-tunnisteet+]
+    (karttatasot/poista-geometria! tunniste)))
+
+(defn siivoa-peittokartta! []
+  (kartta-tiedot/sulje-valiaikainen-karttanakyma!
+    (get-in @tila [:tieturvallisuus-peittokartta :karttatila]))
+  (swap! tila assoc :tieturvallisuus-peittokartta
+    {:tila :suljettu
+     :nakyvat-tasot #{}
+     :muutosilmoitus-nakyvilla? false
+     :vertailu-auki? false}))
+
+(defn- erittelyparametrit
+  ([app]
+   (erittelyparametrit app nil))
+  ([app urakka-id]
+   (let [valitut-evkt (get-in app [:valinnat :evkt])]
+     {:hoitokauden-alkuvuosi (get-in app [:valinnat :urakkavuosi])
+      :urakka-idt (if urakka-id
+                    #{urakka-id}
+                    (into #{} (map :id (get-in app [:valinnat :urakat]))))
+      :evk-idt (if-let [evk-id @nav/valittu-hallintayksikko-id]
+                 #{evk-id}
+                 (into #{} (map :id valitut-evkt)))})))
+
+(def +erittely-kentat+
+  [["Elinvoimakeskus" :evk-nimi]
+   ["Urakka" :urakka-nimi]
+   ["Jakso alkaa" :jakso-alku pvm/pvm-opt]
+   ["Jakso loppuu" :jakso-loppu pvm/pvm-opt]
+   ["Vaadittu pituus m" :vaadittu-pituus]
+   ["Tarkka peitto m" :tarkka-pituus]
+   ["Tarkka peitto %" :tarkka-prosentti]
+   ["Toleranssipeitto m" :toleroitu-pituus]
+   ["Toleranssipeitto %" :toleroitu-prosentti]
+   ["20 000-sarjan tarkka pituus m" :pois-suljettu-tarkka-pituus]
+   ["20 000-sarjan toleroitu pituus m" :pois-suljettu-toleroitu-pituus]
+   ["Tarkastuksia" :tarkastuksia]
+   ["API-tarkastuksia" :api-tarkastuksia]
+   ["UI-tarkastuksia" :ui-tarkastuksia]
+   ["Puutteellisia tarkastuksia" :puutteellisia-tarkastuksia]
+   ["Laskennan tila" :laskennan-tila]
+   ["Laskentaversio" :laskentaversio]
+   ["Verkko tuotu" :verkko-luotu pvm/pvm-opt]
+   ["Edellisen version verkko tuotu" :edellinen-verkko-luotu pvm/pvm-opt]
+   ["Laskettu" :laskettu pvm/pvm-opt]])
+
+(defn- csv-kentta [arvo]
+  (str "\""
+    (str/replace (if (nil? arvo) "" (str arvo)) "\"" "\"\"")
+    "\""))
+
+(defn erittely-csv [rivit]
+  (let [muunna (fn [rivi [_ avain muunnos]]
+                 (csv-kentta (if muunnos
+                               (muunnos (avain rivi))
+                               (avain rivi))))
+        otsikko (str/join ";" (map (comp csv-kentta first) +erittely-kentat+))
+        data (map #(str/join ";" (map (partial muunna %) +erittely-kentat+)) rivit)]
+    (str "\ufeff" (str/join "\r\n" (cons otsikko data)))))
+
+(defn lataa-erittely! [rivit]
+  (let [linkki (.createElement js/document "a")
+        sisalto (erittely-csv rivit)
+        url (str "data:text/csv;charset=utf-8,"
+              (.encodeURIComponent js/window sisalto))]
+    (.setAttribute linkki "href" url)
+    (.setAttribute linkki "download" "harja-tieturvallisuuspeitto.csv")
+    (.appendChild (.-body js/document) linkki)
+    (.click linkki)
+    (.remove linkki)))
 
 (extend-protocol tuck/Event
 
@@ -174,17 +372,15 @@
 
   HaeUrakat
   (process-event [_ app]
-    (let [valitut-evkt (get-in app [:valinnat :evkt])]
-      (tuck-apurit/post! :hae-urakat-kojelautaan
-        {:urakkatyyppi (or (get-in app [:valinnat :urakkatyyppi :arvo]) :hoito)
-         :hoitokauden-alkuvuosi (get-in app [:valinnat :urakkavuosi])
-         :urakka-idt (into #{} (map :id (get-in app [:valinnat :urakat])))
-         :evk-idt (if-let [evk-id @nav/valittu-hallintayksikko-id]
-                    #{evk-id}
-                    (into #{} (map :id valitut-evkt)))}
-        {:onnistui ->HaeUrakatOnnistui
-         :epaonnistui ->HaeUrakatEpaonnistui})
-      (assoc app :haku-kaynnissa? true)))
+    (tuck-apurit/post! :hae-urakat-kojelautaan
+      (assoc (erittelyparametrit app)
+        :urakkatyyppi (or (get-in app [:valinnat :urakkatyyppi :arvo]) :hoito))
+      {:onnistui ->HaeUrakatOnnistui
+       :epaonnistui ->HaeUrakatEpaonnistui})
+    (assoc app
+      :haku-kaynnissa? true
+      :urakat []
+      :urakkahaku nil))
 
   HaeUrakatOnnistui
   (process-event [{:keys [vastaus]} app]
@@ -194,8 +390,141 @@
       :urakkahaku (tee-urakkahaku vastaus)))
 
   HaeUrakatEpaonnistui
-  (process-event [{:keys [vastaus]} app]
+  (process-event [_ app]
     (viesti/nayta-toast! "Virhe urakoiden haussa" :varoitus)
     (assoc app
       :urakat []
-      :haku-kaynnissa? false)))
+      :haku-kaynnissa? false))
+
+  LataaTieturvallisuusErittely
+  (process-event [{:keys [urakka-id]} app]
+    (tuck-apurit/post! :hae-tieturvallisuuspeiton-erittely
+      (erittelyparametrit app urakka-id)
+      {:onnistui ->LataaTieturvallisuusErittelyOnnistui
+       :epaonnistui ->LataaTieturvallisuusErittelyEpaonnistui})
+    (assoc app :tieturvallisuus-erittely-haku? true))
+
+  LataaTieturvallisuusErittelyOnnistui
+  (process-event [{:keys [vastaus]} app]
+    (if (seq vastaus)
+      (do
+        (lataa-erittely! vastaus)
+        (viesti/nayta-toast! "Tieturvallisuuspeiton CSV ladattu" :onnistunut))
+      (viesti/nayta-toast! "Valinnoilla ei ole tieturvallisuuspeiton erittelyä" :varoitus))
+    (assoc app :tieturvallisuus-erittely-haku? false))
+
+  LataaTieturvallisuusErittelyEpaonnistui
+  (process-event [_ app]
+    (viesti/nayta-toast! "Tieturvallisuuspeiton erittelyn haku epäonnistui" :varoitus)
+    (assoc app :tieturvallisuus-erittely-haku? false))
+
+  AvaaTieturvallisuusPeittokartta
+  (process-event [{:keys [urakka-id urakka-nimi]} app]
+    (kartta-tiedot/sulje-valiaikainen-karttanakyma!
+      (get-in app [:tieturvallisuus-peittokartta :karttatila]))
+    (tuck-apurit/post! :hae-tieturvallisuuspeiton-erittely
+      (erittelyparametrit app urakka-id)
+      {:onnistui ->TieturvallisuusPeittokartanJaksotOnnistui
+       :epaonnistui ->TieturvallisuusPeittokartanJaksotEpaonnistui})
+    (assoc app :tieturvallisuus-peittokartta
+      {:tila :jaksot-ladataan
+       :urakka-id urakka-id
+       :urakka-nimi urakka-nimi
+       :jaksot []
+       :nakyvat-tasot #{}
+       :muutosilmoitus-nakyvilla? false
+       :vertailu-auki? false
+       :karttatila
+       (kartta-tiedot/avaa-valiaikainen-karttanakyma!
+         +peittokarttatasojen-tunnisteet+)}))
+
+  TieturvallisuusPeittokartanJaksotOnnistui
+  (process-event [{:keys [vastaus]} app]
+    (let [urakka-id (get-in app [:tieturvallisuus-peittokartta :urakka-id])
+          jaksot (urakkatilanne/peittokartta-jaksot vastaus urakka-id)]
+      (assoc-in app [:tieturvallisuus-peittokartta]
+        (assoc (:tieturvallisuus-peittokartta app)
+          :tila (if (seq jaksot) :jakso-valittava :tyhja)
+          :jaksot jaksot
+          :valittu-jakso nil
+          :virhe nil))))
+
+  TieturvallisuusPeittokartanJaksotEpaonnistui
+  (process-event [_ app]
+    (viesti/nayta-toast! "Peittokartan jaksojen haku epäonnistui" :varoitus)
+    (assoc-in app [:tieturvallisuus-peittokartta :tila] :virhe))
+
+  ValitseTieturvallisuusPeittokartanJakso
+  (process-event [{:keys [jakso]} app]
+    (assoc-in app [:tieturvallisuus-peittokartta :valittu-jakso] jakso))
+
+  HaeTieturvallisuusPeittokartanTiedot
+  (process-event [_ app]
+    (let [peittokartta (:tieturvallisuus-peittokartta app)]
+      (if-let [jakso (:valittu-jakso peittokartta)]
+        (do
+          (tuck-apurit/post! :hae-tieturvallisuuspeiton-karttatiedot
+            {:urakka-id (:urakka-id peittokartta)
+             :jakso-alku (:jakso-alku jakso)}
+            {:onnistui ->TieturvallisuusPeittokarttaOnnistui
+             :epaonnistui ->TieturvallisuusPeittokarttaEpaonnistui})
+          (poista-peittokarttatasot!)
+          (-> app
+            (assoc-in [:tieturvallisuus-peittokartta :tila] :ladataan)
+            (assoc-in [:tieturvallisuus-peittokartta :vastaus] nil)))
+        app)))
+
+  TieturvallisuusPeittokarttaOnnistui
+  (process-event [{:keys [vastaus]} app]
+    (if (s/valid? ::peittokartta-vastaus vastaus)
+      (let [nakyvat-tasot +peittokarttatasojen-tunnisteet+
+            vertailun-oletustila
+            (urakkatilanne/peittokartan-vertailun-oletustila (:poikkeaa? vastaus))]
+        (nav/vaihda-kartan-koko! :M)
+        (nayta-peittokarttatasot! vastaus nakyvat-tasot)
+        (assoc-in app [:tieturvallisuus-peittokartta]
+          (assoc (:tieturvallisuus-peittokartta app)
+            :tila (if (some :geometria (:tasot vastaus))
+                    :valmis
+                    :ei-geometriaa)
+            :vastaus vastaus
+            :nakyvat-tasot nakyvat-tasot
+            :muutosilmoitus-nakyvilla?
+            (:muutosilmoitus-nakyvilla? vertailun-oletustila)
+            :vertailu-auki? (:vertailu-auki? vertailun-oletustila)
+            :virhe nil)))
+      (do
+        (viesti/nayta-toast! "Peittokarttarajapinnan vastaus on virheellinen" :varoitus)
+        (assoc-in app [:tieturvallisuus-peittokartta :tila] :virhe))))
+
+  TieturvallisuusPeittokarttaEpaonnistui
+  (process-event [{:keys [vastaus]} app]
+    (poista-peittokarttatasot!)
+    (viesti/nayta-toast! "Tieturvallisuuspeiton karttatietojen haku epäonnistui" :varoitus)
+    (assoc-in app [:tieturvallisuus-peittokartta]
+      (assoc (:tieturvallisuus-peittokartta app)
+        :tila :virhe
+        :virhe vastaus)))
+
+  VaihdaTieturvallisuusPeittokartanTaso
+  (process-event [{:keys [tunniste]} app]
+    (let [peittokartta (:tieturvallisuus-peittokartta app)
+          nakyvat (if (contains? (:nakyvat-tasot peittokartta) tunniste)
+                    (disj (:nakyvat-tasot peittokartta) tunniste)
+                    (conj (:nakyvat-tasot peittokartta) tunniste))]
+      (nayta-peittokarttatasot! (:vastaus peittokartta) nakyvat)
+      (assoc-in app [:tieturvallisuus-peittokartta :nakyvat-tasot] nakyvat)))
+
+  AsetaTieturvallisuusPeittokartanVertailunAvoimuus
+  (process-event [{:keys [auki?]} app]
+    (assoc-in app [:tieturvallisuus-peittokartta :vertailu-auki?] auki?))
+
+  SuljeTieturvallisuusPeittokartta
+  (process-event [_ app]
+    (kartta-tiedot/sulje-valiaikainen-karttanakyma!
+      (get-in app [:tieturvallisuus-peittokartta :karttatila]))
+    (assoc app :tieturvallisuus-peittokartta
+      {:tila :suljettu
+       :nakyvat-tasot #{}
+       :muutosilmoitus-nakyvilla? false
+       :vertailu-auki? false})))
