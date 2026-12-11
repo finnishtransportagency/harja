@@ -70,7 +70,7 @@
   (is (= {:arvot #{:pilleri :tunniste}
           :oletus :pilleri}
          (select-keys (:merkkimuoto sanasto/sanastot) [:arvot :oletus])))
-  (is (= {:arvot #{:tasainen :2-1 :7-5 :5-7}
+  (is (= {:arvot #{:tasainen :1-4 :2-1 :7-5 :5-7}
           :oletus :tasainen}
          (select-keys (:ruudukkojako sanasto/sanastot) [:arvot :oletus]))))
 

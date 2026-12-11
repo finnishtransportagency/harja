@@ -673,7 +673,7 @@
     :sanastot {:vali :vali
                :jako :ruudukkojako}
     :asetukset {:palstoja {:tyyppi :numero :arvot #{1 2 3 4 5 6} :pakollinen? false :oletus 2 :kuvaus "Tasapalstaisen ruudukon palstojen määrä 1–6."}
-                :jako {:tyyppi :keyword :pakollinen? false :kuvaus "Ruudukon palstajako: tasainen, 2/1, 5/7 tai 7/5. Epäsymmetrinen jako ohittaa palstojen määrän."}
+                :jako {:tyyppi :keyword :pakollinen? false :kuvaus "Ruudukon palstajako: tasainen, 1/4, 2/1, 5/7 tai 7/5. 1/4 on kapea sivupalkki ja sisältö. Epäsymmetrinen jako ohittaa palstojen määrän."}
                 :vali {:tyyppi :keyword :pakollinen? false :kuvaus "Lasten väli: :pieni, :keski tai :suuri."}
                 :data-cy {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "E2E-testien tunniste."}
                 :luokka {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "Lisäluokka."}}}

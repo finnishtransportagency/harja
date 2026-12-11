@@ -262,7 +262,7 @@
       (is (= 1 (count (subvec hiccup 2)))))))
 
 (deftest ruudukko-renderoi-epasymmetrisen-jaon
-  (doseq [jako [:2-1 :7-5 :5-7]]
+  (doseq [jako [:1-4 :2-1 :7-5 :5-7]]
     (let [hiccup (ui/ruudukko {:jako jako}
                   [:article "Ensimmäinen"]
                   [:article "Toinen"])]

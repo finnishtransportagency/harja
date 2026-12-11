@@ -87,10 +87,10 @@
                      :less "sanasto.less"
                      :jarjestys [:pieni :keski :suuri]
                      :oletus :keski})
-   :ruudukkojako {:kuvaus "Ruudukon sarakejako: tasainen tai suhde (esim. 2-1)."
+   :ruudukkojako {:kuvaus "Ruudukon sarakejako: tasainen tai suhde (esim. 2-1). 1-4 on kapea sivupalkki ja sisältö."
                   :omistaja :ruudukko
                   :less "sanasto.less"
-                  :arvot #{:tasainen :2-1 :5-7 :7-5}
+                  :arvot #{:tasainen :1-4 :2-1 :5-7 :7-5}
                   :oletus :tasainen}})
 
 (defn etuliite

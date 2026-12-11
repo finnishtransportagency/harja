@@ -27,7 +27,7 @@ Valitse ensin asettelu käyttötarkoituksen mukaan, lisää rakenne vain tarvitt
 
 - `pino`: lapset peräkkäin pystyssä. Oletus yhdelle sisältövirralle.
 - `vaaka`: samalle riville kuuluva sisältö, esimerkiksi napit ja lyhyet tiedot.
-- `ruudukko`: samankaltaiset kohteet sarakkeissa, esimerkiksi kortit. Pysyvään yhden palstan sisältöön käytä `pino`a. Tukee 7/5-, 5/7- ja 2/1-jakoja; 2/1 on otsake- ja toimintorivin pieni hallittu epäsymmetria, ei vapaa palstaleveys.
+- `ruudukko`: samankaltaiset kohteet sarakkeissa, esimerkiksi kortit. Pysyvään yhden palstan sisältöön käytä `pino`a. Tukee 7/5-, 5/7-, 2/1- ja 1/4-jakoja; 1/4 on kapea sivupalkki ja sisältö, 2/1 on otsake- ja toimintorivin pieni hallittu epäsymmetria, ei vapaa palstaleveys.
 - `osio`: otsikollinen alue, joka omistaa lastensa välin. Älä lisää sen alle `pino`a pelkän välin vuoksi; `pino` tarvitaan vain itsenäisen aliryhmän rajaamiseen.
 - `sailio`: ei välejä eikä otsikkoa, rajaa vain leveyden ja sisäreunan (vastaa yleisen UI-frameworkin `Container`ia). Nimeä `sivu` ei käytetä, koska `:sivu` on simulaattorin komponenttipuun tekninen juurivanhempi.
 
