@@ -8,7 +8,6 @@
   hae-urakan-sampo-id hae-yksittainen-urakka hae-urakan-ely hae-urakan-parametrit aseta-tai-paivita-urakkaparametrit aseta-tai-paivita-vesivaylaurakan-parametrit
   hae-urakat-tyypilla-ja-hallintayksikolla hae-urakat-joilla-voi-olla-parametreja urakan-hallintayksikko urakan-elinvoimakeskus
   hae-id-sampoidlla hae-urakkatyyppi-sampoidlla aseta-urakan-toimenkuvat aseta-vesivaylaurakan-toimenkuvat
-  hae-urakan-velho-oid
   hae-urakan-alkuvuosi onko-olemassa onko-urakalla-tehtavaa hae-urakka-sijainnilla listaa-kaikki-urakat-analytiikalle
   listaa-urakat-analytiikalle-hoitovuosittain hae-paallystysurakat-analytiikalle
   hae-urakkatiedot-laskutusyhteenvetoon perustettu-harjassa? paivita-hankkeen-tiedot-urakalle!

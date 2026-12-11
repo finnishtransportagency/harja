@@ -156,8 +156,7 @@
                             :varuste-api-juuri-url s/Str
                             :varuste-kayttajatunnus s/Str
                             :varuste-salasana s/Str
-                            (s/optional-key :varuste-tuonti-suoritusaika) [s/Num]
-                            (s/optional-key :oid-tuonti-suoritusaika) [s/Num]}
+                            (s/optional-key :varuste-tuonti-suoritusaika) [s/Num]}
 
    (s/optional-key :sms) {:url s/Str
                           :apiavain s/Str}
