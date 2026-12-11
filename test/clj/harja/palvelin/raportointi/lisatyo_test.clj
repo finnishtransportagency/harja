@@ -58,3 +58,45 @@
         (is (empty? rivit) "Poistettu kohdistus ei muodosta raportille riviä"))
       (finally
         (poista-testin-kulu! testikohdistus)))))
+
+(defn- hae-lisatyorivit [urakka-id]
+  (-> (lisatyo/suorita ds +kayttaja-jvh+
+        {:urakka-id urakka-id
+         :alkupvm (pvm/hoitokauden-alkupvm 2020)
+         :loppupvm (pvm/hoitokauden-loppupvm 2021)})
+    hae-taulukko
+    apurit/taulukon-rivit))
+
+;; Varmistaa, että bugi on todellakin korjattu
+(deftest poistettu-lisatyo-katoaa-raportilta
+  (let [urakka-id (hae-oulun-maanteiden-hoitourakan-2019-2024-id)
+        hankintakustannuksen-summa 2500
+        lisatyon-summa 7500M
+        tpi-id (ffirst (q (str "SELECT id FROM toimenpideinstanssi WHERE urakka = " urakka-id " LIMIT 1")))
+        hankintakustannus-kulu (lisaa-kulu-urakalle
+                                 hankintakustannuksen-summa "2020-11-15" urakka-id tpi-id nil "kokonaishintainen"
+                                 {:lisatieto "Hankintakustannus"})
+        _ (u (format "INSERT INTO kulu_kohdistus (rivi, kulu, summa, toimenpideinstanssi, maksueratyyppi, luoja,
+                                                 tyyppi, lisatyon_lisatieto, poistettu)
+                      VALUES (1, %s, %s, %s, 'lisatyo', %s, 'lisatyo', 'Poistettava lisätyö', FALSE)"
+                 hankintakustannus-kulu lisatyon-summa tpi-id (:id +kayttaja-jvh+)))]
+    (try
+      (let [rivit-ennen (hae-lisatyorivit urakka-id)]
+        (is (= 2 (count rivit-ennen)) "Lisätyö näkyy raportilla ennen poistoa")
+        (is (= "Poistettava lisätyö" (nth (first rivit-ennen) 2)))
+        (is (= lisatyon-summa (nth (first rivit-ennen) 3))))
+
+      (u (format "UPDATE kulu_kohdistus SET poistettu = TRUE
+                  WHERE kulu = %s AND maksueratyyppi = 'lisatyo'"
+           hankintakustannus-kulu))
+
+      (let [rivit-poiston-jalkeen (hae-lisatyorivit urakka-id)
+            hankintakustannus-kohdistukset (ffirst
+                                             (q (format "SELECT COUNT(*) FROM kulu_kohdistus
+                                                         WHERE kulu = %s AND maksueratyyppi = 'kokonaishintainen'
+                                                           AND poistettu IS NOT TRUE"
+                                                  hankintakustannus-kulu)))]
+        (is (empty? rivit-poiston-jalkeen) "Poistettu lisätyö ei enää näy raportilla")
+        (is (= 1 hankintakustannus-kohdistukset) "Hankintakustannus on yhä kulussa"))
+      (finally
+        (poista-testin-kulu! hankintakustannus-kulu)))))
