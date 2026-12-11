@@ -1018,11 +1018,16 @@ BEGIN
     hankinnat_hoitokausi_yht := 0.0;
     hankinnat_hoitokausi_yht :=
             hankinnat_hoitokausi_yht + talvihoito_hoitokausi_yht + lyh_hoitokausi_yht + sora_hoitokausi_yht +
-            paallyste_hoitokausi_yht + yllapito_hoitokausi_yht + korvausinv_hoitokausi_yht;
+            paallyste_hoitokausi_yht + yllapito_hoitokausi_yht + korvausinv_hoitokausi_yht + hk_valikatselmus_siirrot_ed_vuodelta;
     hankinnat_val_aika_yht := 0.0;
     hankinnat_val_aika_yht :=
             hankinnat_val_aika_yht + talvihoito_val_aika_yht + lyh_val_aika_yht + sora_val_aika_yht +
             paallyste_val_aika_yht + yllapito_val_aika_yht + korvausinv_val_aika_yht;
+
+    IF aikavali_alkupvm = hk_alkupvm THEN
+        hankinnat_val_aika_yht := hankinnat_val_aika_yht + hk_valikatselmus_siirrot_ed_vuodelta;
+        hk_siirrot_ed_vuodelta_val_aika_yht := hk_siirrot_ed_vuodelta_val_aika_yht + hk_valikatselmus_siirrot_ed_vuodelta;
+    END IF;
 
     ----------------------------------------------------
     --- HANKINNAT PÄÄTTYY ------------------------------
@@ -1083,7 +1088,7 @@ BEGIN
     hankinnat_ja_hoidon_val_yht := 0.0;
 
     hankinnat_ja_hoidon_val_yht := hankinnat_val_aika_yht + hoidonjohto_val_aika_yht;
-    hankinnat_ja_hoidon_hk_yht := hankinnat_hoitokausi_yht + hoidonjohto_hoitokausi_yht;
+    hankinnat_ja_hoidon_hk_yht := hankinnat_hoitokausi_yht + hoidonjohto_hoitokausi_yht hk_siirrot_ed_vuodelta_val_aika_yht;
 
     -----------------------------------------------------------
     -- Muutokset 
@@ -1349,13 +1354,8 @@ BEGIN
             muutostyo_val_aika_yht +
             kaikki_rahavaraukset_val_yht + 
             muut_kulut_val_aika_yht +
-            pysyvat_muutokset_val_aika_yht;
-
-    -- Jos on menossa hoitokauden ensimmäinen kuukausi, niin lisätään edellisten vuosien siirrot
-    IF aikavali_alkupvm = hk_alkupvm THEN
-        tavhin_val_aika_yht := tavhin_val_aika_yht + hk_valikatselmus_siirrot_ed_vuodelta;
-        hk_siirrot_ed_vuodelta_val_aika_yht := hk_siirrot_ed_vuodelta_val_aika_yht + hk_valikatselmus_siirrot_ed_vuodelta;
-    END IF;
+            pysyvat_muutokset_val_aika_yht +
+            hk_siirrot_ed_vuodelta_val_aika_yht;
 
     -- Budjettia jäljellä
     budjettia_jaljella := 0.0;

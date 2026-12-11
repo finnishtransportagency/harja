@@ -10,6 +10,7 @@
             [harja.kyselyt.urakat :as urakka-kyselyt]
             [com.stuartsierra.component :as component]
             [harja.palvelin.raportointi :as raportointi]
+            [harja.palvelin.raportointi.raportit.laskutusyhteenveto-taulukko-tyomaa :as taulukko]
             [harja.palvelin.palvelut.urakat :refer :all]
             [harja.palvelin.palvelut.raportit :as raportit]
             [harja.palvelin.palvelut.kulut.kulut :as kulut]
@@ -186,7 +187,7 @@
         vastaus (q-map (format "select * from ly_raportti_tyomaakokous('%s'::DATE, '%s'::DATE, '%s'::DATE, '%s'::DATE, %s)"
                          hk_alkupvm hk_loppupvm aikavali_alkupvm aikavali_loppupvm urakka-id))]
     (is (not (nil? vastaus)) "Saatiin raportti")
-    (is (= (count (first vastaus)) 101) "Raportilla on oikea määrä rivejä")))
+    (is (= (count (first vastaus)) 102) "Raportilla on oikea määrä rivejä")))
 
 
 (deftest tyomaaraportti-talvihoito-hankinnat-toimii
@@ -343,6 +344,7 @@
         toteutuneet-kustannukset 5M
         ylityksen-maara 10M
         urakoitsija-maksaa 50M
+        hankinnat-yhteensa (+ toteutuneet-kustannukset siirto-ed-vuodelta)
         siirtorajoitus-prosentti (:kattohintaylityksen_siirron_prosenttirajoitus urakan-parametrit)
         maksimi-siirrettava-maara ylityksen-maara ;; koska rajoitus ei ole käytössä, niin voidaan siirtää koko ylitys
         viimeinen_hoitokausi false
@@ -380,12 +382,20 @@
                                 (:yllapito_hoitokausi_yht purettu) (:korvausinv_hoitokausi_yht purettu)
                                 (:johtojahallinto_hoitokausi_yht purettu) (:erillishankinnat_hoitokausi_yht purettu)
                                 (:hjpalkkio_hoitokausi_yht purettu) (:kaikki_rahavaraukset_hoitokausi_yht purettu)
-                                (:muut_kulut_hoitokausi_yht purettu))
-        budjettia_jaljella (- (:hoitokauden_tavoitehinta purettu) (:tavhin_hoitokausi_yht purettu))]
+                                (:muut_kulut_hoitokausi_yht purettu)
+                                (:hk_valikatselmus_siirrot_ed_vuodelta purettu))
+        hankinnat-val-aika (:hankinnat_val_aika_yht purettu)
 
+        hankinnat-val-aika-osista (+ (:talvihoito_hoitokausi_yht purettu) (:lyh_hoitokausi_yht purettu)
+                                    (:sora_hoitokausi_yht purettu) (:paallyste_hoitokausi_yht purettu)
+                                    (:yllapito_hoitokausi_yht purettu) (:korvausinv_hoitokausi_yht purettu)
+                                    (:hk_valikatselmus_siirrot_ed_vuodelta purettu))
+
+        budjettia_jaljella (- (:hoitokauden_tavoitehinta purettu) (:tavhin_hoitokausi_yht purettu))]
     (is (= siirto-ed-vuodelta (:hk_valikatselmus_siirrot_ed_vuodelta purettu)))
     ;; Tarkastetaan, että siirto mukana muiden kulujen yhteissummassa
-    (is (= (+ siirto-ed-vuodelta (:muut_kulut_hoitokausi purettu)) (:muut_kulut_hoitokausi_yht purettu)))
+    (is (= siirto-ed-vuodelta (:hk_valikatselmus_siirrot_ed_vuodelta purettu)))
+    (is (= hankinnat-val-aika hankinnat-val-aika-osista))
     (is (= tavhin_hoitokausi_yht (:tavhin_hoitokausi_yht purettu)))
     (is (= budjettia_jaljella (:budjettia_jaljella purettu)))
     (is (= hoitokauden_tavoitehinta (:hoitokauden_tavoitehinta purettu)))))
@@ -461,12 +471,13 @@
                                 (:yllapito_hoitokausi_yht purettu) (:korvausinv_hoitokausi_yht purettu)
                                 (:johtojahallinto_hoitokausi_yht purettu) (:erillishankinnat_hoitokausi_yht purettu)
                                 (:hjpalkkio_hoitokausi_yht purettu) (:kaikki_rahavaraukset_hoitokausi_yht purettu)
-                                (:muut_kulut_hoitokausi_yht purettu))
+                                (:muut_kulut_hoitokausi_yht purettu)
+                                (:hk_valikatselmus_siirrot_ed_vuodelta purettu))
         budjettia_jaljella (- (:hoitokauden_tavoitehinta purettu) (:tavhin_hoitokausi_yht purettu))]
 
     (is (= siirto-ed-vuodelta (:hk_valikatselmus_siirrot_ed_vuodelta purettu)))
     ;; Tarkastetaan, että siirto ja arvonvähennys mukana muiden kulujen yhteissummassa
-    (is (= (+ (* -1 arvonvahennys) siirto-ed-vuodelta) (:muut_kulut_hoitokausi_yht purettu)))
+    (is (= (+ (* -1 arvonvahennys)) (:muut_kulut_hoitokausi_yht purettu)))
     (is (= tavhin_hoitokausi_yht (:tavhin_hoitokausi_yht purettu)))
     (is (= budjettia_jaljella (:budjettia_jaljella purettu)))
     ;; Onko hoitokauden alun tavoitehinta pysynyt samana?
@@ -813,3 +824,39 @@
     ;; Kirjattu talvihoito pitäisi näkyä 
     (is (= talvihoitosumma (:talvihoito_hoitokausi_yht purettu)))
     (is (= talvihoitosumma (:talvihoito_val_aika_yht purettu)))))
+
+
+(defn- siirtorivi-naytetaan? [kyseessa-hoitokausi-vali? siirto]
+  (let [raportti (taulukko/taulukko-tyomaakokous
+                  {:data {:hk_siirrot_ed_vuodelta_val_aika_yht siirto
+                          :hk_valikatselmus_siirrot_ed_vuodelta siirto
+                          :rahavaraus_nimet []
+                          :val_aika_yht_array []
+                          :hoitokausi_yht_array []}
+                   :otsikko "Hankinnat"
+                   :tavoitehintainen? true
+                   :kyseessa-kk-vali? true
+                   :kyseessa-hoitokausi-vali? kyseessa-hoitokausi-vali?
+                   :hoitokauden-alkuvuosi 2025
+                   :urakan-alkuvuosi 2020})]
+    (boolean (some #(= "Siirto edelliseltä vuodelta" %)
+              (tree-seq coll? seq raportti)))))
+
+(deftest siirtorivin-nayttaminen
+  (testing "koko hoitokauden yhteenvedossa rivi näytetään nollasiirrolla"
+    (is (siirtorivi-naytetaan? true 0M)))
+  (testing "osajakson yhteenvedossa rivi näytetään nollasiirrolla"
+    (is (siirtorivi-naytetaan? false 0M)))
+  (testing "osajakson yhteenvedossa annettu siirto näytetään"
+    (is (siirtorivi-naytetaan? false 10M)))
+  (testing "vuosittaisessa koosteessa siirtorivi säilyy nollasiirrolla"
+    (let [raportti (taulukko/taulukot-tyomaakokous-vuosittain
+                    [{:hoitovuosi 2025
+                      :otsikko "Laskutus 2025-2026 (€)"
+                      :data {:rahavaraus_nimet []
+                             :hoitokausi_yht_array []
+                             :val_aika_yht_array []
+                             :hk_valikatselmus_siirrot_ed_vuodelta 0M}}]
+                    2025)]
+      (is (some #(= "Siirto edelliseltä vuodelta" %)
+            (tree-seq coll? seq raportti))))))

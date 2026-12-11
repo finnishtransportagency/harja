@@ -13,6 +13,7 @@
             [harja.kyselyt.urakat :as urakat-q]
             [harja.kyselyt.suolarajoitus-kyselyt :as suolarajoitus-q]
             [harja.kyselyt.valikatselmus :as valikatselmus-q]
+            [harja.kyselyt.paatos-kyselyt :as paatos-kyselyt]
             [harja.pvm :as pvm]
             [harja.palvelin.palvelut.lupaus.lupaus-palvelu :as lupaus-palvelu]
             [harja.palvelin.palvelut.muutos.muutos-palvelu :as muutos-palvelu]
@@ -728,6 +729,67 @@
           (is (= "Urakan tavoitehintaan kuuluvat kustannukset"
                 (get-in taulukko [1 :sheet-nimi])))
           (is (true? (get-in taulukko [1 :viimeinen-rivi-yhteenveto?]))))))))
+
+(deftest MHU24-Kokkolan-kattohintasiirto-sisaltyy-hankintakustannuksiin
+  (let [db (:db jarjestelma)
+        urakka-id (hae-urakan-id-nimella "EPO MHU Kokkola 2024-2029, P")
+        hoitokaudet (urakat-q/hae-urakan-hoitokaudet db urakka-id)
+        tavoitehinnan-oikaissun-summa 10000M                        ;; Tämä on tallennettu testidatassa
+        siirto 60000M                                      ;; Tämä on tallennettu testidatassa
+        edellinen-hoitokausi (first (filter #(= 2024 (pvm/vuosi (:alkupvm %))) hoitokaudet))
+        edellisen-vuoden-kustannukset (:taulukon-rivit
+                                       (valikatselmus-palvelu/hae-kustannukset-jarjestettyna
+                                         db urakka-id 2024 (:alkupvm edellinen-hoitokausi) (:loppupvm edellinen-hoitokausi)))
+        edellisen-vuoden-hankintakustannukset (or (:hankintakustannukset-toteutunut edellisen-vuoden-kustannukset) 0)
+        tavoitehinnan-oikaisu (first (valikatselmus-q/hae-tavoitehinnan-muutokset-hoitokaudelle
+                                       db {:urakkaid urakka-id :hoitokauden_alkuvuosi 2024}))
+        tavoitehinnan-muutospaatos (first (paatos-kyselyt/hae-tavoitehinnan-muutos-paatokset
+                                            db {:urakkaid urakka-id :hoitokauden_alkuvuosi 2024}))
+        indeksikorjauspaatos (first (paatos-kyselyt/hae-hoitokauden-indeksikorjaus-paatokset
+                                      db {:urakkaid urakka-id :hoitokauden_alkuvuosi 2024}))
+        kattohinnan-ylityspaatos (first (paatos-kyselyt/hae-kattohinta-paatokset
+                                         db {:urakkaid urakka-id :hoitokauden_alkuvuosi 2024}))
+        hoitokauden-alun-tavoitehinta (valikatselmus-q/hae-hoitokauden-alun-indeksikorjattu-tavoitehinta
+                                        db {:urakka-id urakka-id :hoitokauden-alkuvuosi 2024})
+        oikaistu-tavoitehinta (valikatselmus-q/hae-oikaistu-tavoitehinta
+                                db {:urakka-id urakka-id :hoitokauden-alkuvuosi 2024})
+        indeksikuukaudet (konversio/pgarray->vector (:hoitokauden_kuukaudet indeksikorjauspaatos))
+        hoitokausi (first (filter #(= 2025 (pvm/vuosi (:alkupvm %))) hoitokaudet))
+        kustannukset (:taulukon-rivit
+                       (valikatselmus-palvelu/hae-kustannukset-jarjestettyna
+                         db urakka-id 2025 (:alkupvm hoitokausi) (:loppupvm hoitokausi)))
+        raportin-taulukko (first
+                            (vastaanottotarkastus-mhu/muodosta-tavoitehintaan-kuuluvat-kustannukset-taulukko
+                              db {:id urakka-id} hoitokaudet nil))
+        raportin-rivi (first (filter #(and (vector? %) (= "2025-2026" (first %)))
+                               (nth raportin-taulukko 3)))
+        odotetut-hankintakustannukset (+ (or (:hankintakustannukset-toteutunut kustannukset) 0)
+                                        (or (:rahavaraukset-toteutunut kustannukset) 0))
+        odotetut-muut-kulut (+ (or (:muukulu-tavoitehintainen-toteutunut kustannukset) 0)
+                              (or (:siirto-toteutunut kustannukset) 0))]
+    (testing "10 000 euron tavoitehinnan oikaisu ja päätös ovat käytössä"
+      (is (= tavoitehinnan-oikaissun-summa (:summa tavoitehinnan-oikaisu)))
+      (is (some? tavoitehinnan-muutospaatos))
+      (when (and tavoitehinnan-muutospaatos hoitokauden-alun-tavoitehinta oikaistu-tavoitehinta)
+        (is (> (:tavoitehinta tavoitehinnan-muutospaatos) hoitokauden-alun-tavoitehinta))
+        (is (< (Math/abs (double (- oikaistu-tavoitehinta (:tavoitehinta tavoitehinnan-muutospaatos)))) 0.01))))
+    (testing "hoitovuoden lopun indeksikorjauspäätös sisältää kaikki 12 kuukautta"
+      (is (some? indeksikorjauspaatos))
+      (when indeksikorjauspaatos
+        (is (= 12 (count indeksikuukaudet)))
+        (is (some? (:hoitokauden_lopun_indeksikorjaus indeksikorjauspaatos)))))
+    (testing "vuoden 2024 toteutuneet hankintakulut ylittävät tavoite- ja kattohinnan 60 000 eurolla"
+      (is (some? kattohinnan-ylityspaatos))
+      (when (and kattohinnan-ylityspaatos oikaistu-tavoitehinta)
+        (is (= (:toteutuneet_kustannukset kattohinnan-ylityspaatos) edellisen-vuoden-hankintakustannukset))
+        (is (> edellisen-vuoden-hankintakustannukset oikaistu-tavoitehinta))
+        (is (= siirto (- edellisen-vuoden-hankintakustannukset (:kattohinta kattohinnan-ylityspaatos))))))
+    (testing "edellisen hoitovuoden kattohinnan ylityksen siirto haetaan kustannuksiksi"
+      (is (= siirto (:siirto-toteutunut kustannukset))))
+    (testing "Siirto ei sisälly vastaanottotarkastusraportin hankintakustannuksiin"
+      (is (= odotetut-hankintakustannukset (second raportin-rivi))))
+    (testing "Siirto sisältyy vastaanottotarkastusraportin muut kulut"
+      (is (= odotetut-muut-kulut (nth raportin-rivi 6))))))
 
 (deftest testaa-laskutusyhteenveto-taulukko-toimii
   (let [db (:db jarjestelma)
