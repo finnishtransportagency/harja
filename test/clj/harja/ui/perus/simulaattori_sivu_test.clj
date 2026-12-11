@@ -145,7 +145,7 @@
 
 (deftest koodi-css-sopimus-sailyy
   (let [less (slurp "dev-resources/less/komponentit/koodi.less")]
-    (is (str/includes? less "max-height: 13rem") "lohko on rajattu korkeudeltaan")
+    (is (str/includes? less "max-height: @ui-koodi-enimmaiskorkeus") "lohko on rajattu korkeudeltaan")
     (is (str/includes? less "overflow: auto") "rajattu lohko rullautuu sisäisesti")
     (is (str/includes? less "white-space: pre-wrap") "rivitys säilyy")
     (is (str/includes? less "overflow-wrap: anywhere") "pitkät rivit murtuvat")

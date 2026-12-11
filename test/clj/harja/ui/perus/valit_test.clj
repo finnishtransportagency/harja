@@ -138,7 +138,7 @@
                 #(first (saannot-valitsimelle %)))]
     (is (= "0.375rem 0.75rem"
            (get (saanto ".ui-merkki-muoto-tunniste") "--ui-merkki-sisareuna")))
-    (is (= "0.25rem"
+    (is (= "@ui-reunasade-pieni"
            (get (saanto ".ui-merkki-muoto-tunniste") "--ui-merkki-reunasade")))
     (is (= "0.75rem"
            (get (saanto ".ui-merkki-muoto-tunniste") "--ui-merkki-tekstikoko")))
@@ -151,7 +151,7 @@
   (let [saanto (first (saannot-valitsimelle ".ui-suodatin-ilman-otsikkoa > *"))]
     (is (= "flex" (get (:ilmoitukset saanto) "display")))
     (is (= "center" (get (:ilmoitukset saanto) "align-items")))
-    (is (= "2.25rem" (get (:ilmoitukset saanto) "min-height")))))
+    (is (= "@ui-kontrolli-korkeus" (get (:ilmoitukset saanto) "min-height")))))
 
 (deftest kortti-ja-kentat-kayttavat-sanastoarvoja
   (is (some #(and (= "var(--ui-pinta)" (get (:ilmoitukset %) "background"))

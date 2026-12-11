@@ -1,3 +1,5 @@
+@import (reference) "muuttujat";
+
 .ui-laatikko {
   display: flex;
   flex-direction: column;
@@ -6,7 +8,7 @@
   width: var(--ui-leveys);
   max-width: 100%;
   padding: var(--ui-vali);
-  border: 0.0625rem solid var(--ui-reuna-vari);
+  border: @ui-reunaleveys-suhteellinen solid var(--ui-reuna-vari);
   background: var(--ui-pinta);
   color: var(--ui-pinta-teksti);
 }

@@ -6,9 +6,9 @@
   overflow: visible;
   background: var(--ui-pinta);
   color: var(--ui-pinta-teksti);
-  border: 1px solid var(--ui-reuna-vari);
-  border-radius: 0.5rem;
-  box-shadow: 0 0.25rem 1rem fade(@black-default, 8%);
+  border: @ui-reunaleveys-pikseli solid var(--ui-reuna-vari);
+  border-radius: @ui-reunasade-kortti;
+  box-shadow: @ui-varjo-kortti;
 }
 
 .ui-kortti-otsake {
@@ -54,7 +54,7 @@
   width: 1.5rem;
   height: 1.5rem;
   background: @blue-lighter;
-  border-radius: 50%;
+  border-radius: @ui-reunasade-ympyra;
 }
 
 .ui-kortti-avausikoni-kuva {
@@ -88,5 +88,5 @@
 }
 
 .ui-kortti-alatunniste {
-  border-top: 1px solid @gray220;
+  border-top: @ui-reunaleveys-pikseli solid @gray220;
 }

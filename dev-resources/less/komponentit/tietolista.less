@@ -16,7 +16,7 @@
   align-self: stretch;
   margin: 0;
   padding-block: 0.5rem;
-  border-bottom: 1px solid @gray220;
+  border-bottom: @ui-reunaleveys-pikseli solid @gray220;
 }
 
 .ui-tietolista-otsikko {
@@ -53,7 +53,7 @@
   }
 }
 
-@media (max-width: 48rem) {
+@media (max-width: @ui-katkaisu-kapea) {
   .ui-tietolista {
     grid-template-columns: minmax(0, 1fr);
   }
