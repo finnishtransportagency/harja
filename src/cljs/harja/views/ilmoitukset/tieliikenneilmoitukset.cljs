@@ -181,17 +181,31 @@
        :rivi-luokka "grid-column-end-span-2"
        ::lomake/col-luokka "width-full"
        :otsikko "Tarkenne"
-       :jos-tyhja (cond
-                    (empty? tarkenteet)
+       :jos-tyhja (if (empty? tarkenteet)
                     "Aiheella ei tarkenteita"
-                    :else
                     "")
        :vayla-tyyli? true
-       :tyyppi :valinta
-       :valinnat (if (seq tarkenteet)
-                   (into [nil] (map :tarkenne-id tarkenteet))
-                   [])
-       :valinta-nayta #(or (palautevayla/hae-tarkenne aiheet-ja-tarkenteet %) "Ei valintaa")}
+       :tyyppi :komponentti
+       :komponentti (fn [{:keys [muokkaa-lomaketta data]}]
+                       [valinnat/checkbox-pudotusvalikko
+                        (mapv (fn [tarkenne]
+                                {:id (:tarkenne-id tarkenne)
+                                 :nimi (:nimi tarkenne)
+                                 :valittu? (contains? (set (or (:tarkenne data) #{}))
+                                             (:tarkenne-id tarkenne))})
+                          tarkenteet)
+                        (fn [{:keys [id]} valittu?]
+                          (let [valitut (set (or (:tarkenne data) #{}))
+                                uudet-valitut (if valittu?
+                                                (conj valitut id)
+                                                (disj valitut id))]
+                            (muokkaa-lomaketta
+                              (assoc data :tarkenne (vec uudet-valitut)))))
+                        [" tarkenne valittu" " tarkennetta valittu"]
+                        {:valintojen-maara (count (:tarkenne data))
+                         :skrollattava? true
+                         :vayla-tyyli? true
+                         :class "tarkenne-alasveto"}])}
       {:nimi :tr-numero
        :palstoja 2
        :rivi-luokka "grid-column-end-span-1"
