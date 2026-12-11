@@ -1,0 +1,75 @@
+@import (reference) "muuttujat";
+
+.ui-tietolista {
+  display: grid;
+  grid-template-columns: var(--ui-tietolista-otsikkoleveys);
+  align-items: baseline;
+  margin: 0;
+
+  > * {
+    min-width: 0;
+  }
+}
+
+.ui-tietolista-otsikko,
+.ui-tietolista-arvo {
+  align-self: stretch;
+  margin: 0;
+  padding-block: 0.5rem;
+  border-bottom: @ui-reunaleveys-pikseli solid @gray220;
+}
+
+.ui-tietolista-otsikko {
+  padding-right: @ui-vali-keski;
+  font-weight: 700;
+}
+
+.ui-tietolista-arvo {
+  overflow-wrap: anywhere;
+  text-align: var(--ui-tekstintasaus);
+}
+
+.ui-tietolista-otsikko {
+  &.ui-tietolista-rivi-sisennys {
+    padding-left: var(--ui-vali);
+  }
+}
+
+.ui-tietolista-rivi-korostettu {
+  font-weight: 700;
+}
+
+.ui-tietolista-tiivis {
+  .ui-tietolista-otsikko,
+  .ui-tietolista-arvo {
+    padding-block: @ui-vali-minimi;
+  }
+}
+
+.ui-tietolista-ilman-viivoja {
+  .ui-tietolista-otsikko,
+  .ui-tietolista-arvo {
+    border-bottom: 0;
+  }
+}
+
+@media (max-width: @ui-katkaisu-kapea) {
+  .ui-tietolista {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ui-tietolista-otsikko {
+    padding-right: 0;
+    padding-bottom: 0;
+    border-bottom: 0;
+
+    &.ui-tietolista-rivi-sisennys {
+      padding-left: var(--ui-vali);
+    }
+  }
+
+  .ui-tietolista-arvo {
+    padding-top: @ui-vali-minimi;
+    text-align: start;
+  }
+}

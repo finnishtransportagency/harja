@@ -102,6 +102,9 @@ Alla tarkemmin kehitystyön kannalta keskeiset hakemistot.
 - [`src/cljs/harja/views/`](src/cljs/harja/views/) - näkymät.
 - [`src/cljs/harja/tiedot/`](src/cljs/harja/tiedot/) - näkymien tila ja tietojen käsittely.
 - [`src/cljs/harja/ui/`](src/cljs/harja/ui/) - yhteiset UI-komponentit.
+- [`src/cljc/harja/ui/perus/`](src/cljc/harja/ui/perus/README.md) - uuden UI:n shared-komponentit,
+  komponenttirekisteri ja simulaattori. Katso hakemiston README ja tarkastelusivu
+  (Hallinta → Työkalut → UI-komponenttien tarkastelu).
 
 **Jaettu ja ympäristökohtainen koodi**
 

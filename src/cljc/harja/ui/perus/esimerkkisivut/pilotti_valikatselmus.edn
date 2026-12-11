@@ -1,0 +1,355 @@
+{:id :pilotti-valikatselmus
+ :nimi "Pilotti: välikatselmus"
+ :kuvaus "Tuotantosivun 7/5-rakenne, kuusi päätösosiota, lukitut toiminnot ja yhteenveto nykyisellä hoitovuositilalla."
+ :pilottisivu {:tyyppi :yhteenveto
+               :lahde "src/cljs/harja/views/urakka/valikatselmus/valikatselmus_nakyma.cljs"
+               :less "dev-resources/less/pages/valikatselmus.less"}
+ :puu [{:komponentti :sailio
+        :asetukset {:leveys :taysi
+                    :sisareuna :pieni
+                    :data-cy "pilotti-valikatselmus-sailio"}
+        :lapset [{:komponentti :ruudukko
+                  :asetukset {:jako :7-5
+                              :vali :suuri
+                              :data-cy "pilotti-valikatselmus-palstat"}
+                  :lapset [{:komponentti :pino
+                            :asetukset {:vali :suuri
+                                        :data-cy "pilotti-valikatselmus-paatospalsta"}
+                            :lapset [{:komponentti :ruudukko
+                                      :asetukset {:jako :2-1
+                                                  :vali :pieni
+                                                  :data-cy "pilotti-valikatselmus-otsake"}
+                                      :lapset [{:komponentti :osio
+                                                :asetukset {:otsikko "Välikatselmus"
+                                                            :otsikkotaso 1
+                                                            :vali :pieni
+                                                            :data-cy "pilotti-valikatselmus-otsikko"}
+                                                :lapset [{:komponentti :tekstirooli
+                                                          :asetukset {:teksti "Raahen MHU 2023-2028"
+                                                                      :tyyli :alaotsikko
+                                                                      :data-cy "pilotti-valikatselmus-urakka"}}]}
+                                               {:komponentti :kenttaryhma
+                                                :asetukset {:otsikko "Hoitovuosi"
+                                                            :leveys :sisalto
+                                                            :data-cy "pilotti-valikatselmus-hoitovuosi"}
+                                                :lapset [{:komponentti :livi-pudotusvalikko
+                                                          :asetukset {:otsikko "Hoitovuosi"
+                                                                      :valinta "4. hoitovuosi (01.10.2026 − 30.09.2027)"
+                                                                      :valinnat ["3. hoitovuosi (01.10.2025 − 30.09.2026)"
+                                                                                 "4. hoitovuosi (01.10.2026 − 30.09.2027)"
+                                                                                 "5. hoitovuosi (01.10.2027 − 30.09.2028)"]
+                                                                      :optiot {:data-cy "pilotti-valikatselmus-hoitokausi"}}}]}]}
+                                     {:komponentti :info-laatikko
+                                      :asetukset {:tyyppi :neutraali
+                                                  :ensisijainen-viesti "Hoitovuosi ei ole vielä päättynyt."
+                                                  :toissijainen-viesti "Välikatselmuksen päätökset voi tallentaa 1.10. 2027 alkaen. Voit lisätä tavoitehinnan muutoksia myös kesken hoitovuoden."}}
+                                     {:komponentti :pino
+                                      :asetukset {:vali :keski
+                                                  :data-cy "pilotti-valikatselmus-paatokset"}
+                                      :lapset [{:komponentti :kortti
+                                                :asetukset {:data-cy "pilotti-valikatselmus-tavoitehinnan-muutokset"
+                                                            :otsikko "Tavoitehinnan muutokset"
+                                                            :otsikkotaso 2
+                                                            :avattava? true
+                                                            :auki? true
+                                                            :merkki-sijainti :otsikon-jalkeen
+                                                            :merkki {:teksti "Avoin"
+                                                                     :savy :varoitus
+                                                                     :muoto :tunniste}}
+                                                :lapset [{:komponentti :perusgrid
+                                                          :asetukset {:tyhja "Ei muutoksia tavoitehintaan."
+                                                                      :sarakkeet [{:otsikko "Muutos" :nimi :muutos :leveys 5}
+                                                                                  {:otsikko "Perustelu" :nimi :perustelu :leveys 5}
+                                                                                  {:otsikko "Vaikutus € (+/-)" :nimi :vaikutus :leveys 2}]
+                                                                      :rivit []}}
+                                                         {:komponentti :toimintoryhma
+                                                          :asetukset {:data-cy "pilotti-valikatselmus-tavoitehinnan-muutokset-muokkaus"}
+                                                          :lapset [{:komponentti :nappi
+                                                                    :asetukset {:teksti "Lisää rivi"
+                                                                                :ikoni :lisaa
+                                                                                :variantti :toissijainen}}
+                                                                   {:komponentti :nappi
+                                                                    :asetukset {:teksti "Tallenna muutokset"
+                                                                                :variantti :toissijainen}}]}
+                                                         {:komponentti :info-laatikko
+                                                          :asetukset {:tyyppi :vahva-ilmoitus
+                                                                      :ikoni :huomio
+                                                                      :ensisijainen-viesti "Et voi vahvistaa päätöstä, sillä osa pohjatiedoista puuttuu."
+                                                                      :toissijainen-viesti "Hoitovuosi on kesken. Kustannussuunnitelma vahvistamatta. Tavoitehinta puuttuu. Kattohinta puuttuu."}}
+                                                         {:komponentti :toimintoryhma
+                                                          :asetukset {:data-cy "pilotti-valikatselmus-tavoitehinnan-muutokset-toiminnot"}
+                                                          :lapset [{:komponentti :nappi
+                                                                    :asetukset {:teksti "Vahvista päätös"
+                                                                                :ikoni :vahvista
+                                                                                :variantti :ensisijainen
+                                                                                :disabled true}}]}]}
+                                               {:komponentti :kortti
+                                                :asetukset {:data-cy "pilotti-valikatselmus-lopun-hinnat"
+                                                            :otsikko "Hoitovuoden lopun tavoite- ja kattohinta"
+                                                            :otsikkotaso 2
+                                                            :avattava? true
+                                                            :auki? true
+                                                            :merkki-sijainti :otsikon-jalkeen
+                                                            :merkki {:teksti "Avoin"
+                                                                     :savy :varoitus
+                                                                     :muoto :tunniste}}
+                                                :lapset [{:komponentti :tietolista
+                                                          :asetukset {:data-cy "pilotti-valikatselmus-lopun-hinnat-rivit"
+                                                                      :otsikkoleveys :suuri
+                                                                      :arvojen-tasaus :loppu
+                                                                      :tiivis? true
+                                                                      :viivat? false
+                                                                      :rivit [{:otsikko "Hoitovuoden alun indeksikorjattu tavoitehinta"
+                                                                               :arvo nil}
+                                                                              {:otsikko "Tavoitehinnan muutokset"
+                                                                               :arvo "0,00"}
+                                                                              {:otsikko "Hoitovuoden lopun tavoitehinta"
+                                                                               :arvo "0,00"
+                                                                               :korostettu? true}
+                                                                              {:otsikko "Hoitovuoden lopun kattohinta"
+                                                                               :arvo "0,00"
+                                                                               :korostettu? true}]}}
+                                                         {:komponentti :info-laatikko
+                                                          :asetukset {:tyyppi :vahva-ilmoitus
+                                                                      :ikoni :huomio
+                                                                      :ensisijainen-viesti "Et voi vahvistaa päätöstä, sillä osa pohjatiedoista puuttuu."
+                                                                      :toissijainen-viesti "Tavoitehinnan muutokset -päätös on vielä tekemättä. Tavoitehinta puuttuu. Kattohinta puuttuu. Kustannussuunnitelma on vahvistamatta. Hoitovuosi on kesken."}}
+                                                         {:komponentti :toimintoryhma
+                                                          :asetukset {:data-cy "pilotti-valikatselmus-lopun-hinnat-toiminnot"}
+                                                          :lapset [{:komponentti :nappi
+                                                                    :asetukset {:teksti "Vahvista päätös"
+                                                                                :ikoni :vahvista
+                                                                                :variantti :ensisijainen
+                                                                                :disabled true}}]}]}
+                                               {:komponentti :kortti
+                                                :asetukset {:data-cy "pilotti-valikatselmus-tavoitehinnan-alitus"
+                                                            :otsikko "Tavoitehinnan alitus"
+                                                            :otsikkotaso 2
+                                                            :avattava? true
+                                                            :auki? true
+                                                            :merkki-sijainti :otsikon-jalkeen
+                                                            :merkki {:teksti "Avoin"
+                                                                     :savy :varoitus
+                                                                     :muoto :tunniste}}
+                                                :lapset [{:komponentti :tietolista
+                                                          :asetukset {:data-cy "pilotti-valikatselmus-alitus-rivit"
+                                                                      :otsikkoleveys :suuri
+                                                                      :arvojen-tasaus :loppu
+                                                                      :tiivis? true
+                                                                      :viivat? false
+                                                                      :rivit [{:otsikko "Tavoitehinnan alitus"
+                                                                               :arvo "0,00"}
+                                                                              {:otsikko "Tavoitepalkkio (30 %)"
+                                                                               :arvo "0,00"
+                                                                               :korostettu? true}]}}
+                                                         {:komponentti :tekstirooli
+                                                          :asetukset {:teksti "max. 3% hoitovuoden alun indeksikorjatusta tavoitehinnasta."
+                                                                      :data-cy "pilotti-valikatselmus-alitus-ohje"}}
+                                                         {:komponentti :pino
+                                                          :asetukset {:vali :pieni
+                                                                      :data-cy "pilotti-valikatselmus-alitus-laskentalinkki"}
+                                                          :lapset [{:komponentti :linkki
+                                                                    :asetukset {:otsikko "Näytä laskenta"}}]}
+                                                         {:komponentti :info-laatikko
+                                                          :asetukset {:tyyppi :vahva-ilmoitus
+                                                                      :ikoni :huomio
+                                                                      :ensisijainen-viesti "Et voi vahvistaa päätöstä, sillä osa pohjatiedoista puuttuu."
+                                                                      :toissijainen-viesti "Tavoitehinnan muutokset -päätös on vielä tekemättä. Kustannussuunnitelma on vahvistamatta. Hoitovuoden lopun tavoite- ja kattohinta -päätös on vielä tekemättä. Hoitovuosi on kesken."}}
+                                                         {:komponentti :toimintoryhma
+                                                          :asetukset {:data-cy "pilotti-valikatselmus-tavoitehinnan-alitus-toiminnot"}
+                                                          :lapset [{:komponentti :nappi
+                                                                    :asetukset {:teksti "Vahvista päätös"
+                                                                                :ikoni :vahvista
+                                                                                :variantti :ensisijainen
+                                                                                :disabled true}}]}]}
+                                               {:komponentti :kortti
+                                                :asetukset {:data-cy "pilotti-valikatselmus-lupaukset"
+                                                            :otsikko "Lupaukset"
+                                                            :otsikkotaso 2
+                                                            :kuvaus "Sisältö nähtävillä vasta, kun hoitokausi päättyy."
+                                                            :avattava? true
+                                                            :auki? false
+                                                            :merkki-sijainti :otsikon-jalkeen
+                                                            :merkki {:teksti "Avoin"
+                                                                     :savy :varoitus
+                                                                     :muoto :tunniste}}}
+                                               {:komponentti :kortti
+                                                :asetukset {:data-cy "pilotti-valikatselmus-hoidonjohtopalkkion-muutos"
+                                                            :otsikko "Hoidonjohtopalkkion muutos"
+                                                            :otsikkotaso 2
+                                                            :kuvaus "Sisältö nähtävillä vasta, kun hoitokausi päättyy."
+                                                            :avattava? true
+                                                            :auki? false
+                                                            :merkki-sijainti :otsikon-jalkeen
+                                                            :merkki {:teksti "Avoin"
+                                                                     :savy :varoitus
+                                                                     :muoto :tunniste}}}
+                                               {:komponentti :kortti
+                                                :asetukset {:data-cy "pilotti-valikatselmus-raportit"
+                                                            :otsikko "Raportit"
+                                                            :otsikkotaso 2
+                                                            :avattava? true
+                                                            :auki? true
+                                                            :merkki-sijainti :otsikon-jalkeen
+                                                            :merkki {:teksti "Avoin"
+                                                                     :savy :varoitus
+                                                                     :muoto :tunniste}}
+                                                :lapset [{:komponentti :tekstirooli
+                                                          :asetukset {:teksti "Tarkista, että seuraavien raporttien luvut ovat oikein ja liitä raportit välikatselmuspöytäkirjaan. Hoitovuoden raportointi lukitaan 31.12.2027."
+                                                                      :data-cy "pilotti-valikatselmus-raporttiohje"}}
+                                                         {:komponentti :pino
+                                                          :asetukset {:vali :pieni
+                                                                      :data-cy "pilotti-valikatselmus-raporttilinkit"}
+                                                          :lapset [{:komponentti :linkki
+                                                                    :asetukset {:otsikko "Ympäristöraportti"
+                                                                                :ikoni :raportti}}
+                                                                   {:komponentti :linkki
+                                                                    :asetukset {:otsikko "Laskutusyhteenveto"
+                                                                                :ikoni :raportti}}
+                                                                   {:komponentti :linkki
+                                                                    :asetukset {:otsikko "Tehtävämääräraportti"
+                                                                                :ikoni :raportti}}]}
+                                                         {:komponentti :toimintoryhma
+                                                          :asetukset {:data-cy "pilotti-valikatselmus-raportit-toiminnot"}
+                                                          :lapset [{:komponentti :nappi
+                                                                    :asetukset {:teksti "Vahvista päätös"
+                                                                                :ikoni :vahvista
+                                                                                :variantti :ensisijainen
+                                                                                :disabled true}}]}]}]}]}
+                           {:komponentti :pino
+                            :asetukset {:vali :keski
+                                        :data-cy "pilotti-valikatselmus-yhteenvetopalsta"}
+                            :lapset [{:komponentti :ruudukko
+                                      :asetukset {:jako :7-5
+                                                  :vali :pieni
+                                                  :data-cy "pilotti-valikatselmus-yhteenveto-otsake"}
+                                      :lapset [{:komponentti :vaaka
+                                                :asetukset {:vali :pieni
+                                                            :ristitasaus :keskelle
+                                                            :data-cy "pilotti-valikatselmus-yhteenveto-otsikko"}
+                                                :lapset [{:komponentti :osio
+                                                          :asetukset {:otsikko "Yhteenveto"
+                                                                      :otsikkotaso 2
+                                                                      :vali :pieni
+                                                                      :data-cy "pilotti-valikatselmus-yhteenveto"}}]}
+                                               {:komponentti :vaaka
+                                                :asetukset {:vali :pieni
+                                                            :tasaus :loppu
+                                                            :data-cy "pilotti-valikatselmus-pdf"}
+                                                :lapset [{:komponentti :nappi
+                                                          :asetukset {:teksti "Tallenna PDF"
+                                                                      :ikoni :lataa
+                                                                      :variantti :toissijainen
+                                                                      :data-cy "pilotti-valikatselmus-tallenna-pdf"}}]}]}
+                                     {:komponentti :pino
+                                      :asetukset {:vali :keski
+                                                  :data-cy "pilotti-valikatselmus-yhteenvetokortit"}
+                                                :lapset [{:komponentti :kortti
+                                                          :asetukset {:data-cy "pilotti-valikatselmus-yhteenveto-tavoitehinta"
+                                                                      :otsikko "Hoitovuoden lopun tavoite- ja kattohinta"
+                                                                      :otsikkotaso 3}
+                                                          :lapset [{:komponentti :tietolista
+                                                                    :asetukset {:data-cy "pilotti-valikatselmus-tavoitehinta-yhteenveto-rivit"
+                                                                                :otsikkoleveys :suuri
+                                                                                :arvojen-tasaus :loppu
+                                                                                :tiivis? true
+                                                                                :viivat? false
+                                                                                :rivit [{:otsikko "Hoitovuoden alun indeksikorjattu tavoitehinta"
+                                                                                         :arvo "0,00"
+                                                                                         :korostettu? true}
+                                                                                        {:otsikko "Tavoitehinnan muutokset"
+                                                                                         :arvo "0,00"}
+                                                                                        {:otsikko "Arvonvähennysten tavoitehintamuutokset"
+                                                                                         :arvo "0,00"
+                                                                                         :sisennys :pieni}
+                                                                                        {:otsikko "Hoitovuoden lopun indeksikorjaus"
+                                                                                         :arvo "0,00"}
+                                                                                        {:otsikko "Hoitovuoden lopun tavoitehinta"
+                                                                                         :arvo "0,00"}
+                                                                                        {:otsikko "Hoitovuoden lopun kattohinta"
+                                                                                         :arvo "0,00"}]}}]}
+                                                         {:komponentti :kortti
+                                                          :asetukset {:data-cy "pilotti-valikatselmus-yhteenveto-kustannukset"
+                                                                      :otsikko "Tavoitehintaan kuuluvat toteutuneet kustannukset"
+                                                                      :otsikkotaso 3}
+                                                          :lapset [{:komponentti :tietolista
+                                                                    :asetukset {:data-cy "pilotti-valikatselmus-kustannusyhteenveto-rivit"
+                                                                                :otsikkoleveys :suuri
+                                                                                :arvojen-tasaus :loppu
+                                                                                :tiivis? true
+                                                                                :viivat? false
+                                                                                :rivit [{:otsikko "Hankintakustannukset"
+                                                                                         :arvo "0,00"}
+                                                                                        {:otsikko "Erillishankinnat"
+                                                                                         :arvo "0,00"}
+                                                                                        {:otsikko "Johto- ja hallintokorvaus"
+                                                                                         :arvo "0,00"}
+                                                                                        {:otsikko "Hoidonjohtopalkkio"
+                                                                                         :arvo "0,00"}
+                                                                                        {:otsikko "Arvonvähennykset"
+                                                                                         :arvo "0,00"}
+                                                                                        {:otsikko "Toteutuma yhteensä"
+                                                                                         :arvo "0,00"
+                                                                                         :korostettu? true}]}}
+                                                                   {:komponentti :kortti
+                                                                    :asetukset {:data-cy "pilotti-valikatselmus-tavoitehinnan-alitus-yhteenveto"
+                                                                                :otsikko "Tavoitehinnan alitus"
+                                                                                :otsikkotaso 4
+                                                                                :sisennys :pieni
+                                                                                :reuna :onnistui
+                                                                                :merkki {:teksti "0,00"
+                                                                                         :savy :ei}}
+                                                                    :lapset [{:komponentti :tietolista
+                                                                              :asetukset {:data-cy "pilotti-valikatselmus-tavoitehinnan-alitus-rivit"
+                                                                                          :otsikkoleveys :suuri
+                                                                                          :arvojen-tasaus :loppu
+                                                                                          :tiivis? true
+                                                                                          :viivat? false
+                                                                                          :rivit [{:otsikko "Tavoitepalkkio"
+                                                                                                   :arvo "0,00"
+                                                                                                   :sisennys :pieni}
+                                                                                                  {:otsikko "Siirto seuraavan vuoden hankintakustannuksiin"
+                                                                                                   :arvo "0,00"
+                                                                                                   :sisennys :pieni}]}}]}]}
+                                                         {:komponentti :kortti
+                                                          :asetukset {:data-cy "pilotti-valikatselmus-yhteenveto-bonukset"
+                                                                      :otsikko "Bonukset"
+                                                                      :otsikkotaso 3}
+                                                          :lapset [{:komponentti :tietolista
+                                                                    :asetukset {:data-cy "pilotti-valikatselmus-bonukset-rivit"
+                                                                                :otsikkoleveys :suuri
+                                                                                :arvojen-tasaus :loppu
+                                                                                :tiivis? true
+                                                                                :viivat? false
+                                                                                :rivit [{:otsikko "Lupausbonus"
+                                                                                         :arvo "0,00"}
+                                                                                        {:otsikko "Bonus tienkäyttäjien hyvästä palvelusta ja urakoitsijan innovatiivisuudesta"
+                                                                                         :arvo "0,00"}
+                                                                                        {:otsikko "Muut bonukset"
+                                                                                         :arvo "0,00"}]}}]}
+                                                         {:komponentti :kortti
+                                                          :asetukset {:data-cy "pilotti-valikatselmus-yhteenveto-sanktiot"
+                                                                      :otsikko "Sanktiot"
+                                                                      :otsikkotaso 3}
+                                                          :lapset [{:komponentti :tietolista
+                                                                    :asetukset {:data-cy "pilotti-valikatselmus-sanktiot-rivit"
+                                                                                :otsikkoleveys :suuri
+                                                                                :arvojen-tasaus :loppu
+                                                                                :tiivis? true
+                                                                                :viivat? false
+                                                                                :rivit [{:otsikko "Lupaussanktio"
+                                                                                         :arvo "0,00"}
+                                                                                        {:otsikko "Muut sanktiot"
+                                                                                         :arvo "0,00"}]}}]}
+                                                         {:komponentti :kortti
+                                                          :asetukset {:data-cy "pilotti-valikatselmus-yhteenveto-hoidonjohtopalkkio"
+                                                                      :otsikko "Hoidonjohtopalkkion muutos"
+                                                                      :otsikkotaso 3}
+                                                          :lapset [{:komponentti :tietolista
+                                                                    :asetukset {:data-cy "pilotti-valikatselmus-hoidonjohtopalkkio-rivit"
+                                                                                :otsikkoleveys :suuri
+                                                                                :arvojen-tasaus :loppu
+                                                                                :tiivis? true
+                                                                                :viivat? false
+                                                                                :rivit [{:otsikko "Hoidonjohtopalkkion muutos"
+                                                                                         :arvo "0,00"}]}}]}]}]}]}]}]}]}

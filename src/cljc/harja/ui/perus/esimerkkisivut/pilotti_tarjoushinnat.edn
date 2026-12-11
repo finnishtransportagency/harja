@@ -1,0 +1,239 @@
+{:id :pilotti-tarjoushinnat
+ :nimi "Pilotti: tarjoushinnat"
+ :kuvaus "Tuotannon listausnäkymän pilotti: urakkahaku, puutteellisuussuodatin ja tarjoushintojen taulukko."
+ :pilottisivu {:tyyppi :listaus
+               :lahde "src/cljs/harja/views/hallinta/tarjoushinnat.cljs"
+               :less "dev-resources/less/pages/tarjoushinnat.less"}
+ :puu [{:komponentti :sailio
+        :asetukset {:leveys :suuri
+                    :sisareuna :pieni
+                    :data-cy "pilotti-tarjoushinnat-sailio"}
+        :lapset [{:komponentti :osio
+                  :asetukset {:otsikko "MH-Urakoiden tarjoushinnat"
+                              :otsikkotaso 1
+                              :vali :pieni
+                              :data-cy "pilotti-tarjoushinnat-otsikko"}
+                  :lapset [{:komponentti :tekstirooli
+                            :asetukset {:teksti "Tarjouksen mukaisten tavoitehintojen syöttö."
+                                        :data-cy "pilotti-tarjoushinnat-kuvaus"}}
+                           {:komponentti :tekstirooli
+                            :asetukset {:teksti "Mikäli kentän syöttö on estetty, kyseiselle hoitokaudelle on kirjattu välikatselmuksessa lupauksia, eikä tarjoushintaa voi muokata ennen kuin päätös perutaan."
+                                        :data-cy "pilotti-tarjoushinnat-muokkausrajoitus"}}
+                           {:komponentti :suodatinrivi
+                            :asetukset {:data-cy "pilotti-tarjoushinnat-suodattimet"}
+                            :lapset [{:komponentti :suodatin
+                                      :asetukset {:otsikko "Urakka"
+                                                  :leveys :sisalto
+                                                  :data-cy "pilotti-tarjoushinnat-urakkahaku"}
+                                      :lapset [{:komponentti :tekstikentta
+                                                :asetukset {:placeholder "Hae urakan nimellä..."
+                                                            :tila-avain :urakkahaku}}]}
+                                     {:komponentti :suodatin
+                                      :asetukset {:leveys :sisalto
+                                                  :data-cy "pilotti-tarjoushinnat-puutteelliset"}
+                                      :lapset [{:komponentti :checkbox
+                                                :asetukset {:teksti "Näytä vain puutteelliset"
+                                                            :tila-avain :vain-puutteelliset?}}]}]}
+                           {:komponentti :perusgrid
+                            :asetukset {:otsikko "MH-urakoiden tarjoushinnat"
+                                        :tunniste :urakka
+                                        :suodattimet [{:tyyppi :sisaltaa-teksti
+                                                       :tila-avain :urakkahaku
+                                                       :rivi-avain :urakka-nimi}
+                                                      {:tyyppi :totuus
+                                                       :tila-avain :vain-puutteelliset?
+                                                       :rivi-avain :puutteellisia?}]
+                                        :vetolaatikko {:tyyppi :muokkausgrid
+                                                       :rivit-avain :tarjoushinnat
+                                                       :voi-muokata? true
+                                                       :voi-lisata? false
+                                                       :sarakkeet [{:otsikko "Hoitokausi"
+                                                                    :nimi :hoitokausi
+                                                                    :leveys 4
+                                                                    :tyyppi :string
+                                                                    :muokattava? false}
+                                                                   {:otsikko "Tarjoushinta"
+                                                                    :nimi :tarjous-tavoitehinta
+                                                                    :leveys 8
+                                                                    :tyyppi :euro}]}
+                                        :tyhja "Ei tarjoushintoja."
+                                        :sarakkeet [{:nimi :tiedot :leveys 1 :tyyppi :vetolaatikon-tila}
+                                                    {:otsikko "Urakka" :nimi :urakka-nimi :leveys 10}
+                                                    {:otsikko "Tila" :nimi :tila :leveys 5 :solu :tila-indikaattori}]
+                                        :rivit [{:id 1
+                                                 :urakka "EPO MHU Kauhajoki 2023-2028, P"
+                                                 :urakka-nimi "EPO MHU Kauhajoki 2023-2028, P"
+                                                 :puutteellisia? true
+                                                 :tila "Tarjoushintoja puuttuu"
+                                                 :tarjoushinnat [{:id 1 :hoitokausi 1 :tarjous-tavoitehinta nil}
+                                                                 {:id 2 :hoitokausi 2 :tarjous-tavoitehinta nil}
+                                                                 {:id 3 :hoitokausi 3 :tarjous-tavoitehinta nil}
+                                                                 {:id 4 :hoitokausi 4 :tarjous-tavoitehinta nil}
+                                                                 {:id 5 :hoitokausi 5 :tarjous-tavoitehinta nil}]}
+                                                {:id 2
+                                                 :urakka "EPO MHU Kokkola 2024-2029, P"
+                                                 :urakka-nimi "EPO MHU Kokkola 2024-2029, P"
+                                                 :puutteellisia? false
+                                                 :tarjoushinnat [{:id 1 :hoitokausi 1 :tarjous-tavoitehinta 3450000}
+                                                                 {:id 2 :hoitokausi 2 :tarjous-tavoitehinta 3520000}
+                                                                 {:id 3 :hoitokausi 3 :tarjous-tavoitehinta 3600000}
+                                                                 {:id 4 :hoitokausi 4 :tarjous-tavoitehinta 3680000}
+                                                                 {:id 5 :hoitokausi 5 :tarjous-tavoitehinta 3750000}]}
+                                                {:id 3
+                                                 :urakka "Ivalon MHU testiurakka (uusi)"
+                                                 :urakka-nimi "Ivalon MHU testiurakka (uusi)"
+                                                 :puutteellisia? true
+                                                 :tila "Tarjoushintoja puuttuu"
+                                                 :tarjoushinnat [{:id 1 :hoitokausi 1 :tarjous-tavoitehinta nil}
+                                                                 {:id 2 :hoitokausi 2 :tarjous-tavoitehinta nil}
+                                                                 {:id 3 :hoitokausi 3 :tarjous-tavoitehinta nil}
+                                                                 {:id 4 :hoitokausi 4 :tarjous-tavoitehinta nil}
+                                                                 {:id 5 :hoitokausi 5 :tarjous-tavoitehinta nil}]}
+                                                {:id 4
+                                                 :urakka "KOPIO POP MHU Suomussalmi 2024-2029"
+                                                 :urakka-nimi "KOPIO POP MHU Suomussalmi 2024-2029"
+                                                 :puutteellisia? true
+                                                 :tila "Tarjoushintoja puuttuu"
+                                                 :tarjoushinnat [{:id 1 :hoitokausi 1 :tarjous-tavoitehinta nil}
+                                                                 {:id 2 :hoitokausi 2 :tarjous-tavoitehinta nil}
+                                                                 {:id 3 :hoitokausi 3 :tarjous-tavoitehinta nil}
+                                                                 {:id 4 :hoitokausi 4 :tarjous-tavoitehinta nil}
+                                                                 {:id 5 :hoitokausi 5 :tarjous-tavoitehinta nil}]}
+                                                {:id 5
+                                                 :urakka "Kemin MHU testiurakka (5. hoitovuosi)"
+                                                 :urakka-nimi "Kemin MHU testiurakka (5. hoitovuosi)"
+                                                 :puutteellisia? false
+                                                 :tarjoushinnat [{:id 1 :hoitokausi 1 :tarjous-tavoitehinta 3100000}
+                                                                 {:id 2 :hoitokausi 2 :tarjous-tavoitehinta 3150000}
+                                                                 {:id 3 :hoitokausi 3 :tarjous-tavoitehinta 3200000}
+                                                                 {:id 4 :hoitokausi 4 :tarjous-tavoitehinta 3250000}
+                                                                 {:id 5 :hoitokausi 5 :tarjous-tavoitehinta 3300000}]}
+                                                {:id 6
+                                                 :urakka "Kittilän MHU 2025-2030"
+                                                 :urakka-nimi "Kittilän MHU 2025-2030"
+                                                 :puutteellisia? true
+                                                 :tila "Tarjoushintoja puuttuu"
+                                                 :tarjoushinnat [{:id 1 :hoitokausi 1 :tarjous-tavoitehinta nil}
+                                                                 {:id 2 :hoitokausi 2 :tarjous-tavoitehinta nil}
+                                                                 {:id 3 :hoitokausi 3 :tarjous-tavoitehinta nil}
+                                                                 {:id 4 :hoitokausi 4 :tarjous-tavoitehinta nil}
+                                                                 {:id 5 :hoitokausi 5 :tarjous-tavoitehinta nil}]}
+                                                {:id 7
+                                                 :urakka "Nummi 26 - liikennevahinkobonuksen kohdistus"
+                                                 :urakka-nimi "Nummi 26 - liikennevahinkobonuksen kohdistus"
+                                                 :puutteellisia? true
+                                                 :tila "Tarjoushintoja puuttuu"
+                                                 :tarjoushinnat [{:id 1 :hoitokausi 1 :tarjous-tavoitehinta nil}
+                                                                 {:id 2 :hoitokausi 2 :tarjous-tavoitehinta nil}
+                                                                 {:id 3 :hoitokausi 3 :tarjous-tavoitehinta nil}
+                                                                 {:id 4 :hoitokausi 4 :tarjous-tavoitehinta nil}
+                                                                 {:id 5 :hoitokausi 5 :tarjous-tavoitehinta nil}]}
+                                                {:id 8
+                                                 :urakka "POP MHU Kajaani 2025-2030"
+                                                 :urakka-nimi "POP MHU Kajaani 2025-2030"
+                                                 :puutteellisia? false
+                                                 :tarjoushinnat [{:id 1 :hoitokausi 1 :tarjous-tavoitehinta 4100000}
+                                                                 {:id 2 :hoitokausi 2 :tarjous-tavoitehinta 4200000}
+                                                                 {:id 3 :hoitokausi 3 :tarjous-tavoitehinta 4300000}
+                                                                 {:id 4 :hoitokausi 4 :tarjous-tavoitehinta 4400000}
+                                                                 {:id 5 :hoitokausi 5 :tarjous-tavoitehinta 4500000}]}
+                                                {:id 9
+                                                 :urakka "POP MHU Suomussalmi 2024-2029"
+                                                 :urakka-nimi "POP MHU Suomussalmi 2024-2029"
+                                                 :puutteellisia? true
+                                                 :tila "Tarjoushintoja puuttuu"
+                                                 :tarjoushinnat [{:id 1 :hoitokausi 1 :tarjous-tavoitehinta nil}
+                                                                 {:id 2 :hoitokausi 2 :tarjous-tavoitehinta nil}
+                                                                 {:id 3 :hoitokausi 3 :tarjous-tavoitehinta nil}
+                                                                 {:id 4 :hoitokausi 4 :tarjous-tavoitehinta nil}
+                                                                 {:id 5 :hoitokausi 5 :tarjous-tavoitehinta nil}]}
+                                                {:id 10
+                                                 :urakka "Pellon MHU testiurakka (3. hoitovuosi)"
+                                                 :urakka-nimi "Pellon MHU testiurakka (3. hoitovuosi)"
+                                                 :puutteellisia? false
+                                                 :tarjoushinnat [{:id 1 :hoitokausi 1 :tarjous-tavoitehinta 2900000}
+                                                                 {:id 2 :hoitokausi 2 :tarjous-tavoitehinta 2950000}
+                                                                 {:id 3 :hoitokausi 3 :tarjous-tavoitehinta 3000000}
+                                                                 {:id 4 :hoitokausi 4 :tarjous-tavoitehinta 3050000}
+                                                                 {:id 5 :hoitokausi 5 :tarjous-tavoitehinta 3100000}]}
+                                                {:id 11
+                                                 :urakka "Raahen MHU 2023-2028"
+                                                 :urakka-nimi "Raahen MHU 2023-2028"
+                                                 :puutteellisia? true
+                                                 :tila "Tarjoushintoja puuttuu"
+                                                 :tarjoushinnat [{:id 1 :hoitokausi 1 :tarjous-tavoitehinta nil}
+                                                                 {:id 2 :hoitokausi 2 :tarjous-tavoitehinta nil}
+                                                                 {:id 3 :hoitokausi 3 :tarjous-tavoitehinta nil}
+                                                                 {:id 4 :hoitokausi 4 :tarjous-tavoitehinta nil}
+                                                                 {:id 5 :hoitokausi 5 :tarjous-tavoitehinta nil}]}
+                                                {:id 12
+                                                 :urakka "Rovaniemen MHU testiurakka (1. hoitovuosi)"
+                                                 :urakka-nimi "Rovaniemen MHU testiurakka (1. hoitovuosi)"
+                                                 :puutteellisia? false
+                                                 :tarjoushinnat [{:id 1 :hoitokausi 1 :tarjous-tavoitehinta 3800000}
+                                                                 {:id 2 :hoitokausi 2 :tarjous-tavoitehinta 3850000}
+                                                                 {:id 3 :hoitokausi 3 :tarjous-tavoitehinta 3900000}
+                                                                 {:id 4 :hoitokausi 4 :tarjous-tavoitehinta 3950000}
+                                                                 {:id 5 :hoitokausi 5 :tarjous-tavoitehinta 4000000}]}
+                                                {:id 13
+                                                 :urakka "Sodankylän MHU 2026-2031"
+                                                 :urakka-nimi "Sodankylän MHU 2026-2031"
+                                                 :puutteellisia? true
+                                                 :tila "Tarjoushintoja puuttuu"
+                                                 :tarjoushinnat [{:id 1 :hoitokausi 1 :tarjous-tavoitehinta nil}
+                                                                 {:id 2 :hoitokausi 2 :tarjous-tavoitehinta nil}
+                                                                 {:id 3 :hoitokausi 3 :tarjous-tavoitehinta nil}
+                                                                 {:id 4 :hoitokausi 4 :tarjous-tavoitehinta nil}
+                                                                 {:id 5 :hoitokausi 5 :tarjous-tavoitehinta nil}]}
+                                                {:id 14
+                                                 :urakka "Tampereen MHU 2022-2026"
+                                                 :urakka-nimi "Tampereen MHU 2022-2026"
+                                                 :puutteellisia? true
+                                                 :tila "Tarjoushintoja puuttuu"
+                                                 :tarjoushinnat [{:id 1 :hoitokausi 1 :tarjous-tavoitehinta nil}
+                                                                 {:id 2 :hoitokausi 2 :tarjous-tavoitehinta nil}
+                                                                 {:id 3 :hoitokausi 3 :tarjous-tavoitehinta nil}
+                                                                 {:id 4 :hoitokausi 4 :tarjous-tavoitehinta nil}
+                                                                 {:id 5 :hoitokausi 5 :tarjous-tavoitehinta nil}]}
+                                                {:rivityyppi :otsikko
+                                                 :teksti "Päättyneet urakat"}
+                                                {:id 15
+                                                 :urakka "Iin MHU 2021-2026"
+                                                 :urakka-nimi "Iin MHU 2021-2026"
+                                                 :puutteellisia? false
+                                                 :tarjoushinnat [{:id 1 :hoitokausi 1 :tarjous-tavoitehinta 2750000}
+                                                                 {:id 2 :hoitokausi 2 :tarjous-tavoitehinta 2800000}
+                                                                 {:id 3 :hoitokausi 3 :tarjous-tavoitehinta 2850000}
+                                                                 {:id 4 :hoitokausi 4 :tarjous-tavoitehinta 2900000}
+                                                                 {:id 5 :hoitokausi 5 :tarjous-tavoitehinta 2950000}]}
+                                                {:id 16
+                                                 :urakka "Kittilän MHU 2019-2024"
+                                                 :urakka-nimi "Kittilän MHU 2019-2024"
+                                                 :puutteellisia? true
+                                                 :tila "Tarjoushintoja puuttuu"
+                                                 :tarjoushinnat [{:id 1 :hoitokausi 1 :tarjous-tavoitehinta nil}
+                                                                 {:id 2 :hoitokausi 2 :tarjous-tavoitehinta nil}
+                                                                 {:id 3 :hoitokausi 3 :tarjous-tavoitehinta nil}
+                                                                 {:id 4 :hoitokausi 4 :tarjous-tavoitehinta nil}
+                                                                 {:id 5 :hoitokausi 5 :tarjous-tavoitehinta nil}]}
+                                                {:id 17
+                                                 :urakka "Oulun MHU 2019-2024"
+                                                 :urakka-nimi "Oulun MHU 2019-2024"
+                                                 :puutteellisia? true
+                                                 :tila "Tarjoushintoja puuttuu"
+                                                 :tarjoushinnat [{:id 1 :hoitokausi 1 :tarjous-tavoitehinta nil}
+                                                                 {:id 2 :hoitokausi 2 :tarjous-tavoitehinta nil}
+                                                                 {:id 3 :hoitokausi 3 :tarjous-tavoitehinta nil}
+                                                                 {:id 4 :hoitokausi 4 :tarjous-tavoitehinta nil}
+                                                                 {:id 5 :hoitokausi 5 :tarjous-tavoitehinta nil}]}
+                                                {:id 18
+                                                 :urakka "UUD Raasepori MHU 2021- 2026, P"
+                                                 :urakka-nimi "UUD Raasepori MHU 2021- 2026, P"
+                                                 :puutteellisia? true
+                                                 :tila "Tarjoushintoja puuttuu"
+                                                 :tarjoushinnat [{:id 1 :hoitokausi 1 :tarjous-tavoitehinta nil}
+                                                                 {:id 2 :hoitokausi 2 :tarjous-tavoitehinta nil}
+                                                                 {:id 3 :hoitokausi 3 :tarjous-tavoitehinta nil}
+                                                                 {:id 4 :hoitokausi 4 :tarjous-tavoitehinta nil}
+                                                                 {:id 5 :hoitokausi 5 :tarjous-tavoitehinta nil}]}
+                                                ]}}]}]}]}

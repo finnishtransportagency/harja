@@ -1,0 +1,20 @@
+@import (reference) "muuttujat";
+
+.ui-koodi {
+  margin: 0;
+  padding: var(--ui-vali, @ui-vali-pieni);
+  max-width: 100%;
+  max-height: @ui-koodi-enimmaiskorkeus;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  border-radius: @ui-reunasade-pieni;
+  background: var(--ui-pinta, @gray240);
+  color: var(--ui-pinta-teksti, @gray25);
+  font-size: 0.8rem;
+  line-height: 1.5;
+
+  code {
+    font-family: monospace;
+  }
+}

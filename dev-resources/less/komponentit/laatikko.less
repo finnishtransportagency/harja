@@ -1,0 +1,20 @@
+@import (reference) "muuttujat";
+
+.ui-laatikko {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-vali);
+  box-sizing: border-box;
+  width: var(--ui-leveys);
+  max-width: 100%;
+  padding: var(--ui-vali);
+  border: @ui-reunaleveys-suhteellinen solid var(--ui-reuna-vari);
+  background: var(--ui-pinta);
+  color: var(--ui-pinta-teksti);
+}
+
+.ui-laatikko.ui-reuna-ei,
+.ui-laatikko.ui-reuna-neutraali {
+  border-width: 0;
+  --ui-reuna-vari: transparent;
+}
