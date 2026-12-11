@@ -54,6 +54,14 @@
   (is (= #{:sailio :pino :vaaka :laatikko :osio :ruudukko :kortti :rivi :panel}
         (set (map :id (filter #(= :layout (:ryhma %)) rekisteri/komponentit))))))
 
+(deftest sisaltokomponentit-nakyvat-layoutin-jalkeen
+  (let [ryhmat (rekisteri/ryhmittele)
+        sisalto (second ryhmat)]
+    (is (= :layout (:id (first ryhmat))))
+    (is (= [:sisalto "Sisältö"] [(:id sisalto) (:nimi sisalto)]))
+    (is (= #{:tekstirooli :koodi :puu :tietolista :ikoni-ja-teksti}
+           (set (map :id (:komponentit sisalto)))))))
+
 (deftest hae-palauttaa-nil-tuntemattomalle-idlle
   (is (= :nappi (:id (rekisteri/hae :nappi))))
   (is (nil? (rekisteri/hae :ei-ole))))

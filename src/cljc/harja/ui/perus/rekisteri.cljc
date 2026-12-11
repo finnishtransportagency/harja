@@ -50,6 +50,7 @@
 (def ryhmat
   "Navigaation ryhmät esitysjärjestyksessä."
   [{:id :layout :nimi "Layout"}
+   {:id :sisalto :nimi "Sisältö"}
    {:id :alasvedot :nimi "Alasvedot"}
    {:id :toiminnot :nimi "Toiminnot"}
    {:id :lomakkeet :nimi "Lomakkeet"}
@@ -154,7 +155,7 @@
                 :asetukset {:tyyppi :map :pakollinen? false :oletus {} :kuvaus "Optiot: :disabled ja :disabloi-tulevat-hoitokaudet?."}}}
    {:id :ikoni-ja-teksti
     :nimi "Ikoni ja teksti"
-    :ryhma :toiminnot
+    :ryhma :sisalto
     :luonne :shared-komponentti
     :rooli :sisalto
     :suositus :kaytossa
@@ -562,7 +563,7 @@
                 :luokka {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "Lisäluokka."}}}
    {:id :tekstirooli
     :nimi "Tekstirooli"
-    :ryhma :lomakkeet
+    :ryhma :sisalto
     :luonne :shared-komponentti
     :rooli :sisalto
     :suositus :uuteen-ui
@@ -583,7 +584,7 @@
                 :luokka {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "Lisäluokka juurielementille."}}}
    {:id :koodi
     :nimi "Koodi"
-    :ryhma :lomakkeet
+    :ryhma :sisalto
     :luonne :shared-komponentti
     :rooli :sisalto
     :suositus :uuteen-ui
@@ -599,7 +600,7 @@
                 :luokka {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "Lisäluokka juurielementille."}}}
    {:id :puu
     :nimi "Puu"
-    :ryhma :lomakkeet
+    :ryhma :sisalto
     :luonne :shared-komponentti
     :rooli :sisalto
     :suositus :uuteen-ui
@@ -1175,7 +1176,7 @@
                 :rivit {:tyyppi :vektori :pakollinen? false :oletus nil :kuvaus "Rivit datana: vektori [otsikko arvo] -pareja. Vain simulaattorille."}}}
    {:id :tietolista
     :nimi "Tietolista"
-    :ryhma :lomakkeet
+    :ryhma :sisalto
     :luonne :shared-komponentti
     :rooli :sisalto
     :suositus :uuteen-ui
