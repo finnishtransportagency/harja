@@ -23,7 +23,8 @@
             [harja.palvelin.palvelut.valikatselmus.paatos-apurit :as paatos-apurit]
             [harja.kyselyt.uusi-kustannussuunnitelma-kyselyt :as uusi-kust-kyselyt]
             [harja.palvelin.palvelut.suunnittelu.tarjous-palvelu :as tarjous-palvelu]
-            [harja.palvelin.palvelut.suunnittelu.uusi-kustannussuunnitelma-palvelu :as kust-palvelu]))
+            [harja.palvelin.palvelut.suunnittelu.uusi-kustannussuunnitelma-palvelu :as kust-palvelu]
+            [harja.palvelin.palvelut.muutos.muutos-palvelu :as muutos-palvelu]))
 
 (defn jarjestelma-fixture [testit]
   (alter-var-root #'jarjestelma
@@ -47,6 +48,9 @@
           :uusi-kustannussuunnitelma (component/using
                                        (kust-palvelu/->UusiKustannussuunnitelmaPalvelu)
                                        [:http-palvelin :db])
+          :muutokset (component/using
+                       (muutos-palvelu/->Muutos {:kehitysmoodi true})
+                       [:http-palvelin :db])
           :tarjous (component/using
                      (tarjous-palvelu/->Tarjous)
                      [:http-palvelin :db])))))
@@ -326,6 +330,43 @@
     ;; Hankinnat yhteensä
     (is (= (* 4 summa) (:hankinnat_hoitokausi_yht purettu)))
     (is (= (* 4 summa) (:hankinnat_val_aika_yht purettu)))))
+
+(deftest pysyvat-muutokset-eivat-vaikuta-laskutettaviin-summiin
+  (let [hk-alkupvm "2026-10-01"
+        hk-loppupvm "2027-09-30"
+        lokakuu-alkupvm "2026-10-01"
+        lokakuu-loppupvm "2026-10-31"
+        urakka-id (hae-kajaanin-maanteiden-hoitourakan-2025-2030-id)
+        pysyva-muutos 11000M
+        hoitokausi [(pvm/luo-pvm 2026 9 1) (pvm/luo-pvm 2027 8 30)]
+        tehtava-id (hae-tehtavan-id-nimella "Runkopuiden poisto")
+        toimenpideinstanssi-id (hae-toimenpideinstanssi-id-nimella "POP MHU Kajaani 2025-2030 Liikenneympäristön hoito TP")
+        _ (kutsu-palvelua (:http-palvelin jarjestelma)
+            :tallenna-muutos
+            +kayttaja-jvh+
+            {:urakka-id urakka-id
+             :valittu-hoitokausi hoitokausi
+             :muutos {:tyyppi "pysyva"
+                      :nimi "Laskutusyhteenvedon regressiotesti"
+                      :syy "Laskutusyhteenvedon regressiotesti"
+                      :voimassa_alkaen (pvm/luo-pvm 2026 9 15)
+                      :tehtavat_ja_maarat [{:tehtava tehtava-id
+                                             :maaramuutos 1
+                                             :hoitokauden_alkuvuosi 2026}]
+                      :kustannusvaikutukset [{:summa pysyva-muutos
+                                               :toimenpideinstanssi toimenpideinstanssi-id
+                                               :kustannuslaji "hankintakustannukset"
+                                               :hoitokauden_alkuvuosi 2026}]
+                      :alityyppi :poikkeama}})
+        raportti (q-map (format "select * from ly_raportti_tyomaakokous('%s'::DATE, '%s'::DATE, '%s'::DATE, '%s'::DATE, %s)"
+                          hk-alkupvm hk-loppupvm lokakuu-alkupvm lokakuu-loppupvm urakka-id))
+        tulos (pura-tyomaaraportti-mapiksi (first raportti))]
+    (is (= pysyva-muutos (:pysyvat_muutokset_hoitokausi_yht tulos)))
+    (is (= pysyva-muutos (:pysyvat_muutokset_val_aika_yht tulos)))
+    (is (= 0.0M (:tavhin_hoitokausi_yht tulos)))
+    (is (= 0.0M (:tavhin_val_aika_yht tulos)))
+    (is (= 0.0M (:laskutettavaa_kaikki_yht tulos)))
+    (is (= 0.0M (:laskutettavaa_kaikki_val_aika tulos)))))
 
 (deftest tavoitehinta-toimii-mhu19-urakalle
   (let [hk_alkupvm "2019-10-01"
