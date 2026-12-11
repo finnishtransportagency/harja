@@ -86,7 +86,7 @@
     :ryhma :alasvedot
     :luonne :shared-komponentti
     :rooli :syote
-    :suositus :ei-suositusta
+    :suositus :kaytossa
     :legacy-paatos :aktiivinen
     :korvaa ["perus/valintaryhma" "kentat/tee-kentta :valinta"]
     :slotit #{:arvo :vaihtoehdot}

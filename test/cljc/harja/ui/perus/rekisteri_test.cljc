@@ -241,8 +241,8 @@
       (is (seq (virheet (assoc viesti :yhteiset-variantit [:info])))))))
 
 (deftest pudotusvalikon-suositus-on-yksiselitteinen
-  (testing "keskeneräistä liviä ei suositella ennen saavutettavuusviipaletta"
-    (is (= :ei-suositusta (:suositus (rekisteri/hae :livi-pudotusvalikko))))
+  (testing "livi-pudotusvalikko on suositeltu yksivalinta ja käytössä"
+    (is (= :kaytossa (:suositus (rekisteri/hae :livi-pudotusvalikko))))
     (is (= :aktiivinen (rekisteri/legacy-paatos (rekisteri/hae :livi-pudotusvalikko))))
     (is (nil? (rekisteri/hae :valintaryhma)))
     (is (= #{"perus/valintaryhma" "kentat/tee-kentta :valinta"}
@@ -271,7 +271,7 @@
 
 (deftest tuotannon-aktiiviset-komponentit-erotetaan-avoimista
   (is (contains? rekisteri/suositukset :kaytossa))
-  (is (= #{:livi-pudotusvalikko :dropdown :dropdown-panel}
+  (is (= #{:dropdown :dropdown-panel}
         (set (map :id (filter #(= :ei-suositusta (:suositus %))
                        rekisteri/komponentit)))))
   (doseq [id [:nappi :perusgrid :muokkausgrid :modal :ajax-loader :info-laatikko]]
