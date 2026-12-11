@@ -136,9 +136,11 @@
         ;; Välikatselmuksessa käytetyt Hankintakustannukset ovat eri asia kuin Kustannusten Seurannan Hankintakustannukset/Suunnitellut Hankinnat.
         ;; Välikatselmuksessa Hankintakustannuksiin lisätään toteutuneet Rahavaraukset.
         muutokset-toteutunut (or (get-in yhteenvedon-tiedot [:kustannukset :muutokset-toteutunut]) 0)
+        siirrot-edelliselta-vuodelta (or (get-in yhteenvedon-tiedot [:kustannukset :siirto :siirto-toteutunut]) 0)
         hankintakustannukset (or
                                (+ (get-in yhteenvedon-tiedot [:kustannukset :hankintakustannukset-toteutunut])
-                                 (get-in yhteenvedon-tiedot [:kustannukset :rahavaraukset-toteutunut]))
+                                 (get-in yhteenvedon-tiedot [:kustannukset :rahavaraukset-toteutunut])
+                                 siirrot-edelliselta-vuodelta)
                                0)
         erillishankinnat (or (get-in yhteenvedon-tiedot [:kustannukset :erillishankinnat-toteutunut]) 0)
         johto-ja-hallintokorvaus (or (get-in yhteenvedon-tiedot [:kustannukset :johto-ja-hallintokorvaus-toteutunut]) 0)
@@ -151,7 +153,7 @@
         johto-ja-hallintokorvaus (+ johto-ja-hallintokorvaus jjh-muutokset)
         hoidonjohtopalkkio (or (get-in yhteenvedon-tiedot [:kustannukset :hoidonjohdonpalkkio-toteutunut]) 0)
         muut-kulut (or (get-in yhteenvedon-tiedot [:kustannukset :muukulu-tavoitehintainen-toteutunut]) 0)
-        siirrot-edelliselta-vuodelta (or (get-in yhteenvedon-tiedot [:kustannukset :siirto :siirto-toteutunut]) 0)
+
         toteuma-yht (or (get-in yhteenvedon-tiedot [:kustannukset-yhteensa :yht-toteutunut-summa]) 0)
 
         ;; Alitukset ja ylitykset
@@ -217,6 +219,11 @@
       [:span "Hankintakustannukset"]
       [:span (fmt/euro-opt false hankintakustannukset)]]
 
+     (when (not= siirrot-edelliselta-vuodelta 0)
+       [:div.flex-row.summa-rivi
+        [:span.sisennys "• Siirto edelliseltä vuodelta"]
+        [:span (fmt/euro-opt false siirrot-edelliselta-vuodelta)]])
+
      [:div.flex-row.summa-rivi
       [:span "Erillishankinnat"]
       [:span (fmt/euro-opt false erillishankinnat)]]
@@ -243,11 +250,6 @@
        [:div.flex-row.summa-rivi
         [:span "Muut kulut"]
         [:span (fmt/euro-opt false muut-kulut)]])
-
-     (when (not= siirrot-edelliselta-vuodelta 0)
-       [:div.flex-row.summa-rivi
-        [:span "Siirto edelliseltä vuodelta"]
-        [:span (fmt/euro-opt false siirrot-edelliselta-vuodelta)]])
 
      [:hr]
 
