@@ -764,8 +764,7 @@
         raportin-rivi (first (filter #(and (vector? %) (= "2025-2026" (first %)))
                                (nth raportin-taulukko 3)))
         odotetut-hankintakustannukset (+ (or (:hankintakustannukset-toteutunut kustannukset) 0)
-                                        (or (:rahavaraukset-toteutunut kustannukset) 0)
-                                        (or (:siirto-toteutunut kustannukset) 0))
+                                        (or (:rahavaraukset-toteutunut kustannukset) 0))
         odotetut-muut-kulut (or (:muukulu-tavoitehintainen-toteutunut kustannukset) 0)]
     (testing "10 000 euron tavoitehinnan oikaisu ja päätös ovat käytössä"
       (is (= tavoitehinnan-oikaissun-summa (:summa tavoitehinnan-oikaisu)))
@@ -785,8 +784,9 @@
         (is (> edellisen-vuoden-hankintakustannukset oikaistu-tavoitehinta))
         (is (= siirto (- edellisen-vuoden-hankintakustannukset (:kattohinta kattohinnan-ylityspaatos))))))
     (testing "edellisen hoitovuoden kattohinnan ylityksen siirto haetaan kustannuksiksi"
-      (is (= siirto (:siirto-toteutunut kustannukset))))
+      (is (= siirto (get-in kustannukset [:siirto :siirto-toteutunut]))))
     (testing "Siirto sisältyy vastaanottotarkastusraportin hankintakustannuksiin"
+      (is (>= (:hankintakustannukset-toteutunut kustannukset) siirto))
       (is (= odotetut-hankintakustannukset (second raportin-rivi))))
     (testing "Siirto ei sisälly vastaanottotarkastusraportin muut kulut osioon"
       (is (= odotetut-muut-kulut (nth raportin-rivi 6))))))
