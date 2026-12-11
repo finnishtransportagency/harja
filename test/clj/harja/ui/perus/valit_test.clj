@@ -162,6 +162,14 @@
                   (= "100%" (get (:ilmoitukset %) "max-width")))
           (saannot-valitsimelle valitsin)))))
 
+(deftest kortin-otsikon-ja-kuvauksen-vali-kuuluu-vanhemmalle
+  (let [otsake (apply merge (map :ilmoitukset (saannot-valitsimelle ".ui-kortti-otsake-sisalto")))
+        kuvaus (apply merge (map :ilmoitukset (saannot-valitsimelle ".ui-kortti-kuvaus")))]
+    (is (= "flex" (get otsake "display")))
+    (is (= "column" (get otsake "flex-direction")))
+    (is (= "@ui-vali-minimi" (get otsake "gap")))
+    (is (empty? (filter ulkomarginaali? kuvaus)))))
+
 (deftest kortti-ei-rajota-ulkoista-sisaltoa
   (is (some #(= "visible" (get (:ilmoitukset %) "overflow"))
         (saannot-valitsimelle ".ui-kortti"))))

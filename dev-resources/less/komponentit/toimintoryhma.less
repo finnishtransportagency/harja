@@ -1,7 +1,10 @@
 @import (reference) "muuttujat";
 
+// Säilyttää pilottinäkymien painikkeiden nykyisen välin.
+@ui-toimintoryhma-vali: @valistys-12;
+
 .ui-toimintoryhma {
   display: flex;
   flex-wrap: wrap;
-  gap: @valistys-12;
+  gap: @ui-toimintoryhma-vali;
 }
