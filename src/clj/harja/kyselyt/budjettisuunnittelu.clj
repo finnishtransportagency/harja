@@ -12,7 +12,11 @@
   paivita-urakka-tavoite-indeksille! tallenna-budjettitavoite<! paivita-budjettitavoite<!
   paivita-yksikkohintaiset-tyot-indeksille! hae-urakoiden-tarjoushinnat paivita-tarjoushinta<! lisaa-tarjoushinta<!
   hae-kiinteat-kustannukset hae-arvioidut-kustannukset hae-johto-ja-hallintokorvauksen-tehtavaryhma
-  hae-johto-ja-hallintokorvauksen-toimenpide johto-ja-hallintokorvaukset-analytiikan-kustannustensuunnitteluun)
+  hae-johto-ja-hallintokorvauksen-toimenpide johto-ja-hallintokorvaukset-analytiikan-kustannustensuunnitteluun
+  vahvista-tai-kumoa-indeksikorjaukset-jh-korvauksille! merkitse-urakan-tavoitteiden-indeksikorjaukset-vahvistetuksi!
+  hae-suunnitelman-osan-tila-hoitovuodelle vahvista-suunnitelman-osa-hoitovuodelle
+  kumoa-suunnitelman-osan-vahvistus-hoitovuodelle hae-johto-ja-hallintokorvaukset hae-omat-johto-ja-hallintokorvaukset
+  hae-urakan-omat-jh-toimenkuvat lisaa-oma-johto-ja-hallintokorvaus-toimenkuva<!)
 
 (defn redusoi-suunnitelutilat
   [tilat tila]
