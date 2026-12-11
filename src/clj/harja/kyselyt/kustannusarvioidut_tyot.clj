@@ -6,4 +6,5 @@
 
 (declare merkitse-maksuerat-likaisiksi! hae-rahavarauskustannus
   hae-tavoitehinnan-ulkopuolisen-rahavarauksen-toimenpideinstanssi
-  merkitse-kustannussuunnitelmat-likaisiksi!)
+  merkitse-kustannussuunnitelmat-likaisiksi! hae-urakan-suunnitellut-tavoitehinnan-ulkopuoliset-rahavaraukset
+  hae-tavoitehinnan-ulkopuolinen-rahavarauskustannus)
