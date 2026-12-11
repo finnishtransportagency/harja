@@ -21,7 +21,8 @@
             [harja.kyselyt.uusi-kustannussuunnitelma-kyselyt :as uusi-kust-kyselyt]
             [harja.palvelin.palvelut.suunnittelu.tarjous-palvelu :as tarjous-palvelu]
             [harja.palvelin.palvelut.suunnittelu.uusi-kustannussuunnitelma-palvelu :as kust-palvelu]
-            [harja.palvelin.raportointi.raportit.laskutusyhteenveto-tuotekohtainen :as tuotekohtainen]))
+            [harja.palvelin.raportointi.raportit.laskutusyhteenveto-tuotekohtainen :as tuotekohtainen]
+            [harja.palvelin.raportointi.raportit.laskutusyhteenveto-taulukko-tuotekohtainen :as tuotekohtaisen-taulukon-apurit]))
 
 (defn jarjestelma-fixture [testit]
   (alter-var-root #'jarjestelma
@@ -672,3 +673,35 @@
     ;; Koska sakkoja on tuhat, pitäisi olla 1000 - 1234 (me syötettiin 1234e)
     (is (= (:kaikki_laskutettu purettu) 234.0M) "Kaikki pitäisi olla sanktion & bonusten verran")
     (is (= (:kaikki_laskutetaan purettu) 234.0M))) "Kaikki pitäisi olla sanktion & bonusten verran")
+
+
+(deftest siirrot-taulukko-nayttaa-edellisen-vuoden-siirron
+  (let [taulukko (tuotekohtaisen-taulukon-apurit/taulukko-tuotekohtainen
+                   {:data {:hk_valikatselmus_siirrot_ed_vuodelta 123M
+                           :hk_siirrot_ed_vuodelta_val_aika_yht 45M}
+                    :otsikko "Siirrot"
+                    :laskutettu-teksti "Hoitovuoden alusta"
+                    :laskutetaan-teksti "Kuukausi"
+                    :kyseessa-kk-vali? true}
+                   2026 2025)
+        rivit (nth taulukko 3)]
+    (is (= 1 (count rivit)))
+    (is (= "Siirto edelliseltä vuodelta" (get-in rivit [0 0 1 :arvo])))
+    (is (= 123M (get-in rivit [0 1 1 :arvo])))
+    (is (= 45M (get-in rivit [0 2 1 :arvo])))))
+
+
+(deftest tuotekohtainen-raportti-sisaltaa-siirrot-taulukon
+  (let [urakka-id (hae-urakan-id-nimella "Iin MHU 2021-2026")
+        raportti (tuotekohtainen/suorita (:db jarjestelma) +kayttaja-jvh+
+                   {:urakka-id urakka-id
+                    :urakkatyyppi :teiden-hoito
+                    :alkupvm (pvm/->pvm "01.10.2025")
+                    :loppupvm (pvm/->pvm "30.09.2026")})
+        siirrot-taulukot (filter #(and (vector? %)
+                                    (= :taulukko (first %))
+                                    (= "Siirrot" (get-in % [2 0 :otsikko])))
+                          (tree-seq coll? seq raportti))]
+    (is (= 1 (count siirrot-taulukot)))
+    (is (= "Siirto edelliseltä vuodelta"
+          (get-in (first siirrot-taulukot) [3 0 0 1 :arvo])))))

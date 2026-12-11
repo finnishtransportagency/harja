@@ -151,6 +151,7 @@
                                :laskutettu-teksti laskutettu-teksti
                                :laskutetaan-teksti laskutetaan-teksti
                                :kyseessa-kk-vali? kyseessa-kk-vali?
+                               :kyseessa-hoitokausi-vali? kyseessa-hoitokausi-vali?
                                :tavoitehintainen? true
                                :hoitokauden-alkuvuosi hoitokauden-alkuvuosi
                                :urakan-alkuvuosi urakan-alkuvuosi})

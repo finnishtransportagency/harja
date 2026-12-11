@@ -39,6 +39,11 @@
     :avain_yht :korvausinv_val_aika_yht
     :avain_hoitokausi :korvausinv_hoitokausi_yht}
 
+   {:lihavoi? false
+    :otsikko "Siirto edelliseltä vuodelta"
+    :avain_yht :hk_siirrot_ed_vuodelta_val_aika_yht
+    :avain_hoitokausi :hk_valikatselmus_siirrot_ed_vuodelta}
+
    {:lihavoi? true
     :yhteensa? true
     :otsikko "Yhteensä"
@@ -264,7 +269,7 @@
 
 (defn taulukko-tyomaakokous
   [{:keys [data otsikko laskutettu-teksti laskutetaan-teksti
-           kyseessa-kk-vali? sheet-nimi tavoitehintainen?
+           kyseessa-kk-vali? kyseessa-hoitokausi-vali? sheet-nimi tavoitehintainen?
            hoitokauden-alkuvuosi urakan-alkuvuosi]}]
   (let [rahavaraukset-nimet (konversio/pgarray->vector (:rahavaraus_nimet data))
         rahavaraukset-val-aika (konversio/pgarray->vector (:val_aika_yht_array data))

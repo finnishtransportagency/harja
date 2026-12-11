@@ -844,8 +844,14 @@ UNION ALL
         oikaisujen-summa (apply + (map :budjetoitu_summa oikaisut))]
     (is (= oikaisujen-summa oikaisujen-summa))))
 
+;; Poistaa testin lisäämät päätösrivit, jotta testit eivät vaikuta toisiinsa tai seuraaviin ajoihin
+(defn- poista-testin-paatos! [taulu hoitokauden-alkuvuosi]
+  (u (format "DELETE FROM %s WHERE urakkaid = %s AND hoitokauden_alkuvuosi = %s AND luoja = %s"
+       taulu (:urakka oulumhu-parametrit) (- hoitokauden-alkuvuosi 1) (:id +kayttaja-jvh+))))
+
 ;; Bonusten siirto seuraavalle vuodelle
 (deftest tavoitehinnan-alituksen-siirto-test-toimii
+  (try
   (let [;; Voit huomata, että kustannukset haetaan vuodelle 20 ja siirto laitetaan vuodelle 19. Siirto vaikuttaa siis
         ;; tulevaisuuteen ja näin tulee toimia.
         hoitokauden-alkuvuosi 2020
@@ -867,10 +873,38 @@ UNION ALL
                tavoitepalkkio tavoitepalkkion_maksuprosentti kulu_id (:id +kayttaja-jvh+)))
 
         vastaus (hae-kustannukset (merge oulumhu-parametrit {:hoitokauden-alkuvuosi hoitokauden-alkuvuosi}))
-        siirrot (filter #(when (= "siirto" (:paaryhma %)) true) vastaus)
+        siirrot (filter #(= "siirto" (:toimenpideryhma %)) vastaus)
         siirtojen-summa (apply + (map :toteutunut_summa siirrot))]
+    ;; Siirrot kuuluvat hankintakustannuksiin
+    (is (seq siirrot))
+    (is (every? #(= "hankintakustannukset" (:paaryhma %)) siirrot))
     ;; Kustannusten seurannan kautta haettaessa siirtosumma näytetään negatiivisena, koska se pienentää toteutumia
-    (is (= (* -1 siirtojen-summa) siirron_maara))))
+    (is (= (* -1 siirtojen-summa) siirron_maara)))
+    (finally (poista-testin-paatos! "paatos_tavoitehinta_alitus" 2020))))
+
+;; Kattohinnan ylityksen siirto seuraavalle vuodelle
+(deftest kattohinnan-ylityksen-siirto-test-toimii
+  (try
+  (let [hoitokauden-alkuvuosi 2021
+        siirrettava-maara 60000M
+        kattohinta 2000000M
+        toteutuneet-kustannukset 2100000M
+        ylityksen-maara 100000M
+
+        ;; Kattohinnan ylitys kirjataan edelliselle hoitovuodelle, jolloin siirto näkyy seuraavalla vuodella
+        _ (u (format "INSERT INTO paatos_kattohinta
+                  (urakkaid, hoitokauden_alkuvuosi, kattohinta, toteutuneet_kustannukset, ylityksen_maara, siirrettava_maara, luotu, luoja) VALUES
+                  (%s, %s, %s, %s, %s, %s, NOW(), %s );"
+               (:urakka oulumhu-parametrit) (- hoitokauden-alkuvuosi 1) kattohinta toteutuneet-kustannukset ylityksen-maara siirrettava-maara (:id +kayttaja-jvh+)))
+
+        vastaus (hae-kustannukset (merge oulumhu-parametrit {:hoitokauden-alkuvuosi hoitokauden-alkuvuosi}))
+        siirrot (filter #(= "siirto" (:toimenpideryhma %)) vastaus)
+        siirtojen-summa (apply + (map :toteutunut_summa siirrot))]
+    (is (seq siirrot))
+    (is (every? #(= "hankintakustannukset" (:paaryhma %)) siirrot))
+    ;; Kattohinnan ylitys on kustannus, joten siirtosumma on positiivinen
+    (is (= siirtojen-summa siirrettava-maara)))
+    (finally (poista-testin-paatos! "paatos_kattohinta" 2021))))
 
 ;; Testataan, että backendistä voidaan kutsua excelin luontia ja excel ladataan.
 ;; Excelin sisältöä ei valitoida

@@ -205,6 +205,8 @@
         hoitokausi (pvm/paivamaaran-hoitokausi alkupvm)
         hoitokauden-alkuvuosi (pvm/vuosi (first hoitokausi))
         valikatselmus-siirrot-ed-vuodelta (budjetti-q/hae-valikatselmus-siirrot-ed-vuodelta db {:urakka urakka-id :alkupvm (first hoitokausi)})
+        siirrot-valittu-aika (when (and (= (pvm/paiva alkupvm) 1) (= (pvm/kuukausi alkupvm) 10))
+                               valikatselmus-siirrot-ed-vuodelta)
         kustannussuunnitelma-vahvistettu? (suunnitelma-q/kustannussuunnitelma-vahvistettu? db urakka-id hoitokauden-alkuvuosi)
 
         urakoiden-parametrit (mapv #(assoc parametrit
@@ -225,8 +227,12 @@
         perusluku (when urakka-id (:perusluku (ffirst laskutusyhteenvedot)))
         indeksikertoimet (when urakka-id (bs/hae-urakan-indeksikertoimet db user {:urakka-id urakka-id}))
         tiedot-tuotteittain (fmap #(group-by :nimi %) laskutusyhteenvedot)
+        siirrot-rivi {:nimi "Siirrot"
+                      :hk_valikatselmus_siirrot_ed_vuodelta valikatselmus-siirrot-ed-vuodelta
+                      :hk_siirrot_ed_vuodelta_val_aika_yht siirrot-valittu-aika}
+        laskutusyhteenvedot (cond-> laskutusyhteenvedot
+                              (seq laskutusyhteenvedot) (update 0 conj siirrot-rivi))
         kaikki-tuotteittain (apply merge-with concat tiedot-tuotteittain)
-
         kaikki-tuotteittain-summattuna (when kaikki-tuotteittain
                                          (fmap #(apply merge-with (fnil + 0 0)
                                                   (map (fn [rivi]
@@ -259,7 +265,8 @@
                  ["Päällysteiden paikkaus" "pääl"]
                  ["MHU Ylläpito" "yllä"]
                  ["MHU hoidon johto" "johto"]
-                 ["MHU Korvausinvestointi" "korv"]]
+                 ["MHU Korvausinvestointi" "korv"]
+                 ["Siirrot" "siirrot"]]
 
         ;; Etsitään otsikon indeksi Toimenpideinstanssin nimen osan peruteella
         etsi-indeksi (fn [otsikon-osa rivit]

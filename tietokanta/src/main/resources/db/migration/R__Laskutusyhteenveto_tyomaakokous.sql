@@ -52,6 +52,7 @@ CREATE TYPE LY_RAPORTTI_TYOMAAKOKOUS_TULOS AS
     tavoitehinta_oikaisu_summa                       NUMERIC,
     -- Valikatselmuksesta siirretyt kulut edelliseltä vuodelta
     hk_valikatselmus_siirrot_ed_vuodelta             NUMERIC,
+    hk_siirrot_ed_vuodelta_val_aika_yht              NUMERIC,
     budjettia_jaljella                               NUMERIC,
     lisatyo_talvihoito_hoitokausi_yht                NUMERIC,
     lisatyo_talvihoito_val_aika_yht                  NUMERIC,
@@ -289,6 +290,7 @@ DECLARE
     tavoitehinta_on_oikaistu              BOOLEAN;
     -- Valikatselmuksesta siirretyt kulut edelliseltä vuodelta
     hk_valikatselmus_siirrot_ed_vuodelta  NUMERIC;
+    hk_siirrot_ed_vuodelta_val_aika_yht   NUMERIC;
     budjettia_jaljella                    NUMERIC;
     urakan_tiedot                         RECORD;
 
@@ -423,6 +425,7 @@ BEGIN
     -- Tavoitehinnan alittamisesta.
     -- Tässä summataan siirretyt kulut yhteen ja ne otetaan huomioon jäljelläolevassa budjetissa alempana
     hk_valikatselmus_siirrot_ed_vuodelta := 0.0;
+    hk_siirrot_ed_vuodelta_val_aika_yht := 0.0;
     hk_valikatselmus_siirrot_ed_vuodelta := hk_valikatselmus_siirrot_ed_vuodelta +
     (SELECT COALESCE(SUM(x.siirto), 0)
     FROM (SELECT COALESCE(SUM(pta.siirron_maara) * -1, 0) as siirto
@@ -1015,11 +1018,16 @@ BEGIN
     hankinnat_hoitokausi_yht := 0.0;
     hankinnat_hoitokausi_yht :=
             hankinnat_hoitokausi_yht + talvihoito_hoitokausi_yht + lyh_hoitokausi_yht + sora_hoitokausi_yht +
-            paallyste_hoitokausi_yht + yllapito_hoitokausi_yht + korvausinv_hoitokausi_yht;
+            paallyste_hoitokausi_yht + yllapito_hoitokausi_yht + korvausinv_hoitokausi_yht + hk_valikatselmus_siirrot_ed_vuodelta;
     hankinnat_val_aika_yht := 0.0;
     hankinnat_val_aika_yht :=
             hankinnat_val_aika_yht + talvihoito_val_aika_yht + lyh_val_aika_yht + sora_val_aika_yht +
             paallyste_val_aika_yht + yllapito_val_aika_yht + korvausinv_val_aika_yht;
+
+    IF aikavali_alkupvm = hk_alkupvm THEN
+        hankinnat_val_aika_yht := hankinnat_val_aika_yht + hk_valikatselmus_siirrot_ed_vuodelta;
+        hk_siirrot_ed_vuodelta_val_aika_yht := hk_siirrot_ed_vuodelta_val_aika_yht + hk_valikatselmus_siirrot_ed_vuodelta;
+    END IF;
 
     ----------------------------------------------------
     --- HANKINNAT PÄÄTTYY ------------------------------
@@ -1080,7 +1088,7 @@ BEGIN
     hankinnat_ja_hoidon_val_yht := 0.0;
 
     hankinnat_ja_hoidon_val_yht := hankinnat_val_aika_yht + hoidonjohto_val_aika_yht;
-    hankinnat_ja_hoidon_hk_yht := hankinnat_hoitokausi_yht + hoidonjohto_hoitokausi_yht;
+    hankinnat_ja_hoidon_hk_yht := hankinnat_hoitokausi_yht + hoidonjohto_hoitokausi_yht hk_siirrot_ed_vuodelta_val_aika_yht;
 
     -----------------------------------------------------------
     -- Muutokset 
@@ -1249,10 +1257,7 @@ BEGIN
 
     -- Tavoitehintaiset Yhteensä-  arvot,  nämä on tekohetkellä aivan samat,
     -- mutta tehty kuitenkin, jos jatkossa tämän taulukon alle tulee lisää rivejä, niitä voi tähän niputtaa
-    muut_kulut_hoitokausi_yht := muut_kulut_hoitokausi
-        -- Otetaan mukaan muihin tavoitehintaisiin kuluihin myös kulujen siirrot edelliselta vuodelta
-        -- Käsitellään siirrot kuitenkin omana rivinään laskutusyhteenvedossa, jotta ne erottuvat selkeästi muista kuluista
-        + hk_valikatselmus_siirrot_ed_vuodelta + arvonvahennykset_hoitokausi_yht;
+    muut_kulut_hoitokausi_yht := muut_kulut_hoitokausi + arvonvahennykset_hoitokausi_yht;
     muut_kulut_val_aika_yht := muut_kulut_val_aika + arvonvahennykset_val_aika_yht;
 
     RAISE NOTICE 'muut_kulut_hoitokausi_yht: % ', muut_kulut_hoitokausi_yht;
@@ -1329,7 +1334,8 @@ BEGIN
             hjpalkkio_hoitokausi_yht + 
             muutostyo_hoitokausi_yht +
             kaikki_rahavaraukset_hoitokausi_yht + 
-            muut_kulut_hoitokausi_yht;
+            muut_kulut_hoitokausi_yht +
+            hk_valikatselmus_siirrot_ed_vuodelta; --Siirrot lisätään vain tavoitehintaisiin kuluihin tässä lopussa.
     
     -- Tavoitehinta valittu kk
     -- Nykyään tällä ei ole mitään tekemistä tavoitehinnan kanssa. Vaan tässä lasketaan yhteen kaikki kulut
@@ -1348,7 +1354,8 @@ BEGIN
             muutostyo_val_aika_yht +
             kaikki_rahavaraukset_val_yht + 
             muut_kulut_val_aika_yht +
-            pysyvat_muutokset_val_aika_yht;
+            pysyvat_muutokset_val_aika_yht +
+            hk_siirrot_ed_vuodelta_val_aika_yht;
 
     -- Budjettia jäljellä
     budjettia_jaljella := 0.0;
@@ -1733,6 +1740,7 @@ BEGIN
               tavoitehinta_on_oikaistu,
               tavoitehinta_oikaisu_summa,
               hk_valikatselmus_siirrot_ed_vuodelta,
+              hk_siirrot_ed_vuodelta_val_aika_yht,
               budjettia_jaljella,
         -- Lisätyöt
         -- Lisätyö talvihoito
