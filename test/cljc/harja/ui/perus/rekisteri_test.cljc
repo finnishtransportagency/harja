@@ -82,6 +82,19 @@
       (is (= (str "ui-" (name sanasto-id) "-" (name oletus))
              (sanasto/luokka sanasto-id))))))
 
+(deftest sanastoviitteisten-asetusten-kuvaukset-eivat-vanhene
+  (doseq [{:keys [id sanastot asetukset]} rekisteri/komponentit
+          [asetus sanasto-id] sanastot
+          :let [kuvaus (get-in asetukset [asetus :kuvaus])
+                arvot (get-in sanasto/sanastot [sanasto-id :arvot])
+                mainitut-arvot (if (string? kuvaus)
+                                 (filter #(str/includes? kuvaus (str %)) arvot)
+                                 [])]
+          :when (seq mainitut-arvot)]
+    (doseq [arvo arvot]
+      (is (str/includes? kuvaus (str arvo))
+        (str id " :" asetus " -kuvauksesta puuttuu sanaston arvo " arvo)))))
+
 (deftest rekisterissa-ei-ole-sanastoa-kopioivia-inline-arvoja-ilman-viitetta
   (is (empty? (puuttuvat-sanastoviitteet rekisteri/komponentit)))
   (is (= [[:testi :vali #{:vali}]]
