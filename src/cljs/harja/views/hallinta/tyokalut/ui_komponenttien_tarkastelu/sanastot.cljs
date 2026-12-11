@@ -9,8 +9,13 @@
             [harja.ui.perus.rekisteri :as rekisteri]
             [harja.ui.perus.sanasto :as sanasto]))
 
+(defn- nimeksi [avain]
+  (if (some? avain)
+    (name avain)
+    ""))
+
 (defn- nimi [avain]
-  (-> avain name (str/replace "-" " ")))
+  (-> avain nimeksi (str/replace "-" " ")))
 
 (defn- komponentit-kayttavat [sanasto-id]
   (->> (filter #(some #{sanasto-id} (vals (:sanastot %)))
@@ -18,10 +23,15 @@
     (sort-by :nimi)))
 
 (defn- arvo-merkki [sanasto-id arvo]
-  [ui/merkki {:id (str "ui-sanasto-arvo-" (name sanasto-id) "-" (name arvo))
-              :teksti (str ":" (name arvo))
+  [ui/merkki {:id (str "ui-sanasto-arvo-" (nimeksi sanasto-id) "-" (nimeksi arvo))
+              :teksti (str ":" (nimeksi arvo))
               :savy :neutraali
               :muoto :tunniste}])
+
+(defn- oletus-teksti [oletus]
+  (if (some? oletus)
+    (str ":" (nimeksi oletus))
+    "Ei oletusta"))
 
 (def ^:private omistaja-tekstit
   {:jaettu "Jaettu"
@@ -29,16 +39,16 @@
    :legacy "Legacy"})
 
 (defn- omistaja-arvo [sanasto-id omistaja]
-  [:span {:data-cy (str "ui-sanasto-omistaja-" (name sanasto-id))}
-   (get omistaja-tekstit omistaja (name omistaja))])
+  [:span {:data-cy (str "ui-sanasto-omistaja-" (nimeksi sanasto-id))}
+   (get omistaja-tekstit omistaja (nimeksi omistaja))])
 
 (defn- less-arvo [sanasto-id less]
-  [:span {:data-cy (str "ui-sanasto-less-" (name sanasto-id))}
+  [:span {:data-cy (str "ui-sanasto-less-" (nimeksi sanasto-id))}
    less])
 
 (defn- sanasto-kortti [sanasto-id {:keys [arvot oletus kuvaus omistaja less] :as sanasto} avaa-komponentti!]
   (let [komponentit (komponentit-kayttavat sanasto-id)
-        id (str "ui-sanasto-" (name sanasto-id))]
+        id (str "ui-sanasto-" (nimeksi sanasto-id))]
     [ui/kortti {:id id
                 :otsikko (nimi sanasto-id)
                 :otsikkotaso 5
@@ -51,7 +61,7 @@
                        :tyyli :alaotsikko}]
       [ui/tietolista {:rivit [{:otsikko "Omistaja" :arvo [omistaja-arvo sanasto-id omistaja]}
                               {:otsikko "LESS" :arvo [less-arvo sanasto-id less]}
-                              {:otsikko "Oletus" :arvo [:code (str ":" (name oletus))]}
+                              {:otsikko "Oletus" :arvo [:code (oletus-teksti oletus)]}
                               {:otsikko "Arvoja" :arvo (count arvot)}]
                       :tiivis? true
                       :data-cy (str id "-tiedot")}]
