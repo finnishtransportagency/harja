@@ -662,6 +662,7 @@
                :hoidonjohdonpalkkio-toteutunut 40M}
          2026 {:hankintakustannukset-toteutunut 200M
                :rahavaraukset-toteutunut 20M
+               :siirto-toteutunut 72000M
                :arvonvahennykset-toteutunut -5M
                :muukulu-tavoitehintainen-toteutunut 4M
                :erillishankinnat-toteutunut 21M
@@ -669,6 +670,7 @@
                :hoidonjohdonpalkkio-toteutunut 41M}
          2027 {:hankintakustannukset-toteutunut 300M
                :rahavaraukset-toteutunut 30M
+               :siirto-toteutunut -1000M
                :arvonvahennykset-toteutunut -7M
                :muukulu-tavoitehintainen-toteutunut 5M
                :erillishankinnat-toteutunut 22M
@@ -690,11 +692,11 @@
                :hoidonjohdonpalkkio-toteutunut 44M}}
         odotetut-rivit
         [["2025-2026" 110M 20M 30M 40M -3M 2.5M 199.5M]
-         ["2026-2027" 220M 21M 31M 41M -5M 4M 312M]
-         ["2027-2028" 330M 22M 32M 42M -7M 5M 424M]
+         ["2026-2027" 72220M 21M 31M 41M -5M 4M 72312M]
+         ["2027-2028" -670M 22M 32M 42M -7M 5M -576M]
          ["2028-2029" 440M 23M 33M 43M -9M 6M 536M]
          ["2029-2030" 550M 24M 34M 44M -11M 7M 648M]]
-        odotettu-yhteensa ["Yhteensä" 1650M 110M 160M 210M -35M 24.5M 2119.5M]]
+        odotettu-yhteensa ["Yhteensä" 72650M 110M 160M 210M -35M 24.5M 73119.5M]]
     (testing "-25 Testiurakan kaikki hoitovuodet ovat mukana"
       (is (= [2025 2026 2027 2028 2029]
             (mapv #(pvm/vuosi (:alkupvm %)) hoitokaudet))))
@@ -706,7 +708,7 @@
               db urakan-tiedot hoitokaudet nil)
             taulukko (first raportin-osat)
             rivit (nth taulukko 3)]
-        (testing "hankintakustannukset sisältävät rahavaraukset, arvonvähennykset ja muut kulut"
+        (testing "hankintakustannukset sisältävät rahavaraukset ja edellisen hoitovuoden siirrot"
           (is (= odotetut-rivit
                 (vec (butlast rivit)))))
         (testing "yhteensä-rivi summaa kaikki kustannussarakkeet oikein"
