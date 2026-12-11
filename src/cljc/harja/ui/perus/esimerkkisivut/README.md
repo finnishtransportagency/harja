@@ -33,8 +33,7 @@ Tuotantonäkymässä komponentti kutsutaan Hiccup-vektorilla, esimerkiksi
   `:asetukset` kuvaa tuotanto-API:a.
 - `:sallitut-vanhemmat` on kanoninen lapsisopimus. Simulaattori hylkää kaikki
   muut yhdistelmät.
-- `:ikoni` annetaan ikonitunnuksena (`:lisaa`, `:vahvista`, `:peruuta`, `:lataa`,
-  `:raportti`, `:huomio`).
+- `:ikoni` annetaan `sanasto.cljc`:n `:ikoni`-sanaston arvona. Renderer ratkaisee tunnuksen olemassa olevaan ikonikomponenttiin.
 - Taulukko- ja otsikko-arvo-komponentit saavat datan `:rivit`-asetuksella.
 - Sanastoarvot (`:savy`, `:vali`, `:leveys` jne.) ovat EDN:ssä vain `sanasto.cljc`:n `:arvot`-listan arvoja. Muu arvo ei ole kelvollinen esimerkki.
 

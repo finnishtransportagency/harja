@@ -115,7 +115,9 @@ Esimerkki: `:tekstityyli`-sanastoon lisätään arvo `:muistutus`.
 
 3. Rekisteriä ei muuteta. Rekisterimerkintä viittaa sanastoon, ei yksittäiseen arvoon.
 
-4. Aja `lein test :only harja.ui.perus.sanasto-less-test`. Testi on punainen, kunnes arvo ja LESS-luokka vastaavat toisiaan.
+4. Jos rekisterin asetuskuvaus luettelee sanaston arvoja, sen pitää sisältää kaikki sanaston arvot `:arvo`-muodossa. Muuten kuvaus ei saa luetella arvoja. Rekisterin eheystesti valvoo tätä, joten aja se uuden arvon lisäämisen jälkeen.
+
+5. Aja `lein test :only harja.ui.perus.sanasto-less-test`. Testi on punainen, kunnes arvo ja LESS-luokka vastaavat toisiaan.
 
 ### Uusi sanasto
 
@@ -177,8 +179,8 @@ Työjärjestys on pakollinen. Älä aloita toteutuksesta.
 - Uudessa komponentissa, jolla on `:id`, `:data-cy` on oletuksena `:id`. Komponentti ilman `:id`:tä saa `:data-cy`:n erillisenä asetuksena tarvittaessa. `:luokka` lisätään juurielementille.
 - Valinta välitetään callbackille täsmälleen siinä muodossa kuin vaihtoehto annettiin.
 - Tokenit ovat nimettyjä (`:pieni`, `:keski`, `:suuri`). Vapaata CSS:ää tai pikseliarvoja ei välitetä asetuksina.
-- Simulaattorin EDN ei sisällä Hiccupia tai funktioita. `:ikoni` annetaan rekisterin ikonitunnuksena (`:lisaa`, `:vahvista`, `:peruuta`, `:lataa`, `:raportti`, `:huomio`), ja renderer ratkaisee tunnuksen olemassa olevaan `harja.ui.ikonit`-komponenttiin.
-- Sama ikonitunnusjoukko koskee nappia, linkkiä, `ikoni-ja-teksti`-komponenttia ja info-laatikkoa; käyttöpaikka ei valitse CSS-luokkaa tai fontti-ikoniin viittaavaa merkkijonoa.
+- Simulaattorin EDN ei sisällä Hiccupia tai funktioita. `:ikoni` annetaan `sanasto.cljc`:n `:ikoni`-sanaston arvona, ja renderer ratkaisee tunnuksen olemassa olevaan `harja.ui.ikonit`-komponenttiin.
+- Sama `:ikoni`-sanasto koskee nappia, linkkiä, `ikoni-ja-teksti`-komponenttia ja info-laatikkoa; käyttöpaikka ei valitse CSS-luokkaa tai fontti-ikoniin viittaavaa merkkijonoa.
 - `merkki` käyttää oletuksena pilleriä. Tiivis suorakaiteinen tilamerkki valitaan `:muoto :tunniste`. `kortti` sijoittaa merkin oletuksena otsakkeen oikeaan reunaan tai opt-in `:merkki-sijainti :otsikon-jalkeen`.
 
 ## Komponenttien käyttö (näkymät ja esimerkkisivut)

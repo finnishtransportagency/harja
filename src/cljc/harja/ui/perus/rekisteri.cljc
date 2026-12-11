@@ -74,8 +74,8 @@
   #{:syote :toiminto :lomake :asettelu :taulukko :rakenne :sisalto :navigaatio :palaute :overlay})
 
 (def simulaattori-ikonit
-  "EDN-puun ikonitunnukset. Renderer ratkaisee tunnuksen Harjan olemassa olevaan ikonikomponenttiin."
-  #{:lisaa :vahvista :peruuta :lataa :raportti :huomio})
+  "EDN-puun ikonitunnukset sanaston kanonisesta arvojoukosta."
+  (get-in sanasto/sanastot [:ikoni :arvot]))
 
 (def asetustyypit
   "Komponentin asetuksen tyyppi. Näytetään sopimusruudussa."
@@ -166,6 +166,7 @@
     :bootstrap-tila :ei-riippuvuutta
     :kuvaus "Ikoni ja teksti vierekkäin. Ikonin ja tekstin väli tulee Harjan omasta luokasta."
     :funktio "harja.ui.ikonit/ikoni-ja-teksti"
+    :sanastot {:ikoni :ikoni}
     :asetukset {:ikoni {:tyyppi :hiccup :pakollinen? true :oletus nil :kuvaus "Ikonikomponentti."}
                 :teksti {:tyyppi :merkkijono :pakollinen? true :oletus nil :kuvaus "Teksti ikonin oikealla puolella."}}
     :simulaattori-asetukset {:ikoni {:tyyppi :keyword :arvot simulaattori-ikonit :pakollinen? false :oletus nil :kuvaus "Nimetty simulaattori-ikoni."}}}
@@ -189,7 +190,8 @@
                 :ikoni {:tyyppi :hiccup :pakollinen? false :oletus nil :kuvaus "Nappiin piirrettävä ikonikomponentti."}
                 :data-cy {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "E2E-testien tunniste."}
                 :tallennus-kaynnissa? {:tyyppi :boolean :pakollinen? false :oletus false :kuvaus "Jos true, piirtää latausindikaattorin."}}
-    :sanastot {:variantti :nappivariantti}
+    :sanastot {:variantti :nappivariantti
+               :ikoni :ikoni}
     :simulaattori-asetukset {:ikoni {:tyyppi :keyword :arvot simulaattori-ikonit :pakollinen? false :oletus nil :kuvaus "Nimetty simulaattorinappi-ikoni."}}
     :kuvaus "Yhteinen toimintopainike. Renderöi oman button-elementin. :variantti valitsee nimetyn tyylin; käyttöpaikan :luokka voi edelleen tuoda Bootstrapin btn-luokat."}
    {:id :murupolku
@@ -219,6 +221,7 @@
     :sallitut-vanhemmat #{:sivu :pino :toimintoryhma :vaaka :osio :ruudukko}
     :bootstrap-tila :ei-riippuvuutta
     :funktio "harja.ui.yleiset/linkki"
+    :sanastot {:ikoni :ikoni}
     :kuvaus "Toimintolinkki, joka kutsuu käyttöpaikan funktiota. Disabloituna näkyy tekstinä ilman href-linkkiä."
     :asetukset {:otsikko {:tyyppi :hiccup :pakollinen? true :oletus nil :kuvaus "Linkin teksti tai sisältö."}
                 :toiminto {:tyyppi :funktio :pakollinen? true :oletus nil :kuvaus "Kutsutaan klikkauksella."}
@@ -1262,9 +1265,11 @@
     :bootstrap-tila :ei-riippuvuutta
     :kuvaus "Tyypitelty ilmoitus ensisijaisella ja toissijaisella viestillä. Sulkeminen on valinnainen."
     :funktio "harja.ui.yleiset/info-laatikko"
+    :sanastot {:ikoni :ikoni}
     :asetukset {:tyyppi {:tyyppi :keyword :pakollinen? true :oletus nil :kuvaus "Laatikon tyyppi."}
                 :ensisijainen-viesti {:tyyppi :hiccup :pakollinen? true :oletus nil :kuvaus "Pääviesti."}
                 :toissijainen-viesti {:tyyppi :hiccup :pakollinen? false :oletus nil :kuvaus "Toissijainen viesti."}
+                :ikoni {:tyyppi :hiccup :pakollinen? false :oletus nil :kuvaus "Info-laatikon ikonikomponentti."}
                 :leveys {:tyyppi :muu :pakollinen? false :oletus nil :kuvaus "Laatikon leveys."}
                 :luokka {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "CSS-luokka."}
                 :sulje-fn {:tyyppi :funktio :pakollinen? false :oletus nil :kuvaus "Kutsutaan laatikon sulkemisen yhteydessä."}

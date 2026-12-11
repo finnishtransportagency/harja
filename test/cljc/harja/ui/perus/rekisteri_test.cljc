@@ -82,7 +82,8 @@
   (doseq [{:keys [id sanastot]} rekisteri/komponentit
           [asetus sanasto-id] sanastot
           :let [{:keys [arvot oletus]} (get sanasto/sanastot sanasto-id)
-                asetuksen-maaritys (get-in (rekisteri/hae id) [:asetukset asetus])]]
+                asetuksen-maaritys (get-in (rekisteri/hae id) [:asetukset asetus])]
+          :when (not= :renderoija (:toteutus (get sanasto/sanastot sanasto-id)))]
     (is (= arvot (:arvot asetuksen-maaritys)))
     ;; :nappivariantti on nimetty poikkeus (D6): sen oletus ei ole rekisterissä.
     (when-not (= :nappivariantti sanasto-id)
@@ -153,7 +154,9 @@
 (deftest nappi-variantti-johdetaan-jaetusta-sanastosta
   (let [nappi (rekisteri/hae :nappi)
         {:keys [arvot oletus]} (:nappivariantti sanasto/sanastot)]
-    (is (= {:variantti :nappivariantti} (:sanastot nappi)))
+    (is (= {:variantti :nappivariantti
+           :ikoni :ikoni}
+       (:sanastot nappi)))
     (is (= arvot (get-in nappi [:asetukset :variantti :arvot])))
     (is (= #{:ensisijainen :toissijainen :reunaton :myonteinen :kielteinen :varoitus} arvot))
     (is (= :ensisijainen oletus))

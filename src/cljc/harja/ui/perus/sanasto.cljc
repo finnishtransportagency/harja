@@ -44,6 +44,11 @@
               :less "sanasto.less"
               :jarjestys [:pieni :keski :suuri :sisalto :taysi]
               :oletus :taysi})
+   :ikoni {:kuvaus "Rendererin ratkaisema ikonitunnus nappiin, linkkiin, ikoniin ja info-laatikkoon."
+           :omistaja :jaettu
+           :toteutus :renderoija
+           :arvot #{:lisaa :vahvista :peruuta :lataa :raportti :huomio}
+           :oletus nil}
    :tekstityyli {:kuvaus "Tekstin tyyli: perus tai alaotsikko."
                  :omistaja :jaettu
                  :less "sanasto.less"
@@ -93,6 +98,11 @@
                    :arvot #{:tasainen :1-4 :2-1 :5-7 :7-5}
                    :oletus :tasainen}})
 
+(defn toteutus
+  "Sanaston toteutustapa. LESS on oletus; renderoija-sanasto ei tarvitse LESS-luokkia."
+  [sanasto-id]
+  (or (:toteutus (get sanastot sanasto-id)) :less))
+
 (defn etuliite
   "Sanaston LESS-luokkien etuliite: `ui-<nimi>`, ellei sanasto määritä `:etuliite`-arvoa (legacy)."
   [sanasto-id]
@@ -119,12 +129,13 @@
   (->> sanastokartta
     (sort-by key)
     (mapv (fn [[asetus sanasto-id]]
-            (let [{:keys [arvot oletus] :as sanasto} (get sanastot sanasto-id)]
+            (let [{:keys [arvot oletus] :as sanasto} (get sanastot sanasto-id)
+                  arvot (jarjestetyt-arvot sanasto)]
               (assert (some? arvot) (str "Tuntematon sanasto: " sanasto-id))
               {:asetus asetus
                :sanasto sanasto-id
-               :arvot (jarjestetyt-arvot sanasto)
-               :oletus oletus})))))
+               :arvot arvot
+               :oletus (or oletus (first arvot))})))))
 
 (defn- arvo [sanasto annettu-arvo]
   (let [{:keys [arvot oletus]} (get sanastot sanasto)

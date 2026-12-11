@@ -100,11 +100,16 @@
       (is (str/includes? sanasto-less (str "--ui-teksti-vari: " vari ";"))
         (str "ui-tekstivari-" arvo " määrittää tekstivärin")))))
 
+(deftest sanaston-toteutus-oletus-on-less
+  (is (= :less (sanasto/toteutus :savy)))
+  (is (= :less (sanasto/toteutus :vali))))
+
 (deftest sanastojen-arvot-vastaavat-less-luokkia
   (doseq [sanasto-id (keys sanasto/sanastot)
           :let [{:keys [arvot less]} (sanasto/sanastot sanasto-id)
                 etuliite (sanasto/etuliite sanasto-id)
-                tiedostot (tiedosto-nimella less)]]
+                tiedostot (tiedosto-nimella less)]
+          :when (= :less (sanasto/toteutus sanasto-id))]
     (testing (str sanasto-id " → " less)
       (is (seq tiedostot) (str "Tiedoston " less " pitää löytyä"))
       (let [luokat (luokat-tiedostoista tiedostot)
