@@ -759,12 +759,6 @@ WHERE hanke = (SELECT id
                FROM hanke
                WHERE sampoid = :hanke_sampoid);
 
--- name: hae-urakan-urakkanro
--- single?: true
-SELECT urakkanro
-FROM urakka
-WHERE id = :id;
-
 -- name: hae-id-sampoidlla
 -- Hakee urakan id:n sampo id:llä
 SELECT urakka.id

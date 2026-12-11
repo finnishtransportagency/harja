@@ -713,7 +713,10 @@
                     hoitovuoden-kuukausi hoitokauden-alkuvuosi toimenpide]}
             (normalisoi-hoitovuosirajaus tiedot)
             virheet (atom #{})
-            urakkakoodi (q-urakat/hae-urakan-urakkanro db {:id urakka-id})
+            urakkakoodi (some->
+                          (q-urakat/hae-urakan-tiedot db {:id urakka-id})
+                          first
+                          :alueurakkanumero)
             _ (when (str/blank? urakkakoodi)
                 (throw (ex-info "Urakalta puuttuu varustetoteumien haussa tarvittava urakkakoodi."
                          {:urakka-id urakka-id})))
