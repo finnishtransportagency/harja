@@ -104,16 +104,16 @@
   {:vali :asettelu
    :paatasaus :asettelu
    :ristitasaus :asettelu
-   :ruudukkojako :asettelu
-   :sivuleveys :mitat
-   :kenttaleveys :mitat
-   :otsikkoleveys :mitat
+   :ruudukko-jako :asettelu
+   :sailio-leveys :mitat
+   :leveys :mitat
+   :tietolista-otsikkoleveys :mitat
    :savy :varit
    :reuna :varit
    :tekstivari :varit
    :tekstityyli :teksti
    :tekstintasaus :teksti
-   :merkkimuoto :muoto
+   :merkki-muoto :muoto
    :nappivariantti :muoto})
 
 (def ^:private kategoriat

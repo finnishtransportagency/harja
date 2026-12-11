@@ -105,15 +105,15 @@
     (is (= pinta (get (:ilmoitukset saanto) "--ui-pinta")))
     (is (= teksti (get (:ilmoitukset saanto) "--ui-pinta-teksti")))))
 
-(deftest kenttaleveys-sanasto-maarittaa-sallitut-leveydet
+(deftest leveys-sanasto-maarittaa-sallitut-leveydet
   (doseq [[leveys arvo] [[:pieni "8rem"]
                           [:keski "12.5rem"]
                           [:sisalto "fit-content"]
                           [:suuri "20rem"]
                           [:taysi "100%"]]
           :let [saanto (first (saannot-valitsimelle
-                                (str ".ui-kenttaleveys-" (name leveys))))]]
-    (is (= arvo (get (:ilmoitukset saanto) "--ui-kenttaleveys")))))
+                                (str ".ui-leveys-" (name leveys))))]]
+    (is (= arvo (get (:ilmoitukset saanto) "--ui-leveys")))))
 
 (deftest tekstityyli-ja-kortin-reuna-ovat-nimettyja-sanastoarvoja
   (is (= "1rem" (get (:ilmoitukset (first (saannot-valitsimelle ".ui-tekstityyli-alaotsikko")))
@@ -133,19 +133,19 @@
          (get (:ilmoitukset (first (saannot-valitsimelle ".ui-reuna-virhe")))
            "--ui-reuna-vari"))))
 
-(deftest merkkimuoto-maarittaa-badge-mitat
+(deftest merkki-muoto-maarittaa-badge-mitat
   (let [saanto (comp :ilmoitukset
                 #(first (saannot-valitsimelle %)))]
     (is (= "0.375rem 0.75rem"
-           (get (saanto ".ui-merkkimuoto-tunniste") "--ui-merkki-sisareuna")))
+           (get (saanto ".ui-merkki-muoto-tunniste") "--ui-merkki-sisareuna")))
     (is (= "0.25rem"
-           (get (saanto ".ui-merkkimuoto-tunniste") "--ui-merkki-reunasade")))
+           (get (saanto ".ui-merkki-muoto-tunniste") "--ui-merkki-reunasade")))
     (is (= "0.75rem"
-           (get (saanto ".ui-merkkimuoto-tunniste") "--ui-merkki-tekstikoko")))
+           (get (saanto ".ui-merkki-muoto-tunniste") "--ui-merkki-tekstikoko")))
     (is (= "400"
-           (get (saanto ".ui-merkkimuoto-tunniste") "--ui-merkki-paino")))
+           (get (saanto ".ui-merkki-muoto-tunniste") "--ui-merkki-paino")))
     (is (= "1"
-           (get (saanto ".ui-merkkimuoto-tunniste") "--ui-merkki-rivikorkeus")))))
+           (get (saanto ".ui-merkki-muoto-tunniste") "--ui-merkki-rivikorkeus")))))
 
 (deftest otsikoton-suodatin-kohdistaa-kontrollin-syoteriville
   (let [saanto (first (saannot-valitsimelle ".ui-suodatin-ilman-otsikkoa > *"))]
@@ -158,7 +158,7 @@
                 (= "var(--ui-pinta-teksti)" (get (:ilmoitukset %) "color")))
         (saannot-valitsimelle ".ui-kortti")))
   (doseq [valitsin [".ui-suodatin" ".ui-kenttaryhma"]]
-    (is (some #(and (= "var(--ui-kenttaleveys)" (get (:ilmoitukset %) "width"))
+    (is (some #(and (= "var(--ui-leveys)" (get (:ilmoitukset %) "width"))
                   (= "100%" (get (:ilmoitukset %) "max-width")))
           (saannot-valitsimelle valitsin)))))
 

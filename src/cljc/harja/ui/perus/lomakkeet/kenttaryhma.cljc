@@ -12,7 +12,7 @@
   tai callbackia."
   [{:keys [otsikko id ohje virhe pakollinen? data-cy luokka] :as asetukset} kentta]
   [:div {:class (apurit/luokat "ui-kenttaryhma"
-                  (sanasto/luokat {:leveys :kenttaleveys} asetukset)
+                  (sanasto/luokat {:leveys :leveys} asetukset)
                   luokka)
          :data-cy (or data-cy id)}
    [:label {:for id} (lomake-apurit/otsikko-ja-pakollisuus otsikko pakollinen?)]

@@ -85,9 +85,9 @@
     (doseq [[arvo palstat] [["pieni" "minmax(8rem, 1fr) minmax(0, 3fr)"]
                              ["keski" "minmax(10rem, 1fr) minmax(0, 2fr)"]
                              ["suuri" "minmax(14rem, 2fr) minmax(0, 3fr)"]]]
-      (is (str/includes? sanasto-less (str "--ui-otsikkoleveys: " palstat ";"))
-        (str "ui-otsikkoleveys-" arvo " määrittää otsikkoleveyden")))
-    (is (str/includes? tietolista-less "grid-template-columns: var(--ui-otsikkoleveys);")
+      (is (str/includes? sanasto-less (str "--ui-tietolista-otsikkoleveys: " palstat ";"))
+        (str "ui-tietolista-otsikkoleveys-" arvo " määrittää otsikkoleveyden")))
+    (is (str/includes? tietolista-less "grid-template-columns: var(--ui-tietolista-otsikkoleveys);")
       "tietolista käyttää otsikkoleveyden custom propertya")))
 
 (deftest tekstivari-kayttaa-tekstivarin-custom-propertya

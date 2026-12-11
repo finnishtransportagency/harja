@@ -241,7 +241,7 @@
     :bootstrap-tila :ei-riippuvuutta
     :kuvaus "Suodattimen label ja kenttä. Käytössä tarjoushintojen näkymässä. Simulaattorissa suodatin renderöi lapsenaan yhden rekisteröidyn kentän ja välittää sille id:n; ilman lasta se renderöi tekstikentän."
     :funktio "harja.ui.perus.lomakkeet.suodatin/suodatin"
-    :sanastot {:leveys :kenttaleveys}
+    :sanastot {:leveys :leveys}
     :asetukset {:otsikko {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "Suodattimen valinnainen otsikko. Ilman otsikkoa lapsi käyttää syötealueen korkeutta."}
                 :id {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "Suodattimen id."}
                 :leveys {:tyyppi :keyword :pakollinen? false :kuvaus "Suodattimen leveys: :pieni, :keski, :suuri, :sisalto (sisällön mitan mukaan) tai :taysi."}
@@ -554,7 +554,7 @@
     :bootstrap-tila :ei-riippuvuutta
     :kuvaus "Rajoittaa sivusisällön leveyden ja vaakasuuntaisen sisäreunan nimettyjen tokenien avulla. Oletuksena ei aseta ulkomarginaaleja. Valinnainen keskitys vaakasuunnassa."
     :funktio "harja.ui.perus.layout.sailio/sailio"
-    :sanastot {:leveys :sivuleveys :sisareuna :vali}
+    :sanastot {:leveys :sailio-leveys :sisareuna :vali}
     :asetukset {:leveys {:tyyppi :keyword :pakollinen? false :kuvaus "Sisällön enimmäisleveys: :pieni, :keski, :suuri tai :taysi."}
                 :sisareuna {:tyyppi :keyword :pakollinen? false :kuvaus "Vaakasuuntainen sisäreuna: :minimi, :pieni, :keski tai :suuri."}
                 :keskita? {:tyyppi :boolean :pakollinen? false :oletus false :kuvaus "Keskittää säiliön vaakasuunnassa, kun sisältö on rajattua leveyttä kapeampi."}
@@ -629,7 +629,7 @@
     :sanastot {:savy :savy
                :reuna :reuna
                :sisennys :vali
-               :leveys :kenttaleveys}
+               :leveys :leveys}
     :asetukset {:savy {:tyyppi :keyword :pakollinen? false :kuvaus "Laatikon pintasävy."}
                 :reuna {:tyyppi :keyword :pakollinen? false :kuvaus "Laatikon reunasävy. :ei piilottaa reunan."}
                 :sisennys {:tyyppi :keyword :pakollinen? false :kuvaus "Laatikon sisäreuna ja lasten väli: :minimi, :pieni, :keski tai :suuri."}
@@ -671,7 +671,7 @@
     :kuvaus "Rajattu 1–6-palstainen grid, joka tukee nimettyjä epäsymmetrisiä jakoja ja käyttää yhtä palstaa kapealla näytöllä."
     :funktio "harja.ui.perus.layout.ruudukko/ruudukko"
     :sanastot {:vali :vali
-               :jako :ruudukkojako}
+               :jako :ruudukko-jako}
     :asetukset {:palstoja {:tyyppi :numero :arvot #{1 2 3 4 5 6} :pakollinen? false :oletus 2 :kuvaus "Tasapalstaisen ruudukon palstojen määrä 1–6."}
                 :jako {:tyyppi :keyword :pakollinen? false :kuvaus "Ruudukon palstajako: tasainen, 1/4, 2/1, 5/7 tai 7/5. 1/4 on kapea sivupalkki ja sisältö. Epäsymmetrinen jako ohittaa palstojen määrän."}
                 :vali {:tyyppi :keyword :pakollinen? false :kuvaus "Lasten väli: :pieni, :keski tai :suuri."}
@@ -721,7 +721,7 @@
     :bootstrap-tila :ei-riippuvuutta
     :kuvaus "Lyhyt tila- tai päätösteksti jaetulla pintasävyllä. Syy ja teksti tulevat käyttöpaikalta."
     :funktio "harja.ui.perus.sisalto.merkki/merkki"
-    :sanastot {:savy :savy :muoto :merkkimuoto}
+    :sanastot {:savy :savy :muoto :merkki-muoto}
     :asetukset {:id {:tyyppi :merkkijono :pakollinen? true :oletus nil :kuvaus "Vakaa merkin id."}
                 :teksti {:tyyppi :merkkijono :pakollinen? true :oletus nil :kuvaus "Merkin näytettävä teksti."}
                 :savy {:tyyppi :keyword :pakollinen? false :kuvaus "Merkin pintasävy."}
@@ -790,7 +790,7 @@
     :nimeamispoikkeukset #{:disabled?}
     :kuvaus "Label, yksi rekisteröity lapsikenttä sekä valinnainen ohje ja virhe. Kenttäryhmä välittää callbackissa id:n, ARIA-yhteydet ja disabled-tilan. Kenttä omistaa arvon; wrapper ei validoi tai muuta sitä."
     :funktio "harja.ui.perus.lomakkeet.kenttaryhma/kenttaryhma"
-    :sanastot {:leveys :kenttaleveys}
+    :sanastot {:leveys :leveys}
     :asetukset {:otsikko {:tyyppi :merkkijono :pakollinen? true :oletus nil :kuvaus "Labelin teksti."}
                 :id {:tyyppi :merkkijono :pakollinen? true :oletus nil :kuvaus "Kentän id, johon label ja ohje yhdistyvät."}
                 :leveys {:tyyppi :keyword :pakollinen? false :kuvaus "Kenttäryhmän leveys: :pieni, :keski, :suuri, :sisalto (sisällön mitan mukaan) tai :taysi."}
@@ -1186,7 +1186,7 @@
     :bootstrap-tila :ei-riippuvuutta
     :kuvaus "Responsiivinen semanttinen otsikko-arvo-lista. Pitkät arvot rivityvät, nil-arvot jätetään pois ja otsikkoleveys valitaan nimetyllä tokenilla."
     :funktio "harja.ui.perus.sisalto.tietolista/tietolista"
-    :sanastot {:otsikkoleveys :otsikkoleveys :arvojen-tasaus :tekstintasaus}
+    :sanastot {:otsikkoleveys :tietolista-otsikkoleveys :arvojen-tasaus :tekstintasaus}
     :asetukset {:rivit {:tyyppi :vektori :pakollinen? true :oletus nil :kuvaus "Rivit karttoina [{:otsikko ... :arvo ...}]. Rivikohtaiset valinnaiset asetukset: :sisennys (:vali-sanasto; ei asetusta = ei sisennystä) ja :korostettu?. Arvo voi olla merkkijono tai Hiccup."}
                 :otsikkoleveys {:tyyppi :keyword :pakollinen? false :kuvaus "Otsikkopalstan leveys: :pieni, :keski tai :suuri."}
                 :arvojen-tasaus {:tyyppi :keyword :pakollinen? false :kuvaus "Arvopalstan tekstin tasaus: :alku, :keskelle tai :loppu. Kapealla näytöllä tasaus palaa alkuun."}

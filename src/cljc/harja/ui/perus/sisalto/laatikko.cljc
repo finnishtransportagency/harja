@@ -8,7 +8,7 @@
   (into [:div {:class (apurit/luokat "ui-laatikko"
                          (sanasto/luokat {:savy :savy
                                           :sisennys :vali
-                                          :leveys :kenttaleveys}
+                                          :leveys :leveys}
                            asetukset)
                          (sanasto/luokka :reuna reuna)
                          luokka)

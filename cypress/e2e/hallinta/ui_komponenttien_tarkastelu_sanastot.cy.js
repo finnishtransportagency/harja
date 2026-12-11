@@ -28,14 +28,14 @@ describe('UI-komponenttien sanastot', () => {
     cy.get('[data-cy=ui-sanastot-osio-komponentin-omat]')
       .contains('h3', 'Komponentin omat').should('have.text', 'Komponentin omat');
     cy.get('[data-cy=ui-sanastot-osio-komponentin-omat-asettelu]')
-      .find('[data-cy=ui-sanasto-ruudukkojako]').should('exist');
+      .find('[data-cy=ui-sanasto-ruudukko-jako]').should('exist');
     cy.get('[data-cy=ui-sanastot-osio-legacy-muoto]')
       .find('[data-cy=ui-sanasto-nappivariantti]').should('exist');
 
-    cy.get('[data-cy=ui-sanastot-haku]').find('input').type('ruudukkojako');
+    cy.get('[data-cy=ui-sanastot-haku]').find('input').type('ruudukko-jako');
     cy.get('[data-cy=ui-sanastot-tulosmaara]').should('contain', '1 sanasto');
     cy.get('[data-cy=ui-sanastot-osio-komponentin-omat-asettelu]')
-      .find('[data-cy=ui-sanasto-ruudukkojako]').should('exist');
+      .find('[data-cy=ui-sanasto-ruudukko-jako]').should('exist');
     cy.get('[data-cy=ui-sanastot-osio-yleiset]').should('not.exist');
     cy.get('[data-cy=ui-sanastot-osio-legacy]').should('not.exist');
 

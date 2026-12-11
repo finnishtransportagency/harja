@@ -22,12 +22,12 @@
             :less "sanasto.less"
             :jarjestys [:minimi :pieni :keski :suuri]
             :oletus :keski})
-   :sivuleveys (asteikko
-                 {:kuvaus "Sailion leveys: pieni, keski, suuri tai täysi."
-                  :omistaja :sailio
-                  :less "sanasto.less"
-                  :jarjestys [:pieni :keski :suuri :taysi]
-                  :oletus :suuri})
+   :sailio-leveys (asteikko
+                    {:kuvaus "Sailion leveys: pieni, keski, suuri tai täysi."
+                     :omistaja :sailio
+                     :less "sanasto.less"
+                     :jarjestys [:pieni :keski :suuri :taysi]
+                     :oletus :suuri})
    :savy {:kuvaus "Komponentin tilan väri: ei, neutraali, info, varoitus, onnistui tai virhe."
           :omistaja :jaettu
           :less "sanasto.less"
@@ -38,12 +38,12 @@
            :less "sanasto.less"
            :arvot (conj savyt :ei)
            :oletus :ei}
-   :kenttaleveys (asteikko
-                   {:kuvaus "Kentän leveys: pieni, keski, suuri, sisältö tai täysi."
-                    :omistaja :jaettu
-                    :less "sanasto.less"
-                    :jarjestys [:pieni :keski :suuri :sisalto :taysi]
-                    :oletus :taysi})
+   :leveys (asteikko
+             {:kuvaus "Lohkon leveys vanhemman sisällä: pieni, keski, suuri, sisältö tai täysi."
+              :omistaja :jaettu
+              :less "sanasto.less"
+              :jarjestys [:pieni :keski :suuri :sisalto :taysi]
+              :oletus :taysi})
    :tekstityyli {:kuvaus "Tekstin tyyli: perus tai alaotsikko."
                  :omistaja :jaettu
                  :less "sanasto.less"
@@ -54,11 +54,11 @@
                 :less "sanasto.less"
                 :arvot #{:perus :toissijainen :varoitus :onnistui :virhe}
                 :oletus :perus}
-   :merkkimuoto {:kuvaus "Merkin muoto: pilleri tai tunniste."
-                 :omistaja :merkki
-                 :less "sanasto.less"
-                 :arvot #{:pilleri :tunniste}
-                 :oletus :pilleri}
+   :merkki-muoto {:kuvaus "Merkin muoto: pilleri tai tunniste."
+                  :omistaja :merkki
+                  :less "sanasto.less"
+                  :arvot #{:pilleri :tunniste}
+                  :oletus :pilleri}
    ;; Nappivariantit kääntyvät nykyisiksi nappi-luokiksi: (luokat "nappi" :nappivariantti :myonteinen).
    :nappivariantti {:kuvaus "Napin väri ja tyyli. Legacy-silta, jota ei ole vielä portattu."
                     :omistaja :legacy
@@ -81,17 +81,17 @@
                  :less "sanasto.less"
                  :arvot (conj tasaukset :venyta)
                  :oletus :keskelle}
-   :otsikkoleveys (asteikko
-                    {:kuvaus "Tietolistan otsikkopalstan leveys: pieni, keski tai suuri."
-                     :omistaja :tietolista
-                     :less "sanasto.less"
-                     :jarjestys [:pieni :keski :suuri]
-                     :oletus :keski})
-   :ruudukkojako {:kuvaus "Ruudukon sarakejako: tasainen tai suhde (esim. 2-1). 1-4 on kapea sivupalkki ja sisältö."
-                  :omistaja :ruudukko
-                  :less "sanasto.less"
-                  :arvot #{:tasainen :1-4 :2-1 :5-7 :7-5}
-                  :oletus :tasainen}})
+   :tietolista-otsikkoleveys (asteikko
+                               {:kuvaus "Tietolistan otsikkopalstan leveys: pieni, keski tai suuri."
+                                :omistaja :tietolista
+                                :less "sanasto.less"
+                                :jarjestys [:pieni :keski :suuri]
+                                :oletus :keski})
+   :ruudukko-jako {:kuvaus "Ruudukon sarakejako: tasainen tai suhde (esim. 2-1). 1-4 on kapea sivupalkki ja sisältö."
+                   :omistaja :ruudukko
+                   :less "sanasto.less"
+                   :arvot #{:tasainen :1-4 :2-1 :5-7 :7-5}
+                   :oletus :tasainen}})
 
 (defn etuliite
   "Sanaston LESS-luokkien etuliite: `ui-<nimi>`, ellei sanasto määritä `:etuliite`-arvoa (legacy)."

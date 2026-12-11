@@ -10,7 +10,7 @@
   {:pre [(and (integer? palstoja) (<= 1 palstoja 6))]}
   (into [:div {:class (apurit/luokat "ui-ruudukko"
                          (str "ui-ruudukko-palstoja-" palstoja)
-                         (sanasto/luokat {:jako :ruudukkojako} asetukset)
+                         (sanasto/luokat {:jako :ruudukko-jako} asetukset)
                          (sanasto/luokka :vali vali)
                          luokka)
                :data-cy data-cy}]

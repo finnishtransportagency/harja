@@ -16,11 +16,11 @@
                         (sanasto/arvo? :vali (:sisennys %)))
                     (boolean? (:korostettu? % false)))
            rivit)
-         (sanasto/arvo? :otsikkoleveys otsikkoleveys)
+         (sanasto/arvo? :tietolista-otsikkoleveys otsikkoleveys)
          (boolean? tiivis?)
          (boolean? viivat?)]}
   (into [:dl {:class (apurit/luokat "ui-tietolista"
-                       (sanasto/luokat {:otsikkoleveys :otsikkoleveys
+                       (sanasto/luokat {:otsikkoleveys :tietolista-otsikkoleveys
                                         :arvojen-tasaus :tekstintasaus}
                          asetukset)
                        (when tiivis? "ui-tietolista-tiivis")

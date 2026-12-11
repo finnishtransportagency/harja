@@ -8,17 +8,17 @@
 (deftest luokat-validoi-ja-kayttaa-oletusta
   (testing "jaettu luokka käyttää oletusta"
     (is (= "ui-vali-keski" (sanasto/luokka :vali)))
-    (is (= "ui-sivuleveys-suuri" (sanasto/luokka :sivuleveys)))
-    (is (= "ui-savy-ei ui-kenttaleveys-taysi"
-           (sanasto/luokat {:savy :savy :leveys :kenttaleveys} {}))))
+    (is (= "ui-sailio-leveys-suuri" (sanasto/luokka :sailio-leveys)))
+    (is (= "ui-savy-ei ui-leveys-taysi"
+           (sanasto/luokat {:savy :savy :leveys :leveys} {}))))
   (testing "annetun arvon luokka palautetaan"
     (is (= "ui-vali-pieni" (sanasto/luokka :vali :pieni)))
-    (is (= "ui-sivuleveys-keski" (sanasto/luokka :sivuleveys :keski)))
-    (is (= "ui-savy-info ui-kenttaleveys-pieni"
-           (sanasto/luokat {:savy :savy :leveys :kenttaleveys}
+    (is (= "ui-sailio-leveys-keski" (sanasto/luokka :sailio-leveys :keski)))
+    (is (= "ui-savy-info ui-leveys-pieni"
+           (sanasto/luokat {:savy :savy :leveys :leveys}
              {:savy :info :leveys :pieni})))
-    (is (= "ui-kenttaleveys-sisalto"
-           (sanasto/luokka :kenttaleveys :sisalto))))
+    (is (= "ui-leveys-sisalto"
+           (sanasto/luokka :leveys :sisalto))))
   (testing "tuntematon sanasto tai arvo hylätään"
     (is (thrown? #?(:clj AssertionError :cljs js/Error)
           (sanasto/luokka :vali :massiivinen)))
@@ -51,16 +51,16 @@
   (is (= "ui-tekstivari-virhe" (sanasto/luokka :tekstivari :virhe)))
   (is (= "ui-tekstivari-perus" (sanasto/luokka :tekstivari))))
 
-(deftest savy-ja-kenttaleveys-sanastot
+(deftest savy-ja-leveys-sanastot
   (is (= {:arvot #{:ei :neutraali :info :varoitus :onnistui :virhe}
           :oletus :ei}
          (select-keys (:savy sanasto/sanastot) [:arvot :oletus])))
   (is (= {:arvot #{:pieni :keski :suuri :taysi}
           :oletus :suuri}
-         (select-keys (:sivuleveys sanasto/sanastot) [:arvot :oletus])))
+         (select-keys (:sailio-leveys sanasto/sanastot) [:arvot :oletus])))
   (is (= {:arvot #{:pieni :keski :suuri :taysi :sisalto}
           :oletus :taysi}
-         (select-keys (:kenttaleveys sanasto/sanastot) [:arvot :oletus])))
+         (select-keys (:leveys sanasto/sanastot) [:arvot :oletus])))
   (is (= {:arvot #{:alku :keskelle :loppu}
           :oletus :alku}
          (select-keys (:tekstintasaus sanasto/sanastot) [:arvot :oletus])))
@@ -69,10 +69,10 @@
          (select-keys (:tekstityyli sanasto/sanastot) [:arvot :oletus])))
   (is (= {:arvot #{:pilleri :tunniste}
           :oletus :pilleri}
-         (select-keys (:merkkimuoto sanasto/sanastot) [:arvot :oletus])))
+         (select-keys (:merkki-muoto sanasto/sanastot) [:arvot :oletus])))
   (is (= {:arvot #{:tasainen :1-4 :2-1 :7-5 :5-7}
           :oletus :tasainen}
-         (select-keys (:ruudukkojako sanasto/sanastot) [:arvot :oletus]))))
+         (select-keys (:ruudukko-jako sanasto/sanastot) [:arvot :oletus]))))
 
 (deftest reuna-sanasto-on-jaettu-savysta-erillinen
   (is (= {:arvot #{:ei :neutraali :info :varoitus :onnistui :virhe}
@@ -86,14 +86,14 @@
 
 (deftest sanastovariaatio-ohjaimet-ovat-vakaita
   (is (= [{:asetus :leveys
-           :sanasto :kenttaleveys
+           :sanasto :leveys
            :arvot [:pieni :keski :suuri :sisalto :taysi]
            :oletus :taysi}
           {:asetus :savy
            :sanasto :savy
            :arvot [:ei :info :neutraali :onnistui :varoitus :virhe]
            :oletus :ei}]
-        (sanasto/variaatiot {:savy :savy :leveys :kenttaleveys})))
+        (sanasto/variaatiot {:savy :savy :leveys :leveys})))
   (is (thrown? #?(:clj AssertionError :cljs js/Error)
         (sanasto/variaatiot {:leveys :tuntematon}))))
 
@@ -126,6 +126,18 @@
             (is (= #{omistaja} kayttavat)
               (str "Komponentin oma sanasto " sanasto-id " kuuluu vain omistajalle " omistaja))))))))
 
+(deftest komponentin-oman-sanaston-nimi-alkaa-omistajalla
+  (doseq [[sanasto-id {:keys [omistaja]}] sanasto/sanastot
+          :when (not (#{:jaettu :legacy} omistaja))]
+    (is (str/starts-with? (name sanasto-id) (str (name omistaja) "-"))
+      (str "Nimeä sanasto " sanasto-id " omistajan " omistaja " etuliitteellä ja yhdysmerkillä"))))
+
+(deftest jaettu-leveyssanasto
+  (is (= "ui-leveys-sisalto" (sanasto/luokka :leveys :sisalto)))
+  (is (= [:pieni :keski :suuri :sisalto :taysi]
+         (get-in sanasto/sanastot [:leveys :jarjestys])))
+  (is (= :taysi (get-in sanasto/sanastot [:leveys :oletus]))))
+
 (deftest sanastoilla-on-metadata
   (doseq [[nimi {:keys [arvot oletus kuvaus omistaja less]}] sanasto/sanastot]
     (testing (str nimi)
@@ -152,8 +164,8 @@
 (deftest otsikkoleveys-on-sanasto
   (testing "tietolistan otsikkoleveys käyttää sanastoa, oletus keski"
     (is (= {:arvot #{:pieni :keski :suuri} :oletus :keski}
-           (select-keys (get sanasto/sanastot :otsikkoleveys) [:arvot :oletus])))
-    (is (= "ui-otsikkoleveys-suuri" (sanasto/luokka :otsikkoleveys :suuri)))))
+           (select-keys (get sanasto/sanastot :tietolista-otsikkoleveys) [:arvot :oletus])))
+    (is (= "ui-tietolista-otsikkoleveys-suuri" (sanasto/luokka :tietolista-otsikkoleveys :suuri)))))
 
 (deftest asteikkojen-jarjestys-on-pienimmasta-suurimpaan
   (doseq [[nimi {:keys [arvot jarjestys]}] sanasto/sanastot
@@ -183,7 +195,7 @@
         (sanasto/etuliite :tuntematon))))
 
 (deftest arvo-kysely-validoi-sanaston
-  (is (sanasto/arvo? :otsikkoleveys :keski))
-  (is (not (sanasto/arvo? :otsikkoleveys :massiivinen)))
+  (is (sanasto/arvo? :tietolista-otsikkoleveys :keski))
+  (is (not (sanasto/arvo? :tietolista-otsikkoleveys :massiivinen)))
   (is (thrown? #?(:clj AssertionError :cljs js/Error)
         (sanasto/arvo? :tuntematon :keski))))

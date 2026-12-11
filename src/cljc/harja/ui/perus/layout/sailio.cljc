@@ -10,7 +10,7 @@
     :or {leveys :suuri sisareuna :keski keskita? false}} & sisalto]
   {:pre [(boolean? keskita?)]}
   (into [:div {:class (apurit/luokat "ui-sailio"
-                         (sanasto/luokka :sivuleveys leveys)
+                         (sanasto/luokka :sailio-leveys leveys)
                          (sanasto/luokka :vali sisareuna)
                          (when keskita? "ui-sailio-keskita")
                          luokka)

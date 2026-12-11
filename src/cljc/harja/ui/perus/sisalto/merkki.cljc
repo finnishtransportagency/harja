@@ -10,7 +10,7 @@
          (and (string? teksti) (not (str/blank? teksti)))]}
   [:span {:id id
           :class (apurit/luokat "ui-merkki"
-                    (sanasto/luokat {:savy :savy :muoto :merkkimuoto} asetukset)
+                    (sanasto/luokat {:savy :savy :muoto :merkki-muoto} asetukset)
                     luokka)
           :data-cy (or data-cy id)}
    teksti])

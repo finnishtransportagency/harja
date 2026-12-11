@@ -75,11 +75,11 @@ Ainoa lähde on [`sanasto.cljc`](../../../src/cljc/harja/ui/perus/sanasto.cljc) 
 
 Omistaja kertoo, missä sanaston merkitys päätetään: `:jaettu` on yleinen sanasto, jota useat komponentit voivat käyttää, kun taas komponentti-id:n omistama sanasto kuuluu vain kyseisen komponentin public API:in. `:legacy` säilytetään vain yhteensopivuussyistä eikä sille tehdä uusia käyttöpaikkoja. Valitse komponentin oma omistaja, kun arvojen merkitys ei ole siirrettävissä toiseen komponenttiin; käytä jaettua omistajaa vain, kun sama merkitys säilyy komponenteista riippumatta.
 
-Käyttöpaikka antaa sanaston public API:hin, esimerkiksi `(sanasto/luokat {:savy :savy} asetukset)` tai `(sanasto/luokat {:leveys :kenttaleveys} asetukset)`.
+Käyttöpaikka antaa sanaston public API:hin, esimerkiksi `(sanasto/luokat {:savy :savy} asetukset)` tai `(sanasto/luokat {:leveys :leveys} asetukset)`.
 
 - Komponentti asettaa sanastoluokan aina, myös oletusarvolla. Oletusluokka katkaisee CSS custom propertyn periytymisen: sisempi kortti ilman `:savy`-asetusta ei peri ulomman `:savy :info` -pintaa.
-- Rekisterimerkintään lisätään `:sanastot`, esimerkiksi `{:savy :savy}` tai `{:leveys :kenttaleveys}`. Rekisterin asetuksen `:arvot` ja `:oletus` vastaa `sanasto.cljc`-määritelmää.
-- Käyttöpaikka ei aseta luokkia kuten `:luokka "ui-savy-info"`, `:luokka "ui-kenttaleveys-pieni"` tai `:tyyli [:savy-info]`. `:luokka` on lisäluokka käyttöpaikan muulle identiteetille, ei sanaston kiertotie.
+- Rekisterimerkintään lisätään `:sanastot`, esimerkiksi `{:savy :savy}` tai `{:leveys :leveys}`. Rekisterin asetuksen `:arvot` ja `:oletus` vastaa `sanasto.cljc`-määritelmää.
+- Käyttöpaikka ei aseta luokkia kuten `:luokka "ui-savy-info"`, `:luokka "ui-leveys-pieni"` tai `:tyyli [:savy-info]`. `:luokka` on lisäluokka käyttöpaikan muulle identiteetille, ei sanaston kiertotie.
 - Jos komponentti tarvitsee toistuvan visuaalisen poikkeuksen tai uuden nimetyn arvon, lisää se sanastoon ennen käyttöpaikkaa. Vaiheet: [Lisää arvo tai sanasto](#lisää-arvo-tai-sanasto).
 - Älä tee yhden käyttöpaikan poikkeuksesta vapaata CSS:ää, pikseliarvoa, utility-luokkaa tai komponenttikohtaista map-muotoista `:tyyli`-listaa. Hyväksytyn poikkeuksen on oltava nimetty, validoitu ja kaikkien käyttämien komponenttien jaettava.
 
@@ -121,7 +121,7 @@ Esimerkki: `:tekstityyli`-sanastoon lisätään arvo `:muistutus`.
 
 Esimerkki: uusi sanasto `:varjo` arvoilla `:ei`, `:kevyt` ja `:syva`.
 
-1. Lisää sanasto `sanastot`-karttaan tiedostossa `src/cljc/harja/ui/perus/sanasto.cljc`. Aseta `:oletus` ja vähintään yksi arvo. Asteikoille (pieni → suuri) anna `:jarjestys`-vektori ja kääri määritelmä `asteikko`-funktioon, jolloin `:arvot` johdetaan siitä ja tarkastelu näyttää arvot oikeassa järjestyksessä. Merkitys- ja tasaussanastot johdetaan jaetuista joukoista (`savyt`, `tasaukset`).
+1. Lisää sanasto `sanastot`-karttaan tiedostossa `src/cljc/harja/ui/perus/sanasto.cljc`. Komponentin oman sanaston nimi alkaa omistajan komponentti-id:llä ja yhdysmerkillä, esimerkiksi `:merkki-muoto`. Jaetun sanaston nimi kuvaa yleistä merkitystä. Aseta `:oletus` ja vähintään yksi arvo. Asteikoille (pieni → suuri) anna `:jarjestys`-vektori ja kääri määritelmä `asteikko`-funktioon, jolloin `:arvot` johdetaan siitä ja tarkastelu näyttää arvot oikeassa järjestyksessä. Merkitys- ja tasaussanastot johdetaan jaetuista joukoista (`savyt`, `tasaukset`).
 
 ```clojure
 :varjo {:kuvaus "Varjon syvyys kortilla."
@@ -211,7 +211,7 @@ Rakennetestit kattavat vain cljc-puolen hiccupin. CLJS-esikatselut ja CSS-käytt
 - Mittaa väli luvuilla, älä silmällä: `getBoundingClientRect().top - edellinen.bottom` pitää olla tokenin arvo (`:pieni` 8 px, `:keski` 16 px, `:suuri` 24 px).
 - Tarkista normaali-, tyhjä-, lataus-, virhe- ja kapea tila tarpeen mukaan sekä pitkät tekstit.
 - `scrollWidth === viewport` todistaa vain vaakavierityksen puuttumisen, ei screenshot-replikaation paikan, leveyden tai rivityksen. Kun pilotti toistaa tuotantonäkymää, ota tuotannosta ja pilotista samat `getBoundingClientRect`-mitat vakaille `data-cy`-ankkureille ja kontrollien näkyville syöte-elementeille.
-- Jos tuotannossa kaksi kontrollia on samalla rivillä, niiden pystysuorien keskipisteiden ero on korkeintaan 4 px myös pilotissa. Käytä nimettyä `:leveys`-arvoa; fit-content-tapaukseen käytetään `:kenttaleveys :sisalto`, ei vapaata CSS:ää tai pikseliarvoa.
+- Jos tuotannossa kaksi kontrollia on samalla rivillä, niiden pystysuorien keskipisteiden ero on korkeintaan 4 px myös pilotissa. Käytä nimettyä `:leveys`-arvoa; fit-content-tapaukseen käytetään `:leveys :sisalto`, ei vapaata CSS:ää tai pikseliarvoa.
 - Kontrollien mitan tai tuotantoa vastaavan rivisijoittelun muutos ei ole `hyväksytty normalisointi` ilman omaa perusteltua hyväksyntää. Älä hyväksy replikaatiota pelkästä toiminnallisuudesta tai siitä, ettei sivu vuoda.
 - Vertaa myös typografista hierarkiaa: `font-size`, `font-weight` ja `line-height` pää- ja alaotsikolle sekä kontrollin labelille.
 - Vertaa ryhmien DOM-rajat: yksi tuotannon reunakortti on yksi pilottikortti, viisi tuotannon yhteenvetolohkoa ei saa korvata yhdellä pinnalla.

@@ -9,7 +9,7 @@
   Kenttä on hiccup tai funktio, joka saa `{:id ...}`."
   [{:keys [otsikko id data-cy luokka] :as asetukset} kentta]
   [:div {:class (apurit/luokat "ui-suodatin"
-                  (sanasto/luokat {:leveys :kenttaleveys} asetukset)
+                  (sanasto/luokat {:leveys :leveys} asetukset)
                   (when-not otsikko "ui-suodatin-ilman-otsikkoa")
                   luokka)
          :data-cy (or data-cy id)}
