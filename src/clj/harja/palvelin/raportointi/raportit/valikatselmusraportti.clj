@@ -50,9 +50,9 @@
                                        (* pysyvat-muutokset kattohinta-kerroin)
                                        (* tavoitehintaan-vaikuttavat-arvonvahennykset kattohinta-kerroin))
         siirrot-edelliselta-vuodelta (or (get-in yhteenveto [:kustannukset :siirto :siirto-toteutunut]) 0)
+        ;; Siirto edelliseltä vuodelta on jo mukana hankintakustannuksissa, joten sitä ei lisätä tähän uudelleen.
         hankintakustannukset (+ (or (:hankintakustannukset-toteutunut kustannukset) 0)
-                               (or (:rahavaraukset-toteutunut kustannukset) 0)
-                               siirrot-edelliselta-vuodelta)
+                               (or (:rahavaraukset-toteutunut kustannukset) 0))
         erillishankinnat (or (:erillishankinnat-toteutunut kustannukset) 0)
         jjh-muutokset (or (:toimenpide-toteutunut-summa
                             (first (filter #(= (:toimenpide %) "Johto- ja hallintokorvauksen muutokset") muutokset))) 0)
