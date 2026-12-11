@@ -3,8 +3,7 @@
 
   Raakakontrollit ovat rajattu poikkeus: vain EDN-lähteen textarea ja koko leveän tilan
   aria-pressed-nappi. Sivu-LESS ei omista simulaattorin asettelua, pintaa tai responsive-sääntöjä."
-  (:require [clojure.java.io :as io]
-            [clojure.string :as str]
+  (:require [clojure.string :as str]
             [clojure.edn :as edn]
             [clojure.test :refer [deftest is testing]]
             [harja.ui.perus :as ui]
@@ -65,12 +64,9 @@
     (doseq [ankkuri data-cy-ankkurit]
       (is (str/includes? lahde (str "\"" ankkuri "\"")) (str "puuttuu data-cy " ankkuri)))))
 
-(deftest sivu-less-ei-omista-simulaattorin-tyyleja
-  (let [less (slurp sivu-less-tiedosto)]
-    (is (empty? (esiintymat less #"ui-simulaattori"))
-        "sivu-LESS ei saa sisältää simulaattorin selektoreita")
-    (is (empty? (esiintymat less #"\.ui-tarkastelu-simulaattori"))
-        "sivu-LESS ei saa ohjata simulaattoria .ui-tarkastelu-simulaattori -luokalla")))
+(deftest tarkastelusivulla-ei-ole-sivukohtaista-lessia
+  (is (not (.exists (java.io.File. ^String sivu-less-tiedosto)))
+      "tarkastelusivu rakennetaan shared-komponenteilla ilman sivukohtaista LESSiä"))
 
 (deftest kehys-ei-kytke-simulaattorin-luokkaa
   (is (empty? (esiintymat (slurp kehys-tiedosto) #"ui-tarkastelu-simulaattori"))

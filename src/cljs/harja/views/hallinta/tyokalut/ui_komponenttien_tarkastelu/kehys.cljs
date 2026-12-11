@@ -1,11 +1,11 @@
 (ns harja.views.hallinta.tyokalut.ui-komponenttien-tarkastelu.kehys
-  "Tarkastelusivun oma runko. Ei shared-komponentteja: tänne kuuluu vain sivun asettelu,
-  navigaatio, kortti ja sopimusruutu.
+  "Tarkastelusivun runko, joka sommitellaan shared-komponenteilla.
 
   Ankkurit johdetaan rekisteristä (`rekisteri/ankkuri`), jotta kortin, navigaation ja
   sopimusruudun ankkurit eivät voi erota toisistaan."
   (:require [clojure.string :as str]
             [reagent.core :as r]
+            [harja.ui.kentat :as kentat]
             [harja.ui.napit :as napit]
             [harja.ui.perus :as ui]
             [harja.ui.perus.sanasto :as sanasto]
@@ -20,10 +20,13 @@
   (let [tila (if (contains? rekisteri/bootstrap-tilat bootstrap-tila)
                bootstrap-tila
                :maarittelematta)]
-    [:span.ui-tarkastelu-tila
-     {:class (str "ui-tarkastelu-tila-" (name tila))
-      :data-cy "ui-komponenttien-tarkastelu-bootstrap-tila"}
-     (get-in rekisteri/bootstrap-tilat [tila :teksti])]))
+    [ui/merkki {:id "ui-komponenttien-tarkastelu-bootstrap-tila"
+                :muoto :tunniste
+                :teksti (get-in rekisteri/bootstrap-tilat [tila :teksti])
+                :savy (case tila
+                        :ei-riippuvuutta :onnistui
+                        :maarittelematta :neutraali
+                        :varoitus)}]))
 
 (defn legacy-paatos-merkki
   ([komponentti]
@@ -31,64 +34,81 @@
   ([komponentti lyhyt?]
    (let [paatos (rekisteri/legacy-paatos komponentti)
          teksti-avain (if lyhyt? :lyhyt-teksti :teksti)]
-     [:span.ui-tarkastelu-legacy-paatos
-      {:class (str "ui-tarkastelu-legacy-paatos-" (name paatos))
-       :data-cy (ankkuri komponentti
-                  (if lyhyt?
-                    "-legacy-paatos-valinta"
-                    "-legacy-paatos"))}
-      (get-in rekisteri/legacy-paatokset [paatos teksti-avain])])))
+     [ui/merkki {:muoto :tunniste
+                 :id (ankkuri komponentti
+                       (if lyhyt?
+                         "-legacy-paatos-valinta"
+                         "-legacy-paatos"))
+                 :teksti (get-in rekisteri/legacy-paatokset [paatos teksti-avain])
+                 :savy (case paatos
+                         :aktiivinen :onnistui
+                         :legacy :varoitus
+                         :neutraali)}])))
 
 (defn kehys
+  "Sivun runko: otsikko, vasemmalla navigaatio ja oikealla sisältö sekä sen alla sopimus.
+  Koko leveä -tilassa navigaatio piilotetaan ja sisältö saa koko leveyden."
   [{:keys [otsikko kuvaus koko-levea?]} navigaatio sisalto sopimus]
-  [:div {:class (str "ui-tarkastelu"
-                     (when koko-levea? " ui-tarkastelu-koko-levea"))
-         :data-cy "ui-komponenttien-tarkastelu-sivu"}
-   [:header.ui-tarkastelu-otsake
-    [:p.ui-tarkastelu-ylaotsikko "Harja / UI"]
-    [:h1 otsikko]
-    [:p kuvaus]]
-   [:div.ui-tarkastelu-tyopoyta
-    navigaatio
-    [:div.ui-tarkastelu-sisaltopalsta
-     sisalto
-     sopimus]]])
+  (let [otsake [ui/osio {:id "ui-komponenttien-tarkastelu-otsikko"
+                         :otsikko otsikko
+                         :otsikkotaso 1
+                         :data-cy "ui-komponenttien-tarkastelu-otsake"}
+                [ui/tekstirooli {:teksti kuvaus}]]
+        sailion-asetukset {:leveys :taysi
+                           :sisareuna :minimi
+                           :data-cy "ui-komponenttien-tarkastelu-sivu"}]
+    (if koko-levea?
+      [ui/sailio sailion-asetukset
+       [ui/pino {:vali :suuri}
+        [ui/laatikko {:sisennys :suuri} otsake]
+        sisalto]]
+      [ui/sailio sailion-asetukset
+       [ui/laatikko {:sisennys :suuri}
+        [ui/pino {:vali :suuri}
+         otsake
+         [ui/ruudukko {:jako :1-4
+                       :vali :keski
+                       :data-cy "ui-komponenttien-tarkastelu-tyopoyta"}
+          navigaatio
+          [ui/pino {:vali :keski}
+           sisalto
+           sopimus]]]]])))
+
+(defn- navigaatioryhma [{:keys [nimi komponentit]} valittu valitse-fn nayta-elinkaaripaatos?]
+  [ui/pino {:vali :minimi}
+   [ui/tekstirooli {:teksti nimi :tyyli :alaotsikko :vari :toissijainen}]
+   (for [{komponentin-id :id :keys [nimi] :as komponentti} komponentit
+         :let [valittu? (= komponentin-id valittu)]]
+     ^{:key komponentin-id}
+     [ui/vaaka {:vali :minimi :rivita? true :ristitasaus :keskelle}
+      [napit/nappi nimi
+       #(valitse-fn komponentin-id)
+       {:variantti (if valittu? :ensisijainen :reunaton)
+        :data-cy (ankkuri komponentti "-valinta")}]
+      (when nayta-elinkaaripaatos?
+        [legacy-paatos-merkki komponentti true])])])
 
 (defn navigaatio
-  "Poikkeus: raa'at napit, koska `napit/nappi` ei välitä `aria-current`-tilaa eikä hyväksy
-  hiccup-lapsia (`legacy-paatos-merkki`)."
   [{:keys [otsikko ryhmat valittu valitse-fn nayta-elinkaaripaatos? data-cy]
     :or {nayta-elinkaaripaatos? true
          data-cy "ui-komponenttien-tarkastelu-komponenttiluettelo"}}]
-  [:nav.ui-tarkastelu-navigaatio
-   {:aria-label otsikko
-    :data-cy data-cy}
-   (for [{:keys [id nimi komponentit]} ryhmat]
+  [ui/kortti {:id data-cy
+              :otsikko otsikko
+              :otsikkotaso 2
+              :data-cy data-cy}
+   (for [{:keys [id] :as ryhma} ryhmat]
      ^{:key id}
-     [:section
-      [:h2.ui-tarkastelu-ryhma nimi]
-      (for [{komponentin-id :id :keys [nimi] :as komponentti} komponentit]
-        ^{:key komponentin-id}
-        ;; Raaka button, koska `napit/nappi` ei välitä `aria-current`-tilaa eikä hyväksy hiccup-lapsia.
-        [:button
-         {:type "button"
-          :class (when (= komponentin-id valittu) "aktiivinen")
-          :aria-current (when (= komponentin-id valittu) "true")
-          :data-cy (ankkuri komponentti "-valinta")
-          :on-click #(valitse-fn komponentin-id)}
-         [:span nimi]
-         (when nayta-elinkaaripaatos?
-           [legacy-paatos-merkki komponentti true])])])])
+     [navigaatioryhma ryhma valittu valitse-fn nayta-elinkaaripaatos?])])
 
 (defn sisalto
   "Valitun komponentin otsikko ja esikatselu."
-  [{:keys [nimi kuvaus]} ryhman-nimi esikatselu]
-  [:main.ui-tarkastelu-sisalto
-   {:data-cy "ui-komponenttien-tarkastelu-valittu-komponentti"}
-   [:header.ui-tarkastelu-sisallon-otsake
-    [:p.ui-tarkastelu-ylaotsikko ryhman-nimi]
-    [:h2 nimi]
-    [:p kuvaus]]
+  [{:keys [id nimi kuvaus]} ryhman-nimi esikatselu]
+  [ui/kortti {:id (str "ui-komponenttien-tarkastelu-sisalto-" (name (or id :nakyma)))
+              :otsikko nimi
+              :otsikkotaso 2
+              :kuvaus kuvaus
+              :merkki {:teksti ryhman-nimi :savy :neutraali :muoto :tunniste}
+              :data-cy "ui-komponenttien-tarkastelu-valittu-komponentti"}
    esikatselu])
 
 (defn kortti
@@ -98,21 +118,25 @@
     [ui/kortti {:id (str ankkuri "-esikatselu")
                 :data-cy ankkuri
                 :otsikko "Esikatselu"
-                :otsikkotaso 3
-                :luokka "ui-tarkastelu-kortti"}
+                :otsikkotaso 3}
      (into [ui/pino {}] lapset)]))
 
 (defn- variaation-valitsin
-  "Poikkeus: raaka select. Shared `valinta` on `:vanha` livi-pudotusvalikko, ja `radio-group`
-  muuttaisi kontrollin tyypin ja asettelun, joten kumpaakaan ei oteta käyttöön ilman päätöstä."
-  [{:keys [id data-cy arvo arvot]} muutos-fn]
-  [:select {:id id
-            :data-cy data-cy
-            :value (name arvo)
-            :on-change #(muutos-fn (keyword (.. % -target -value)))}
-   (for [vaihtoehto arvot]
-     ^{:key vaihtoehto}
-     [:option {:value (name vaihtoehto)} (name vaihtoehto)])])
+  "Variaation valinta sivutilavalinnan tapaan Väylä-tyylisellä radio-ryhmällä."
+  [{:keys [id nimi arvot]} valinta-atomi]
+  [ui/pino {:vali :pieni}
+   [ui/tekstirooli {:teksti nimi :tyyli :alaotsikko}]
+   [:div {:id id
+          :data-cy id
+          :role "radiogroup"
+          :aria-label nimi}
+    [kentat/tee-kentta
+     {:tyyppi :radio-group
+      :vaihtoehdot (vec arvot)
+      :vaihtoehto-nayta name
+      :nayta-rivina? true
+      :vayla-tyyli? true}
+     valinta-atomi]]])
 
 (defn sanastovariaatiot
   "Näyttää komponentin jaettujen sanastojen interaktiiviset variaatiot.
@@ -124,66 +148,63 @@
         oletukset (into {} (map (juxt :asetus :oletus)) ohjaimet)]
     (when (seq ohjaimet)
       (r/with-let [valinnat (r/atom oletukset)]
-        [:section.ui-tarkastelu-variaatiot
-         {:data-cy (str (ankkuri komponentti) "-variaatiot")
-          :aria-label "Komponentin variaatiot"}
-         [:div.ui-tarkastelu-variaatiot-ohjaimet
+        [ui/kortti {:id (str (ankkuri komponentti) "-variaatiot")
+                    :otsikko "Variaatiot"
+                    :otsikkotaso 4
+                    :data-cy (str (ankkuri komponentti) "-variaatiot")}
+         [ui/pino {:vali :keski}
           (doall
             (for [{:keys [asetus arvot oletus]} ohjaimet
-                  :let [valitsin-id (str "ui-variaatio-" (name id) "-" (name asetus))]]
+                  :let [valitsin-id (str "ui-variaatio-" (name id) "-" (name asetus))
+                        nimi (str (name asetus) " (oletus " (name oletus) ")")]]
               ^{:key asetus}
-              [:label {:for valitsin-id}
-               [:span (str (name asetus) " (oletus " (name oletus) ")")]
-               [variaation-valitsin {:id valitsin-id
-                                     :data-cy (str (ankkuri komponentti) "-variaatio-" (name asetus))
-                                     :arvo (get @valinnat asetus)
-                                     :arvot arvot}
-                #(swap! valinnat assoc asetus %)]]))
+              [variaation-valitsin
+               {:id valitsin-id
+                :nimi nimi
+                :arvot arvot}
+               (r/cursor valinnat [asetus])]))
           [napit/nappi "Palauta oletus"
            #(reset! valinnat oletukset)
            {:variantti :toissijainen
             :data-cy (str (ankkuri komponentti) "-variaatiot-palauta")}]]
-         [:div.ui-tarkastelu-variaatio-esimerkki
-          {:data-cy (str (ankkuri komponentti) "-variaatio-esimerkki")}
+         [ui/pino {:data-cy (str (ankkuri komponentti) "-variaatio-esimerkki")}
           [renderoi @valinnat]]]))))
 
-(defn asetukset-taulukko
+(defn asetukset-lista
   [asetukset]
-  [:table {:data-cy "ui-komponenttien-tarkastelu-asetukset"}
-   [:thead
-    [:tr
-     [:th "Asetus"] [:th "Tyyppi"] [:th "Pakollinen"] [:th "Kuvaus"]]]
-   [:tbody
-    (for [[avain {:keys [tyyppi pakollinen? kuvaus]}] (sort-by key asetukset)]
-      ^{:key avain}
-      [:tr
-       [:td [:code (str avain)]]
-       [:td (str tyyppi)]
-       [:td (if pakollinen? "Kyllä" "Ei")]
-       [:td kuvaus]])]])
+  [ui/tietolista
+   {:data-cy "ui-komponenttien-tarkastelu-asetukset"
+    :otsikkoleveys :pieni
+    :tiivis? true
+    :rivit (vec (for [[avain {:keys [tyyppi pakollinen? kuvaus]}] (sort-by key asetukset)]
+                  {:otsikko (str avain)
+                   :arvo (str tyyppi ", " (if pakollinen? "pakollinen" "valinnainen")
+                           (when kuvaus (str ". " kuvaus)))}))}])
 
 (defn sopimus
   [{:keys [asetukset] :as komponentti} & lapset]
   (into
-    [:aside.ui-tarkastelu-sopimus
-     {:data-cy "ui-komponenttien-tarkastelu-tiedot"}
-     [:h2.ui-tarkastelu-ylaotsikko "Komponentin sopimus"]
-     [:dl
-      [:dt "Public API"]
-      [:dd [:code (rekisteri/api-teksti komponentti)]]
-      [:dt "Asetukset"]
-      [:dd [asetukset-taulukko asetukset]]
-      [:dt "Suositus"]
-      [:dd [:span {:data-cy "ui-komponenttien-tarkastelu-suositus"}
-            (rekisteri/suositus-teksti komponentti)]]
-      [:dt "Elinkaaripäätös"]
-      [:dd [legacy-paatos-merkki komponentti]]
-      [:dt "Korvaa"]
-      [:dd (if (seq (:korvaa komponentti))
-             (str/join ", " (:korvaa komponentti))
-             "Ei korvaa mitään")]
-      [:dt "Bootstrap-tila"]
-      [:dd [bootstrap-tila-merkki komponentti]]
-      [:dt "DOM-ankkuri"]
-      [:dd [:code (str "data-cy=" (rekisteri/ankkuri komponentti))]]]]
+    [ui/kortti {:id (str (rekisteri/ankkuri komponentti) "-sopimus")
+                :otsikko "Komponentin sopimus"
+                :otsikkotaso 2
+                :data-cy "ui-komponenttien-tarkastelu-tiedot"}
+     [ui/tietolista
+      {:otsikkoleveys :keski
+       :rivit [{:otsikko "Public API"
+                :arvo [ui/koodi {:teksti (rekisteri/api-teksti komponentti)}]}
+               {:otsikko "Asetukset"
+                :arvo [asetukset-lista asetukset]}
+               {:otsikko "Suositus"
+                :arvo [:span {:data-cy "ui-komponenttien-tarkastelu-suositus"}
+                       (rekisteri/suositus-teksti komponentti)]}
+               {:otsikko "Elinkaaripäätös"
+                :arvo [legacy-paatos-merkki komponentti]}
+               {:otsikko "Korvaa"
+                :arvo (if (seq (:korvaa komponentti))
+                        (str/join ", " (:korvaa komponentti))
+                        "Ei korvaa mitään")}
+               {:otsikko "Bootstrap-tila"
+                :arvo [bootstrap-tila-merkki komponentti]}
+               {:otsikko "DOM-ankkuri"
+                :arvo [ui/koodi {:teksti (str "data-cy=" (rekisteri/ankkuri komponentti))}]}]}]]
     lapset))

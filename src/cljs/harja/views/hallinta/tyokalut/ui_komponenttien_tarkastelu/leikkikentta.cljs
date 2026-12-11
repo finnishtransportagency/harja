@@ -1,7 +1,8 @@
 (ns harja.views.hallinta.tyokalut.ui-komponenttien-tarkastelu.leikkikentta
   "Layout-leikkikenttä: valitaan asettelukomponentti ja sen asetukset, ja esikatselu sekä
   kopioitava hiccup-koodi päivittyvät samasta tilasta."
-  (:require [reagent.core :as r]
+  (:require [clojure.string :as str]
+            [reagent.core :as r]
             [harja.ui.perus :as ui]))
 
 (def ^:private asettelukomponentit [:pino :vaaka :ruudukko])
@@ -55,7 +56,8 @@
 (defn- lapset []
   (for [i (range 1 4)]
     ^{:key i}
-    [:div.ui-tarkastelu-leikkikentta-lapsi (str "Lapsi " i)]))
+    [ui/laatikko {:savy :neutraali :reuna :neutraali :sisennys :pieni}
+     (str "Lapsi " i)]))
 
 (def ^:private vertailun-ohjeet
   {:sailio {:kayta-kun "Rajaat leveyden ja keskität sisällön, esim. lomakkeen tai kortin"
@@ -123,12 +125,14 @@
                             [ui/osio {:id (str tunnus "-osio-" i)
                                       :otsikko (str "Osio " i)
                                       :vali (:vali tila)}
-                             [:div.ui-tarkastelu-leikkikentta-lapsi (str "Osion " i " sisältö")]])
+                             [ui/laatikko {:savy :neutraali :reuna :neutraali :sisennys :pieni}
+                              (str "Osion " i " sisältö")]])
                     :kortti (for [i (range 1 4)]
                               ^{:key i}
                               [ui/kortti {:id (str tunnus "-kortti-" i)
                                           :otsikko (str "Kortti " i)}
-                               [:div.ui-tarkastelu-leikkikentta-lapsi (str "Kortin " i " sisältö")]])
+                               [ui/laatikko {:savy :neutraali :reuna :neutraali :sisennys :pieni}
+                               (str "Kortin " i " sisältö")]])
                     (lapset)))]
     (into [komponentti (rakenne-asetukset rakenne tila tunnus)] sisalto)))
 
@@ -165,8 +169,8 @@
 (defn- valitsin
   "Poikkeus: raaka select, koska lomakekomponentit eivät tue tässä tarvittavaa kontrollia ilman päätöstä."
   [{:keys [id nimi arvo vaihtoehdot]} muutos-fn]
-  [:label {:for id}
-   [:span nimi]
+  [ui/vaaka {:vali :pieni :ristitasaus :keskelle}
+   [:label {:for id} nimi]
    [:select {:id id
              :data-cy id
              :value (str arvo)
@@ -187,7 +191,7 @@
 
 (defn- ohjaimet [asetukset]
   (let [{:keys [rakenne vali tasaus palstoja]} @asetukset]
-    [:div.ui-tarkastelu-variaatiot-ohjaimet
+    [ui/vaaka {:vali :pieni :rivita? true :ristitasaus :loppu}
      [valitsin {:id "ui-leikkikentta-rakenne" :nimi "Rakenne" :arvo (name rakenne)
                 :vaihtoehdot (map name rakenteet)}
       #(swap! asetukset assoc :rakenne (keyword %))]
@@ -210,18 +214,20 @@
             :data-cy "ui-komponenttien-tarkastelu-leikkikentta-vertailu"}
    (for [{:keys [id otsikko kuvaus komponentit]} vertailuryhmat]
      ^{:key id}
-     [:section.ui-tarkastelu-leikkikentta-vertailuryhma
-      [:h3 otsikko]
-      [:div.ui-tarkastelu-leikkikentta-vertailuryhma-kuvaus kuvaus]
-      [:div.ui-tarkastelu-leikkikentta-vertailu
+     [ui/osio {:id (str "ui-leikkikentta-vertailu-" (name id))
+               :otsikko otsikko
+               :otsikkotaso 3}
+      [ui/tekstirooli {:teksti kuvaus :vari :toissijainen}]
+      [ui/ruudukko {:palstoja 3 :vali :keski}
        (for [rakenne komponentit]
          (let [ohje (get vertailun-ohjeet rakenne)]
            ^{:key rakenne}
-           [:div.ui-tarkastelu-leikkikentta-vertailu-kortti
-            [:h4 (name rakenne)]
-            [:div [:strong "Käytä kun: "] (:kayta-kun ohje)]
-            [:div [:strong "Älä käytä kun: "] (:ala-kayta-kun ohje)]
-            [:div.ui-tarkastelu-variaatio-esimerkki
+           [ui/kortti {:id (str "ui-leikkikentta-vertailu-kortti-" (name rakenne))
+                       :otsikko (name rakenne)
+                       :otsikkotaso 4}
+            [ui/tekstirooli {:teksti (str "Käytä kun: " (:kayta-kun ohje))}]
+            [ui/tekstirooli {:teksti (str "Älä käytä kun: " (:ala-kayta-kun ohje))}]
+            [ui/pino {}
              (esikatselu-hiccup (assoc oletukset :rakenne rakenne)
                                 (str "vertailu-" (name rakenne)))]]))]])])
 
@@ -232,40 +238,35 @@
                 :data-cy "ui-komponenttien-tarkastelu-leikkikentta-suositus"
                 :otsikko "Suositus"
                 :kuvaus (str nimi ": " perustelu)}
-     [:div.ui-tarkastelu-leikkikentta-polku
-      [:strong "Rakenne: "]
-      (interpose " → " (map name (cond-> polku
-                                    lehtikomponentti (conj lehtikomponentti))))]
-     [:div.ui-tarkastelu-variaatio-esimerkki
+     [ui/tekstirooli
+      {:teksti (str "Rakenne: "
+                 (str/join " → " (map name (cond-> polku
+                                             lehtikomponentti (conj lehtikomponentti)))))}]
+     [ui/pino {}
       (suositus-hiccup polku tila "suositus" lehtikomponentti)]
-     [:pre.ui-tarkastelu-leikkikentta-koodi
-      (suositus-koodi polku tila 0 lehtikomponentti)]]))
+     [ui/koodi {:teksti (suositus-koodi polku tila 0 lehtikomponentti)}]]))
 
 (defn sivu
   "Layout-leikkikentän näkymä. Tila on paikallinen, joten se ei vuoda muihin tarkastelusivun näkymiin."
   []
   (r/with-let [asetukset (r/atom oletukset)]
     (let [tila @asetukset]
-      [:section.ui-tarkastelu-leikkikentta
-       {:data-cy "ui-komponenttien-tarkastelu-leikkikentta"}
-       [ui/pino {:vali :suuri}
-        [ui/pino {:vali :pieni}
-         [:h2.ui-tarkastelu-leikkikentta-otsikko "Valitse asettelu ennen rakennetta"]
-         [:div.ui-tarkastelu-leikkikentta-valintaohje
-          [:strong "1. Asettelu: "] "pino, vaaka tai ruudukko"]
-         [:div.ui-tarkastelu-leikkikentta-valintaohje
-          [:strong "2. Rakenne: "] "sailio tai osio vain, jos sisällölle tarvitaan rajaus tai otsikollinen semantiikka"]]
-        [:div.ui-tarkastelu-variaatiot-ohjaimet
-         [kayttotarkoitus-valitsin asetukset]]
-        [suositus tila]
-        [:div.ui-tarkastelu-leikkikentta-yksittainen
-         [:h3 "Kokeile yksittäistä komponenttia"]
-         [ui/pino {:vali :keski}
-          [ohjaimet asetukset]
-          [:div.ui-tarkastelu-variaatio-esimerkki
-           {:data-cy "ui-komponenttien-tarkastelu-leikkikentta-esikatselu"}
-           (esikatselu-hiccup tila "leikkikentta")]
-          [:pre.ui-tarkastelu-leikkikentta-koodi
-           {:data-cy "ui-komponenttien-tarkastelu-leikkikentta-koodi"}
-           (koodi-teksti tila)]]]
-        [vertailu]]])))
+      [ui/pino {:vali :suuri
+                :data-cy "ui-komponenttien-tarkastelu-leikkikentta"}
+       [ui/osio {:id "ui-leikkikentta-ohje"
+                 :otsikko "Valitse asettelu ennen rakennetta"
+                 :otsikkotaso 3}
+        [ui/tekstirooli {:teksti "1. Asettelu: pino, vaaka tai ruudukko"}]
+        [ui/tekstirooli {:teksti "2. Rakenne: sailio tai osio vain, jos sisällölle tarvitaan rajaus tai otsikollinen semantiikka"}]]
+       [ui/vaaka {:vali :pieni :rivita? true :ristitasaus :loppu}
+        [kayttotarkoitus-valitsin asetukset]]
+       [suositus tila]
+       [ui/osio {:id "ui-leikkikentta-yksittainen"
+                 :otsikko "Kokeile yksittäistä komponenttia"
+                 :otsikkotaso 3}
+        [ohjaimet asetukset]
+        [ui/pino {:data-cy "ui-komponenttien-tarkastelu-leikkikentta-esikatselu"}
+         (esikatselu-hiccup tila "leikkikentta")]
+        [ui/koodi {:teksti (koodi-teksti tila)
+                   :data-cy "ui-komponenttien-tarkastelu-leikkikentta-koodi"}]]
+       [vertailu]])))

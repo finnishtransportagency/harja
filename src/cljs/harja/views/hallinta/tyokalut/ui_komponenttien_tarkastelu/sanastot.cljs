@@ -41,7 +41,7 @@
         id (str "ui-sanasto-" (name sanasto-id))]
     [ui/kortti {:id id
                 :otsikko (nimi sanasto-id)
-                :otsikkotaso 3
+                :otsikkotaso 4
                 :kuvaus kuvaus
                 :merkki {:teksti (str (count komponentit) " komponenttia")
                          :savy (if (seq komponentit) :onnistui :varoitus)}
@@ -110,6 +110,7 @@
   (let [ankkuri (str "ui-sanastot-osio-" (name ryhma))]
     [ui/osio {:id ankkuri
               :otsikko (ryhma-otsikko ryhma sanasto-idt)
+              :otsikkotaso 3
               :data-cy ankkuri}
      [ui/ruudukko {:jako :tasainen
                    :vali :keski

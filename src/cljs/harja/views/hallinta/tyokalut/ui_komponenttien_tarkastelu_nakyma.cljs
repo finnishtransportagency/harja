@@ -4,6 +4,7 @@
   Komponentit kuvataan rekisterissä (`harja.ui.perus.rekisteri`) ja niiden esikatselut
   rekisteröidään ryhmäkohtaisissa tiedostoissa `register!`-kutsulla samalla `:id`:llä."
   (:require [reagent.core :as r]
+            [harja.ui.perus :as ui]
             [harja.ui.perus.esimerkkisivut :as esimerkkisivut]
             [harja.ui.perus.rekisteri :as rekisteri]
             [harja.views.hallinta.tyokalut.ui-komponenttien-tarkastelu.alasvedot]
@@ -39,7 +40,7 @@
        {:otsikko "UI-komponenttien tarkastelu"
         :kuvaus "Aloita tästä: säiliö → osio → kortti, ruudukko tai lomake. Tarkista rekisterin suositus ennen käyttöä."
         :koko-levea? @simulaattori-koko-levea?}
-       [:div
+       [ui/pino {}
         [kehys/navigaatio
          {:otsikko "Näkymät"
           :ryhmat [{:id :nakyma :nimi "Työkalut"
