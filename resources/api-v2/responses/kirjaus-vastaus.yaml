@@ -1,0 +1,5 @@
+description: Ilmoitustoimenpide kirjattiin.
+content:
+  application/json:
+    schema:
+      $ref: '../schemas/kirjaus-response.schema.json'

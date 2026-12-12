@@ -1,23 +1,16 @@
-openapi: 3.2.1
+openapi: 3.1.0
 info:
-  title: Harja API:n ilmoitukset
+  title: Harja API
   version: 1.0.69
   description: |
-    Ilmoitusten haku ja ilmoitustoimenpiteiden kirjaaminen.
-
-    Tämä kuvaus perustuu ilmoitusten runtime-reitteihin. Runtime tukee
-    lisäksi PUT-reitin lopussa olevaa kauttaviivaa, mutta sitä ei kuvata
-    erillisenä OAS-polkuoperaationa.
-servers:
-  - url: https://testiapi.vayla.fi/harja/api
-    description: Testiympäristö
-  - url: https://api.vayla.fi/harja/api
-    description: Tuotantoympäristö
+    Harjan API dokumentaatio
 tags:
   - name: Ilmoitukset
     description: Tieliikenneilmoitusten haku ja käsittely.
-security:
-  - basicAuth: []
+  - name: Tieluvat
+    description: Tielupien haku ja kirjaus.
+  - name: Seuranta
+    description: Reaaliaikaisten tapahtumien kirjaus.
 paths:
   /urakat/{id}/ilmoitukset:
     get:
@@ -105,95 +98,84 @@ paths:
           $ref: '#/components/responses/VirheellinenPyynto'
         '500':
           $ref: '#/components/responses/Palvelinvirhe'
+  /seuranta/tyokone:
+    post:
+      tags: [Seuranta]
+      summary: Kirjaa työkoneen seurantatietoja
+      description: Kirjaa työkoneen pistegeometrialla ilmoitetut seurantahavainnot.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: './schemas/tyokoneenseurannan-kirjaus-request.schema.json'
+      responses:
+        '200':
+          $ref: '#/components/responses/KirjausVastaus'
+        '400':
+          $ref: '#/components/responses/VirheellinenPyynto'
+        '500':
+          $ref: '#/components/responses/Palvelinvirhe'
+  /seuranta/tyokone/reitti:
+    post:
+      tags: [Seuranta]
+      summary: Kirjaa työkoneen seurantatietoja viivageometrialla
+      description: Kirjaa työkoneen viivageometrialla ilmoitetut seurantahavainnot.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: './schemas/tyokoneenseurannan-kirjaus-viivageometrialla-request.schema.json'
+      responses:
+        '200':
+          $ref: '#/components/responses/KirjausVastaus'
+        '400':
+          $ref: '#/components/responses/VirheellinenPyynto'
+        '500':
+          $ref: '#/components/responses/Palvelinvirhe'
+  /tieluvat:
+    post:
+      tags: [Tieluvat]
+      summary: Kirjaa tielupa
+      description: Kirjaa uuden tieluvan ja sen sijaintitiedot Harjaan.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: './schemas/tieluvan-kirjaus-request.schema.json'
+      responses:
+        '200':
+          $ref: '#/components/responses/KirjausVastaus'
+        '400':
+          $ref: '#/components/responses/VirheellinenPyynto'
+        '500':
+          $ref: '#/components/responses/Palvelinvirhe'
 components:
-  securitySchemes:
-    basicAuth:
-      type: http
-      scheme: basic
   parameters:
     UrakkaId:
-      name: id
-      in: path
-      required: true
-      description: Urakan tunniste.
-      schema:
-        type: integer
+      $ref: './parameters/urakka-id.yaml'
     IlmoitusId:
-      name: id
-      in: path
-      required: true
-      description: Ilmoituksen tunniste.
-      schema:
-        type: integer
+      $ref: './parameters/ilmoitus-id.yaml'
     Ytunnus:
-      name: ytunnus
-      in: path
-      required: true
-      description: Organisaation Y-tunnus.
-      schema:
-        type: string
+      $ref: './parameters/ytunnus.yaml'
     Alkuaika:
-      name: alkuaika
-      in: path
-      required: true
-      description: Haun alkuaika.
-      schema:
-        type: string
-        format: date-time
+      $ref: './parameters/alkuaika.yaml'
     Loppuaika:
-      name: loppuaika
-      in: path
-      required: true
-      description: Haun loppuaika.
-      schema:
-        type: string
-        format: date-time
+      $ref: './parameters/loppuaika.yaml'
     MuuttunutJalkeen:
-      name: muuttunutJalkeen
-      in: query
-      required: false
-      description: Aikaleima, jonka jälkeen ilmoitukset haetaan.
-      schema:
-        type: string
-        format: date-time
+      $ref: './parameters/muuttunut-jalkeen.yaml'
     OdotaUusia:
-      name: odotaUusia
-      in: query
-      required: false
-      description: Jää odottamaan uusia ilmoituksia, jos vanhoja ei löydy.
-      schema:
-        type: boolean
-        default: false
+      $ref: './parameters/odota-uusia.yaml'
     SuljeVastauksenJalkeen:
-      name: suljeVastauksenJalkeen
-      in: query
-      required: false
-      description: Sulje ilmoituskanava vastauksen jälkeen.
-      schema:
-        type: boolean
-        default: true
+      $ref: './parameters/sulje-vastauksen-jalkeen.yaml'
   responses:
     Ilmoitukset:
-      description: Ilmoitusten hakuvastaus.
-      content:
-        application/json:
-          schema:
-            $ref: './schemas/ilmoitusten-haku-response.schema.json'
+      $ref: './responses/ilmoitukset.yaml'
     KirjausVastaus:
-      description: Ilmoitustoimenpide kirjattiin.
-      content:
-        application/json:
-          schema:
-            $ref: './schemas/kirjaus-response.schema.json'
+      $ref: './responses/kirjaus-vastaus.yaml'
     VirheellinenPyynto:
-      description: Pyyntö oli virheellinen tai urakkaa ei löytynyt.
-      content:
-        application/json:
-          schema:
-            $ref: './schemas/virhe-response.schema.json'
+      $ref: './responses/virheellinen-pyynto.yaml'
     Palvelinvirhe:
-      description: Palvelimella tapahtui virhe.
-      content:
-        application/json:
-          schema:
-            $ref: './schemas/virhe-response.schema.json'
+      $ref: './responses/palvelinvirhe.yaml'
