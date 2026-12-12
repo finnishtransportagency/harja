@@ -1,0 +1,10 @@
+services:
+  harja-openapi:
+    build:
+      context: ../..
+      dockerfile: tools/docker/openapi/Dockerfile
+    image: harja-openapi:local
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - ../../resources/api-v2:/usr/share/nginx/html/api-v2:ro
