@@ -1,0 +1,199 @@
+openapi: 3.2.1
+info:
+  title: Harja API:n ilmoitukset
+  version: 1.0.69
+  description: |
+    Ilmoitusten haku ja ilmoitustoimenpiteiden kirjaaminen.
+
+    Tämä kuvaus perustuu ilmoitusten runtime-reitteihin. Runtime tukee
+    lisäksi PUT-reitin lopussa olevaa kauttaviivaa, mutta sitä ei kuvata
+    erillisenä OAS-polkuoperaationa.
+servers:
+  - url: https://testiapi.vayla.fi/harja/api
+    description: Testiympäristö
+  - url: https://api.vayla.fi/harja/api
+    description: Tuotantoympäristö
+tags:
+  - name: Ilmoitukset
+    description: Tieliikenneilmoitusten haku ja käsittely.
+security:
+  - basicAuth: []
+paths:
+  /urakat/{id}/ilmoitukset:
+    get:
+      tags: [Ilmoitukset]
+      summary: Hae urakan ilmoituksia
+      description: Palauttaa urakan ilmoituksia. Kutsu voi odottaa uusia ilmoituksia.
+      parameters:
+        - $ref: '#/components/parameters/UrakkaId'
+        - $ref: '#/components/parameters/MuuttunutJalkeen'
+        - $ref: '#/components/parameters/OdotaUusia'
+        - $ref: '#/components/parameters/SuljeVastauksenJalkeen'
+      responses:
+        '200':
+          $ref: '#/components/responses/Ilmoitukset'
+        '400':
+          $ref: '#/components/responses/VirheellinenPyynto'
+  /ilmoitukset/{ytunnus}/{alkuaika}:
+    get:
+      tags: [Ilmoitukset]
+      summary: Hae organisaation ilmoitukset alkaen aikaleimasta
+      parameters:
+        - $ref: '#/components/parameters/Ytunnus'
+        - $ref: '#/components/parameters/Alkuaika'
+      responses:
+        '200':
+          $ref: '#/components/responses/Ilmoitukset'
+        '400':
+          $ref: '#/components/responses/VirheellinenPyynto'
+  /ilmoitukset/{ytunnus}/{alkuaika}/{loppuaika}:
+    get:
+      tags: [Ilmoitukset]
+      summary: Hae organisaation ilmoitukset aikaväliltä
+      parameters:
+        - $ref: '#/components/parameters/Ytunnus'
+        - $ref: '#/components/parameters/Alkuaika'
+        - $ref: '#/components/parameters/Loppuaika'
+      responses:
+        '200':
+          $ref: '#/components/responses/Ilmoitukset'
+        '400':
+          $ref: '#/components/responses/VirheellinenPyynto'
+        '500':
+          $ref: '#/components/responses/Palvelinvirhe'
+  /urakat/{id}/ilmoitukset/haku/{alkuaika}:
+    get:
+      tags: [Ilmoitukset]
+      summary: Hae urakan ilmoitukset alkaen aikaleimasta
+      parameters:
+        - $ref: '#/components/parameters/UrakkaId'
+        - $ref: '#/components/parameters/Alkuaika'
+      responses:
+        '200':
+          $ref: '#/components/responses/Ilmoitukset'
+        '400':
+          $ref: '#/components/responses/VirheellinenPyynto'
+  /urakat/{id}/ilmoitukset/haku/{alkuaika}/{loppuaika}:
+    get:
+      tags: [Ilmoitukset]
+      summary: Hae urakan ilmoitukset aikaväliltä
+      parameters:
+        - $ref: '#/components/parameters/UrakkaId'
+        - $ref: '#/components/parameters/Alkuaika'
+        - $ref: '#/components/parameters/Loppuaika'
+      responses:
+        '200':
+          $ref: '#/components/responses/Ilmoitukset'
+        '400':
+          $ref: '#/components/responses/VirheellinenPyynto'
+  /ilmoitukset/{id}:
+    put:
+      tags: [Ilmoitukset]
+      summary: Kirjaa ilmoitustoimenpide
+      parameters:
+        - $ref: '#/components/parameters/IlmoitusId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: './schemas/ilmoitustoimenpiteen-kirjaaminen-request.schema.json'
+      responses:
+        '200':
+          $ref: '#/components/responses/KirjausVastaus'
+        '400':
+          $ref: '#/components/responses/VirheellinenPyynto'
+        '500':
+          $ref: '#/components/responses/Palvelinvirhe'
+components:
+  securitySchemes:
+    basicAuth:
+      type: http
+      scheme: basic
+  parameters:
+    UrakkaId:
+      name: id
+      in: path
+      required: true
+      description: Urakan tunniste.
+      schema:
+        type: integer
+    IlmoitusId:
+      name: id
+      in: path
+      required: true
+      description: Ilmoituksen tunniste.
+      schema:
+        type: integer
+    Ytunnus:
+      name: ytunnus
+      in: path
+      required: true
+      description: Organisaation Y-tunnus.
+      schema:
+        type: string
+    Alkuaika:
+      name: alkuaika
+      in: path
+      required: true
+      description: Haun alkuaika.
+      schema:
+        type: string
+        format: date-time
+    Loppuaika:
+      name: loppuaika
+      in: path
+      required: true
+      description: Haun loppuaika.
+      schema:
+        type: string
+        format: date-time
+    MuuttunutJalkeen:
+      name: muuttunutJalkeen
+      in: query
+      required: false
+      description: Aikaleima, jonka jälkeen ilmoitukset haetaan.
+      schema:
+        type: string
+        format: date-time
+    OdotaUusia:
+      name: odotaUusia
+      in: query
+      required: false
+      description: Jää odottamaan uusia ilmoituksia, jos vanhoja ei löydy.
+      schema:
+        type: boolean
+        default: false
+    SuljeVastauksenJalkeen:
+      name: suljeVastauksenJalkeen
+      in: query
+      required: false
+      description: Sulje ilmoituskanava vastauksen jälkeen.
+      schema:
+        type: boolean
+        default: true
+  responses:
+    Ilmoitukset:
+      description: Ilmoitusten hakuvastaus.
+      content:
+        application/json:
+          schema:
+            $ref: './schemas/ilmoitusten-haku-response.schema.json'
+    KirjausVastaus:
+      description: Ilmoitustoimenpide kirjattiin.
+      content:
+        application/json:
+          schema:
+            $ref: './schemas/kirjaus-response.schema.json'
+    VirheellinenPyynto:
+      description: Pyyntö oli virheellinen tai urakkaa ei löytynyt.
+      content:
+        application/json:
+          schema:
+            $ref: './schemas/virhe-response.schema.json'
+    Palvelinvirhe:
+      description: Palvelimella tapahtui virhe.
+      content:
+        application/json:
+          schema:
+            $ref: './schemas/virhe-response.schema.json'

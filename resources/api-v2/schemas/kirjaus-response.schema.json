@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://harja.vayla.fi/schemas/kirjaus-response.schema.json",
+  "type": "object",
+  "properties": {
+    "id": { "type": "string" },
+    "virheet": { "type": "string" },
+    "varoitukset": { "type": "string" },
+    "ilmoitukset": { "type": "string" },
+    "huomiot": {
+      "type": "array",
+      "maxItems": 100,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "tunniste": { "$ref": "./entities/tunniste.schema.json" },
+          "varoitukset": { "type": "array", "maxItems": 100, "items": { "type": "object", "additionalProperties": false, "properties": { "varoitus": { "type": "string" } } } },
+          "virheet": { "type": "array", "maxItems": 100, "items": { "type": "object", "additionalProperties": false, "properties": { "virhe": { "type": "string" } } } },
+          "ilmoitukset": { "type": "array", "maxItems": 100, "items": { "type": "object", "properties": { "tiedotus": { "type": "string" } } } }
+        }
+      }
+    }
+  }
+}

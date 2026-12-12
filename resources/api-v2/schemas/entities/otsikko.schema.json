@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://harja.vayla.fi/schemas/entities/otsikko.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["lahettaja", "viestintunniste", "lahetysaika"],
+  "properties": {
+    "lahettaja": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["jarjestelma", "organisaatio"],
+      "properties": {
+        "jarjestelma": { "type": "string" },
+        "organisaatio": { "$ref": "./organisaatio.schema.json" }
+      }
+    },
+    "viestintunniste": { "$ref": "./tunniste.schema.json" },
+    "lahetysaika": { "type": "string", "format": "date-time" }
+  }
+}

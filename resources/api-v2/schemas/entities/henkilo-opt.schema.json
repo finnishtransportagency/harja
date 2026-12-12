@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://harja.vayla.fi/schemas/entities/henkilo-opt.schema.json",
+  "type": ["object", "null"],
+  "additionalProperties": false,
+  "properties": {
+    "id": { "type": "integer" },
+    "etunimi": { "type": ["string", "null"] },
+    "sukunimi": { "type": ["string", "null"] },
+    "email": { "type": ["string", "null"] },
+    "matkapuhelin": { "type": ["string", "null"] },
+    "tyopuhelin": { "type": ["string", "null"] },
+    "liviTunnus": { "type": ["string", "null"] }
+  }
+}

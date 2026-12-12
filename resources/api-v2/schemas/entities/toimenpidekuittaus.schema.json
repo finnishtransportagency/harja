@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://harja.vayla.fi/schemas/entities/toimenpidekuittaus.schema.json",
+  "type": "object",
+  "properties": {
+    "kuitattu": { "type": "string", "format": "date-time" },
+    "kuittaustyyppi": { "enum": ["vastaanotto", "lopetus", "vastaus", "muutos", "aloitus", "valitys", "vaara-urakka"] },
+    "vakiofraasi": { "type": "string" },
+    "vapaateksti": { "type": "string" },
+    "kuittaaja": { "$ref": "./henkilo-opt.schema.json" },
+    "kuittaajaorganisaatio": { "$ref": "./organisaatio.schema.json" }
+  },
+  "required": ["kuitattu", "kuittaustyyppi", "vakiofraasi", "vapaateksti"]
+}

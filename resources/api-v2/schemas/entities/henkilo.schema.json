@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://harja.vayla.fi/schemas/entities/henkilo.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["etunimi", "sukunimi"],
+  "properties": {
+    "id": { "type": "integer" },
+    "etunimi": { "type": "string" },
+    "sukunimi": { "type": "string" },
+    "email": { "type": "string" },
+    "matkapuhelin": { "type": "string" },
+    "tyopuhelin": { "type": "string" },
+    "liviTunnus": { "type": "string" }
+  }
+}
