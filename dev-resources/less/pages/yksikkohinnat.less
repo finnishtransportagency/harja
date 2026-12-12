@@ -1,0 +1,45 @@
+@import '../yleiset';
+
+// vesiväyläurakoiden yksikköhintanäkymä:
+.indeksikorjattu-yksikkohinta {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+
+  &-otsikko {
+    flex: 1 1 auto;
+    min-width: 0;
+    white-space: normal;
+  }
+
+  &-ikoni {
+    flex: 0 0 auto;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    cursor: pointer;
+  }
+}
+.yksikkohinnat-tallennus-modal {
+  .modal-footer {
+    text-align: left;
+  }
+
+  .yksikkohinnat-tallennus-napit {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1rem;
+
+    button + button {
+      margin-left: 0;
+    }
+  }
+}
+
+.yksikkohinnat {
+  .matala-panel {
+    margin-top: 0.5rem;
+  }
+}
