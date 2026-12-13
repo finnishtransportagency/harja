@@ -393,7 +393,9 @@ Pysäytä ja poista kontti komennolla `docker rm -f activemq-artemis-itmf`.
 
 ### RFC:n lisääminen
 
-Laadi RFC [templaatin ohjeiden](docs/rfc/0000-template.md) mukaisesti.
+* RFC on suositeltavaa laatia isoille muutoksille, jotka vaikuttavat laajasti Harjan toimintaan tai kehityskäytäntöihin.
+tai muutoksille, jotka vaativat laajempaa lisäkeskustelua ennen toteutusta (riskialttiit, epäonnistuessaan kalliit muutokset).
+* Laadi RFC [templaatin ohjeiden](docs/rfc/0000-template.md) mukaisesti. 
 
 ### Tietokanta
 
