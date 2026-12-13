@@ -41,22 +41,34 @@ ohjaavat ratkaisua?
 * Kirjaa ehdotus ja aidosti harkitut vaihtoehdot, myös nykytilan säilyttäminen tai lykkäys,
 jos ne ovat realistisia. 
 * Vertaa niitä 1–2 virkkeellä per vaihtoehto samoilla ratkaisun kannalta olennaisilla kriteereillä (esim. yhteensopivuus, käyttöönoton riski, ylläpito).
-Kirjaa konkreettinen syy, miksi vaihtoehtoa ehdotetaan, ei viedä eteenpäin tai lykätään.
+* **Ratkaiseva ero:** Kirjaa konkreettinen syy, miksi vaihtoehtoa ehdotetaan, ei viedä eteenpäin tai lykätään.
 * Jos arvio riippuu avoimesta oletuksesta, kirjaa mitä pitää varmistaa ennen valintaa.
 * Jos vaihtoehto lykätään, kerro tarvittaessa, milloin tai millä ehdolla siihen palataan.
 
-Kopioi rivi kullekin vaihtoehdolle:
-- **Nimi – ehdotettu / avoin / valittu / ei valittu / lykätty:** Mitä vaihtoehto tarkoittaa? Mikä hyöty, haitta tai reunaehto ratkaisee vertailun?
+Kopioi alla oleva malli tämän kommentin ulkopuolelle kullekin vaihtoehdolle.
+Kirjoita otsikkoon vain vaihtoehdon nimi. Merkitse tila tekstissä: ehdotettu, avoin,
+valittu, ei valittu tai lykätty.
 
-Esim. **Kertasiirtymä – ei valittu:** Välttää kahden rajapintaversion ylläpidon, mutta
-vaatii kaikkien integraatioiden siirtyvän samalla kertaa. Osaa ei voi päivittää samaan julkaisuun.
+### Kertasiirtymä
+
+**Tila:** Ei valittu. Kertasiirtymä välttäisi kahden rajapintaversion ylläpidon, mutta osaa integraatioista ei voida 
+migratoida samassa julkaisussa, vaan ne pitää migratoida useammassa osassa.
 -->
 
 ## 4. Vaikutukset ja riskit (Blast Radius)
 
-<!-- 
-* Keihin ja mihin Harjan osiin tai integraatioihin muutos vaikuttaa?
-* Mikä voi rikkoutua, kuinka laaja vaikutus sillä olisi ja miten olennaisimpia riskejä voi pienentää? 
+### Keihin ja mihin muutos vaikuttaa?
+
+<!--
+* Nimeä olennaiset käyttäjäryhmät, Harjan osat tai integraatiot, joihin muutos vaikuttaa.
+-->
+
+### Mikä voi rikkoutua?
+
+<!--
+* Kuvaa, kuinka laaja vaikutus olisi ja miten olennaisimpia riskejä voi pienentää.
+* Jos ratkaisussa käytetään tekoälyä, kuvaa miten sen riskit tai kustannukset voisivat muuttaa ajateltua ratkaisua, eli
+esimerkiksi rajata tekoälyn käyttöä, johtaa toisen toteutustavan valintaan tai tekoälyn käytön kokonaan pois jättämiseen.
 -->
 
 ## 5. Kysymykset tiimille
@@ -64,6 +76,16 @@ vaatii kaikkien integraatioiden siirtyvän samalla kertaa. Osaa ei voi päivitt�
 <!-- 
 * Mihin kaipaat palautetta? 
 * Mitkä oletukset tai avoimet kysymykset voivat vielä muuttaa suuntaa? 
+-->
+
+## 6. Tekoälyn suunniteltu käyttö (tarvittaessa)
+
+<!--
+* Kuvaa 1–2 virkkeellä, mihin tekoälyä aiotaan käyttää suunnittelussa tai toteutuksessa,
+  jos sen rooli on merkittävä (esim. arkkitehtuuri, laajan moduulin toteutus tai migraatio).
+  Muuten jätä osio pois.
+* Toteutunut käyttö ja tehdyt tarkistukset kirjataan myöhemmin tarkempaan suunnitelmaan
+  tai ADR:ään, jos sellainen tehdään.
 -->
 
 ## Keskustelun lopputulos
