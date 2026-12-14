@@ -99,3 +99,10 @@ nimeämisremontti, tuotantokäyttöpaikan erillinen korjaus sekä
 domain-kytkeytyvän komponentin arkkitehtuurimuutos vaativat oman muutoksensa.
 Tuotantokomponentteja (`src/cljs/harja/ui/`, `src/cljs/harja/views/`) ei
 muokata komponenttijärjestelmän muutoksen yhteydessä.
+
+## Design-dokumentin CLI-validointi
+
+Design-dokumentin voi validoida komennolla
+`lein design-dokumentti <polku.json|->`. Komento käyttää samaa runtime-validaattoria
+kuin Sivusimulaattori; osallistujan työvaiheet ja hyväksyntäpolku ovat
+[validaattorin käyttöohjeessa](../../../../../.github/skills/komponenttijarjestelma/design-dokumentin-validaattori.md).

@@ -247,6 +247,7 @@
             "build-dev" ["with-profile" "+dev-ymparisto" "with-env-vars" "run" "-m" "figwheel.main" "-b" "figwheel_conf/dev" "-r"]
             "build-dev-no-env" ["run" "-m" "figwheel.main" "-b" "figwheel_conf/dev" "-r"]
             "komponenttirekisteri" ["run" "-m" "harja.tyokalut.komponenttirekisteri"]
+            "design-dokumentti" ["run" "-m" "harja.tyokalut.design-dokumentti"]
             "design-sopimus" ["run" "-m" "harja.tyokalut.design-sopimus"]
             "compile-dev" ["with-profile" "+dev-ymparisto" "with-env-vars" "compile"]
             "repl-dev" ["with-profile" "+dev-ymparisto" "with-env-vars" "repl"]

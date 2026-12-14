@@ -1,0 +1,78 @@
+(ns harja.tyokalut.design-dokumentti
+  "Validoi design-dokumentin JSON-tekstiä ilman tiedostojen muuttamista.
+  Käyttö: lein design-dokumentti <polku.json|->."
+  (:require [clojure.java.io :as io]
+            [clojure.string :as str]
+            [harja.ui.perus.design-sopimus :as ds])
+  (:import (java.nio.charset StandardCharsets)
+           (java.nio.file Files)))
+
+(defn- virhe [koodi polku viesti korjaus]
+  {:koodi koodi
+   :polku polku
+   :vakavuus :virhe
+   :viesti viesti
+   :korjaus korjaus})
+
+(defn- lue-tiedosto [polku]
+  (let [tiedosto (io/file polku)]
+    (when-not (.isFile tiedosto)
+      (throw (ex-info (str "Tiedostoa ei löytynyt: " polku)
+               {:koodi :tiedosto-puuttuu :polku polku})))
+    (let [tavut (Files/readAllBytes (.toPath tiedosto))]
+      (when (> (alength tavut) (:tavut ds/rajat))
+        (throw (ex-info (str "Tiedosto ylittää kokorajan " (:tavut ds/rajat) " tavua")
+                 {:koodi :liian-suuri :polku polku})))
+      (String. tavut StandardCharsets/UTF_8))))
+
+(defn- lue-syote [polku stdin]
+  (if (= "-" polku)
+    (let [teksti (stdin)]
+      (when (> (alength (.getBytes ^String teksti StandardCharsets/UTF_8)) (:tavut ds/rajat))
+        (throw (ex-info (str "Vakiosyöte ylittää kokorajan " (:tavut ds/rajat) " tavua")
+                 {:koodi :liian-suuri :polku ""})))
+      teksti)
+    (lue-tiedosto polku)))
+
+(defn- rivi [virhe]
+  (let [{:keys [koodi polku viesti korjaus]} virhe
+        siisti #(str/replace (str %) #"\s+" " ")]
+    (str (name koodi) " " (siisti polku) " " (siisti viesti) " Korjaus: " (siisti korjaus))))
+
+(defn- tulosta-virheet [virheet]
+  (str/join "\n" (map rivi virheet)))
+
+(defn suorita
+  "Validoi komentoriviargumentit ja palauttaa :koodi, :tuloste sekä tarvittaessa :virheet.
+  `stdin` on funktio, joka palauttaa vakiosyötteen tekstinä; se mahdollistaa deterministiset testit."
+  [argumentit stdin]
+  (cond
+    (not= 1 (count argumentit))
+    {:koodi 2
+     :tuloste "Käyttö: lein design-dokumentti <polku.json|->"}
+
+    :else
+    (try
+      (let [teksti (lue-syote (first argumentit) stdin)
+            {:keys [virheet]} (ds/tarkista teksti)]
+        (if (seq virheet)
+          {:koodi 1 :virheet virheet :tuloste (tulosta-virheet virheet)}
+          {:koodi 0 :virheet [] :tuloste "OK: design-dokumentti on kelvollinen."}))
+      (catch clojure.lang.ExceptionInfo e
+        (let [{:keys [koodi polku]} (ex-data e)
+              v (virhe (or koodi :tiedosto) (or polku "") (ex-message e)
+                  (if (= :liian-suuri koodi)
+                    "Pienennä dokumenttia."
+                    "Tarkista tiedostopolku ja käyttöoikeudet."))]
+          {:koodi (if (= :liian-suuri koodi) 1 2) :virheet [v] :tuloste (rivi v)}))
+      (catch Exception e
+        (let [v (virhe :tiedosto "" (or (ex-message e) "Syötettä ei voitu lukea.")
+                  "Tarkista syöte ja tiedostopolku.")]
+          {:koodi 2 :virheet [v] :tuloste (rivi v)})))))
+
+(defn -main [& argumentit]
+  (let [{:keys [koodi tuloste]} (suorita argumentit #(slurp *in*))]
+    (binding [*out* (if (zero? koodi) *out* *err*)]
+      (println tuloste))
+    (shutdown-agents)
+    (System/exit koodi)))
