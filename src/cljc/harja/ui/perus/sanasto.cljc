@@ -22,6 +22,7 @@
             :less "sanasto.less"
             :kanavat #{"--ui-vali"}
             :jarjestys [:minimi :pieni :keski :suuri]
+            :sidonnat {:minimi :vali-minimi :pieni :vali-pieni :keski :vali-keski :suuri :vali-suuri}
             :oletus :keski})
   :sisennys (asteikko
               {:kuvaus "Komponentin sisäreunan askel (4/8/16/24 px)."
@@ -29,6 +30,7 @@
                :less "sanasto.less"
                :kanavat #{"--ui-sisennys"}
                :jarjestys [:minimi :pieni :keski :suuri]
+               :sidonnat {:minimi :vali-minimi :pieni :vali-pieni :keski :vali-keski :suuri :vali-suuri}
                :oletus :keski})
    :sailio-leveys (asteikko
                     {:kuvaus "Sailion leveys: pieni, keski, suuri tai täysi."
@@ -42,6 +44,7 @@
           :less "sanasto.less"
           :kanavat #{"--ui-pinta" "--ui-pinta-teksti"}
           :arvot (conj savyt :ei)
+          :sidonnat {:neutraali {:tausta :savy-neutraali-tausta :teksti :savy-neutraali-teksti}}
           :oletus :ei}
    :reuna {:kuvaus "Komponentin reunan väri: ei, neutraali, info, varoitus, onnistui tai virhe."
            :omistaja :jaettu

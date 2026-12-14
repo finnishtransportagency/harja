@@ -8,7 +8,9 @@
             [harja.ui.napit :as napit]
             [harja.ui.perus :as ui]
             [harja.ui.perus.esimerkkisivut :as esimerkkisivut]
+            [harja.ui.perus.design-sopimus :as design-sopimus]
             [harja.ui.perus.simulaattori :as sopimus]
+            [harja.ui.perus.tokenit :as tokenit]
             [harja.views.hallinta.tyokalut.ui-komponenttien-tarkastelu.rekisterointi :as rekisterointi]))
 
 (def ^:private oletusesimerkki :lomake-perus)
@@ -22,11 +24,27 @@
 (defonce valittu-esimerkki (r/atom oletusesimerkki))
 (defonce ^:private syote (r/atom (esimerkin-teksti oletusesimerkki)))
 
-(defn- lue-syote
-  "Lukee syötteen datana. Palauttaa {:puu ...} tai {:virhe teksti}."
+(defonce ^:private formaatti (r/atom :edn))
+
+(defn- lue-json
+  "Validoi JSON-syötteen design-sopimuksella. Palauttaa {:puu ...} tai {:koneelliset-virheet [...]}."
   [teksti]
-  (if (str/blank? teksti)
-    {:virhe "Syöte on tyhjä. Lisää EDN-lista komponenttisolmuja tai palauta esimerkki."}
+  (let [{:keys [virheet puu]} (design-sopimus/tarkista teksti)]
+    (if (seq virheet)
+      {:koneelliset-virheet virheet}
+      {:puu puu})))
+
+(defn- lue-syote
+  "Lukee syötteen datana. Palauttaa {:puu ...}, {:virhe teksti} tai {:koneelliset-virheet [...]}."
+  [teksti]
+  (cond
+    (str/blank? teksti)
+    {:virhe "Syöte on tyhjä. Lisää komponenttisolmuja tai palauta esimerkki."}
+
+    (= :json @formaatti)
+    (lue-json teksti)
+
+    :else
     (try
       (let [solmut (reader/read-string teksti)]
         (if (and (sequential? solmut) (every? map? solmut))
@@ -38,6 +56,21 @@
 (def ^:private luettu-syote
   ;; Jaettu reaktio: syöte luetaan kerran, vaikka kolme paneelia käyttää tulosta.
   (r/track #(lue-syote @syote)))
+
+(defn- json-tekstina [puu]
+  (.stringify js/JSON
+              (clj->js {"formaattiversio" tokenit/formaattiversio
+                        "julkaisuversio" tokenit/julkaisuversio
+                        "puu" (design-sopimus/edn->json puu)})
+              nil 2))
+
+(defn- vaihda-formaatti!
+  "Muuntaa kelvollisen lähteen toiseen formaattiin. Kelvoton lähde jää sellaisenaan."
+  [uusi]
+  (let [{:keys [puu]} @luettu-syote]
+    (when (and (not= uusi @formaatti) puu)
+      (reset! syote (if (= :json uusi) (json-tekstina puu) (puu-tekstina puu))))
+    (reset! formaatti uusi)))
 
 (defn- puu-solmut
   "Muuntaa komponenttipuun ui/puu-komponentin solmuiksi."
@@ -51,14 +84,22 @@
   (let [esimerkki-id (when-not (= :oma-syote id) id)]
     (reset! valittu-esimerkki esimerkki-id)
     (when esimerkki-id
-      (reset! syote (esimerkin-teksti esimerkki-id)))))
+      (reset! syote (esimerkin-teksti esimerkki-id))
+      (reset! formaatti :edn))))
 
 (defn- syotekentta
   "Poikkeus: raaka textarea. Shared tekstialue (`kentat/tee-kentta :text`) katkaisee muutokset
   oletuksena 256 merkkiin eikä tue `:data-cy`-asetusta, joten EDN-lähde ei mahdu siihen."
   []
   [ui/pino {:vali :pieni}
-   [:label {:for "ui-simulaattori-syote"} "EDN-lähde"]
+   [ui/vaaka {:vali :pieni}
+    [napit/nappi "EDN" #(vaihda-formaatti! :edn)
+     {:variantti (if (= :edn @formaatti) :ensisijainen :toissijainen)
+      :data-cy "ui-simulaattori-formaatti-edn"}]
+    [napit/nappi "JSON" #(vaihda-formaatti! :json)
+     {:variantti (if (= :json @formaatti) :ensisijainen :toissijainen)
+      :data-cy "ui-simulaattori-formaatti-json"}]]
+   [:label {:for "ui-simulaattori-syote"} (if (= :json @formaatti) "JSON-lähde" "EDN-lähde")]
    [:textarea
     {:id "ui-simulaattori-syote"
      :data-cy "ui-simulaattori-syote"
@@ -81,7 +122,7 @@
                 :merkki {:teksti "Data"}}
      [ui/tekstirooli {:teksti "Syöte" :tyyli :alaotsikko}]
      [syotekentta]
-     (when-not virhe
+     (when (and puu (not virhe))
        [ui/pino {:vali :pieni}
         [ui/koodi {:teksti (pr-str puu)}]
         (when (sopimus/kelvollinen? puu)
@@ -97,14 +138,26 @@
                     :viesti (str "Komponenttia ei voi renderöidä: " (:komponentti solmu))}]))
 
 (defn- validointi []
-  (let [{:keys [puu virhe]} @luettu-syote
-        virheet (if virhe [virhe] (sopimus/virheet puu))]
+  (let [{:keys [puu virhe koneelliset-virheet]} @luettu-syote
+        virheet (cond
+                  virhe [virhe]
+                  koneelliset-virheet (map-indexed
+                                        (fn [i {:keys [koodi polku viesti korjaus]}]
+                                          {:indeksi i
+                                           :teksti (str (name koodi) " " (if (str/blank? polku) "/" polku) ": " viesti
+                                                        (when korjaus (str " Korjaus: " korjaus)))})
+                                        koneelliset-virheet)
+                  :else (sopimus/virheet puu))]
     (if (seq virheet)
       [ui/laatikko {:savy :virhe :reuna :virhe :data-cy "ui-simulaattori-validointi"}
        [ui/pino {:vali :pieni :data-cy "ui-simulaattori-virheet"}
         [ui/tekstirooli {:teksti "Validointi epäonnistui" :tyyli :alaotsikko}]
-        (for [virhe virheet]
-          ^{:key virhe} [ui/tilaviesti {:tila :virhe :viesti virhe}])]]
+        (map-indexed
+          (fn [i virhe]
+            ^{:key i} [ui/tilaviesti {:tila :virhe
+                                      :viesti (if (map? virhe) (:teksti virhe) virhe)
+                                      :data-cy (str "ui-simulaattori-virhe-" i)}])
+          virheet)]]
       [ui/laatikko {:savy :onnistui :reuna :onnistui :data-cy "ui-simulaattori-validointi"}
        [ui/pino {:vali :pieni}
         [ui/tilaviesti {:tila :onnistui
@@ -141,7 +194,7 @@
 
 (defn- puu [tila]
   (let [{:keys [puu virhe]} @luettu-syote]
-    (if (and (nil? virhe) (sopimus/kelvollinen? puu))
+    (if (and (nil? virhe) (some? puu) (sopimus/kelvollinen? puu))
       [ui/kortti {:id "ui-simulaattori-esikatselu"
                   :data-cy "ui-simulaattori-esikatselu"
                   :otsikko "Renderöity esikatselu"

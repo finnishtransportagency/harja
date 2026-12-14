@@ -15,6 +15,9 @@
  ;; Käytä CI:ssä: lein with-profile +ci ...
  :ci {:jvm-opts ^:replace ["-Xms4g" "-Xmx8g" "-XX:+UseG1GC" "-XX:+TieredCompilation"]}
  :dev {:dependencies [
+                      ;; JSON Schema design-sopimuksen testeihin; vain dev, ei uberjariin.
+                      [com.networknt/json-schema-validator "1.5.9"]
+
                       [com.bhauman/rebel-readline-cljs "0.1.5"]
                       [cider/piggieback "0.6.0"]
 

@@ -543,3 +543,12 @@
   (is (= ["perusgrid: asetus :sarakkeet on funktio, ei sallittu"]
          (simulaattori/virheet
            (perusgrid-sarakkeella {:nimi :tila :solu (fn [] nil)})))))
+
+(deftest koneelliset-virheet-sisaltavat-polun-ja-koodin
+  (let [puu [{:komponentti :pino
+              :lapset [{:komponentti :ei-ole-olemassa}]}]
+        [virhe :as kaikki] (simulaattori/koneelliset-virheet puu)]
+    (is (= 1 (count kaikki)))
+    (is (= [0 "lapset" 0] (:polku virhe)))
+    (is (= :tuntematon-komponentti (:koodi virhe)))
+    (is (= (mapv :viesti kaikki) (simulaattori/virheet puu)))))

@@ -283,7 +283,7 @@
                    (not (pos? sivuta))))
       [(str (name id) ": :sivuta pitää olla positiivinen kokonaisluku")])))
 
-(defn- tarkista-solmu [solmu vanhempi]
+(defn- solmun-omat-virheet [solmu vanhempi]
   (if-not (map? solmu)
     [(str "Solmun pitää olla map: " (pr-str solmu))]
     (let [{:keys [komponentti asetukset lapset]} solmu
@@ -328,14 +328,40 @@
         (when (and (= :tietolista komponentti) (map? asetukset))
           (tietolistavirheet komponentti asetukset))
         (when (and (= :puu komponentti) (map? asetukset) (contains? asetukset :solmut))
-          (ui/puun-virheet (:solmut asetukset)))
-        (when lapset-kunnossa?
-          (mapcat #(tarkista-solmu % komponentti) lapset))))))
+          (ui/puun-virheet (:solmut asetukset)))))))
+
+(defn- virheen-koodi [viesti]
+  (cond
+    (str/starts-with? viesti "Tuntematon komponentti") :tuntematon-komponentti
+    (str/includes? viesti " ei ole sallittu") :ei-sallittu
+    (str/includes? viesti "puuttuu") :puuttuu
+    :else :semantiikka))
+
+(defn- tarkista-solmu
+  "Palauttaa solmun ja sen lasten virheet koneellisessa muodossa."
+  [solmu vanhempi polku]
+  (let [omat (for [viesti (solmun-omat-virheet solmu vanhempi)]
+               {:koodi (virheen-koodi viesti)
+                :polku polku
+                :viesti viesti})
+        lapset (when (map? solmu) (:lapset solmu))
+        lapsivirheet (when (sequential? lapset)
+                       (mapcat (fn [i lapsi]
+                                 (tarkista-solmu lapsi (:komponentti solmu) (conj polku "lapset" i)))
+                               (range) lapset))]
+    (concat omat lapsivirheet)))
+
+(defn koneelliset-virheet
+  "Palauttaa deklaratiivisen sivupuun virheet muodossa
+  {:koodi keyword :polku [segmentti ...] :viesti merkkijono}. Polun indeksit ovat lukuja."
+  [puu]
+  (vec (mapcat (fn [i solmu] (tarkista-solmu solmu :sivu [i]))
+               (range) puu)))
 
 (defn virheet
-  "Palauttaa deklaratiivisen sivupuun virheet tekstinä."
+  "Palauttaa deklaratiivisen sivupuun virheet tekstinä. Johdettu koneellisesta muodosta."
   [puu]
-  (vec (mapcat #(tarkista-solmu % :sivu) puu)))
+  (mapv :viesti (koneelliset-virheet puu)))
 
 (defn kelvollinen?
   "Kertoo, voiko deklaratiivisen puun antaa rendererille."

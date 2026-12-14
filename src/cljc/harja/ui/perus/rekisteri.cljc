@@ -522,6 +522,7 @@
     :kuvaus "Pystysuuntainen asettelu, joka omistaa lasten väliset välit."
     :funktio "harja.ui.perus.layout.pino/pino"
     :sanastot {:vali :vali}
+    :design-sopimus {:asetukset {:vali {} :data-cy {}}}
     :asetukset {:vali {:tyyppi :keyword :pakollinen? false :kuvaus "Lasten väli: :minimi, :pieni, :keski tai :suuri."}
                 :data-cy {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "E2E-testien tunniste."}
                 :luokka {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "Lisäluokka."}}}
@@ -641,7 +642,8 @@
                 :vali {:tyyppi :keyword :pakollinen? false :kuvaus "Laatikon lasten väli: :minimi, :pieni, :keski tai :suuri."}
                 :leveys {:tyyppi :keyword :pakollinen? false :kuvaus "Laatikon leveys."}
                 :data-cy {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "E2E-testien tunniste."}
-                :luokka {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "Lisäluokka juurielementille."}}}
+                :luokka {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "Lisäluokka juurielementille."}}
+    :design-sopimus {:asetukset {:savy {:arvot #{:ei :neutraali}} :sisennys {} :vali {} :data-cy {}}}}
    {:id :osio
     :nimi "Osio"
     :ryhma :layout
@@ -1450,6 +1452,38 @@
                 (not= (set mainitut-arvot) arvot))]
     (str id " :" asetus " -kuvauksessa on vain osa sanaston " sanasto-id " arvoista")))
 
+(def design-sopimuksen-asetukset
+  "Design-sopimuksen asetusavaimet, joille on olemassa sanastosidonta tai merkkijonosääntö."
+  #{:vali :sisennys :savy :data-cy})
+
+(defn- design-sopimuksen-virheet
+  "Viedyn komponentin :design-sopimus-merkinnän eheys (R5)."
+  [komponentit]
+  (let [viedyt (set (map :id (filter :design-sopimus komponentit)))]
+    (for [{:keys [id asetukset sanastot sallitut-vanhemmat design-sopimus]} komponentit
+          :when design-sopimus
+          virhe (concat
+                  (for [[avain {:keys [arvot]}] (:asetukset design-sopimus)
+                        :let [sanasto-id (get sanastot avain)]
+                        virhe [(when-not (contains? design-sopimuksen-asetukset avain)
+                                 (str id ": design-sopimus ei tue asetusta " avain))
+                               (when-not (contains? asetukset avain)
+                                 (str id ": design-sopimuksen asetus " avain " puuttuu asetuksista"))
+                               (when (and (not= :data-cy avain) (nil? sanasto-id))
+                                 (str id ": design-sopimuksen asetus " avain " ei ole sanastosidottu"))
+                               (when (and arvot sanasto-id
+                                          (not (every? (get-in sanasto/sanastot [sanasto-id :arvot]) arvot)))
+                                 (str id ": design-sopimuksen rajatut arvot eivät ole sanaston osajoukko: " avain))
+                               (when (and (some? arvot) (not (set? arvot)))
+                                 (str id ": design-sopimuksen :arvot pitää olla joukko: " avain))]
+                        :when virhe]
+                    virhe)
+                  (when-not (contains? (set sallitut-vanhemmat) :sivu)
+                    [(str id ": viedyllä komponentilla pitää olla vanhempana :sivu")])
+                  (when (empty? (filter (into #{:sivu} viedyt) sallitut-vanhemmat))
+                    [(str id ": yksikään sallittu vanhempi ei ole viety")]))]
+      virhe)))
+
 (defn virheet
   "Palauttaa rekisterin eheysongelmat tekstinä. Tyhjä lista tarkoittaa, että rekisteri on kunnossa."
   ([] (virheet ryhmat komponentit))
@@ -1512,4 +1546,5 @@
                        (nimeamispoikkeusten-virheet komponentti)
                        (yhteisten-varianttien-virheet komponentti)
                        (sanastoviitteisten-kuvausten-virheet komponentti))]
-           virhe))))))
+           virhe)
+         (design-sopimuksen-virheet komponentit))))))

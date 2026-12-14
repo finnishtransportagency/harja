@@ -1,0 +1,175 @@
+{
+  "formaattiversio": "1.0.0",
+  "julkaisuversio": "0.1.0",
+  "komponentit": [
+    {
+      "id": "laatikko",
+      "sallitutVanhemmat": [
+        "laatikko",
+        "pino",
+        "sivu"
+      ],
+      "asetukset": {
+        "data-cy": {
+          "tyyppi": "merkkijono",
+          "kuvio": "^[a-z][a-z0-9-]{0,63}$"
+        },
+        "savy": {
+          "tyyppi": "sanasto",
+          "sanasto": "savy",
+          "arvot": [
+            "ei",
+            "neutraali"
+          ]
+        },
+        "sisennys": {
+          "tyyppi": "sanasto",
+          "sanasto": "sisennys",
+          "arvot": [
+            "minimi",
+            "pieni",
+            "keski",
+            "suuri"
+          ]
+        },
+        "vali": {
+          "tyyppi": "sanasto",
+          "sanasto": "vali",
+          "arvot": [
+            "minimi",
+            "pieni",
+            "keski",
+            "suuri"
+          ]
+        }
+      }
+    },
+    {
+      "id": "pino",
+      "sallitutVanhemmat": [
+        "laatikko",
+        "pino",
+        "sivu"
+      ],
+      "asetukset": {
+        "data-cy": {
+          "tyyppi": "merkkijono",
+          "kuvio": "^[a-z][a-z0-9-]{0,63}$"
+        },
+        "vali": {
+          "tyyppi": "sanasto",
+          "sanasto": "vali",
+          "arvot": [
+            "minimi",
+            "pieni",
+            "keski",
+            "suuri"
+          ]
+        }
+      }
+    }
+  ],
+  "sanastot": {
+    "savy": {
+      "arvot": [
+        "ei",
+        "info",
+        "neutraali",
+        "onnistui",
+        "varoitus",
+        "virhe"
+      ],
+      "oletus": "ei",
+      "sidonnat": {
+        "neutraali": {
+          "tausta": "savy-neutraali-tausta",
+          "teksti": "savy-neutraali-teksti"
+        }
+      }
+    },
+    "sisennys": {
+      "arvot": [
+        "minimi",
+        "pieni",
+        "keski",
+        "suuri"
+      ],
+      "oletus": "keski",
+      "sidonnat": {
+        "keski": "vali-keski",
+        "minimi": "vali-minimi",
+        "pieni": "vali-pieni",
+        "suuri": "vali-suuri"
+      }
+    },
+    "vali": {
+      "arvot": [
+        "minimi",
+        "pieni",
+        "keski",
+        "suuri"
+      ],
+      "oletus": "keski",
+      "sidonnat": {
+        "keski": "vali-keski",
+        "minimi": "vali-minimi",
+        "pieni": "vali-pieni",
+        "suuri": "vali-suuri"
+      }
+    }
+  },
+  "tokenit": {
+    "harmaa-240": {
+      "tyyppi": "vari",
+      "arvo": "#F0F0F0"
+    },
+    "harmaa-25": {
+      "tyyppi": "vari",
+      "arvo": "#191919"
+    },
+    "mitta-16": {
+      "tyyppi": "mitta",
+      "arvo": "1",
+      "yksikko": "rem"
+    },
+    "mitta-24": {
+      "tyyppi": "mitta",
+      "arvo": "1.5",
+      "yksikko": "rem"
+    },
+    "mitta-4": {
+      "tyyppi": "mitta",
+      "arvo": "0.25",
+      "yksikko": "rem"
+    },
+    "mitta-8": {
+      "tyyppi": "mitta",
+      "arvo": "0.5",
+      "yksikko": "rem"
+    },
+    "savy-neutraali-tausta": {
+      "tyyppi": "vari",
+      "viittaus": "harmaa-240"
+    },
+    "savy-neutraali-teksti": {
+      "tyyppi": "vari",
+      "viittaus": "harmaa-25"
+    },
+    "vali-keski": {
+      "tyyppi": "mitta",
+      "viittaus": "mitta-16"
+    },
+    "vali-minimi": {
+      "tyyppi": "mitta",
+      "viittaus": "mitta-4"
+    },
+    "vali-pieni": {
+      "tyyppi": "mitta",
+      "viittaus": "mitta-8"
+    },
+    "vali-suuri": {
+      "tyyppi": "mitta",
+      "viittaus": "mitta-24"
+    }
+  }
+}
