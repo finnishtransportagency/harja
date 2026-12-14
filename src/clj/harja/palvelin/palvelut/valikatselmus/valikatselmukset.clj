@@ -550,9 +550,10 @@
     (let [validaatio #{}
           urakka-id (:urakkaid paatos)
           hoitokauden-alkuvuosi (:hoitokauden_alkuvuosi paatos)
-          ;; Verrataan tietokannan tavoitehintaa saatuun tavoitehintaan
-          tavoitehinta (valikatselmus-q/hae-hoitokauden-alun-indeksikorjattu-tavoitehinta db {:urakka-id urakka-id
-                                                                                              :hoitokauden-alkuvuosi hoitokauden-alkuvuosi})
+          budjettitavoite-vuodelle (some #(when (= (:hoitokauden-alkuvuosi %) hoitokauden-alkuvuosi) %)
+                                         (budjettisuunnittelu-q/hae-budjettitavoite db {:urakka urakka-id}))
+          ;; Verrataan samaa budjettitavoitteen arvoa, jota käytetään päätöksen muodostuksessa
+          tavoitehinta (:tavoitehinta-indeksikorjattu budjettitavoite-vuodelle)
           validaatio (if-not (= (konversio/konvertoi->int tavoitehinta) (konversio/konvertoi->int (:tavoitehinta paatos)))
                        (conj validaatio (str "Tavoitehinta ei täsmää suunnitelman kanssa.
                        Suunniteltu tavoitehinta:" (fmt/euro-opt false false tavoitehinta) "€.

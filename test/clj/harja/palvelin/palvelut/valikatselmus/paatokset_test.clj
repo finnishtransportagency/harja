@@ -369,6 +369,9 @@
                                                                                                      :merkitsevat-odottaa-kannanottoa 0}})
                                 ;; Urakalla ei välttämättä ole tavoitehintaa, niin feikataan se tässä
                                 valikatselmus-kyselyt/hae-hoitokauden-alun-indeksikorjattu-tavoitehinta (fn [db hakuparametrit] tavoitehinta)
+                                budjettisuunnittelu-kyselyt/hae-budjettitavoite (fn [_db _parametrit]
+                                                                                  [{:hoitokauden-alkuvuosi hoitokauden-alkuvuosi
+                                                                                    :tavoitehinta-indeksikorjattu tavoitehinta}])
                                 ;; Validointi on kinkkistä, joten otetaan osa validoinneista pois käytöstä
                                 jarjestelma-kyselyt/hae-jarjestelman-asetukset (fn [db] [{:valikatselmus_validoinnit_kaytossa false}])]
                     (kutsu-palvelua (:http-palvelin jarjestelma) :tee-lupauspaatos +kayttaja-jvh+ lupauspaatos))
@@ -419,6 +422,9 @@
                                                                                                      :merkitsevat-odottaa-kannanottoa 0}})
                                 ;; Urakalla ei välttämättä ole tavoitehintaa, niin feikataan se tässä
                                 valikatselmus-kyselyt/hae-hoitokauden-alun-indeksikorjattu-tavoitehinta (fn [db hakuparametrit] tavoitehinta)
+                                budjettisuunnittelu-kyselyt/hae-budjettitavoite (fn [_db _parametrit]
+                                                                                  [{:hoitokauden-alkuvuosi hoitokauden-alkuvuosi
+                                                                                    :tavoitehinta-indeksikorjattu tavoitehinta}])
 
                                 ;; Validointi on kinkkistä, joten otetaan osa validoinneista pois käytöstä
                                 jarjestelma-kyselyt/hae-jarjestelman-asetukset (fn [db] [{:valikatselmus_validoinnit_kaytossa false}])
@@ -537,6 +543,9 @@
                                                                                                      :merkitsevat-odottaa-kannanottoa 0}})
                                 ;; Urakalla ei välttämättä ole tavoitehintaa, niin feikataan se tässä
                                 valikatselmus-kyselyt/hae-hoitokauden-alun-indeksikorjattu-tavoitehinta (fn [db hakuparametrit] tavoitehinta)
+                                budjettisuunnittelu-kyselyt/hae-budjettitavoite (fn [_db _parametrit]
+                                                                                  [{:hoitokauden-alkuvuosi hoitokauden-alkuvuosi
+                                                                                    :tavoitehinta-indeksikorjattu tavoitehinta}])
                                 ;; Validointi on kinkkistä, joten otetaan osa validoinneista pois käytöstä
                                 jarjestelma-kyselyt/hae-jarjestelman-asetukset (fn [db] [{:valikatselmus_validoinnit_kaytossa false}])]
                     (kutsu-palvelua (:http-palvelin jarjestelma) :tee-lupauspaatos +kayttaja-jvh+ lupauspaatos))
@@ -606,6 +615,7 @@
                                         budjettisuunnittelu-kyselyt/hae-budjettitavoite
                                         (fn [db hakuparametrit] [{:hoitokauden-alkuvuosi hoitokauden-alkuvuosi
                                                                   :tavoitehinta-oikaistu tavoitehinta
+                                                                  :tavoitehinta-indeksikorjattu tavoitehinta
                                                                   :hoitovuoden-lopun-kattohinta (* 1.1 tavoitehinta)}])]
                             (kutsu-palvelua (:http-palvelin jarjestelma) :tee-lupauspaatos +kayttaja-jvh+ lupauspaatos-bonus))
                           (catch Exception e e))
@@ -634,6 +644,7 @@
                                           budjettisuunnittelu-kyselyt/hae-budjettitavoite
                                           (fn [db hakuparametrit] [{:hoitokauden-alkuvuosi hoitokauden-alkuvuosi
                                                                     :tavoitehinta-oikaistu tavoitehinta
+                                                                    :tavoitehinta-indeksikorjattu tavoitehinta
                                                                     :hoitovuoden-lopun-kattohinta (* 1.1 tavoitehinta)}])
                                           valikatselmus-kyselyt/hae-hoitokauden-alun-indeksikorjattu-tavoitehinta
                                           (fn [db hakuparametrit] tavoitehinta)
