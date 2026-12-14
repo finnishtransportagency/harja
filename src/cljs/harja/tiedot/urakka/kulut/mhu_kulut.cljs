@@ -1044,7 +1044,7 @@
   HaeUrakanHintapaatokset
   (process-event [_ app]
     (tuck-apurit/post! :hae-urakan-hintapaatokset
-      {:urakka-id (-> @tila/yleiset :urakka :id)}
+      {:urakka-id @navigaatio/valittu-urakka-id}
       {:onnistui ->HaeUrakanHintapaatoksetOnnistui
        :epaonnistui ->HaeUrakanHintapaatoksetEpaonnistui})
     app)

@@ -173,18 +173,22 @@ function tarkistaYhteensa(maara, yksikkohinnanOdotus, dataCy = 'vhu-muukulu-maar
 
 describe('Sisävesiväylän urakan kulujen kirjaus', function () {
     beforeEach(function () {
-        ks.alustaKanta('Rentoselän urakka');
-        valitseVesivaylaurakka('Rentoselän urakka');
         cy.intercept('POST', '**/_/tallenna-kulu').as('tallennaKulu');
         cy.intercept('POST', '**/_/hae-urakan-hintapaatokset').as('hae-hintapaatokset');
+
+        ks.alustaKanta('Rentoselän urakka');
+        valitseVesivaylaurakka('Rentoselän urakka');
+
         cy.get('[data-cy="tabs-taso1-Kulut"]', {timeout: 20000})
             .should('be.visible')
             .click();
-        cy.get('img[src="images/ajax-loader.gif"]', {timeout: 30000})
-            .should('not.exist');
-        cy.wait('@hae-hintapaatokset')
+
+        cy.wait('@hae-hintapaatokset', {timeout: 30000})
             .its('response.statusCode')
             .should('eq', 200);
+
+        cy.get('img[src="images/ajax-loader.gif"]', {timeout: 30000})
+            .should('not.exist');
     });
 
     it('Lisää Muu kulu', function () {
