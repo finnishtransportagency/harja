@@ -86,8 +86,6 @@ ALTER TABLE ajastetut_tehtavat
         CHECK (kasitelty_maara IS NULL OR kasitelty_maara >= 0),
     ADD CONSTRAINT ajastetut_tehtavat_valmistuminen_check
         CHECK (valmistunut IS NULL OR kaynnistetty IS NOT NULL),
-    ADD CONSTRAINT ajastetut_tehtavat_hoitokauden_alkuvuosi_check
-        CHECK (hoitokauden_alkuvuosi IS NULL OR hoitokauden_alkuvuosi >= 2023),
     ADD CONSTRAINT ajastetut_tehtavat_tila_check
         CHECK (tila IS NULL OR tila IN
                ('aloitettu', 'kaynnissa', 'budjetti-taynna',

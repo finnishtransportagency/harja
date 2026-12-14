@@ -70,7 +70,8 @@
     (or (nil? (:evk-id rivi)) (pos-int? (:evk-id rivi)))
     (or (nil? (:hoitokauden-alkuvuosi rivi))
       (and (int? (:hoitokauden-alkuvuosi rivi))
-        (>= (:hoitokauden-alkuvuosi rivi) 2023)))))
+        (>= (:hoitokauden-alkuvuosi rivi)
+            peitto-domain/+peittolaskennan-alkuvuosi+)))))
 
 (s/def ::yritysrivi
   (s/and
