@@ -1,5 +1,0 @@
-description: Palvelimella tapahtui virhe.
-content:
-  application/json:
-    schema:
-      $ref: '../schemas/virhe-response.schema.json'

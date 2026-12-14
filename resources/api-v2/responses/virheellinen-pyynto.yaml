@@ -1,5 +1,0 @@
-description: Pyyntö oli virheellinen tai urakkaa ei löytynyt.
-content:
-  application/json:
-    schema:
-      $ref: '../schemas/virhe-response.schema.json'

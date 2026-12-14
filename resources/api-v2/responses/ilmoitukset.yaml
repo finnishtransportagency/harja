@@ -1,5 +1,0 @@
-description: Ilmoitusten hakuvastaus.
-content:
-  application/json:
-    schema:
-      $ref: '../schemas/ilmoitusten-haku-response.schema.json'

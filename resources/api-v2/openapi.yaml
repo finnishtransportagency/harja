@@ -172,10 +172,27 @@ components:
       $ref: './parameters/sulje-vastauksen-jalkeen.yaml'
   responses:
     Ilmoitukset:
-      $ref: './responses/ilmoitukset.yaml'
+      description: |
+        Ilmoitusten hakuvastaus.
+      content:
+        application/json:
+          schema:
+            $ref: './schemas/ilmoitusten-haku-response.schema.json'
     KirjausVastaus:
-      $ref: './responses/kirjaus-vastaus.yaml'
+      description: Ilmoitustoimenpide kirjattiin.
+      content:
+        application/json:
+          schema:
+            $ref: './schemas/kirjaus-response.schema.json'
     VirheellinenPyynto:
-      $ref: './responses/virheellinen-pyynto.yaml'
+      description: Pyyntö oli virheellinen tai urakkaa ei löytynyt.
+      content:
+        application/json:
+          schema:
+            $ref: './schemas/virhe-response.schema.json'
     Palvelinvirhe:
-      $ref: './responses/palvelinvirhe.yaml'
+      description: Palvelimella tapahtui virhe.
+      content:
+        application/json:
+          schema:
+            $ref: './schemas/virhe-response.schema.json'
