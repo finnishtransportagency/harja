@@ -45,13 +45,32 @@
                   (:http-palvelin jarjestelma)
                   :hae-tieturvallisuuspeiton-ajotiedot
                   +kayttaja-jvh+
-                  {})]
+                  {:laskettavat? true})]
     (is (seq (:urakat vastaus)))
     (is (= tieturvallisuuspeitto/+oletus-erankoko+
            (:oletus-erankoko vastaus)))
     (is (nat-int? (:laskettavia-yhteensa vastaus)))
     (is (contains? vastaus :viimeisin-yritys))
     (is (contains? vastaus :viimeisin-onnistunut))))
+
+(deftest ajotiedot-eivat-laske-laskettavia-jaksoja-ilman-pyyntoa
+  (doseq [kysely [{} {:laskettavat? false}]]
+    (let [vastaus (kutsu-palvelua
+                    (:http-palvelin jarjestelma)
+                    :hae-tieturvallisuuspeiton-ajotiedot
+                    +kayttaja-jvh+
+                    kysely)]
+      (is (seq (:urakat vastaus)))
+      (is (not (contains? vastaus :laskettavia-yhteensa))))))
+
+(deftest ajotietojen-kysely-hylkaa-virheellisen-laskettavat-arvon
+  (is (thrown?
+        Exception
+        (kutsu-palvelua
+          (:http-palvelin jarjestelma)
+          :hae-tieturvallisuuspeiton-ajotiedot
+          +kayttaja-jvh+
+          {:laskettavat? "kyllä"}))))
 
 (deftest ajotietoja-ei-saa-ilman-oikeutta
   (let [urakka-id (hae-urakan-id-nimella "POP MHU Kajaani 2025-2030")]

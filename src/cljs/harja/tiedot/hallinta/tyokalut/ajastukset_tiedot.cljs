@@ -45,7 +45,7 @@
 (defrecord AjaKasitteleUrakatMaksueriksiOnnistui [vastaus])
 (defrecord AjaKasitteleUrakatMaksueriksiEpaonnistui [vastaus])
 
-(defrecord HaeTieturvallisuuspeitonAjotiedot [])
+(defrecord HaeTieturvallisuuspeitonAjotiedot [laskettavat?])
 (defrecord HaeTieturvallisuuspeitonAjotiedotOnnistui [vastaus])
 (defrecord HaeTieturvallisuuspeitonAjotiedotEpaonnistui [vastaus])
 (defrecord AloitaAjastustenTilaseuranta [])
@@ -68,10 +68,12 @@
 (defrecord PysaytaTieturvallisuuspeitonHistoriatayttoOnnistui [vastaus])
 (defrecord PysaytaTieturvallisuuspeitonHistoriatayttoEpaonnistui [vastaus])
 
-(defn- hae-tieturvallisuuspeiton-ajotiedot! []
+(defn- hae-tieturvallisuuspeiton-ajotiedot!
+  "Laskettavien jaksojen määrä on raskas laskea, joten se haetaan vain pyydettäessä."
+  [laskettavat?]
   (tuck-apurit/post!
     :hae-tieturvallisuuspeiton-ajotiedot
-    {}
+    {:laskettavat? laskettavat?}
     {:onnistui ->HaeTieturvallisuuspeitonAjotiedotOnnistui
      :epaonnistui ->HaeTieturvallisuuspeitonAjotiedotEpaonnistui
      :paasta-virhe-lapi? true}))
@@ -175,15 +177,25 @@
       (assoc app :maksuerat-kaynnissa false)))
 
   HaeTieturvallisuuspeitonAjotiedot
-  (process-event [_ app]
-    (hae-tieturvallisuuspeiton-ajotiedot!)
+  (process-event [{:keys [laskettavat?]} app]
+    (hae-tieturvallisuuspeiton-ajotiedot! (boolean laskettavat?))
     (assoc-in app [:tieturvallisuuspeitto :haku-kaynnissa?] true))
 
   HaeTieturvallisuuspeitonAjotiedotOnnistui
   (process-event [{:keys [vastaus]} app]
     (let [viimeisin-yritys (:viimeisin-yritys vastaus)
           kaynnissa? (and (some? viimeisin-yritys)
-                       (nil? (:onnistunut viimeisin-yritys)))]
+                       (nil? (:onnistunut viimeisin-yritys)))
+          kaynnissa-tilat #{"aloitettu" "kaynnissa"}
+          ajo-paattyi? (or (and (get-in app [:tieturvallisuuspeitto :kaynnissa?])
+                             (not kaynnissa?))
+                         (and (contains? kaynnissa-tilat
+                                (get-in app [:tieturvallisuuspeiton-historiataytto :viimeisin-ajo :tila]))
+                           (not (contains? kaynnissa-tilat
+                                  (get-in vastaus [:viimeisin-historiataytto :tila])))))]
+      ;; Pollaus ei hae laskettavien jaksojen määrää, joten päivitä se ajon päätyttyä.
+      (when (and ajo-paattyi? (not (contains? vastaus :laskettavia-yhteensa)))
+        (hae-tieturvallisuuspeiton-ajotiedot! true))
       (-> app
         (update :tieturvallisuuspeitto
           merge
@@ -193,7 +205,9 @@
            :erankoko (or (get-in app
                            [:tieturvallisuuspeitto :erankoko])
                        (:oletus-erankoko vastaus))
-           :laskettavia-yhteensa (:laskettavia-yhteensa vastaus)
+           :laskettavia-yhteensa (if (contains? vastaus :laskettavia-yhteensa)
+                                   (:laskettavia-yhteensa vastaus)
+                                   (get-in app [:tieturvallisuuspeitto :laskettavia-yhteensa]))
            :viimeisin-yritys viimeisin-yritys
            :viimeisin-onnistunut (:viimeisin-onnistunut vastaus)
            :virheviesti nil})
@@ -211,10 +225,10 @@
     (let [lopetus-kanava (chan)]
       (tuck/action!
         (fn [e!]
-          (go-loop []
-            (e! (->HaeTieturvallisuuspeitonAjotiedot))
+          (go-loop [laskettavat? true]
+            (e! (->HaeTieturvallisuuspeitonAjotiedot laskettavat?))
             (when-not (first (alts! [lopetus-kanava (timeout 5000)]))
-              (recur)))))
+              (recur false)))))
       (assoc app :ajastusten-tilaseurannan-lopetus-kanava lopetus-kanava)))
 
   LopetaAjastustenTilaseuranta
@@ -275,7 +289,7 @@
       (viesti/nayta-toast!
         (:viesti vastaus)
         :varoitus viesti/viestin-nayttoaika-pitka))
-    (hae-tieturvallisuuspeiton-ajotiedot!)
+    (hae-tieturvallisuuspeiton-ajotiedot! true)
     (update app :tieturvallisuuspeitto
       assoc
       :haku-kaynnissa? true
@@ -378,7 +392,7 @@
         (:viesti vastaus)
         :varoitus viesti/viestin-nayttoaika-pitka))
     (when-not (= :aloitettu (:tila vastaus))
-      (hae-tieturvallisuuspeiton-ajotiedot!))
+      (hae-tieturvallisuuspeiton-ajotiedot! true))
     (update app :tieturvallisuuspeiton-historiataytto
       assoc
       :kaynnissa? (= :aloitettu (:tila vastaus))
@@ -419,7 +433,7 @@
       :ei-kaynnissa
       (viesti/nayta-toast! "Historiatäyttö ei ole enää käynnissä."
         :varoitus viesti/viestin-nayttoaika-pitka))
-    (hae-tieturvallisuuspeiton-ajotiedot!)
+    (hae-tieturvallisuuspeiton-ajotiedot! true)
     (if (= :ei-kaynnissa (:tila vastaus))
       (assoc-in app
         [:tieturvallisuuspeiton-historiataytto :kaynnissa?]

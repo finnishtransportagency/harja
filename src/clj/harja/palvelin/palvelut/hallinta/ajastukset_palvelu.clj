@@ -25,6 +25,9 @@
 (s/def ::erankoko (s/and pos-int? #(<= % 1000)))
 (s/def ::ajon-kysely
   (s/keys :opt-un [::urakka-id ::evk-id ::hoitokauden-alkuvuosi ::erankoko]))
+(s/def ::laskettavat? boolean?)
+(s/def ::ajotietojen-kysely
+  (s/nilable (s/keys :opt-un [::laskettavat?])))
 (s/def ::urakka-nimi string?)
 (s/def ::evk-nimi string?)
 (s/def ::rajausrivi
@@ -194,8 +197,31 @@
         (update :mittaus rikasta-historiatayton-mittaus))
       "Tieturvallisuuspeiton historiatäytön loki ei vastaa odotettua muotoa")))
 
-(defn hae-tieturvallisuuspeiton-ajotiedot [db kayttaja]
+(defn- laske-laskettavat-jaksot [db]
+  (count
+    (tieturvallisuuspeitto-kyselyt/hae-laskettavat-jaksot
+      db
+      {:laskenta_aika (java.util.Date.)
+       :yoajon_alku nil
+       :laskentaversio tieturvallisuuspeitto/+laskentaversio+
+       :urakka_annettu false
+       :urakka_id nil
+       :evk_annettu false
+       :evk_id nil
+       :hoitovuosi_annettu false
+       :hoitokauden_alkuvuosi nil
+       :peittolaskennan_alkuvuosi peitto-domain/+peittolaskennan-alkuvuosi+
+       :peittolaskennan_kayttoonottopaiva peitto-domain/+peittolaskennan-kayttoonottopaiva+})))
+
+(defn hae-tieturvallisuuspeiton-ajotiedot
+  "Laskettavien jaksojen määrä sisältyy vastaukseen vain, kun `:laskettavat?` on tosi,
+   koska sen laskenta tarkistaa kaikkien tallennettujen jaksojen tarkastustiivisteet."
+  [db kayttaja tiedot]
   (oikeudet/vaadi-kirjoitusoikeus oikeudet/hallinta-toteumatyokalu kayttaja)
+  (when-not (s/valid? ::ajotietojen-kysely tiedot)
+    (throw (IllegalArgumentException.
+             (str "Tieturvallisuuspeiton ajotietojen kysely ei ole kelvollinen: "
+               (s/explain-str ::ajotietojen-kysely tiedot)))))
   (let [viimeisin-yritys (varmista-ajoloki!
                            ::yritysrivi
                            (first
@@ -212,37 +238,25 @@
                                    db))
                                "Tieturvallisuuspeiton viimeisin onnistunut ajo ei vastaa odotettua muotoa")
         ajon-rajaukset (hae-ajon-rajaukset! db)]
-    {:urakat (muodosta-urakkavalinnat ajon-rajaukset)
-     :elinvoimakeskukset
-     (->> ajon-rajaukset
-       (map #(select-keys % [:evk-id :evk-nimi]))
-       distinct
-       (sort-by :evk-nimi)
-       vec)
-     :oletus-erankoko tieturvallisuuspeitto/+oletus-erankoko+
-     :oletus-historiatayton-maksimikesto-sekunteina (* 30 60)
-     :laskettavia-yhteensa
-     (count
-       (tieturvallisuuspeitto-kyselyt/hae-laskettavat-jaksot
-         db
-         {:laskenta_aika (java.util.Date.)
-          :yoajon_alku nil
-          :laskentaversio tieturvallisuuspeitto/+laskentaversio+
-          :urakka_annettu false
-          :urakka_id nil
-          :evk_annettu false
-          :evk_id nil
-          :hoitovuosi_annettu false
-          :hoitokauden_alkuvuosi nil
-          :peittolaskennan_alkuvuosi peitto-domain/+peittolaskennan-alkuvuosi+
-          :peittolaskennan_kayttoonottopaiva peitto-domain/+peittolaskennan-kayttoonottopaiva+}))
-     :viimeisin-yritys viimeisin-yritys
-     :viimeisin-onnistunut viimeisin-onnistunut
-     :viimeisin-historiataytto (hae-viimeisin-historiataytto! db)
-     :historiatayton-minimikesto-sekunteina
-     jatkuva-ajo/+minimi-aikabudjetti-sekunteina+
-     :historiatayton-maksimikesto-sekunteina
-     jatkuva-ajo/+maksimi-aikabudjetti-sekunteina+}))
+    (cond->
+      {:urakat (muodosta-urakkavalinnat ajon-rajaukset)
+       :elinvoimakeskukset
+       (->> ajon-rajaukset
+         (map #(select-keys % [:evk-id :evk-nimi]))
+         distinct
+         (sort-by :evk-nimi)
+         vec)
+       :oletus-erankoko tieturvallisuuspeitto/+oletus-erankoko+
+       :oletus-historiatayton-maksimikesto-sekunteina (* 30 60)
+       :viimeisin-yritys viimeisin-yritys
+       :viimeisin-onnistunut viimeisin-onnistunut
+       :viimeisin-historiataytto (hae-viimeisin-historiataytto! db)
+       :historiatayton-minimikesto-sekunteina
+       jatkuva-ajo/+minimi-aikabudjetti-sekunteina+
+       :historiatayton-maksimikesto-sekunteina
+       jatkuva-ajo/+maksimi-aikabudjetti-sekunteina+}
+      (:laskettavat? tiedot)
+      (assoc :laskettavia-yhteensa (laske-laskettavat-jaksot db)))))
 
 (defn aja-tieturvallisuuspeitto [db kayttaja tiedot]
   (oikeudet/vaadi-kirjoitusoikeus oikeudet/hallinta-toteumatyokalu kayttaja)
@@ -258,6 +272,8 @@
       {:tila :virhe
        :viesti "Tieturvallisuuspeiton päivitys epäonnistui. Tarkista palvelinloki."})))
 
+(def ^:private +historiatayton-kaynnistyksen-aikaraja-ms+ (* 60 1000))
+
 (defn aja-tieturvallisuuspeiton-historiataytto [db kayttaja tiedot]
   (oikeudet/vaadi-kirjoitusoikeus oikeudet/hallinta-toteumatyokalu kayttaja)
   (tieturvallisuuspeitto/muodosta-historiatayton-aloitus tiedot)
@@ -270,11 +286,11 @@
         (let [tulos (tieturvallisuuspeitto/aja-tieturvallisuuspeiton-historiataytto
                       db tiedot #(deliver kaynnistys {:tila :aloitettu}))]
           (deliver kaynnistys (if (= :lukossa (:tila tulos)) tulos virhe)))
-        (catch Exception e
+        (catch Throwable e
           (log/error e "Tieturvallisuuspeiton historiatäyttö epäonnistui"
             {:rajaus tiedot})
           (deliver kaynnistys virhe))))
-    @kaynnistys))
+    (deref kaynnistys +historiatayton-kaynnistyksen-aikaraja-ms+ virhe)))
 
 (defn pysayta-tieturvallisuuspeiton-historiataytto [db kayttaja]
   (oikeudet/vaadi-kirjoitusoikeus oikeudet/hallinta-toteumatyokalu kayttaja)
@@ -332,8 +348,9 @@
       (fn [kayttaja _tiedot]
         (aja-kasittele-maksuerat db kayttaja)))
     (julkaise-palvelu http-palvelin :hae-tieturvallisuuspeiton-ajotiedot
-      (fn [kayttaja _tiedot]
-        (hae-tieturvallisuuspeiton-ajotiedot db kayttaja)))
+      (fn [kayttaja tiedot]
+        (hae-tieturvallisuuspeiton-ajotiedot db kayttaja tiedot))
+      {:kysely-spec ::ajotietojen-kysely})
     (julkaise-palvelu http-palvelin :aja-tieturvallisuuspeitto
       (fn [kayttaja tiedot]
         (aja-tieturvallisuuspeitto db kayttaja tiedot))

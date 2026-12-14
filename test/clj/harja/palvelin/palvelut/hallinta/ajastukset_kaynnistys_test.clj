@@ -49,3 +49,21 @@
     (let [vastaus (palvelu/aja-tieturvallisuuspeiton-historiataytto :db :kayttaja rajaus)]
       (is (= :virhe (:tila vastaus)))
       (is (not (re-find #"tekninen virhe" (str vastaus)))))))
+
+(deftest kaynnistys-ei-jaa-odottamaan-ikuisesti
+  (let [vapauta (promise)]
+    (with-redefs [palvelu/+historiatayton-kaynnistyksen-aikaraja-ms+ 50
+                  lukitus/aja-istuntolukolla (fn [& _] @vapauta)
+                  oikeudet/vaadi-kirjoitusoikeus (fn [& _])
+                  peitto-kyselyt/hae-ajon-rajaukset (fn [& _] [])]
+      (try
+        (is (= :virhe
+               (:tila (palvelu/aja-tieturvallisuuspeiton-historiataytto :db :kayttaja rajaus))))
+        (finally (deliver vapauta true))))))
+
+(deftest kaynnistys-kasittelee-myos-error-poikkeuksen
+  (with-redefs [lukitus/aja-istuntolukolla (fn [& _] (throw (StackOverflowError.)))
+                oikeudet/vaadi-kirjoitusoikeus (fn [& _])
+                peitto-kyselyt/hae-ajon-rajaukset (fn [& _] [])]
+    (is (= :virhe
+           (:tila (palvelu/aja-tieturvallisuuspeiton-historiataytto :db :kayttaja rajaus))))))
