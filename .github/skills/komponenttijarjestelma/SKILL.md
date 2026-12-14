@@ -71,13 +71,15 @@ Komponentit eivät omista ulkoreunojaan. Vanhempi omistaa lasten välin `gap`-om
 
 Jaetut visuaaliset arvot määritellään kerran CLJC:ssä ja kerran LESSissä. Käyttöpaikka antaa nimetyn arvon komponentin public API:hin; se ei valitse sanaston CSS-luokkaa tai custom propertya itse.
 
-Ainoa lähde on [`sanasto.cljc`](../../../src/cljc/harja/ui/perus/sanasto.cljc) (arvot, oletukset, `:kuvaus`, `:omistaja`, `:less`). Sanastojen käyttöpaikat näkyvät Sanastot-näkymässä ja rekisterissä (`:sanastot`). Älä kopioi arvolistaa tähän dokumenttiin.
+Ainoa lähde on [`sanasto.cljc`](../../../src/cljc/harja/ui/perus/sanasto.cljc) (arvot, oletukset, `:kuvaus`, `:omistaja`, `:less`, `:kanavat`). `:kanavat` sisältää joukkona sanaston CSS-luokkien kirjoittamat custom propertyt; renderer- ja legacy-sanastolla joukko on tyhjä. Sanastojen käyttöpaikat näkyvät Sanastot-näkymässä ja rekisterissä (`:sanastot`). Älä kopioi arvolistaa tähän dokumenttiin.
 
 Omistaja kertoo, missä sanaston merkitys päätetään: `:jaettu` on yleinen sanasto, jota useat komponentit voivat käyttää, kun taas komponentti-id:n omistama sanasto kuuluu vain kyseisen komponentin public API:in. `:legacy` säilytetään vain yhteensopivuussyistä eikä sille tehdä uusia käyttöpaikkoja. Valitse komponentin oma omistaja, kun arvojen merkitys ei ole siirrettävissä toiseen komponenttiin; käytä jaettua omistajaa vain, kun sama merkitys säilyy komponenteista riippumatta.
 
 Käyttöpaikka antaa sanaston public API:hin, esimerkiksi `(sanasto/luokat {:savy :savy} asetukset)` tai `(sanasto/luokat {:leveys :leveys} asetukset)`.
 
-- Komponentti asettaa sanastoluokan aina, myös oletusarvolla. Oletusluokka katkaisee CSS custom propertyn periytymisen: sisempi kortti ilman `:savy`-asetusta ei peri ulomman `:savy :info` -pintaa.
+- Oletuksellisen sanaston luokka asetetaan myös oletusarvolla. Jos `:oletus` on eksplisiittisesti `nil`, puuttuva asetus ei tuota luokkaa.
+- Luokkanimitörmäysten automaattinen vahti ei todista dynaamisten LESSin `mixin`-, `each`- ja `:extend`-rakenteiden alkuperää. Tarkista tällaiset sanastoluokkiin vaikuttavat muutokset erikseen katselmoinnissa, mukaan lukien importit, kutsuketjut ja nimetyt legacy-poikkeukset; vihreä testitulos ei osoita täydellistä kattavuutta.
+- Komponentin juureen lisätään `kanavaeristys.less`-tiedostossa `:where(.ui-<komponentti>)`-sääntö, joka asettaa kunkin sidotun sanaston kaikki `:kanavat` arvoon `initial`. Nollaspecificity varmistaa, että oma tokenluokka voittaa järjestyksestä riippumatta. Sisäisiä wrappereita ei nollata: ne perivät oman komponentin arvot. Huomioi myös komponentin sisäiset kanavat ja sisäelementeillä käytetyt sanastot. Sanastottomien `koodi`- ja `puu`-komponenttien nykyinen periytyminen säilytetään myös muiden komponenttien läpi. Esimerkiksi tietolista ei nollaa `--ui-vali`-kanavaa: sen `:sisennys` asettaa tokenin suoraan rivin `dt`- ja `dd`-elementeille, joilta myös niiden jälkeläiset perivät sen. Uusi sanastosidonta vaatii vastaavan resetin ja testin. Arvottomalle käytölle on tarvittaessa määriteltävä CSS-fallback; nykyiset oletusluokat säilyvät.
 - Rekisterimerkintään lisätään `:sanastot`, esimerkiksi `{:savy :savy}` tai `{:leveys :leveys}`. Rekisterin asetuksen `:arvot` ja `:oletus` vastaa `sanasto.cljc`-määritelmää.
 - Käyttöpaikka ei aseta luokkia kuten `:luokka "ui-savy-info"`, `:luokka "ui-leveys-pieni"` tai `:tyyli [:savy-info]`. `:luokka` on lisäluokka käyttöpaikan muulle identiteetille, ei sanaston kiertotie.
 - Jos komponentti tarvitsee toistuvan visuaalisen poikkeuksen tai uuden nimetyn arvon, lisää se sanastoon ennen käyttöpaikkaa. Vaiheet: [Lisää arvo tai sanasto](#lisää-arvo-tai-sanasto).
@@ -99,6 +101,7 @@ Esimerkki: `:tekstityyli`-sanastoon lisätään arvo `:muistutus`.
 :tekstityyli {:kuvaus "Tekstin tyyli: perus, alaotsikko tai muistutus."
               :omistaja :jaettu
               :less "sanasto.less"
+              :kanavat #{"--ui-teksti-koko" "--ui-teksti-paino" "--ui-teksti-rivikorkeus"}
               :arvot #{:perus :alaotsikko :muistutus}
               :oletus :perus}
 ```
@@ -129,6 +132,7 @@ Esimerkki: uusi sanasto `:varjo` arvoilla `:ei`, `:kevyt` ja `:syva`.
 :varjo {:kuvaus "Varjon syvyys kortilla."
         :omistaja :jaettu
         :less "sanasto.less"
+        :kanavat #{"--ui-varjo"}
         :arvot #{:ei :kevyt :syva}
         :oletus :ei}
 ```

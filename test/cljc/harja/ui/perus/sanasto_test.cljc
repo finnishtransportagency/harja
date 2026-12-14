@@ -27,6 +27,17 @@
     (is (thrown? #?(:clj AssertionError :cljs js/Error)
           (sanasto/luokat {:savy :savy} {:savy :ei-tama})))))
 
+(deftest oletusarvottoman-sanaston-puuttuva-arvo-ei-tuota-luokkaa
+  (with-redefs [sanasto/sanastot (assoc sanasto/sanastot :koe {:arvot #{:pieni :suuri}
+                                                               :oletus nil})]
+    (is (nil? (sanasto/luokka :koe)))
+    (is (= "" (sanasto/luokat {:asetus :koe} {})))
+    (is (= "ui-koe-pieni" (sanasto/luokat {:asetus :koe} {:asetus :pieni})))
+    (is (= "ui-koe-suuri ui-vali-keski"
+           (sanasto/luokat {:asetus :koe :vali :vali} {:asetus :suuri})))
+    (is (thrown? #?(:clj AssertionError :cljs js/Error)
+          (sanasto/luokka :koe :tuntematon)))))
+
 (deftest nappivariantti-johtaa-nykyiset-nappiluokat
   (testing "kaikki kuusi varianttia kääntyvät nykyisiksi nappiluokiksi"
     (is (= {:ensisijainen "nappi-ensisijainen"
@@ -35,10 +46,10 @@
             :myonteinen "nappi-myonteinen"
             :kielteinen "nappi-kielteinen"
             :varoitus "nappi-varoitus"}
-          (into {}
-            (map (fn [variantti]
-                   [variantti (sanasto/nappi-luokka variantti)]))
-            (get-in sanasto/sanastot [:nappivariantti :arvot])))))
+           (into {}
+             (map (fn [variantti]
+                    [variantti (sanasto/nappi-luokka variantti)]))
+             (get-in sanasto/sanastot [:nappivariantti :arvot])))))
   (testing "tuntematon variantti hylätään"
     (is (thrown? #?(:clj AssertionError :cljs js/Error)
           (sanasto/nappi-luokka :pilla)))))
@@ -93,7 +104,7 @@
            :sanasto :savy
            :arvot [:ei :info :neutraali :onnistui :varoitus :virhe]
            :oletus :ei}]
-        (sanasto/variaatiot {:savy :savy :leveys :leveys})))
+         (sanasto/variaatiot {:savy :savy :leveys :leveys})))
   (is (thrown? #?(:clj AssertionError :cljs js/Error)
         (sanasto/variaatiot {:leveys :tuntematon}))))
 
@@ -109,22 +120,66 @@
                             (reduce-kv (fn [tulos _ sanasto-id]
                                          (update tulos sanasto-id (fnil conj #{}) id))
                               tulos sanastot))
-                  {}
-                  rekisteri/komponentit)]
+                    {}
+                    rekisteri/komponentit)]
     (doseq [[sanasto-id {:keys [omistaja]}] sanasto/sanastot
             :let [kayttavat (get kayttajat sanasto-id #{})]]
       (testing (str sanasto-id)
         (is (or (= omistaja :jaettu)
-                (= omistaja :legacy)
-                (contains? (set (map :id rekisteri/komponentit)) omistaja)))
+              (= omistaja :legacy)
+              (contains? (set (map :id rekisteri/komponentit)) omistaja)))
         (if (= omistaja :legacy)
           (is (= :legacy omistaja) "Legacy-sanasto on nimetty poikkeus")
           (if (= omistaja :jaettu)
             (is (or (<= 2 (count kayttavat))
-                    (contains? yleisen-sanaston-poikkeukset sanasto-id))
+                  (contains? yleisen-sanaston-poikkeukset sanasto-id))
               (str "Sanastolla " sanasto-id " pitää olla vähintään kaksi käyttäjää tai perusteltu poikkeus"))
             (is (= #{omistaja} kayttavat)
               (str "Komponentin oma sanasto " sanasto-id " kuuluu vain omistajalle " omistaja))))))))
+
+(defn sanaston-nimivirheet [sanastot komponentit]
+  (into []
+    (keep (fn [[id {:keys [omistaja]}]]
+            (when (or (not (keyword? id))
+                    (namespace id)
+                    (not (re-matches #"[a-z][a-z0-9-]*" (name id)))
+                    (and (= :jaettu omistaja)
+                      (or (str/includes? (name id) "-") (contains? komponentit id))))
+              (str "Sanaston " id " nimen pitää olla nimiavaruudeton ASCII-avainsana; "
+                "jaetun nimen pitää olla yksi sana eikä komponentin id. Nimeä sanasto uudelleen."))))
+    sanastot))
+
+(defn tarpeettomat-poikkeukset [poikkeukset kayttajat]
+  (into []
+    (for [id (keys poikkeukset)
+          :when (<= 2 (count (get kayttajat id)))]
+      (str "Sanastolla " id " on vähintään kaksi käyttäjää. Poista tarpeeton jaetun sanaston poikkeus."))))
+
+(deftest nimisaannot-tunnistavat-virheelliset-sanastot
+  (let [komponentit #{:kortti :iso-kortti}
+        virheet (sanaston-nimivirheet
+                  {:hyva {:omistaja :jaettu :arvot #{:erittain-suuri}}
+                   :liian-pitka {:omistaja :jaettu}
+                   :kortti {:omistaja :jaettu}
+                   :avaruus/vali {:omistaja :jaettu}
+                   :iso-kortti-savy {:omistaja :iso-kortti}}
+                  komponentit)]
+    (is (= 3 (count virheet)))
+    (doseq [nimi [":liian-pitka" ":kortti" ":avaruus/vali"]]
+      (is (some #(str/includes? % nimi) virheet)))
+    (is (empty? (sanaston-nimivirheet sanasto/sanastot (set (map :id rekisteri/komponentit)))))))
+
+(deftest jaetun-sanaston-tarpeeton-poikkeus-tunnistetaan
+  (let [poikkeukset {:yksi "Yleinen merkitys" :kaksi "Yleinen merkitys"}
+        virheet (tarpeettomat-poikkeukset poikkeukset {:yksi #{:a} :kaksi #{:a :b}})]
+    (is (= 1 (count virheet)))
+    (is (some #(str/includes? % ":kaksi") virheet))
+    (is (empty? (tarpeettomat-poikkeukset yleisen-sanaston-poikkeukset
+                  (reduce (fn [tulos {:keys [id sanastot]}]
+                            (reduce-kv (fn [tulos _ sanasto-id]
+                                         (update tulos sanasto-id (fnil conj #{}) id))
+                              tulos sanastot))
+                    {} rekisteri/komponentit))))))
 
 (deftest komponentin-oman-sanaston-nimi-alkaa-omistajalla
   (doseq [[sanasto-id {:keys [omistaja]}] sanasto/sanastot
@@ -138,14 +193,46 @@
          (get-in sanasto/sanastot [:leveys :jarjestys])))
   (is (= :taysi (get-in sanasto/sanastot [:leveys :oletus]))))
 
+(defn kanavaomistajuusvirheet [sanastot]
+  (let [omistajat (reduce-kv (fn [tulos id {:keys [kanavat]}]
+                               (reduce #(update %1 %2 (fnil conj #{}) id) tulos kanavat))
+                    {} sanastot)]
+    (into []
+      (for [[kanava ids] omistajat
+            :when (< 1 (count ids))]
+        (str "Kanavalla " kanava " on useita sanasto-omistajia " (pr-str ids)
+          ". Erota kanavat tai nimeä perusteltu poikkeus.")))))
+
+(deftest kanavalla-on-yksi-sanasto-omistaja
+  (let [sanastot {:a {:kanavat #{"--ui-yhteinen" "--ui-toinen"}}
+                  :b {:kanavat #{"--ui-oma"}}}
+        ristiriita (assoc-in sanastot [:b :kanavat] #{"--ui-yhteinen"})]
+    (is (empty? (kanavaomistajuusvirheet sanastot)))
+    (let [virhe (first (kanavaomistajuusvirheet ristiriita))]
+      (is (string? virhe))
+      (is (and virhe (str/includes? virhe "--ui-yhteinen")))
+      (is (and virhe (str/includes? virhe ":a") (str/includes? virhe ":b")))))
+  (is (empty? (kanavaomistajuusvirheet sanasto/sanastot))))
+
+(deftest sanastojen-kanavat-on-ilmoitettu
+  (doseq [[nimi {:keys [kanavat omistaja toteutus]}] sanasto/sanastot]
+    (testing (str nimi)
+      (is (set? kanavat) "kanavat ilmoitetaan joukkona")
+      (if (or (= :legacy omistaja) (= :renderoija toteutus))
+        (is (empty? kanavat) "legacy ja renderöijä eivät kirjoita sanastokanavia")
+        (is (seq kanavat) "LESS-sanasto kirjoittaa vähintään yhden kanavan")))))
+
 (deftest sanastoilla-on-metadata
-  (doseq [[nimi {:keys [arvot oletus kuvaus omistaja less]}] sanasto/sanastot]
+  (doseq [[nimi {:keys [arvot oletus kuvaus omistaja less toteutus] :as maaritys}] sanasto/sanastot]
     (testing (str nimi)
       (is (string? kuvaus) "kuvaus on merkkijono")
       (is (not (str/blank? kuvaus)) "kuvaus ei ole tyhjä")
       (is (keyword? omistaja) "omistaja on avainsana")
-      (is (and (string? less) (not (str/blank? less))) "less on tiedostonimi")
-      (is (contains? arvot oletus) "oletus kuuluu arvoihin"))))
+      (if (= :renderoija toteutus)
+        (is (nil? less) "renderöijäsanasto ei tarvitse LESS-tiedostoa")
+        (is (and (string? less) (not (str/blank? less))) "less on tiedostonimi"))
+      (is (contains? maaritys :oletus) "oletus määritellään myös silloin, kun sitä ei ole")
+      (is (or (nil? oletus) (contains? arvot oletus)) "oletus kuuluu arvoihin tai on nil"))))
 
 (deftest vaaka-tasaukset-ovat-sanastoja
   (is (= {:arvot #{:alku :keskelle :loppu :valiin}
@@ -176,9 +263,9 @@
 
 (deftest jarjestetyt-arvot-noudattaa-asteikkoa-ja-aakkosia
   (is (= [:minimi :pieni :keski :suuri]
-        (sanasto/jarjestetyt-arvot (:vali sanasto/sanastot))))
+         (sanasto/jarjestetyt-arvot (:vali sanasto/sanastot))))
   (is (= (vec (sort-by name (:arvot (:savy sanasto/sanastot))))
-        (sanasto/jarjestetyt-arvot (:savy sanasto/sanastot)))))
+         (sanasto/jarjestetyt-arvot (:savy sanasto/sanastot)))))
 
 (deftest merkitys-ja-tasaussanastot-jakavat-perusjoukon
   (let [{savy :arvot} (:savy sanasto/sanastot)

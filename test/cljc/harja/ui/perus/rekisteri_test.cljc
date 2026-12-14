@@ -52,7 +52,7 @@
 (deftest layout-on-ensimmainen-ja-sen-ydinkomponentit-ovat-yhdessa
   (is (= {:id :layout :nimi "Layout"} (first rekisteri/ryhmat)))
   (is (= #{:sailio :pino :vaaka :laatikko :osio :ruudukko :kortti :rivi :panel}
-        (set (map :id (filter #(= :layout (:ryhma %)) rekisteri/komponentit))))))
+         (set (map :id (filter #(= :layout (:ryhma %)) rekisteri/komponentit))))))
 
 (deftest sisaltokomponentit-nakyvat-layoutin-jalkeen
   (let [ryhmat (rekisteri/ryhmittele)
@@ -77,6 +77,30 @@
                             sanasto-id))]
         :when (and (seq osumat) (not (contains? osumat (get sanastot asetus))))]
     [id asetus osumat]))
+
+(defn paallekkaiset-sanastosidonnat [komponentit]
+  (into []
+    (mapcat (fn [{:keys [id sanastot]}]
+              (let [sidonnat (reduce-kv
+                               (fn [tulos asetus sanasto-id]
+                                 (reduce (fn [tulos kanava]
+                                           (update tulos kanava (fnil conj []) [asetus sanasto-id]))
+                                   tulos (get-in sanasto/sanastot [sanasto-id :kanavat])))
+                               {} sanastot)]
+                (for [[kanava asetukset] sidonnat
+                      :when (< 1 (count asetukset))]
+                  (str "Komponentin " id " asetukset " (pr-str asetukset) " kirjoittavat kanavan " kanava
+                    ". Erota sidonnat tai nimeä perusteltu poikkeus."))))
+      komponentit)))
+
+(deftest komponentin-asetukset-eivat-kirjoita-samaa-kanavaa
+  (let [komponentti {:id :koe :sanastot {:vali :vali :sisennys :vali}}
+        virhe (first (paallekkaiset-sanastosidonnat [komponentti]))]
+    (is (and virhe (str/includes? virhe ":koe") (str/includes? virhe ":vali")
+          (str/includes? virhe ":sisennys") (str/includes? virhe "--ui-vali")))
+    (is (empty? (paallekkaiset-sanastosidonnat
+                  [(assoc komponentti :sanastot {:vali :vali :savy :savy})])))
+    (is (empty? (paallekkaiset-sanastosidonnat rekisteri/komponentit)))))
 
 (deftest rekisterin-sanastoviitteet-johdetaan-sanastosta
   (doseq [{:keys [id sanastot]} rekisteri/komponentit
@@ -123,8 +147,8 @@
 (deftest simulaattorin-ikonit-ovat-johdettu-yhteinen-tunnusjoukko
   (doseq [id [:ikoni-ja-teksti :nappi :linkki :info-laatikko]]
     (is (= rekisteri/simulaattori-ikonit
-          (get-in (rekisteri/hae id)
-            [:simulaattori-asetukset :ikoni :arvot]))
+           (get-in (rekisteri/hae id)
+             [:simulaattori-asetukset :ikoni :arvot]))
       (str id " ei käytä yhteistä simulaattori-ikonijoukkoa"))))
 
 (deftest ankkuri-johdetaan-id-sta
@@ -134,7 +158,7 @@
   (doseq [{:keys [id sallitut-vanhemmat]} rekisteri/komponentit
           vanhempi sallitut-vanhemmat]
     (is (contains? (get (rekisteri/sallitut-lapset) vanhempi) id)
-        (str id " on " vanhempi "n lapsi molempiin suuntiin"))))
+      (str id " on " vanhempi "n lapsi molempiin suuntiin"))))
 
 (deftest api-teksti-generoituu-asetuksista
   (let [komponentti {:funktio "harja.ui.esimerkki/komponentti"
@@ -147,7 +171,7 @@
   (let [nappi (rekisteri/hae :nappi)]
     (is (contains? (:asetukset nappi) :data-cy))
     (is (contains? (:asetukset nappi) :luokka)
-        "vanha :luokka-polku säilyy")
+      "vanha :luokka-polku säilyy")
     (is (= "harja.ui.napit/nappi" (:funktio nappi)))
     (is (str/starts-with? (rekisteri/api-teksti nappi) "harja.ui.napit/nappi: "))))
 
@@ -155,8 +179,8 @@
   (let [nappi (rekisteri/hae :nappi)
         {:keys [arvot oletus]} (:nappivariantti sanasto/sanastot)]
     (is (= {:variantti :nappivariantti
-           :ikoni :ikoni}
-       (:sanastot nappi)))
+            :ikoni :ikoni}
+           (:sanastot nappi)))
     (is (= arvot (get-in nappi [:asetukset :variantti :arvot])))
     (is (= #{:ensisijainen :toissijainen :reunaton :myonteinen :kielteinen :varoitus} arvot))
     (is (= :ensisijainen oletus))
@@ -201,8 +225,8 @@
   (testing "eksplisiittinen päätös voi korjata suosituksen"
     (is (= :legacy
            (-> (rekisteri/hae :panel)
-               (assoc :suositus :ei-suositusta)
-               rekisteri/legacy-paatos))))
+             (assoc :suositus :ei-suositusta)
+             rekisteri/legacy-paatos))))
   (testing "päätöstä ei ole päätelty ei-suositusta-komponentille"
     (is (= :paatamatta
            (rekisteri/legacy-paatos (dissoc (rekisteri/hae :dropdown)
@@ -237,9 +261,9 @@
 (deftest nimeamispoikkeus-sallii-vain-kielletyn-asetuksen
   (let [disabled? {:tyyppi :boolean :pakollinen? false :oletus nil :kuvaus "Pois käytöstä."}
         livi (-> (rekisteri/hae :livi-pudotusvalikko)
-                 (assoc :suositus :uuteen-ui)
-                 (assoc-in [:asetukset :disabled?] disabled?)
-                 (assoc :nimeamispoikkeukset #{:disabled?}))
+               (assoc :suositus :uuteen-ui)
+               (assoc-in [:asetukset :disabled?] disabled?)
+               (assoc :nimeamispoikkeukset #{:disabled?}))
         virheet (fn [komponentti]
                   (rekisteri/virheet rekisteri/ryhmat
                     (map #(if (= (:id %) (:id komponentti)) komponentti %) rekisteri/komponentit)))]
@@ -291,20 +315,20 @@
   (doseq [id [:pino :suodatinrivi :tilaviesti]]
     (is (= :uuteen-ui (:suositus (rekisteri/hae id))) (name id)))
   (is (not (str/includes? (:kuvaus (rekisteri/hae :suodatinrivi))
-              "ei ole vielä simulaattorissa"))))
+             "ei ole vielä simulaattorissa"))))
 
 (deftest tuotannon-aktiiviset-komponentit-erotetaan-avoimista
   (is (contains? rekisteri/suositukset :kaytossa))
   (is (= #{:dropdown :dropdown-panel}
-        (set (map :id (filter #(= :ei-suositusta (:suositus %))
-                       rekisteri/komponentit)))))
+         (set (map :id (filter #(= :ei-suositusta (:suositus %))
+                         rekisteri/komponentit)))))
   (doseq [id [:nappi :perusgrid :muokkausgrid :modal :ajax-loader :info-laatikko]]
     (is (= :kaytossa (:suositus (rekisteri/hae id))) (name id))
     (is (= :aktiivinen (rekisteri/legacy-paatos (rekisteri/hae id))) (name id)))
   (doseq [id [:panel :tietoja]]
     (is (= :vanha (:suositus (rekisteri/hae id))) (name id)))
   (is (= "Tuettu käytössä oleva komponentti"
-        (rekisteri/suositus-teksti (rekisteri/hae :nappi)))))
+         (rekisteri/suositus-teksti (rekisteri/hae :nappi)))))
 
 (deftest kortti-sallii-panelin-tyypilliset-lapset
   (let [lapset (get (rekisteri/sallitut-lapset) :kortti)]
