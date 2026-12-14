@@ -57,6 +57,11 @@ export function valitseVesivaylaurakka(urakkaNimi) {
         urakkaNimi,
         {timeout: 10000}
     ).click();
+    cy.get('#alasveto-urakka .valittu-urakka', {timeout: 30000})
+        .should('contain.text', urakkaNimi);
+
+    cy.get('.ajax-loader', {timeout: 30000})
+        .should('not.exist');
 }
 
 export function muokkaaTarjousRiviaArvo(taulukonDataCy, rivinTunniste, sarakeIndex, uusiArvo) {
