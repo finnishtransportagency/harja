@@ -39,6 +39,63 @@
                                                       WHERE urakka = " @oulun-alueurakan-2005-2010-id)))]
     (is (= (count yksikkohintaiset-tyot) oulun-alueurakan-toiden-lkm))))
 
+(deftest vesivaylaurakan-yksikkohintaiset-tyot-haettu
+  (let [urakka-id (hae-urakan-id-nimella "Rentoselän urakka")
+        sopimus-id (ffirst
+                     (q "SELECT id
+                           FROM sopimus
+                          WHERE nimi = 'Rentoselän pääsopimus'"))
+        tehtava-id (ffirst
+                     (q "SELECT id
+                           FROM tehtava
+                          WHERE poistettu IS NOT TRUE
+                          LIMIT 1"))
+        tyot [{:alkupvm (pvm/->pvm "1.8.2017")
+               :loppupvm (pvm/->pvm "31.7.2018")
+               :maara 10
+               :yksikko "kpl"
+               :yksikkohinta 250
+               :tehtava tehtava-id
+               :sopimus sopimus-id
+               :indeksi_kaytossa false
+               :indeksikorjattu_yksikkohinta 250}
+              {:alkupvm (pvm/->pvm "1.8.2018")
+               :loppupvm (pvm/->pvm "31.7.2019")
+               :maara 20
+               :yksikko "kpl"
+               :yksikkohinta 300
+               :tehtava tehtava-id
+               :sopimus sopimus-id
+               :indeksi_kaytossa false
+               :indeksikorjattu_yksikkohinta 300}]]
+
+    ;; Tallennetaan ensin rivit yksikkohintainen_tyo-tauluun.
+    (kutsu-palvelua
+      (:http-palvelin jarjestelma)
+      :tallenna-urakan-yksikkohintaiset-tyot
+      +kayttaja-jvh+
+      {:urakka-id urakka-id
+       :sopimusnumero sopimus-id
+       :tyot tyot})
+
+    (let [vastaus (kutsu-palvelua
+                    (:http-palvelin jarjestelma)
+                    :yksikkohintaiset-tyot
+                    +kayttaja-jvh+
+                    urakka-id)
+          kannassa (q-map
+                     (str "SELECT *
+                             FROM yksikkohintainen_tyo
+                            WHERE urakka = " urakka-id))]
+
+      (is (= 2 (count kannassa)))
+      (is (= 2 (count vastaus)))
+      (is (every? #(= urakka-id (:urakka %)) vastaus))
+      (is (= #{250.0 300.0}
+            (set (map :yksikkohinta vastaus))))
+      (is (= #{10.0 20.0}
+            (set (map :maara vastaus)))))))
+
 
 (deftest tallenna-yksikkohintaiset-tyot
   (let [tyot [{:yhteensa-kkt-1-9 122040, :yhteensa 162720, :yhteensa-kkt-10-12 40680,
@@ -83,5 +140,3 @@
     (is (= 678.0 (:yksikkohinta metsan-harvennus-jalkeen-alku) (:yksikkohinta paivityksen-jalkeen-alku)))
     (is (= 678.0 (:yksikkohinta metsan-harvennus-jalkeen-loppu) (:yksikkohinta paivityksen-jalkeen-loppu)))
     (is (= (count metsan-harvennus-ennen-loppu) (count paivityksen-jalkeen-loppu) (count metsan-harvennus-jalkeen-loppu)) "sama määrä eri yks.hint. palveluiden paluuarvioista")))
-
-
