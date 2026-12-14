@@ -150,7 +150,8 @@
                                                                                    urakkavuosi-nro)
                                                                   indeksikorjattu-yksikkohinta (if (and (true? (:indeksi_kaytossa tyo))
                                                                                                     (> urakkavuosi-nro 1)
-                                                                                                    (number? indeksikerroin))
+                                                                                                    (number? indeksikerroin)
+                                                                                                    (number? (:yksikkohinta tyo)))
                                                                                                 (* (:yksikkohinta tyo) indeksikerroin)
                                                                                                 (:yksikkohinta tyo))]
                                                               (assoc tyo

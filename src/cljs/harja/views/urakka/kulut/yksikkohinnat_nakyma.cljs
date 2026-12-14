@@ -127,10 +127,12 @@
 
        [:div.painikkeet.text-right.grid-status-viestit
         [:span
-         [napit/muokkaa
+         [napit/nappi
           "Muokkaa oletushintoja"
           #(e! (tiedot/->ToggleTallennusTila))
-          {:data-cy "btn-muokkaa-oletushintoja"}]]])]))
+          {:luokka "nappi-ensisijainen"
+           :ikoni (ikonit/livicon-pen)
+           :data-attributes {:data-cy "btn-muokkaa-oletushintoja"}}]]])]))
 
 (defn- vaihda-hoitokautta! [e! app uusi-hoitokausi]
   (let [vaihda! #(e! (tiedot/->HoitokausiVaihdettu uusi-hoitokausi))
