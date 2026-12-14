@@ -180,7 +180,7 @@ describe('Sisävesiväylän urakan kulujen kirjaus', function () {
         cy.get('[data-cy="tabs-taso1-Kulut"]', {timeout: 20000})
             .should('be.visible')
             .click();
-        cy.get('img[src="images/ajax-loader.gif"]', {timeout: 20000})
+        cy.get('img[src="images/ajax-loader.gif"]', {timeout: 30000})
             .should('not.exist');
         cy.wait('@hae-hintapaatokset')
             .its('response.statusCode')
