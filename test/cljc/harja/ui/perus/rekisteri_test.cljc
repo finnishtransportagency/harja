@@ -130,7 +130,7 @@
 
 (deftest rekisterissa-ei-ole-sanastoa-kopioivia-inline-arvoja-ilman-viitetta
   (is (empty? (puuttuvat-sanastoviitteet rekisteri/komponentit)))
-  (is (= [[:testi :vali #{:vali}]]
+  (is (= [[:testi :vali #{:vali :sisennys}]]
          (vec (puuttuvat-sanastoviitteet
                 [{:id :testi
                   :sanastot {}

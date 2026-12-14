@@ -7,7 +7,8 @@
   [{:keys [data-cy luokka reuna] :or {reuna :ei} :as asetukset} & sisalto]
   (into [:div {:class (apurit/luokat "ui-laatikko"
                          (sanasto/luokat {:savy :savy
-                                          :sisennys :vali
+                                          :sisennys :sisennys
+                                          :vali :vali
                                           :leveys :leveys}
                            asetukset)
                          (sanasto/luokka :reuna reuna)

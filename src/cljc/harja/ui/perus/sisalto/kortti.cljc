@@ -13,16 +13,18 @@
   Avattava kortti on kontrolloitu: käyttöpaikka omistaa `:auki?`-tilan ja saa uuden arvon
   `:vaihda-fn`-callbackilta."
   [{:keys [id otsikko otsikkotaso kuvaus toiminto alatunniste data-cy luokka
-           avattava? auki? vaihda-fn reuna sisennys merkki-sijainti]
+           avattava? auki? vaihda-fn reuna sisennys vali merkki-sijainti]
     merkki-asetukset :merkki
     :or {sisennys :keski
+         vali :keski
          otsikkotaso 3
          avattava? false
          reuna :ei
          merkki-sijainti :oikealle} :as asetukset} & sisalto]
   {:pre [(and (string? id) (not (str/blank? id)))
          (and (integer? otsikkotaso) (<= 1 otsikkotaso 6))
-         (sanasto/arvo? :vali sisennys)
+         (sanasto/arvo? :sisennys sisennys)
+         (sanasto/arvo? :vali vali)
          (boolean? avattava?)
          (kortti-merkki-sijainnit merkki-sijainti)
          (or (nil? merkki-asetukset)
@@ -67,7 +69,9 @@
                                otsikko)])]
     [:article {:id id
                :class (apurit/luokat "ui-kortti"
-                         (sanasto/luokat {:savy :savy :reuna :reuna :sisennys :vali} asetukset)
+                         (sanasto/luokat {:savy :savy :reuna :reuna
+                                          :sisennys :sisennys :vali :vali}
+                                         asetukset)
                          (when avattava? "ui-kortti-avattava")
                          (when avattava? (if auki? "ui-kortti-auki" "ui-kortti-kiinni"))
                          (when merkki-otsikon-jalkeen? "ui-kortti-merkki-otsikon-jalkeen")

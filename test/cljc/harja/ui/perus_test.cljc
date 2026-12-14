@@ -69,15 +69,21 @@
                               :data-cy "kohdistus"}
                  [:span "Sisältö"])]
     (is (= :div (first hiccup)))
-    (is (= "ui-laatikko ui-savy-info ui-vali-pieni ui-leveys-sisalto ui-reuna-varoitus"
+    (is (= "ui-laatikko ui-savy-info ui-sisennys-pieni ui-vali-keski ui-leveys-sisalto ui-reuna-varoitus"
            (:class (attribuutit hiccup))))
     (is (= "kohdistus" (:data-cy (attribuutit hiccup))))
     (is (= [:span "Sisältö"] (get hiccup 2)))))
+
+(deftest laatikko-erottaa-sisennyksen-ja-valin
+  (let [attribuutit (attribuutit (ui/laatikko {:sisennys :pieni :vali :suuri}))]
+    (is (= "ui-laatikko ui-savy-ei ui-sisennys-pieni ui-vali-suuri ui-leveys-taysi ui-reuna-ei"
+           (:class attribuutit)))))
 
 (deftest laatikko-hylkaa-tuntemattomat-nimetyt-arvot
   (doseq [asetukset [{:savy :mainos}
                      {:reuna :mainos}
                      {:sisennys :massiivinen}
+                     {:vali :massiivinen}
                      {:leveys :massiivinen}]]
     (is (thrown? #?(:clj AssertionError :cljs js/Error)
           (ui/laatikko asetukset)))))
@@ -283,11 +289,11 @@
         (ui/ruudukko {:jako :vapaa} [:article]))))
 
 (deftest kortti-asettaa-savy-sanaston-oletuksen-ja-arvon
-  (is (= "ui-kortti ui-savy-ei ui-reuna-ei ui-vali-keski"
+  (is (= "ui-kortti ui-savy-ei ui-reuna-ei ui-sisennys-keski ui-vali-keski"
         (:class (attribuutit (ui/kortti {:id "kortti"})))))
-  (is (= "ui-kortti ui-savy-info ui-reuna-ei ui-vali-keski"
+  (is (= "ui-kortti ui-savy-info ui-reuna-ei ui-sisennys-keski ui-vali-keski"
         (:class (attribuutit (ui/kortti {:id "kortti" :savy :info})))))
-  (is (= "ui-kortti ui-savy-ei ui-reuna-onnistui ui-vali-keski"
+  (is (= "ui-kortti ui-savy-ei ui-reuna-onnistui ui-sisennys-keski ui-vali-keski"
         (:class (attribuutit (ui/kortti {:id "kortti" :reuna :onnistui})))))
   (is (thrown? #?(:clj AssertionError :cljs js/Error)
         (ui/kortti {:id "kortti" :savy :tuntematon})))
@@ -483,9 +489,11 @@
                              (= "Piilotettu rivi" (nth % 2 nil)))
                   hiccup)))))
 
-(deftest kortti-sisennys-kayttaa-vali-sanastoa
-  (is (= "ui-kortti ui-savy-ei ui-reuna-ei ui-vali-minimi"
-        (:class (attribuutit (ui/kortti {:id "kortti" :sisennys :minimi})))))
+(deftest kortti-sisennys-ja-vali-kayttavat-omia-sanastojaan
+  (is (= "ui-kortti ui-savy-ei ui-reuna-ei ui-sisennys-minimi ui-vali-suuri"
+        (:class (attribuutit (ui/kortti {:id "kortti"
+                                         :sisennys :minimi
+                                         :vali :suuri})))))
   (is (thrown? #?(:clj AssertionError :cljs js/Error)
         (ui/kortti {:id "kortti" :sisennys :iso}))))
 
@@ -504,6 +512,11 @@
                                  :arvo "Arvo"
                                  :korostettu? "kyllä"}]}))))
 
+(deftest kortti-erottaa-sisennyksen-ja-sisallon-valin
+  (let [attribuutit (attribuutit (ui/kortti {:id "kortti" :sisennys :pieni :vali :suuri}))]
+    (is (= "ui-kortti ui-savy-ei ui-reuna-ei ui-sisennys-pieni ui-vali-suuri"
+           (:class attribuutit)))))
+
 (deftest kortti-yhdistaa-otsikon-ja-sisallot-kokonaisuudeksi
   (let [hiccup (ui/kortti {:id "urakkatiedot"
                             :otsikko "Urakkatiedot"
@@ -521,7 +534,7 @@
           (:data-cy (attribuutit hiccup))))
     (is (= "urakkatiedot-otsikko"
           (:aria-labelledby (attribuutit hiccup))))
-    (is (= "ui-kortti ui-savy-ei ui-reuna-ei ui-vali-pieni oma-kortti"
+    (is (= "ui-kortti ui-savy-ei ui-reuna-ei ui-sisennys-pieni ui-vali-keski oma-kortti"
           (:class (attribuutit hiccup))))
     (is (= "Urakkatiedot"
           (nth (loyda hiccup :h2 (constantly true)) 2)))

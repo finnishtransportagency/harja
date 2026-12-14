@@ -710,6 +710,7 @@
      [ui/laatikko {:savy :onnistui
                    :reuna :onnistui
                    :sisennys :pieni
+                   :vali :pieni
                    :leveys :sisalto
                    :data-cy (str ankkuri "-sisaltoleveys")}
       [ui/tekstirooli {:teksti "Sisällön mittainen laatikko."}]]]))
@@ -800,7 +801,7 @@
              (merge {:id (:data-cy asetukset)
                      :data-cy "ui-simulaattori-kortti"}
                (select-keys asetukset
-                 [:otsikko :otsikkotaso :kuvaus :toiminto :merkki :alatunniste :sisennys :savy
+                 [:otsikko :otsikkotaso :kuvaus :toiminto :merkki :alatunniste :sisennys :vali :savy
                   :reuna :merkki-sijainti :avattava? :data-cy :luokka])
                (when (:avattava? asetukset)
                  {:auki? @auki?

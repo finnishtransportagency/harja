@@ -60,10 +60,10 @@
     (if koko-levea?
       [ui/sailio sailion-asetukset
        [ui/pino {:vali :suuri}
-        [ui/laatikko {:sisennys :suuri} otsake]
+        [ui/laatikko {:sisennys :suuri :vali :suuri} otsake]
         sisalto]]
       [ui/sailio sailion-asetukset
-       [ui/laatikko {:sisennys :suuri}
+       [ui/laatikko {:sisennys :suuri :vali :suuri}
         [ui/pino {:vali :suuri}
          otsake
          [ui/ruudukko {:jako :1-4

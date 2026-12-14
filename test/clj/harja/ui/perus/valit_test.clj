@@ -153,6 +153,16 @@
     (is (= "center" (get (:ilmoitukset saanto) "align-items")))
     (is (= "@ui-kontrolli-korkeus" (get (:ilmoitukset saanto) "min-height")))))
 
+(deftest laatikko-ja-kortti-erottavat-sisennyksen-ja-valin
+  (let [laatikko (apply merge (map :ilmoitukset (saannot-valitsimelle ".ui-laatikko")))
+        kortti-otsake (apply merge (map :ilmoitukset (saannot-valitsimelle ".ui-kortti-otsake")))
+        kortti-sisalto (apply merge (map :ilmoitukset (saannot-valitsimelle ".ui-kortti-sisalto")))]
+    (is (= "var(--ui-vali)" (get laatikko "gap")))
+    (is (= "var(--ui-sisennys)" (get laatikko "padding")))
+    (is (= "var(--ui-sisennys) var(--ui-sisennys) 0" (get kortti-otsake "padding")))
+    (is (= "var(--ui-vali)" (get kortti-sisalto "gap")))
+    (is (= "var(--ui-sisennys)" (get kortti-sisalto "padding")))))
+
 (deftest kortti-ja-kentat-kayttavat-sanastoarvoja
   (is (some #(and (= "var(--ui-pinta)" (get (:ilmoitukset %) "background"))
                 (= "var(--ui-pinta-teksti)" (get (:ilmoitukset %) "color")))

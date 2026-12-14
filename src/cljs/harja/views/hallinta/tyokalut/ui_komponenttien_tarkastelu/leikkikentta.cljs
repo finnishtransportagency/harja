@@ -56,7 +56,7 @@
 (defn- lapset []
   (for [i (range 1 4)]
     ^{:key i}
-    [ui/laatikko {:savy :neutraali :reuna :neutraali :sisennys :pieni}
+    [ui/laatikko {:savy :neutraali :reuna :neutraali :sisennys :pieni :vali :pieni}
      (str "Lapsi " i)]))
 
 (def ^:private vertailun-ohjeet
@@ -125,13 +125,13 @@
                             [ui/osio {:id (str tunnus "-osio-" i)
                                       :otsikko (str "Osio " i)
                                       :vali (:vali tila)}
-                             [ui/laatikko {:savy :neutraali :reuna :neutraali :sisennys :pieni}
+                             [ui/laatikko {:savy :neutraali :reuna :neutraali :sisennys :pieni :vali :pieni}
                               (str "Osion " i " sisältö")]])
                     :kortti (for [i (range 1 4)]
                               ^{:key i}
                               [ui/kortti {:id (str tunnus "-kortti-" i)
                                           :otsikko (str "Kortti " i)}
-                               [ui/laatikko {:savy :neutraali :reuna :neutraali :sisennys :pieni}
+                               [ui/laatikko {:savy :neutraali :reuna :neutraali :sisennys :pieni :vali :pieni}
                                (str "Kortin " i " sisältö")]])
                     (lapset)))]
     (into [komponentti (rakenne-asetukset rakenne tila tunnus)] sisalto)))

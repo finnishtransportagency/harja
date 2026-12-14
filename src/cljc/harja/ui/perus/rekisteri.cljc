@@ -632,11 +632,13 @@
     :funktio "harja.ui.perus.sisalto.laatikko/laatikko"
     :sanastot {:savy :savy
                :reuna :reuna
-               :sisennys :vali
+               :sisennys :sisennys
+               :vali :vali
                :leveys :leveys}
     :asetukset {:savy {:tyyppi :keyword :pakollinen? false :kuvaus "Laatikon pintasävy."}
                 :reuna {:tyyppi :keyword :pakollinen? false :kuvaus "Laatikon reunasävy."}
-                :sisennys {:tyyppi :keyword :pakollinen? false :kuvaus "Laatikon sisäreuna ja lasten väli: :minimi, :pieni, :keski tai :suuri."}
+                :sisennys {:tyyppi :keyword :pakollinen? false :kuvaus "Laatikon sisäreuna: :minimi, :pieni, :keski tai :suuri."}
+                :vali {:tyyppi :keyword :pakollinen? false :kuvaus "Laatikon lasten väli: :minimi, :pieni, :keski tai :suuri."}
                 :leveys {:tyyppi :keyword :pakollinen? false :kuvaus "Laatikon leveys."}
                 :data-cy {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "E2E-testien tunniste."}
                 :luokka {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "Lisäluokka juurielementille."}}}
@@ -694,7 +696,7 @@
     :bootstrap-tila :ei-riippuvuutta
     :kuvaus "Yhteen kuuluvaa sisältöä ryhmittelevä kortti. Otsake, sisältö ja alatunniste ovat erillisiä alueita; käyttöpaikka antaa sisällön, toiminnon ja tilan."
     :funktio "harja.ui.perus.sisalto.kortti/kortti"
-    :sanastot {:savy :savy :reuna :reuna :sisennys :vali}
+    :sanastot {:savy :savy :reuna :reuna :sisennys :sisennys :vali :vali}
     :asetukset {:id {:tyyppi :merkkijono :pakollinen? true :oletus nil :kuvaus "Vakaa kortin id ja otsikkoyhteyden perusta."}
                 :otsikko {:tyyppi :hiccup :pakollinen? false :oletus nil :kuvaus "Kortin otsikko."}
                 :otsikkotaso {:tyyppi :numero :pakollinen? false :oletus 3 :kuvaus "Otsikkoelementin taso 1–6."}
@@ -703,7 +705,8 @@
                 :merkki {:tyyppi :map :pakollinen? false :oletus nil :kuvaus "Valinnainen otsakkeen tila- tai päätösmerkki karttana {:teksti ... :savy ... :muoto ...}."}
                 :merkki-sijainti {:tyyppi :keyword :arvot #{:oikealle :otsikon-jalkeen} :pakollinen? false :oletus :oikealle :kuvaus "Merkin sijainti: otsakkeen oikea reuna tai heti otsikon jälkeen."}
                 :alatunniste {:tyyppi :hiccup :pakollinen? false :oletus nil :kuvaus "Kortin alatunniste, esimerkiksi toiminnot."}
-                :sisennys {:tyyppi :keyword :pakollinen? false :kuvaus "Kortin sisäreuna ja sisällön lasten väli: :minimi, :pieni, :keski tai :suuri."}
+                :sisennys {:tyyppi :keyword :pakollinen? false :kuvaus "Kortin sisäreuna: :minimi, :pieni, :keski tai :suuri."}
+                :vali {:tyyppi :keyword :pakollinen? false :kuvaus "Kortin sisällön lasten väli: :minimi, :pieni, :keski tai :suuri."}
                 :savy {:tyyppi :keyword :pakollinen? false :kuvaus "Kortin pintasävy."}
                 :reuna {:tyyppi :keyword :pakollinen? false :kuvaus "Kortin reunasävy. Sävy ei muuta kortin pintaa."}
                 :avattava? {:tyyppi :boolean :pakollinen? false :oletus false :kuvaus "Kun true, kortin sisältö avataan saavutettavalla kontrolloidulla painikkeella."}

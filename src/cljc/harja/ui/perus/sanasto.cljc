@@ -23,6 +23,13 @@
             :kanavat #{"--ui-vali"}
             :jarjestys [:minimi :pieni :keski :suuri]
             :oletus :keski})
+  :sisennys (asteikko
+              {:kuvaus "Komponentin sisäreunan askel (4/8/16/24 px)."
+               :omistaja :jaettu
+               :less "sanasto.less"
+               :kanavat #{"--ui-sisennys"}
+               :jarjestys [:minimi :pieni :keski :suuri]
+               :oletus :keski})
    :sailio-leveys (asteikko
                     {:kuvaus "Sailion leveys: pieni, keski, suuri tai täysi."
                      :omistaja :sailio
