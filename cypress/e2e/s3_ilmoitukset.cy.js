@@ -69,10 +69,10 @@ describe('Ilmoitus-näkymä (Tieliikenne)', function () {
         cy.get('#hakuehto', {timeout: timeout}).clear();
         cy.get('label[for*=aihe] + div > button').click();
         cy.get('label[for*=aihe] + div').contains("Ei rajoitusta").click({force: true});
-        cy.get('label[for*=tarkenne] + div > button').click();
-        cy.get('label[for*=tarkenne] + div > ul').should('be.visible');
-        cy.get('label[for*=tarkenne] + div > ul').children().should('have.length', 5);
-        cy.get('label[for*=tarkenne] + div > ul').contains('Toinen testaaminen').click()
+        cy.get('.tarkenne-alasveto > button').click();
+        cy.get('.tarkenne-alasveto > ul').should('be.visible');
+        cy.get('.tarkenne-alasveto > ul > li').should('have.length', 4);
+        cy.get('.tarkenne-alasveto > ul > li').contains('Toinen testaaminen').click();
         cy.wait('@ihaku', {timeout: timeout});
         cy.contains("1 ilmoitusta");
         cy.get('[data-cy=ilmoitukset-grid]').contains("Toinen testaaminen");
