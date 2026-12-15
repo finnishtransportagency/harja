@@ -51,6 +51,11 @@
     ""
     polku))
 
+(defn- virhe
+  "Virhe koneellisessa muodossa: `koodi` kertoo virhetyypin, `polku` asetuskartan polun."
+  [koodi polku viesti]
+  {:koodi koodi :polku polku :viesti viesti})
+
 (defn- sallitut-arvot [{:keys [arvot] sanasto-id :sanasto}]
   (or arvot (get-in sanasto/sanastot [sanasto-id :arvot])))
 
@@ -69,13 +74,15 @@
       (and (nil? arvo) (contains? nil-sallivat-tyypit tyyppi)) []
       (and ohita-arvo? (ohita-arvo? arvo)) []
       (and tarkista (not (tarkista arvo)))
-      [(str nimi ": asetus " teksti " on väärän tyyppinen; odotettiin " tyyppi)]
+      [(virhe :vaara-tyyppi polku (str nimi ": asetus " teksti " on väärän tyyppinen; odotettiin " tyyppi))]
       (and (set? sallitut) (not (contains? sallitut arvo)))
-      [(str nimi ": asetus " teksti " sisältää tuntemattoman arvon " (pr-str arvo))]
+      [(virhe :tuntematon-arvo polku (str nimi ": asetus " teksti " sisältää tuntemattoman arvon " (pr-str arvo)))]
       (and ei-tyhja? (string? arvo) (str/blank? arvo))
-      [(str nimi ": asetus " teksti " ei saa olla tyhjä")]
+      [(virhe :tyhja polku (str nimi ": asetus " teksti " ei saa olla tyhjä"))]
       (and avaimet (map? arvo))
-      (asetusten-virheet nimi polku avaimet arvo konteksti)
+      ;; Dynaamiset avaimet (esim. muokkausgridin rivien sarakeavaimet) validoi kutsuja itse.
+      (asetusten-virheet nimi polku avaimet
+        (if (:dynaaminen? kuvaus) (select-keys arvo (keys avaimet)) arvo) konteksti)
       (and alkio (vector? arvo))
       (into []
         (mapcat (fn [indeksi alkion-arvo]
@@ -94,9 +101,11 @@
         ehto (:pakollinen-kun kuvaus)]
     (cond
       (annettu? kuvaus kartta avain) nil
-      (:pakollinen? kuvaus) (str nimi ": pakollinen asetus " teksti " puuttuu")
+      (:pakollinen? kuvaus)
+      (virhe :puuttuu (conj polku avain) (str nimi ": pakollinen asetus " teksti " puuttuu"))
       (and ehto (get kartta ehto))
-      (str nimi ": pakollinen asetus " teksti " puuttuu, kun " (polku-teksti (conj polku ehto)) " on tosi"))))
+      (virhe :puuttuu (conj polku avain)
+        (str nimi ": pakollinen asetus " teksti " puuttuu, kun " (polku-teksti (conj polku ehto)) " on tosi")))))
 
 (defn- asetusten-virheet [nimi polku kuvaukset kartta konteksti]
   (let [ylin? (empty? polku)
@@ -114,9 +123,9 @@
                         avaimen-polku (conj polku avain)]
                     (cond
                       (contains? suojatut avain)
-                      [(str nimi ": suojattu asetus " (polku-teksti avaimen-polku) " ei ole sallittu")]
+                      [(virhe :suojattu avaimen-polku (str nimi ": suojattu asetus " (polku-teksti avaimen-polku) " ei ole sallittu"))]
                       (nil? kuvaus)
-                      [(str nimi ": tuntematon asetus " (polku-teksti avaimen-polku))]
+                      [(virhe :tuntematon-asetus avaimen-polku (str nimi ": tuntematon asetus " (polku-teksti avaimen-polku)))]
                       :else
                       (arvon-virheet nimi avaimen-polku kuvaus arvo konteksti))))
           (jarjesta kartta))
@@ -125,8 +134,10 @@
                   (puuttuvan-virhe nimi polku avain kuvaus kartta)))
           (jarjesta kuvaukset))))))
 
-(defn asetusvirheet
-  "Palauttaa asetuskartan virheet annettua asetuskuvausta vasten, tyhjä vektori jos kartta on kelvollinen.
+(defn asetusvirheet-polulla
+  "Asetuskartan virheet koneellisessa muodossa `{:koodi keyword :polku [segmentti ...] :viesti s}`.
+  Tyhjä vektori, jos kartta on kelvollinen. Koodi on yksi: `:vaara-tyyppi`, `:tuntematon-arvo`,
+  `:tyhja`, `:puuttuu`, `:suojattu` tai `:tuntematon-asetus`.
 
   `kuvaukset` on rekisterin `:asetukset`-muotoinen kartta ja `nimi` virheviestin etuliite. Valinnainen
   `konteksti` mukauttaa tarkistusta, kun asetukset eivät tule suoraan komponentin kutsujalta:
@@ -136,9 +147,16 @@
     asetusta ei vaadita.
   - `:ohita-arvo?`: `(fn [arvo])`, joka palauttaa tosi, kun arvon tarkistus tehdään muualla."
   ([nimi kuvaukset asetukset]
-   (asetusvirheet nimi kuvaukset asetukset nil))
+   (asetusvirheet-polulla nimi kuvaukset asetukset nil))
   ([nimi kuvaukset asetukset konteksti]
    (asetusten-virheet nimi [] kuvaukset asetukset konteksti)))
+
+(defn asetusvirheet
+  "Palauttaa asetuskartan virheet tekstinä, ks. `asetusvirheet-polulla`."
+  ([nimi kuvaukset asetukset]
+   (asetusvirheet nimi kuvaukset asetukset nil))
+  ([nimi kuvaukset asetukset konteksti]
+   (mapv :viesti (asetusvirheet-polulla nimi kuvaukset asetukset konteksti))))
 
 (defn virheet
   "Komponentin `id` kutsun asetusten virheet rekisterin `:asetukset`-kuvausta vasten."

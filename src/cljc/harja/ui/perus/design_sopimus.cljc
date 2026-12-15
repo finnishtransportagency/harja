@@ -11,6 +11,7 @@
   parsintaa suojaavat koko- ja syvyysraja ajetaan sitä ennen."
   (:require [clojure.set :as set]
             [clojure.string :as str]
+            [harja.ui.perus.asetusvalidointi :as asetusvalidointi]
             [harja.ui.perus.rekisteri :as rekisteri]
             [harja.ui.perus.sanasto :as sanasto]
             [harja.ui.perus.simulaattori :as simulaattori]
@@ -29,21 +30,34 @@
 ;; ---------------------------------------------------------------------------
 ;; Katalogi
 
-(def ^:private viennin-sanastot
-  "Sanastot, joiden sidonta on viety. Arvot rajataan komponenttikohtaisesti."
-  [:vali :sisennys :savy])
 
 (defn- avain-nimeksi [x] (if (keyword? x) (name x) (str x)))
 
 (defn- vietavat-komponentit []
   (filter :design-sopimus rekisteri/komponentit))
 
-(defn- asetuksen-arvot
-  "Asetuksen sallitut arvot: sanaston arvot, rajattuna rekisterimerkinnän `:arvot`-joukolla."
-  [komponentti avain]
-  (let [sanasto-id (get-in komponentti [:sanastot avain])
-        sanaston-arvot (get-in sanasto/sanastot [sanasto-id :arvot])
-        rajaus (get-in komponentti [:design-sopimus :asetukset avain :arvot])
+(defn- kuvauksen-sanastot
+  "Kuvauksen ja sen sisäkkäisten :avaimet- ja :alkio-kuvausten :sanasto-viittaukset."
+  [kuvaus]
+  (when (map? kuvaus)
+    (concat (when-let [sanasto-id (:sanasto kuvaus)] [sanasto-id])
+            (mapcat kuvauksen-sanastot (vals (:avaimet kuvaus)))
+            (kuvauksen-sanastot (:alkio kuvaus)))))
+
+(defn sanastojen-kayttosidonnat
+  "Kaikki sanastot, joita komponentit käyttävät: :sanastot-kartan arvot ja asetusten sekä niiden
+  sisäkkäisten :avaimet/:alkio-kuvausten :sanasto-viittaukset. Ei rajaudu design-tuettuihin komponentteihin."
+  ([] (sanastojen-kayttosidonnat rekisteri/komponentit))
+  ([komponentit]
+   (set (for [komponentti komponentit
+              sanasto-id (concat (vals (:sanastot komponentti))
+                                 (mapcat kuvauksen-sanastot (vals (:asetukset komponentti))))]
+          sanasto-id))))
+
+(defn- sanasto-arvot
+  "Sanaston sallitut arvot, rajattuna design-merkinnän `:arvot`-joukolla."
+  [sanasto-id rajaus]
+  (let [sanaston-arvot (get-in sanasto/sanastot [sanasto-id :arvot])
         arvot (if rajaus (set/intersection sanaston-arvot rajaus) sanaston-arvot)
         jarjestys (get-in sanasto/sanastot [sanasto-id :jarjestys])]
     (mapv name (if jarjestys
@@ -63,39 +77,160 @@
           (for [[id {:keys [tyyppi viittaus]}] tokenit/semanttiset]
             [(name id) {"tyyppi" (name tyyppi) "viittaus" (name viittaus)}]))))
 
-(defn- sanastot-katalogiin []
+(defn sanastojen-kuvaus
+  "Viety sanastokuvaus id-järjestyksessä. Sanaston arvot ovat järjestyksessä, oletus voi olla nil.
+  `sidonnatPuuttuvat` listaa arvot, joille sidontaa ei ole; `tuntemattomatTokenit` listaa sidontojen
+  tokenit, joita tokenikartassa ei ole. Raportti on johdettu datasta eikä käsin ylläpidetty lista."
+  [sanastot tokenit ids]
   (into (sorted-map)
-        (for [id viennin-sanastot
-              :let [{:keys [arvot jarjestys oletus sidonnat]} (get sanasto/sanastot id)]]
-          [(name id)
-           (cond-> {"arvot" (mapv name (or jarjestys (sort-by name arvot)))
-                    "oletus" (name oletus)}
-             (seq sidonnat)
-             (assoc "sidonnat"
-                    (into (sorted-map)
-                          (for [[arvo sidonta] sidonnat]
-                            [(name arvo)
-                             (if (map? sidonta)
-                               (into (sorted-map) (for [[osa token] sidonta] [(name osa) (name token)]))
-                               (name sidonta))]))))])))
+    (for [id ids
+          :let [{:keys [arvot jarjestys oletus sidonnat omistaja]} (get sanastot id)
+                jarjestetyt (vec (or jarjestys (sort-by name arvot)))
+                sidonnat (or sidonnat {})
+                sidotut (fn [sidonta] (if (map? sidonta) (vals sidonta) [sidonta]))]]
+      [(name id)
+       (cond-> {"omistaja" (some-> omistaja name)
+                "arvot" (mapv name jarjestetyt)
+                "oletus" (some-> oletus name)
+                "sidonnatPuuttuvat" (vec (for [arvo jarjestetyt :when (not (contains? sidonnat arvo))]
+                                           (name arvo)))
+                "tuntemattomatTokenit" (vec (sort (distinct
+                                                    (for [[_ sidonta] sidonnat
+                                                          token (sidotut sidonta)
+                                                          :when (not (contains? tokenit token))]
+                                                      (name token)))))}
+         (seq sidonnat)
+         (assoc "sidonnat"
+                (into (sorted-map)
+                  (for [[arvo sidonta] sidonnat]
+                    [(name arvo)
+                     (if (map? sidonta)
+                       (into (sorted-map) (for [[osa token] sidonta] [(name osa) (name token)]))
+                       (name sidonta))]))))])))
+
+(defn- sanastot-katalogiin []
+  (sanastojen-kuvaus sanasto/sanastot
+                     (merge tokenit/primitiivit tokenit/semanttiset)
+                     (sort (sanastojen-kayttosidonnat))))
+
+(defn json-kuvaus
+  "Rekisterikuvauksen arvo JSON-yhteensopivaksi. Avainsanat muuttuvat merkkijonoiksi, joukot ja
+  vektorit listoiksi (joukot järjestetään), kartat avaimineen merkkijonoiksi. Funktiot, atomit ja
+  muut ei-JSON-arvot hylätään, jotta exportiin ei voi vuotaa suoritettavaa sisältöä."
+  [arvo]
+  (cond
+    (keyword? arvo) (name arvo)
+    (or (nil? arvo) (string? arvo) (number? arvo) (boolean? arvo)) arvo
+    (map? arvo) (into (sorted-map)
+                  (for [[k v] arvo]
+                    [(if (keyword? k) (name k) (str k)) (json-kuvaus v)]))
+    (set? arvo) (mapv json-kuvaus (sort-by str arvo))
+    (sequential? arvo) (mapv json-kuvaus arvo)
+    :else (throw (ex-info "Ei-JSON-arvo rekisterikuvauksessa" {:tyyppi (type arvo)}))))
+
+(defn- kuvaus-jsonina [arvo] (json-kuvaus arvo))
+
+(defn- komponentin-metadata [{:keys [id nimi ryhma luonne rooli suositus korvaa slotit tilat
+                                     bootstrap-tila design-sopimus asetukset simulaattori-asetukset
+                                     simulaattori-slotit sallitut-vanhemmat sanastot] :as komponentti}]
+  (let [paatos (rekisteri/legacy-paatos komponentti)]
+    (cond-> {"id" (name id)
+             "nimi" nimi
+             "ryhma" (kuvaus-jsonina ryhma)
+             "luonne" (kuvaus-jsonina luonne)
+             "rooli" (kuvaus-jsonina rooli)
+             "suositus" (kuvaus-jsonina suositus)
+             "legacyPaatos" (kuvaus-jsonina paatos)
+             "bootstrapTila" (kuvaus-jsonina bootstrap-tila)
+             "korvaa" (kuvaus-jsonina (vec korvaa))
+             "slotit" (kuvaus-jsonina (or slotit #{}))
+             "tilat" (kuvaus-jsonina (or tilat #{}))
+             "tuotantoSallitutVanhemmat" (kuvaus-jsonina sallitut-vanhemmat)
+             "sanastot" (kuvaus-jsonina (or sanastot {}))
+             "tuotantoAsetukset" (kuvaus-jsonina (or asetukset {}))
+             "simulaattoriAsetukset" (kuvaus-jsonina (or simulaattori-asetukset {}))
+             "simulaattoriSlotit" (kuvaus-jsonina (or simulaattori-slotit {}))
+             "designTuki" (boolean design-sopimus)}
+      (not design-sopimus) (assoc "designRajaus" "design-sopimus-puuttuu"))))
+
+(defn- katalogimaarays
+  "Katalogin määritys rekisterin asetus- tai alkiokuvauksesta. Tyyppi, oletus ja pakollisuus tulevat
+  rekisteristä. `sanasto-id` on sanaston tunnus (komponentin `:sanastot` tai kentän `:sanasto`).
+  `design` on design-merkinnän kuvaus: `:arvot` rajaa sanaston arvoja, `:alkio` ja `:avaimet`
+  valitsevat vektorin alkion sallitut kentät ja `:tyyppi :merkkijono` rajaa hiccup- ja muun
+  tyypin JSON-merkkijonoksi. Design ei saa laajentaa rekisterin tyyppiä."
+  [{:keys [tyyppi pakollinen? oletus] :as kuvaus} sanasto-id design avain]
+  (let [rajaus (:tyyppi design)]
+    (when (and rajaus (not (contains? #{:hiccup :muu} tyyppi)))
+      (throw (ex-info "Design-tyyppirajaus sallitaan vain hiccup- ja muille asetuksille"
+                      {:avain avain :tyyppi tyyppi})))
+    (cond-> (cond
+              (some? sanasto-id)
+              {"tyyppi" "sanasto"
+               "sanasto" (name sanasto-id)
+               "oletus" (some-> (get-in sanasto/sanastot [sanasto-id :oletus]) name)
+               "arvot" (sanasto-arvot sanasto-id (:arvot design))}
+              (= :merkkijono rajaus) (cond-> {"tyyppi" "merkkijono" "oletus" oletus}
+                                       (:nullable? design) (assoc "nullable" true))
+              (= :vektori tyyppi)
+              {"tyyppi" "vektori"
+               "alkio" (katalogimaarays (or (:alkio kuvaus) (get-in design [:alkio :kuvaus])) nil (:alkio design) :alkio)}
+              (= :keyword tyyppi)
+              (cond-> {"tyyppi" "avain"}
+                (:arvot kuvaus) (assoc "arvot" (vec (sort (map name (:arvot kuvaus))))))
+              (= :map tyyppi)
+              (cond-> {"tyyppi" "olio"
+                       "avaimet" (into (sorted-map)
+                                   (for [[avain-kentta kentan-design] (:avaimet design)
+                                         :let [kentan-kuvaus (get-in kuvaus [:avaimet avain-kentta])]]
+                                     [(name avain-kentta)
+                                      (katalogimaarays kentan-kuvaus (:sanasto kentan-kuvaus)
+                                                       kentan-design avain-kentta)]))}
+                (:dynaamiset-avaimet design)
+                (assoc "dynaamisetAvaimet"
+                       {"sarakeAsetus" (get-in design [:dynaamiset-avaimet :sarakkeet])
+                        "oletusTyyppi" (some-> (get-in design [:dynaamiset-avaimet :oletus-tyyppi]) name)
+                        "tyypit" (into (sorted-map)
+                           (for [[sarake-tyyppi json-tyyppi] (get-in design [:dynaamiset-avaimet :tyypit])]
+                             [(name sarake-tyyppi) json-tyyppi]))}))
+              (= :boolean tyyppi) {"tyyppi" "totuusarvo" "oletus" oletus}
+              (= :numero tyyppi) {"tyyppi" "numero" "oletus" oletus}
+              (= :data-cy avain) {"tyyppi" "merkkijono" "kuvio" data-cy-kuvio "oletus" oletus}
+              :else {"tyyppi" "merkkijono" "oletus" oletus})
+      pakollinen? (assoc "pakollinen" true))))
 
 (defn- komponentit-katalogiin []
   (let [viedyt (map :id (vietavat-komponentit))]
     (vec
-      (for [{:keys [id sanastot design-sopimus] :as komponentti} (sort-by :id (vietavat-komponentit))]
-        {"id" (name id)
-         "sallitutVanhemmat" (viedyt-vanhemmat komponentti viedyt)
-         "asetukset"
-         (into (sorted-map)
+      (for [{:keys [id sanastot design-sopimus] :as komponentti} (sort-by :id rekisteri/komponentit)]
+        (merge
+          (komponentin-metadata komponentti)
+          (if design-sopimus
+            {"sallitutVanhemmat" (viedyt-vanhemmat komponentti viedyt)
+             "asetukset"
+             (into (sorted-map)
                (for [avain (keys (:asetukset design-sopimus))]
-                 [(name avain)
-                  (if (contains? sanastot avain)
-                    {"tyyppi" "sanasto"
-                     "sanasto" (name (get sanastot avain))
-                     "oletus" (name (get-in sanasto/sanastot [(get sanastot avain) :oletus]))
-                     "arvot" (asetuksen-arvot komponentti avain)}
-                    {"tyyppi" "merkkijono" "kuvio" data-cy-kuvio
-                     "oletus" (get-in komponentti [:asetukset avain :oletus])})]))}))))
+                 [(name avain) (katalogimaarays (get-in komponentti [:asetukset avain])
+                                                (get-in komponentti [:sanastot avain])
+                                                (get-in design-sopimus [:asetukset avain])
+                                                avain)]))}
+            {"sallitutVanhemmat" []
+             "asetukset" {}}))))))
+
+(def ^:private ei-serialisoitavat-tyypit
+  {:funktio "funktio ei ole serialisoitavissa JSON-sopimukseen"
+   :hiccup "Hiccup on renderöijän sisäinen esitys eikä kuulu JSON-sopimukseen"
+   :atomi "atomi on renderöijän tila eikä kuulu JSON-sopimukseen"
+   :muu "tyyppi :muu ei ole koneellisesti rajattavissa JSON-sopimukseen"})
+
+(defn poissuljetut-asetukset
+  "Rekisterikomponentin asetukset, joita design-sopimus ei voi viedä, koneellisine syineen.
+  Syy johdetaan rekisterin :tyyppi-arvosta, ei erillisestä listasta. Palauttaa [avain syy] -parit."
+  [komponentti]
+  (for [[avain {:keys [tyyppi]}] (sort-by key (:asetukset komponentti))
+        :let [syy (get ei-serialisoitavat-tyypit tyyppi)]
+        :when syy]
+    [avain syy]))
 
 (defn katalogi
   "Julkaisun sisältö JSON-yhteensopivana datana (avaimet merkkijonoja, avainjärjestys vakaa)."
@@ -109,7 +244,9 @@
 (defn- komponentti-ja-asetukset
   "{komponentin-id {asetuksen-nimi asetuskuvaus}} katalogista."
   [katalogi]
-  (into {} (for [k (get katalogi "komponentit")]
+  (into {} (for [k (get katalogi "komponentit")
+                 :when (or (not (contains? k "designTuki"))
+                         (true? (get k "designTuki")))]
              [(get k "id") k])))
 
 ;; ---------------------------------------------------------------------------
@@ -264,44 +401,207 @@
   (cond (map? x) "olio" (sequential? x) "taulukko" (string? x) "merkkijono"
         (nil? x) "null" (boolean? x) "totuusarvo" (number? x) "luku" :else "tuntematon"))
 
+(def ^:private json-tyypit
+  "Katalogin asetustyyppi -> JSON-arvon tyyppitarkistus. Sanasto on JSON-merkkijono, joka
+  muunnetaan keywordiksi vasta EDN-vaiheessa."
+  {"merkkijono" string?
+   "sanasto" string?
+   "avain" string?
+   "numero" number?
+   "totuusarvo" boolean?
+   "vektori" vector?
+   "olio" map?})
+
+(def ^:private yhteinen-tyyppi
+  "Katalogin asetustyyppi -> yhteisen asetusvalidoinnin tyyppi."
+  {"merkkijono" :merkkijono
+   "sanasto" :merkkijono
+   "avain" :merkkijono
+   "numero" :numero
+   "totuusarvo" :boolean
+   "vektori" :vektori
+   "olio" :map})
+
+(defn- odotettu-tyyppi [maaritys]
+  (case (get maaritys "tyyppi")
+    "numero" "luku"
+    "totuusarvo" "totuusarvo"
+    "vektori" "taulukko"
+    "olio" "olio"
+    "merkkijono"))
+
+(defn- kelpaa-tyyppi?
+  "Arvo on katalogin asetustyypin mukainen. `null` kelpaa vain, jos asetus on `nullable`."
+  [maaritys arvo]
+  (if (nil? arvo)
+    (true? (get maaritys "nullable"))
+    (let [tarkistus (get json-tyypit (get maaritys "tyyppi"))]
+      (boolean (and tarkistus (tarkistus arvo))))))
+
+(defn- asetuksen-kuvaus
+  "Katalogin asetusmäärityksestä yhteisen asetusvalidoinnin kuvaus. Katalogin kentät:
+  `tyyppi` (merkkijono, sanasto, numero, totuusarvo, vektori, olio), `arvot` (sanasto),
+  `alkio` (vektori), `avaimet` (olio), `pakollinen` (true), `pakollinenKun` (toisen
+  totuusarvoasetuksen avain) ja `nullable` (true). Vektori ja olio kuvataan rekursiivisesti."
+  [maaritys]
+  (cond-> {:tyyppi (get yhteinen-tyyppi (get maaritys "tyyppi"))}
+    (= "sanasto" (get maaritys "tyyppi")) (assoc :arvot (set (get maaritys "arvot")))
+    (and (= "avain" (get maaritys "tyyppi")) (get maaritys "arvot"))
+    (assoc :arvot (set (get maaritys "arvot")))
+    (= "vektori" (get maaritys "tyyppi")) (assoc :alkio (asetuksen-kuvaus (get maaritys "alkio")))
+    (= "olio" (get maaritys "tyyppi"))
+    (assoc :avaimet (into {} (for [[avain kentta] (get maaritys "avaimet")]
+                               [avain (asetuksen-kuvaus kentta)])))
+    (and (= "olio" (get maaritys "tyyppi")) (get maaritys "dynaamisetAvaimet"))
+    (assoc :dynaaminen? true)
+    (true? (get maaritys "pakollinen")) (assoc :pakollinen? true)
+    (get maaritys "pakollinenKun") (assoc :pakollinen-kun (get maaritys "pakollinenKun"))))
+
+(defn- design-virhe
+  "Yhteisen validoinnin virhe muutettuna design-dokumentin virheeksi. Vapaa mitta saa oman koodinsa,
+  koska se on yleisin väärinkäyttö sanaston sijaan."
+  [polku arvo {:keys [koodi viesti]}]
+  (if (and (= :tuntematon-arvo koodi) (string? arvo) (re-matches vapaa-mitta-kuvio arvo))
+    (virhe :vapaa-mitta polku
+           (str "vapaa mitta " (pr-str arvo) " ei ole sallittu; käytä nimettyä arvoa")
+           "Valitse nimetty arvo sanastosta. Uutta arvoa ehdotetaan muutosehdotuksella, ei dokumentissa.")
+    (virhe koodi polku
+           (str/replace viesti #"^[^:]+: " "")
+           "Korjaa asetuksen arvo katalogin sallituksi.")))
+
+(declare ^:private arvon-nullit)
+
+(defn- sisaltyvat-nullit
+  "Null-arvot vektorin alkioissa ja olion kentissä. Ylätason null on jo rakenteellinen virhe."
+  [maaritys polku arvo]
+  (cond
+    (and (= "vektori" (get maaritys "tyyppi")) (sequential? arvo))
+    (mapcat (fn [indeksi alkio] (arvon-nullit (get maaritys "alkio") (conj polku indeksi) alkio))
+      (range) arvo)
+
+    (and (= "olio" (get maaritys "tyyppi")) (map? arvo))
+    (mapcat (fn [[avain kentan-arvo]]
+              (when-let [kentan-maaritys (get-in maaritys ["avaimet" avain])]
+                (arvon-nullit kentan-maaritys (conj polku avain) kentan-arvo)))
+      arvo)
+
+    :else []))
+
+(defn- arvon-nullit [maaritys polku arvo]
+  (if (and (nil? arvo) (not (true? (get maaritys "nullable"))))
+    [(virhe :vaara-tyyppi polku
+            (str "arvo pitää olla " (odotettu-tyyppi maaritys) ", saatiin null")
+            "Anna arvo katalogin tyypin mukaisena JSON-arvona.")]
+    (sisaltyvat-nullit maaritys polku arvo)))
+
+(defn- nullin-kentta?
+  "Sisäkkäisen kentän arvo on null-arvo (kenttä on annettu, arvo on null). Virheen raportoi
+  `arvon-nullit`, joten yhteisen validoinnin puuttuu-virhe jää pois."
+  [asetukset polku]
+  (and (> (count polku) 1)
+       (let [ylempi (get-in asetukset (butlast polku))
+             avain (last polku)]
+         (and (coll? ylempi)
+              (contains? ylempi avain)
+              (nil? (get ylempi avain))))))
+
+(defn- dynaamisten-avainten-virheet
+  "Olion dynaamisten avainten (esim. muokkausgridin rivin sarakeavaimet) arvot. Avaimen on oltava
+  sisaruksen `sarakkeet`-vektorin sarakkeen nimi, ja arvon on vastattava sarakkeen tyyppiä."
+  [sallitut polku asetukset]
+  (let [dyn (get-in sallitut ["rivit" "alkio" "dynaamisetAvaimet"])
+        rivit (get asetukset "rivit")
+        sarakkeet (get asetukset (get dyn "sarakeAsetus"))
+        kiinteat (get-in sallitut ["rivit" "alkio" "avaimet"])]
+    (when (and dyn (sequential? rivit) (sequential? sarakkeet))
+      (for [[i rivi] (map-indexed vector rivit)
+            :when (map? rivi)
+            [avain arvo] (sort-by (comp str key) rivi)
+            :when (not (contains? kiinteat avain))
+            :let [p (into (conj polku "rivit" i) [avain])
+                  sarake (first (filter #(= avain (get % "nimi")) sarakkeet))
+                  json-tyyppi (get (get dyn "tyypit") (or (get sarake "tyyppi") (get dyn "oletusTyyppi")))]
+            v (cond
+                (nil? sarake)
+                [(virhe :tuntematon-arvo p
+                        (str "rivin sarake " avain " ei ole sarakkeissa")
+                        "Käytä vain sarakkeiden nimiä rivin avaimina.")]
+
+                (nil? json-tyyppi)
+                [(virhe :tuntematon-arvo p
+                        (str "sarakkeen " avain " tyyppi ei ole sallittu")
+                        "Käytä sarakkeen tyyppinä string, numero tai euro.")]
+
+                (not (kelpaa-tyyppi? {"tyyppi" json-tyyppi} arvo))
+                [(virhe :vaara-tyyppi p
+                        (str "rivin " avain " arvo pitää olla " json-tyyppi ", saatiin " (tyyppinimi arvo))
+                        "Anna arvo sarakkeen tyypin mukaisena JSON-arvona.")]
+
+                :else nil)]
+        v))))
+
 (defn- asetuksen-virheet [katalogin-komponentti polku asetukset]
   (if-not (map? asetukset)
     [(virhe :vaara-tyyppi polku
             (str "asetukset pitää olla olio, saatiin " (tyyppinimi asetukset))
             "Anna asetukset JSON-oliona.")]
-    (let [sallitut (get katalogin-komponentti "asetukset")]
-      (for [[avain arvo] asetukset
-            :let [p (conj polku avain)
-                  maaritys (get sallitut avain)]
-            v (cond
-                (nil? maaritys)
-                [(virhe :tuntematon-asetus p
-                        (str "asetus " avain " ei ole sallittu komponentilla "
-                             (get katalogin-komponentti "id"))
-                        (str "Käytä vain: " (str/join ", " (keys sallitut))))]
+    (let [sallitut (get katalogin-komponentti "asetukset")
+          ;; Rakenteelliset virheet (tuntematon avain, väärä JSON-tyyppi) raportoi design itse.
+          rakenteelliset (for [[avain arvo] asetukset
+                               :let [p (conj polku avain)
+                                     maaritys (get sallitut avain)]
+                               v (cond
+                                   (nil? maaritys)
+                                   [(virhe :tuntematon-asetus p
+                                           (str "asetus " avain " ei ole sallittu komponentilla "
+                                                (get katalogin-komponentti "id"))
+                                           (str "Käytä vain: " (str/join ", " (keys sallitut))))]
 
-                (not (string? arvo))
-                [(virhe :vaara-tyyppi p
-                        (str "asetuksen " avain " arvo pitää olla merkkijono, saatiin " (tyyppinimi arvo))
-                        "Anna arvo merkkijonona.")]
+                                   (not (kelpaa-tyyppi? maaritys arvo))
+                                   [(virhe :vaara-tyyppi p
+                                           (str "asetuksen " avain " arvo pitää olla " (odotettu-tyyppi maaritys)
+                                                ", saatiin " (tyyppinimi arvo))
+                                           "Anna arvo katalogin tyypin mukaisena JSON-arvona.")]
 
-                (= "sanasto" (get maaritys "tyyppi"))
-                (when-not (some #{arvo} (get maaritys "arvot"))
-                  [(if (re-matches vapaa-mitta-kuvio arvo)
-                     (virhe :vapaa-mitta p
-                            (str "vapaa mitta " (pr-str arvo) " ei ole sallittu; käytä nimettyä arvoa")
-                            (str "Valitse yksi: " (str/join ", " (get maaritys "arvot"))
-                                 ". Uutta arvoa ehdotetaan muutosehdotuksella, ei dokumentissa."))
-                     (virhe :tuntematon-arvo p
-                            (str "asetuksen " avain " arvo " (pr-str arvo) " ei ole sallittu")
-                            (str "Valitse yksi: " (str/join ", " (get maaritys "arvot")))))])
-
-                :else
-                (when-not (re-matches (re-pattern data-cy-kuvio) arvo)
-                  [(virhe :virheellinen-data-cy p
-                          (str "data-cy " (pr-str arvo) " ei vastaa kuviota " data-cy-kuvio)
-                          "Käytä pieniä kirjaimia, numeroita ja väliviivoja; alku on kirjain.")]))]
-        v))))
+                                   :else nil)]
+                           v)
+          ;; Yhteiseen validointiin menevät vain kelvolliset arvot. Puuttumista tarkistetaan
+          ;; kaikille katalogin asetuksille, mutta asetus, joka on syötteessä (vaikka väärä), ei
+          ;; tuota puuttuu-virhettä: sen virhe on jo rakenteellinen.
+          kartta (into {} (for [[avain arvo] asetukset
+                                :let [maaritys (get sallitut avain)]
+                                :when (and maaritys
+                                           (not (nil? arvo))
+                                           (kelpaa-tyyppi? maaritys arvo))]
+                            [avain arvo]))
+          kuvaukset (into {} (for [[avain maaritys] sallitut]
+                               [avain (asetuksen-kuvaus maaritys)]))
+          yhteiset (asetusvalidointi/asetusvirheet-polulla
+                     "design" kuvaukset kartta
+                     {:ohita-pakollinen? (fn [avain _] (contains? asetukset avain))})
+          yhteiset-avaimet (set (map (comp first :polku) yhteiset))
+          kuviovirheet (for [[avain maaritys] sallitut
+                             :let [kuvio (get maaritys "kuvio")
+                                   arvo (get asetukset avain)]
+                             :when (and kuvio
+                                        (string? arvo)
+                                        (not (contains? yhteiset-avaimet avain))
+                                        (not (re-matches (re-pattern kuvio) arvo)))]
+                         (virhe :virheellinen-data-cy (conj polku avain)
+                                (str "data-cy " (pr-str arvo) " ei vastaa kuviota " kuvio)
+                                "Käytä pieniä kirjaimia, numeroita ja väliviivoja; alku on kirjain."))]
+      (concat
+        rakenteelliset
+        (mapcat (fn [[avain arvo]]
+                  (when-let [maaritys (get sallitut avain)]
+                    (when (some? arvo)
+                      (sisaltyvat-nullit maaritys (conj polku avain) arvo))))
+          asetukset)
+        (for [err yhteiset
+              :when (not (nullin-kentta? asetukset (:polku err)))]
+          (design-virhe (into (vec polku) (:polku err)) (get-in asetukset (:polku err)) err))
+        (dynaamisten-avainten-virheet sallitut polku asetukset)
+        kuviovirheet))))
 
 (defn- solmun-rakennevirheet
   "Rakennevirheet yhdelle solmulle ja sen lapsille. Tuottaa myös listan (polku komponentti)
@@ -332,12 +632,12 @@
           [(virhe :tuntematon-komponentti (conj polku "komponentti")
                   (str "komponentti " (pr-str id) " ei ole viety")
                   (str "Käytä vain: " (str/join ", " (sort (keys komponentit)))))])
-        (when (contains? solmu "asetukset")
-          (if kuvaus
-            (asetuksen-virheet kuvaus (conj polku "asetukset") (get solmu "asetukset"))
-            (when-not (map? (get solmu "asetukset"))
-              [(virhe :vaara-tyyppi (conj polku "asetukset") "asetukset pitää olla olio"
-                      "Anna asetukset JSON-oliona.")])))
+        (cond
+          kuvaus (asetuksen-virheet kuvaus (conj polku "asetukset") (get solmu "asetukset" {}))
+          (contains? solmu "asetukset")
+          (when-not (map? (get solmu "asetukset"))
+            [(virhe :vaara-tyyppi (conj polku "asetukset") "asetukset pitää olla olio"
+                    "Anna asetukset JSON-oliona.")]))
         (when (contains? solmu "lapset")
           (if (sequential? lapset)
             (mapcat (fn [i lapsi] (solmun-rakennevirheet komponentit lapsi (conj polku "lapset" i)))
@@ -383,20 +683,50 @@
 ;; ---------------------------------------------------------------------------
 ;; JSON <-> EDN
 
-(defn- sanastoarvot-avaimeksi [asetukset]
+(defn- arvo-edn
+  "JSON-arvo katalogimääritykseen nojaten EDN-arvoksi: sanastot keywordeiksi, vektorin alkiot ja
+  olion avaimet rekursiivisesti (avaimet keywordeiksi)."
+  [maaritys arvo]
+  (cond
+    (nil? maaritys) arvo
+    (contains? #{"sanasto" "avain"} (get maaritys "tyyppi")) (keyword arvo)
+    (and (= "vektori" (get maaritys "tyyppi")) (vector? arvo))
+    (mapv #(arvo-edn (get maaritys "alkio") %) arvo)
+    (and (= "olio" (get maaritys "tyyppi")) (map? arvo))
+    (into {} (for [[avain kentan-arvo] arvo]
+               [(keyword avain) (arvo-edn (get-in maaritys ["avaimet" avain]) kentan-arvo)]))
+    :else arvo))
+
+(defn- sanastoarvot-avaimeksi [kuvaukset asetukset]
   (into {}
         (for [[avain arvo] asetukset]
-          [(keyword avain) (if (contains? #{"vali" "sisennys" "savy"} avain) (keyword arvo) arvo)])))
+          [(keyword avain) (arvo-edn (get kuvaukset avain) arvo)])))
+
+(defn- arvo-json
+  "EDN-arvo JSON-dataksi: keywordit merkkijonoiksi, kartat ja vektorit rekursiivisesti."
+  [arvo]
+  (cond
+    (keyword? arvo) (name arvo)
+    (map? arvo) (into (sorted-map) (for [[avain kentan-arvo] arvo]
+                                     [(avain-nimeksi avain) (arvo-json kentan-arvo)]))
+    (vector? arvo) (mapv arvo-json arvo)
+    :else arvo))
 
 (defn json->edn
-  "Whitelist-muunnos validoidusta JSON-datasta (merkkijonoavaimet) EDN-puuksi. Vain tunnetut
-  kentät ja sanastoarvot muunnetaan keywordeiksi; `data-cy` pysyy merkkijonona. Lasten järjestys säilyy."
-  [puu]
-  (mapv (fn kay [solmu]
-          (cond-> {:komponentti (keyword (get solmu "komponentti"))}
-            (contains? solmu "asetukset") (assoc :asetukset (sanastoarvot-avaimeksi (get solmu "asetukset")))
-            (contains? solmu "lapset") (assoc :lapset (mapv kay (get solmu "lapset")))))
-        puu))
+  "Whitelist-muunnos validoidusta JSON-datasta (merkkijonoavaimet) EDN-puuksi. Keywordeiksi
+  muunnetaan vain katalogin sanastoasetusten arvot; muut arvot, mm. `data-cy`, pysyvät merkkijonoina.
+  Lasten järjestys säilyy. Ilman katalogia käytetään julkaistua katalogia."
+  ([puu] (json->edn (katalogi) puu))
+  ([katalogi puu]
+   (let [komponentit (komponentti-ja-asetukset katalogi)]
+     (mapv (fn kay [solmu]
+             (cond-> {:komponentti (keyword (get solmu "komponentti"))}
+               (contains? solmu "asetukset")
+               (assoc :asetukset (sanastoarvot-avaimeksi
+                                  (get-in komponentit [(get solmu "komponentti") "asetukset"])
+                                  (get solmu "asetukset")))
+               (contains? solmu "lapset") (assoc :lapset (mapv kay (get solmu "lapset")))))
+           puu))))
 
 (defn edn->json
   "EDN-puu JSON-dataksi (käänteinen whitelist). Joukkoja ei tuoteta; asetusavaimet järjestetään."
@@ -406,12 +736,12 @@
             (contains? solmu :asetukset)
             (assoc "asetukset" (into (sorted-map)
                                      (for [[avain arvo] asetukset]
-                                       [(name avain) (if (keyword? arvo) (name arvo) arvo)])))
+                                       [(name avain) (arvo-json arvo)])))
             (contains? solmu :lapset) (assoc "lapset" (mapv kay lapset))))
         puu))
 
-(defn- simulaattorivirheet [puu]
-  (for [{:keys [koodi polku viesti]} (simulaattori/koneelliset-virheet (json->edn puu))]
+(defn- simulaattorivirheet [edn]
+  (for [{:keys [koodi polku viesti]} (simulaattori/koneelliset-virheet edn)]
     {:koodi :simulaattori-saanto
      :simulaattorin-koodi koodi
      :segmentit (into ["puu"] polku)
@@ -487,8 +817,8 @@
                              semantiikka (semantiikkavirheet komponentit puu)]
                          (if (seq semantiikka)
                            (tulos (viimeistele semantiikka))
-                           (let [edn (json->edn puu)
-                                 simu (simulaattorivirheet puu)]
+                           (let [edn (json->edn katalogi puu)
+                                 simu (simulaattorivirheet edn)]
                              (if (seq simu)
                                (tulos (viimeistele simu))
                                {:virheet [] :puu edn :json puu}))))))))))))))))

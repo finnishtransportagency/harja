@@ -14,7 +14,15 @@ informatiivinen kenttä, ei validointiportti.
 Kirjoita UTF-8-koodattu JSON-tiedosto, jossa ovat `formaattiversio` ja `puu`.
 Käytä komponenttien rekisteröityjä asetuksia ja nimettyjä arvoja; älä anna
 vapaita CSS-mittoja. `data-cy`-ankkurit ovat vapaaehtoisia, mutta niiden pitää noudattaa
-katalogin muotoa.
+katalogin muotoa. Katalogi kuvaa myös komponentit, joita design-puu ei vielä tue:
+käytä vain komponentteja, joiden `designTuki` on `true`, ja niiden `asetukset`-kentän
+mukaisia arvoja. `tuotantoAsetukset` kuvaa tuotannon API:a eikä sellaisenaan anna
+lupaa käyttää asetuksia design-dokumentissa. Sanastojen `sidonnatPuuttuvat` kertoo
+puuttuvista tokenisidoksista, ei automaattisesti kiellä sanastoarvoa.
+
+Muokkausgridin `rivit`-arvoissa jokaisella rivillä pitää olla yksilöllinen numeerinen
+`id`. Sarakkeiden nimien on oltava yksilöllisiä, ja rivin muiden avainten ja arvojen
+on vastattava määriteltyjä sarakkeita ja niiden tyyppejä.
 
 ## Validointi ja virheen korjaus
 

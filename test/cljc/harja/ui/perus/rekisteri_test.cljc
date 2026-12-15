@@ -360,3 +360,21 @@
     (is (contains? (:asetukset kortti) :vaihda-fn))
     (is (= :merkkijono (get-in merkki [:asetukset :teksti :tyyppi])))
     (is (= :savy (get-in merkki [:sanastot :savy])))))
+
+(defn- design-virheet [komponentit]
+  (#'rekisteri/design-sopimuksen-virheet komponentit))
+
+(deftest design-viety-lapsi-saa-vanhemmakseen-viedyn-komponentin
+  (let [juuri {:id :a :asetukset {} :sallitut-vanhemmat #{:sivu} :design-sopimus {:asetukset {}}}
+        lapsi {:id :b :asetukset {} :sallitut-vanhemmat #{:a} :design-sopimus {:asetukset {}}}]
+    (testing "lapsi ei tarvitse :sivu-vanhempaa, kun sen vanhempi on saavutettavissa juuresta"
+      (is (empty? (design-virheet [juuri lapsi]))))
+    (testing "lapsi ilman saavutettavaa vanhempaa on virhe"
+      (is (seq (design-virheet [juuri (assoc lapsi :sallitut-vanhemmat #{:ei-viety})]))))
+    (testing "vanhempi, joka ei itse ole saavutettavissa, ei kelpaa ketjun alkuna"
+      (let [irrallinen {:id :c :asetukset {} :sallitut-vanhemmat #{:d} :design-sopimus {:asetukset {}}}
+            d-lapsi {:id :d :asetukset {} :sallitut-vanhemmat #{:c} :design-sopimus {:asetukset {}}}]
+        (is (= 2 (count (design-virheet [irrallinen d-lapsi]))))))
+    (testing "ketju juuresta kulkee useamman tason läpi"
+      (let [syvä {:id :e :asetukset {} :sallitut-vanhemmat #{:b} :design-sopimus {:asetukset {}}}]
+        (is (empty? (design-virheet [juuri lapsi syvä])))))))

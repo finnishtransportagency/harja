@@ -79,32 +79,77 @@
       (for [id (sort (set/difference b a))] (ero tyyppi "yhteensopiva" (conj tunnukset id) nil id)))))
 
 (defn- asetus-erot [id vanha nykyinen]
-  (mapcat
-    (fn [asetus]
-      (let [a (get vanha asetus) b (get nykyinen asetus) tunnukset [id asetus]]
-        (if (and a b)
-          (concat
-            (joukkoerot "asetusarvo" tunnukset (get a "arvot") (get b "arvot"))
-            (for [kentta (avaimet (dissoc a "arvot") (dissoc b "arvot"))
-                  :when (and (not= (get a kentta) (get b kentta))
-                          (or (not= kentta "oletus")
-                            (and (contains? a kentta) (contains? b kentta))))]
-              (ero (if (= kentta "oletus") "oletus" "asetusmaaritys") "rikkova"
-                (conj tunnukset kentta) (get a kentta) (get b kentta))))
-          [(ero "asetus" (if a "rikkova" "yhteensopiva") tunnukset a b)])))
-    (avaimet vanha nykyinen)))
+  (letfn [(maaritys-erot [tunnukset a b]
+            (concat
+              (joukkoerot "asetusarvo" tunnukset (get a "arvot") (get b "arvot"))
+              (when (and (map? (get a "alkio")) (map? (get b "alkio")))
+                (maaritys-erot (conj tunnukset "alkio") (get a "alkio") (get b "alkio")))
+              (when (and (map? (get a "avaimet")) (map? (get b "avaimet")))
+                (asetuskartta-erot (conj tunnukset "avaimet") (get a "avaimet") (get b "avaimet")))
+              (for [kentta (avaimet (dissoc a "arvot") (dissoc b "arvot"))
+                    :when (and (not (and (contains? #{"alkio" "avaimet"} kentta)
+                                      (map? (get a kentta)) (map? (get b kentta))))
+                            (not= (get a kentta) (get b kentta))
+                            (or (not= kentta "oletus")
+                              (and (contains? a kentta) (contains? b kentta))))]
+                (ero (if (= kentta "oletus") "oletus" "asetusmaaritys") "rikkova"
+                  (conj tunnukset kentta) (get a kentta) (get b kentta)))))
+          (asetuskartta-erot [polku vanhat uudet]
+            (mapcat (fn [asetus]
+                      (let [a (get vanhat asetus) b (get uudet asetus) tunnukset (conj polku asetus)]
+                        (if (and a b)
+                          (maaritys-erot tunnukset a b)
+                          [(ero "asetus" (if (or a (true? (get b "pakollinen"))) "rikkova" "yhteensopiva") tunnukset a b)])))
+              (avaimet vanhat uudet)))]
+    (asetuskartta-erot [id] vanha nykyinen)))
+
+(defn- sisakkaiset-erot [tyyppi tunnukset vanha nykyinen]
+  (if (and (map? vanha) (map? nykyinen))
+    (mapcat (fn [avain]
+              (let [a (get vanha avain)
+                    b (get nykyinen avain)
+                    polku (conj tunnukset avain)]
+                (if (and (contains? vanha avain) (contains? nykyinen avain))
+                  (sisakkaiset-erot tyyppi polku a b)
+                  [(ero tyyppi
+                     (if (and (not (contains? vanha avain)) (map? b) (false? (get b "pakollinen?")))
+                       "yhteensopiva" "rikkova")
+                     polku a b)])))
+      (avaimet vanha nykyinen))
+    (when (not= vanha nykyinen)
+      [(ero tyyppi "rikkova" tunnukset vanha nykyinen)])))
+
+(defn- metadata-erot
+  "Komponentin laajennetun metadatan erot: design-tuki, slotit ja tuotantoasetukset."
+  [id x y]
+  (concat
+    (let [a (get x "designTuki") b (get y "designTuki")]
+      (when (and (contains? x "designTuki") (contains? y "designTuki") (not= a b))
+        [(ero "designTuki" (if (and a (not b)) "rikkova" "yhteensopiva") [id "designTuki"] a b)]))
+    (when (and (contains? x "slotit") (contains? y "slotit"))
+      (joukkoerot "slotti" [id "slotit"] (get x "slotit") (get y "slotit")))
+    (when (and (contains? x "tuotantoAsetukset") (contains? y "tuotantoAsetukset"))
+      (sisakkaiset-erot "tuotantoasetus" [id] (get x "tuotantoAsetukset") (get y "tuotantoAsetukset")))))
 
 (defn vertailurajoitteet [vanha nykyinen]
   (let [uudet (into {} (map (juxt #(get % "id") identity) (get nykyinen "komponentit")))]
-    (vec (for [komponentti (sort-by #(get % "id") (get vanha "komponentit"))
-               :let [id (get komponentti "id")]
-               asetus (sort (keys (get komponentti "asetukset")))
-               :let [vanha-asetus (get-in komponentti ["asetukset" asetus])
-                     uusi-asetus (get-in uudet [id "asetukset" asetus])]
-               :when (and uusi-asetus (or (not (contains? vanha-asetus "oletus"))
-                                        (not (contains? uusi-asetus "oletus"))))]
-           {"koodi" "oletus-ei-tiedossa" "tunnukset" [id asetus]
-            "ohje" "Katalogi ei sisällä molempia oletuksia; muutosta ei voi päätellä."}))))
+    (vec (concat
+           (for [komponentti (sort-by #(get % "id") (get vanha "komponentit"))
+                 :let [id (get komponentti "id")]
+                 asetus (sort (keys (get komponentti "asetukset")))
+                 :let [vanha-asetus (get-in komponentti ["asetukset" asetus])
+                       uusi-asetus (get-in uudet [id "asetukset" asetus])]
+                 :when (and uusi-asetus (or (not (contains? vanha-asetus "oletus"))
+                                          (not (contains? uusi-asetus "oletus"))))]
+             {"koodi" "oletus-ei-tiedossa" "tunnukset" [id asetus]
+              "ohje" "Katalogi ei sisällä molempia oletuksia; muutosta ei voi päätellä."})
+           (for [komponentti (sort-by #(get % "id") (get vanha "komponentit"))
+                 :let [id (get komponentti "id") uusi (get uudet id)]
+                 :when uusi
+                 kentta ["designTuki" "slotit" "tuotantoAsetukset"]
+                 :when (not= (contains? komponentti kentta) (contains? uusi kentta))]
+             {"koodi" "metadata-ei-tiedossa" "tunnukset" [id kentta]
+              "ohje" "Katalogi ei sisällä molempia metatietoja; muutosta ei voi päätellä."})))))
 
 (defn vertaile
   "Palauttaa vakaan listan katalogien eroista. Molemmat katalogit on tarkistettava ennen kutsua."
@@ -117,6 +162,7 @@
                   (let [x (get a id) y (get b id)]
                     (if (and x y)
                       (concat (asetus-erot id (get x "asetukset") (get y "asetukset"))
+                        (metadata-erot id x y)
                         (map #(assoc % "luokka" "rikkova")
                           (joukkoerot "vanhempi" [id] (get x "sallitutVanhemmat") (get y "sallitutVanhemmat"))))
                       [(ero "komponentti" (if x "rikkova" "yhteensopiva") [id] x y)])))
@@ -139,11 +185,13 @@
   (and (map? x) (string? (get x "tyyppi"))
     (or (not (contains? x "arvot")) (tunnuslista? (get x "arvot")))
     (or (not (contains? x "sanasto")) (string? (get x "sanasto")))
-    (or (not (contains? x "oletus")) (nil? (get x "oletus")) (string? (get x "oletus")))))
+    (or (not (contains? x "oletus")) (nil? (get x "oletus"))
+      (string? (get x "oletus")) (number? (get x "oletus")) (boolean? (get x "oletus")))))
 
 (defn- sanasto? [x]
   (and (map? x) (tunnuslista? (get x "arvot"))
-    (string? (get x "oletus"))
+    (contains? x "oletus")
+    (or (nil? (get x "oletus")) (string? (get x "oletus")))
     (or (not (contains? x "sidonnat"))
       (and (map? (get x "sidonnat"))
         (every? #(or (string? %) (and (map? %) (every? string? (vals %))))

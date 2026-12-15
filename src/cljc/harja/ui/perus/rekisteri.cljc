@@ -185,6 +185,7 @@
     :slotit #{:toiminto}
     :tilat #{:normaali :estetty :lataus}
     :sallitut-vanhemmat #{:pino :suodatinrivi :toimintoryhma :vaaka :osio :ruudukko}
+    :design-sopimus {:asetukset {:teksti {} :disabled {} :luokka {} :variantti {} :data-cy {} :tallennus-kaynnissa? {}}}
     :bootstrap-tila :osittain-riippuvainen
     :funktio "harja.ui.napit/nappi"
     :asetukset {:teksti {:tyyppi :merkkijono :pakollinen? true :oletus nil :kuvaus "Napin teksti."}
@@ -275,6 +276,7 @@
                 :elementin-id {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "Input-elementin id."}
                 :disabled? {:tyyppi :boolean :pakollinen? false :oletus nil :kuvaus "Jos true, kenttä on disabloitu."}
                 :lomake? {:tyyppi :boolean :pakollinen? false :oletus nil :kuvaus "Jos true, kenttä on lomakkeen osa."}}
+    :design-sopimus {:asetukset {:placeholder {} :disabled? {}}}
     :simulaattori-asetukset {:tila-avain {:tyyppi :keyword :pakollinen? false :oletus nil :kuvaus "Simulaattorin jaetun datatilan avain."}}}
    {:id :numerokentta
     :nimi "Numerokenttä"
@@ -549,7 +551,8 @@
                 :tasaus {:tyyppi :keyword :pakollinen? false :kuvaus "Päätasaus: :alku, :keskelle, :loppu tai :valiin."}
                 :ristitasaus {:tyyppi :keyword :pakollinen? false :kuvaus "Ristitasaus: :alku, :keskelle, :loppu tai :venyta."}
                 :data-cy {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "E2E-testien tunniste."}
-                :luokka {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "Lisäluokka."}}}
+                :luokka {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "Lisäluokka."}}
+    :design-sopimus {:asetukset {:vali {} :tasaus {} :ristitasaus {} :rivita? {} :data-cy {}}}}
    {:id :sailio
     :nimi "Säiliö"
     :ryhma :layout
@@ -560,6 +563,7 @@
     :slotit #{:lapset}
     :tilat #{:normaali}
     :sallitut-vanhemmat #{:sivu}
+    :design-sopimus {:asetukset {:leveys {} :sisareuna {} :keskita? {} :data-cy {} :luokka {}}}
     :bootstrap-tila :ei-riippuvuutta
     :kuvaus "Rajoittaa sivusisällön leveyden ja vaakasuuntaisen sisäreunan nimettyjen tokenien avulla. Oletuksena ei aseta ulkomarginaaleja. Valinnainen keskitys vaakasuunnassa."
     :funktio "harja.ui.perus.layout.sailio/sailio"
@@ -589,7 +593,8 @@
                 :vari {:tyyppi :keyword :pakollinen? false :kuvaus "Tekstin semanttinen väri: perus, toissijainen, varoitus, onnistui tai virhe."}
                 :elementti {:tyyppi :keyword :arvot #{:kappale :rivi} :pakollinen? false :oletus :kappale :kuvaus "Tekstin semanttinen elementti: kappale (p) tai rivi (span)."}
                 :data-cy {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "E2E-testien tunniste."}
-                :luokka {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "Lisäluokka juurielementille."}}}
+                :luokka {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "Lisäluokka juurielementille."}}
+    :design-sopimus {:asetukset {:teksti {} :tyyli {} :vari {} :data-cy {}}}}
    {:id :koodi
     :nimi "Koodi"
     :ryhma :sisalto
@@ -679,6 +684,7 @@
     :slotit #{:lapset}
     :tilat #{:normaali}
     :sallitut-vanhemmat #{:sivu :pino :vaaka :panel :kortti :sailio :osio :laatikko}
+    :design-sopimus {:asetukset {:vali {} :data-cy {} :luokka {}}}
     :bootstrap-tila :ei-riippuvuutta
     :kuvaus "Rajattu 1–6-palstainen grid, joka tukee nimettyjä epäsymmetrisiä jakoja ja käyttää yhtä palstaa kapealla näytöllä."
     :funktio "harja.ui.perus.layout.ruudukko/ruudukko"
@@ -755,6 +761,7 @@
     :slotit #{:suodattimet}
     :tilat #{:normaali}
     :sallitut-vanhemmat #{:sivu :pino :vaaka :osio :ruudukko}
+    :design-sopimus {:asetukset {:data-cy {} :luokka {}}}
     :bootstrap-tila :ei-riippuvuutta
     :kuvaus "Rivittyvä rivi suodattimille."
     :funktio "harja.ui.perus.lomakkeet.suodatinrivi/suodatinrivi"
@@ -770,6 +777,7 @@
     :slotit #{:toiminnot}
     :tilat #{:normaali}
     :sallitut-vanhemmat #{:lomake :sivu :pino :vaaka :osio :ruudukko :kortti :laatikko}
+    :design-sopimus {:asetukset {:data-cy {} :luokka {}}}
     :bootstrap-tila :ei-riippuvuutta
     :kuvaus "Ryhmittelee käyttöpaikan toimintopainikkeet. Painikkeet tulevat käyttöpaikalta."
     :funktio "harja.ui.perus.toiminnot.toimintoryhma/toimintoryhma"
@@ -816,6 +824,7 @@
                 :disabled? {:tyyppi :boolean :pakollinen? false :oletus false :kuvaus "Estää lapsikentän muokkaamisen."}
                 :data-cy {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "E2E-testien tunniste. Simulaattori käyttää tätä vakiona elementti-id:nä."}
                 :luokka {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "Lisäluokka."}}
+    :design-sopimus {:asetukset {:otsikko {} :ohje {} :virhe {} :pakollinen? {} :disabled? {} :leveys {} :data-cy {}}}
     :simulaattori-asetukset {:data-cy {:tyyppi :merkkijono :pakollinen? true :ei-tyhja? true :oletus nil :kuvaus "Vakaa elementti-id ja E2E-ankkuri simulaattorissa."}}
     :simulaattori-slotit {:kentta {:min 1 :max 1}}}
    {:id :lomake
@@ -838,6 +847,7 @@
                 :vali {:tyyppi :keyword :pakollinen? false :kuvaus "Lasten väli: :minimi, :pieni, :keski tai :suuri."}
                 :data-cy {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "E2E-testien tunniste, oletuksena id."}
                 :luokka {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "Lisäluokka juurielementille."}}
+    :design-sopimus {:asetukset {:vali {} :data-cy {}}}
     :simulaattori-asetukset {:data-cy {:tyyppi :merkkijono :pakollinen? true :ei-tyhja? true :oletus nil :kuvaus "Vakaa id ja E2E-ankkuri simulaattorissa."}}}
    {:id :rivi
     :nimi "Rivi"
@@ -887,6 +897,22 @@
     :bootstrap-tila :riippuvainen
     :kuvaus "Taulukkonäkymä rivien ja sarakkeiden esittämiseen. Simulaattori tukee rekisteröidyn vetolaatikon, ryhmäotsikon, sivutuksen ja valmiiksi lasketun yhteenvetorivin. Funktioita, vapaata Hiccupia tai yhteenvetolaskentaa ei hyväksytä EDN-sopimuksessa. Paneelin ja napin luokat ovat vielä Bootstrapin panel- ja btn-xs-luokkia."
     :funktio "harja.ui.grid/grid"
+    ;; Design-sopimus: datarivit ja sarakkeet. Rivin avaimet, paitsi :id, ovat sarakkeiden :nimi-arvoja.
+    ;; Sarakkeella ilman :tyyppi-avainta arvon on oltava merkkijono. Erikoisrivit ja vetolaatikko
+    ;; jäävät pois, koska ne vaativat funktioita tai rivikohtaista Hiccupia.
+    :design-sopimus {:asetukset {:otsikko {} :tyhja {}
+                                 :sarakkeet {:alkio {:kuvaus {:tyyppi :map :avaimet {:nimi {:tyyppi :keyword :pakollinen? true :oletus nil :kuvaus "Sarakkeen avain riveillä."}
+                                                                                        :otsikko {:tyyppi :merkkijono :pakollinen? true :oletus nil :kuvaus "Sarakkeen otsikko."}
+                                                                                        :leveys {:tyyppi :numero :pakollinen? false :oletus nil :kuvaus "Sarakkeen suhteellinen leveys."}
+                                                                                        :tyyppi {:tyyppi :keyword :pakollinen? false :oletus nil :arvot #{:string :numero :euro} :kuvaus "Sarakkeen arvotyyppi. Puuttuessa arvo on merkkijono."}}}
+                                                      :avaimet {:nimi {} :otsikko {} :leveys {} :tyyppi {}}}}
+                                 :rivit {:alkio {:kuvaus {:tyyppi :map :dynaaminen? true :avaimet {:id {:tyyppi :numero :pakollinen? true :oletus nil :kuvaus "Rivin tunniste."}}}
+                                                 :avaimet {:id {}}
+                                                 :dynaamiset-avaimet {:sarakkeet "sarakkeet"
+                                                                      :oletus-tyyppi :string
+                                                                      :tyypit {:string "merkkijono"
+                                                                               :numero "numero"
+                                                                               :euro "numero"}}}}}}
     :asetukset {:otsikko {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "Taulukon otsikko."}
                 :tyhja {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "Teksti, joka näytetään kun rivejä ei ole."}
                 :tunniste {:tyyppi :keyword :pakollinen? false :oletus nil :kuvaus "Taulukon tunniste."}
@@ -908,15 +934,28 @@
     :bootstrap-tila :riippuvainen
     :kuvaus "Muokattava taulukko. Rivien muutokset kulkevat käyttöpaikan muutos-callbackin kautta. Paneelin rakenne on vielä Bootstrapin panel-luokkia."
     :funktio "harja.ui.grid/muokkaus-grid"
+    :design-sopimus {:asetukset {:otsikko {} :tyhja {} :voi-muokata? {} :voi-lisata? {}
+                                 :sarakkeet {:alkio {:avaimet {:nimi {} :otsikko {} :tyyppi {} :muokattava? {}}}}
+                                 :rivit {:alkio {:avaimet {:id {}}
+                                                 :dynaamiset-avaimet {:sarakkeet "sarakkeet"
+                                                                      :tyypit {:string "merkkijono"
+                                                                               :numero "numero"
+                                                                               :euro "numero"}}}}}}
     :asetukset {:otsikko {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "Taulukon otsikko."}
                 :tyhja {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "Teksti, joka näytetään kun rivejä ei ole."}
                 :voi-muokata? {:tyyppi :boolean :pakollinen? false :oletus nil :kuvaus "Jos true, rivejä voi muokata."}
                 :voi-lisata? {:tyyppi :boolean :pakollinen? false :oletus nil :kuvaus "Jos true, rivejä voi lisätä."}
                 :voi-kumota? {:tyyppi :boolean :pakollinen? false :oletus nil :kuvaus "Jos true, muutokset voi kumota."}
                 :muutos {:tyyppi :funktio :pakollinen? false :oletus nil :kuvaus "Kutsutaan muutosten yhteydessä."}
-                :sarakkeet {:tyyppi :vektori :pakollinen? true :oletus nil :kuvaus "Sarakkeiden määrittelyt."}
+                :sarakkeet {:tyyppi :vektori :pakollinen? true :oletus nil :kuvaus "Sarakkeiden määrittelyt."
+                            :alkio {:tyyppi :map :avaimet {:nimi {:tyyppi :keyword :pakollinen? true :oletus nil :kuvaus "Sarakkeen avain riveillä."}
+                                                           :otsikko {:tyyppi :merkkijono :pakollinen? true :oletus nil :kuvaus "Sarakkeen otsikko."}
+                                                           :tyyppi {:tyyppi :keyword :pakollinen? true :oletus nil :arvot #{:string :numero :euro} :kuvaus "Sarakkeen arvotyyppi."}
+                                                           :muokattava? {:tyyppi :boolean :pakollinen? false :oletus nil :kuvaus "Jos true, sarakkeen arvon voi muokata."}}}}
                 :rivit-atomi {:tyyppi :atomi :pakollinen? true :oletus nil :kuvaus "Atomi, jossa rivit ovat."}
-                :rivit {:tyyppi :vektori :pakollinen? false :oletus nil :kuvaus "Rivit datana (mappeja :id-avaimella). Vain simulaattorille: renderöijä luo itse atomin."}}
+                :rivit {:tyyppi :vektori :pakollinen? false :oletus nil :kuvaus "Rivit datana (mappeja :id-avaimella). Vain simulaattorille: renderöijä luo itse atomin."
+                        ;; Rivin avaimet, jotka eivät ole :id, ovat sarakkeiden :nimi-arvoja (dynaamiset).
+                        :alkio {:tyyppi :map :dynaaminen? true :avaimet {:id {:tyyppi :numero :pakollinen? true :oletus nil :kuvaus "Rivin tunniste."}}}}}
     :simulaattori-asetukset {:sarakkeet {:tyyppi :vektori :pakollinen? true :oletus nil :kuvaus "Sarakkeiden määrittelyt."}
                              :rivit {:tyyppi :vektori :pakollinen? true :oletus nil :kuvaus "Rivit datana; simulaattori rakentaa atomin."}}}
    {:id :tabs
@@ -933,11 +972,16 @@
     :bootstrap-luokat ["nav" "nav-tabs" "nav-pills" "active"]
     :kuvaus "Aktiivinen välilehtikomponentti, joka käyttää edelleen Bootstrapin nav-, tab- ja active-luokkia."
     :funktio "harja.ui.bootstrap/tabs"
+    ;; Design-sopimus: välilehdet datana [{:otsikko :teksti}], sama muoto kuin simulaattorissa.
+    :design-sopimus {:asetukset {:classes {}
+                                 :valilehdet {:alkio {:avaimet {:otsikko {} :teksti {}}}}}}
     :asetukset {:active {:tyyppi :muu :pakollinen? false :oletus nil :kuvaus "Aktiivisen välilehden avain."}
                 :style {:tyyppi :map :pakollinen? false :oletus nil :kuvaus "Tyylit."}
                 :classes {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "CSS-luokat."}
                 :on-change {:tyyppi :funktio :pakollinen? false :oletus nil :kuvaus "Kutsutaan välilehden vaihtuessa."}
-                :valilehdet {:tyyppi :vektori :pakollinen? true :oletus nil :kuvaus "Otsikot, avaimet ja sisällöt vuorotellen."}}
+                :valilehdet {:tyyppi :vektori :pakollinen? true :oletus nil :kuvaus "Välilehdet datana: [{:otsikko ... :teksti ...}]. Simulaattori ja design-sopimus käyttävät tätä muotoa."
+                             :alkio {:tyyppi :map :avaimet {:otsikko {:tyyppi :merkkijono :pakollinen? true :oletus nil :kuvaus "Välilehden otsikko."}
+                                                            :teksti {:tyyppi :merkkijono :pakollinen? true :oletus nil :kuvaus "Välilehden teksti."}}}}}
     :simulaattori-asetukset {:valilehdet {:tyyppi :vektori :pakollinen? true :oletus nil :kuvaus "Välilehdet datana: [{:otsikko ... :teksti ...}]."}}}
    {:id :navbar
     :nimi "Navbar"
@@ -1203,6 +1247,18 @@
     :kuvaus "Responsiivinen semanttinen otsikko-arvo-lista. Pitkät arvot rivityvät, nil-arvot jätetään pois ja otsikkoleveys valitaan nimetyllä tokenilla."
     :funktio "harja.ui.perus.sisalto.tietolista/tietolista"
     :sanastot {:otsikkoleveys :tietolista-otsikkoleveys :arvojen-tasaus :tekstintasaus}
+    ;; Rivin otsikko ja arvo ovat JSONissa merkkijonoja (hiccup ei ole JSONia). Sisennys ja
+    ;; korostus tulevat rekisterin :alkio-kuvauksesta.
+    :design-sopimus {:asetukset {:rivit {:alkio {:avaimet {:otsikko {:tyyppi :merkkijono}
+                                                           :arvo {:tyyppi :merkkijono :nullable? true}
+                                                           :sisennys {}
+                                                           :korostettu? {}}}}
+                                 :otsikkoleveys {}
+                                 :arvojen-tasaus {}
+                                 :tiivis? {}
+                                 :viivat? {}
+                                 :data-cy {}
+                                 :luokka {}}}
     :asetukset {:rivit {:tyyppi :vektori :pakollinen? true :oletus nil :kuvaus "Rivit karttoina [{:otsikko ... :arvo ...}]. Rivikohtaiset valinnaiset asetukset: :sisennys (:vali-sanasto; ei asetusta = ei sisennystä) ja :korostettu?. Arvo voi olla merkkijono tai Hiccup."
                          :alkio {:tyyppi :map
                                  :avaimet {:otsikko {:tyyppi :hiccup :pakollinen? true :kuvaus "Rivin otsikko."}
@@ -1488,25 +1544,46 @@
             (asetusten-sopimusvirheet (str nimi "[].") {:alkio alkio})))))
     asetukset))
 
-(def design-sopimuksen-asetukset
-  "Design-sopimuksen asetusavaimet, joille on olemassa sanastosidonta tai merkkijonosääntö."
-  #{:vali :sisennys :savy :data-cy})
+(defn design-sopimuksen-asetus-sallittu?
+  "Design-sopimuksen asetus on sallittu, jos sen tyyppi on merkkijono, totuusarvo tai numero,
+  tai se on keyword, jolla on rekisterin sanasto. Muut tyypit (funktio, atomi, hiccup, vapaa keyword)
+  eivät ole JSON-sopimuksen piirissä."
+  [{:keys [tyyppi]} sanasto-id kentan-design]
+  (boolean (or (contains? #{:merkkijono :boolean :numero} tyyppi)
+               (and (= :keyword tyyppi) (some? sanasto-id))
+               ;; Rakenteelliset asetukset ovat sallittuja, kun design-merkintä kuvaa niiden alkiot.
+               (and (contains? #{:vektori :map} tyyppi)
+                    (or (contains? kentan-design :alkio)
+                        (contains? kentan-design :avaimet))))))
+
+(defn- design-sopimuksen-saavutettavat
+  "Viedyt komponentit, jotka ovat saavutettavissa juuresta (:sivu) sallittujen vanhempien ketjua pitkin.
+  Lapsella ei tarvitse olla :sivua vanhempanaan; riittää, että jokin sen vanhemmista on saavutettava."
+  [komponentit]
+  (let [viedyt (filter :design-sopimus komponentit)]
+    (loop [saavutettu #{:sivu}]
+      (let [uudet (set (for [{:keys [id sallitut-vanhemmat]} viedyt
+                             :when (and (not (contains? saavutettu id))
+                                        (some saavutettu sallitut-vanhemmat))]
+                         id))]
+        (if (empty? uudet)
+          saavutettu
+          (recur (into saavutettu uudet)))))))
 
 (defn- design-sopimuksen-virheet
   "Viedyn komponentin :design-sopimus-merkinnän eheys (R5)."
   [komponentit]
-  (let [viedyt (set (map :id (filter :design-sopimus komponentit)))]
+  (let [saavutettavat (design-sopimuksen-saavutettavat komponentit)]
     (for [{:keys [id asetukset sanastot sallitut-vanhemmat design-sopimus]} komponentit
           :when design-sopimus
           virhe (concat
-                  (for [[avain {:keys [arvot]}] (:asetukset design-sopimus)
-                        :let [sanasto-id (get sanastot avain)]
-                        virhe [(when-not (contains? design-sopimuksen-asetukset avain)
-                                 (str id ": design-sopimus ei tue asetusta " avain))
-                               (when-not (contains? asetukset avain)
+                  (for [[avain {:keys [arvot] :as kentan-design}] (:asetukset design-sopimus)
+                        :let [sanasto-id (get sanastot avain)
+                              maaritys (get asetukset avain)]
+                        virhe [(when-not (contains? asetukset avain)
                                  (str id ": design-sopimuksen asetus " avain " puuttuu asetuksista"))
-                               (when (and (not= :data-cy avain) (nil? sanasto-id))
-                                 (str id ": design-sopimuksen asetus " avain " ei ole sanastosidottu"))
+                               (when (and maaritys (not (design-sopimuksen-asetus-sallittu? maaritys sanasto-id kentan-design)))
+                                 (str id ": design-sopimus ei tue asetusta " avain))
                                (when (and arvot sanasto-id
                                           (not (every? (get-in sanasto/sanastot [sanasto-id :arvot]) arvot)))
                                  (str id ": design-sopimuksen rajatut arvot eivät ole sanaston osajoukko: " avain))
@@ -1514,10 +1591,8 @@
                                  (str id ": design-sopimuksen :arvot pitää olla joukko: " avain))]
                         :when virhe]
                     virhe)
-                  (when-not (contains? (set sallitut-vanhemmat) :sivu)
-                    [(str id ": viedyllä komponentilla pitää olla vanhempana :sivu")])
-                  (when (empty? (filter (into #{:sivu} viedyt) sallitut-vanhemmat))
-                    [(str id ": yksikään sallittu vanhempi ei ole viety")]))]
+                  (when-not (contains? saavutettavat id)
+                    [(str id ": viety komponentti ei ole saavutettavissa juuresta :sivu sallittujen vanhempien kautta")]))]
       virhe)))
 
 (defn virheet

@@ -558,3 +558,28 @@
     (is (= [0 "lapset" 0] (:polku virhe)))
     (is (= :tuntematon-komponentti (:koodi virhe)))
     (is (= (mapv :viesti kaikki) (simulaattori/virheet puu)))))
+
+(deftest sisakkaisen-rivin-virhe-saa-tarkan-polun
+  (let [[virhe :as kaikki] (simulaattori/koneelliset-virheet
+                             [{:komponentti :tietolista
+                               :asetukset {:rivit [{:otsikko "Nimi" :arvo "Urakka"}
+                                                   "rikki"]}}])]
+    (is (= 1 (count kaikki)))
+    (is (= :vaara-tyyppi (:koodi virhe)))
+    (is (= [0 "asetukset" "rivit" 1] (:polku virhe)))))
+
+
+(deftest sisakkaisen-rivin-tuntematon-asetus-saa-tarkan-polun
+  (let [[virhe :as kaikki] (simulaattori/koneelliset-virheet
+                             [{:komponentti :tietolista
+                               :asetukset {:rivit [{:otsikko "Nimi" :arvo "Urakka"}
+                                                   {:otsikko "Tyyppi" :arvo "Kuukausi" :ylimaarainen 1}]}}])]
+    (is (= 1 (count kaikki)))
+    (is (= :tuntematon-asetus (:koodi virhe)))
+    (is (= [0 "asetukset" "rivit" 1 "ylimaarainen"] (:polku virhe)))
+    (is (= ["tietolista: tuntematon asetus :rivit[1].ylimaarainen"] (mapv :viesti kaikki)))))
+
+(deftest sisakkainen-virhe-ei-muuta-kelvollisen-rivin-tulosta
+  (is (empty? (simulaattori/koneelliset-virheet
+                [{:komponentti :tietolista
+                  :asetukset {:rivit [{:otsikko "Nimi" :arvo "Urakka"}]}}]))))

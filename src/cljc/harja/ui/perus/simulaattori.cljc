@@ -72,7 +72,7 @@
   [id kuvaus asetukset]
   (let [nimi (name id)]
     (concat
-      (asetusvalidointi/asetusvirheet nimi
+      (asetusvalidointi/asetusvirheet-polulla nimi
         (rekisteri/simulaattori-asetukset kuvaus)
         asetukset
         {:suojatut suojatut-asetukset
@@ -83,7 +83,9 @@
             osa (tree-seq coll? seq arvo)
             :let [tyyppi (kielletty-tyyppi osa)]
             :when tyyppi]
-        (str nimi ": asetus " avain " on " tyyppi ", ei sallittu")))))
+        {:koodi :ei-sallittu
+         :polku [avain]
+         :viesti (str nimi ": asetus " avain " on " tyyppi ", ei sallittu")}))))
 
 (defn- slottivirheet [id kuvaus lapset]
   (let [lapsimaara (count lapset)]
@@ -207,6 +209,50 @@
                    (not (pos? sivuta))))
       [(str (name id) ": :sivuta pitää olla positiivinen kokonaisluku")])))
 
+(defn- muokkausgridin-sarakevirheet [sarakkeet]
+  (when (sequential? sarakkeet)
+    (:virheet
+     (reduce (fn [{:keys [nimet] :as tulos} [indeksi sarake]]
+               (let [nimi (:nimi sarake)]
+                 (if (and (some? nimi) (contains? nimet nimi))
+                   (update tulos :virheet conj
+                     {:koodi :paallekkainen-sarake
+                      :polku [:sarakkeet indeksi :nimi]
+                      :viesti (str "muokkausgrid: sarakkeen nimi " (pr-str nimi) " esiintyy useammin kuin kerran")})
+                   (update tulos :nimet conj nimi))))
+       {:nimet #{} :virheet []}
+       (map-indexed vector sarakkeet)))))
+
+(defn- muokkausgridin-tunnistesarakkeen-virheet [sarakkeet rivit]
+  (when (and (sequential? sarakkeet) (sequential? rivit))
+    (for [[indeksi {:keys [nimi tyyppi]}] (map-indexed vector sarakkeet)
+          :when (and (= :id nimi)
+                  (some (fn [rivi]
+                          (let [id (:id rivi)]
+                            (and (some? id)
+                              (case tyyppi
+                                :string (not (string? id))
+                                (:numero :euro) (not (number? id))
+                                false))))
+                    rivit))]
+      {:koodi :vaara-tyyppi
+       :polku [:sarakkeet indeksi :tyyppi]
+       :viesti "muokkausgrid: tunnistesarakkeen tyyppi ei vastaa rivien tunnisteita"})))
+
+(defn- muokkausgridin-tunnistevirheet [rivit]
+  (when (sequential? rivit)
+    (:virheet
+     (reduce (fn [{:keys [tunnisteet] :as tulos} [indeksi rivi]]
+               (let [tunniste (:id rivi)]
+                 (if (and (some? tunniste) (contains? tunnisteet tunniste))
+                   (update tulos :virheet conj
+                     {:koodi :paallekkainen-tunniste
+                      :polku [:rivit indeksi :id]
+                      :viesti (str "muokkausgrid: rivin tunniste " (pr-str tunniste) " esiintyy useammin kuin kerran")})
+                   (update tulos :tunnisteet conj tunniste))))
+       {:tunnisteet #{} :virheet []}
+       (map-indexed vector rivit)))))
+
 (defn- solmun-omat-virheet [solmu vanhempi]
   (if-not (map? solmu)
     [(str "Solmun pitää olla map: " (pr-str solmu))]
@@ -237,6 +283,10 @@
                   (perusgrid-suodatinvirheet komponentti asetukset)
                   (rivityyppivirheet komponentti asetukset)
                   (sivutusvirheet komponentti asetukset)))
+        (when (and (= :muokkausgrid komponentti) (map? asetukset))
+          (concat (muokkausgridin-sarakevirheet (:sarakkeet asetukset))
+            (muokkausgridin-tunnistesarakkeen-virheet (:sarakkeet asetukset) (:rivit asetukset))
+            (muokkausgridin-tunnistevirheet (:rivit asetukset))))
         (when (and (= :puu komponentti) (map? asetukset) (contains? asetukset :solmut))
           (ui/puun-virheet (:solmut asetukset)))))))
 
@@ -250,10 +300,16 @@
 (defn- tarkista-solmu
   "Palauttaa solmun ja sen lasten virheet koneellisessa muodossa."
   [solmu vanhempi polku]
-  (let [omat (for [viesti (solmun-omat-virheet solmu vanhempi)]
-               {:koodi (virheen-koodi viesti)
-                :polku polku
-                :viesti viesti})
+  (let [omat (for [virhe (solmun-omat-virheet solmu vanhempi)]
+               (if (map? virhe)
+                 {:koodi (:koodi virhe)
+                  :polku (into (conj polku "asetukset")
+                               (map #(if (keyword? %) (name %) %))
+                               (:polku virhe))
+                  :viesti (:viesti virhe)}
+                 {:koodi (virheen-koodi virhe)
+                  :polku polku
+                  :viesti virhe}))
         lapset (when (map? solmu) (:lapset solmu))
         lapsivirheet (when (sequential? lapset)
                        (mapcat (fn [i lapsi]
