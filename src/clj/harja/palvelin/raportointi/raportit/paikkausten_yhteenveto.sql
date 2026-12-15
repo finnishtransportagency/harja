@@ -5,7 +5,7 @@ SELECT tr.id,
        SUM(kk.summa) AS summa
 
   FROM tehtavaryhma tr
-           JOIN kulu_kohdistus kk ON tr.id = kk.tehtavaryhma
+           JOIN kulu_kohdistus kk ON tr.id = kk.tehtavaryhma AND kk.poistettu IS NOT TRUE
            JOIN kulu k ON kk.kulu = k.id AND k.urakka = :urakkaid AND k.erapaiva BETWEEN :alkupvm::DATE AND :loppupvm::DATE
  WHERE tr.id IN (SELECT id
                    FROM tehtavaryhma
