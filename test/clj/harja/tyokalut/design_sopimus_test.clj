@@ -35,8 +35,8 @@
       (spit polku "a\r\n")
       (is (= 1 (:koodi (design-sopimus/suorita "tarkista" tuotokset)))))
     (testing "tuntematon tai puuttuva alikomento"
-      (is (= 1 (:koodi (design-sopimus/suorita "tuntematon" tuotokset))))
-      (is (= 1 (:koodi (design-sopimus/suorita nil tuotokset)))))))
+      (is (= 2 (:koodi (design-sopimus/suorita "tuntematon" tuotokset))))
+      (is (= 2 (:koodi (design-sopimus/suorita nil tuotokset)))))))
 
 (deftest tarkistus-havaitsee-lessin-ja-katalogin-driftin-erikseen
   (let [less (tmp-polku)
@@ -63,7 +63,7 @@
     (is (= (:viesti ensimmainen) (slurp polku)))))
 
 (deftest export-komennon-stdout-on-katalogin-json
-  (let [{:keys [exit out err]} (sh/sh "lein" "design-sopimus" "export"
+  (let [{:keys [exit out err]} (sh/sh "lein" "design" "katalogi"
                                   :env (dissoc (into {} (System/getenv)) "CLASSPATH"))]
     (is (= 0 exit))
     (is (= "" err))
@@ -72,7 +72,7 @@
 
 (deftest repon-tuotokset-ovat-ajantasalla
   (is (= [] (design-sopimus/vanhentuneet (design-sopimus/tuotokset)))
-      "Aja: lein design-sopimus kirjoita"))
+      "Aja: lein design generoi"))
 
 (deftest exportin-tunniste-kuvaa-katalogia-ilman-itseaan
   (let [sisalto (get (design-sopimus/json-tuotokset) design-sopimus/katalogi-polku)

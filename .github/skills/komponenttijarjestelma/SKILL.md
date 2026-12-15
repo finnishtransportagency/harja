@@ -7,7 +7,7 @@ description: Harjan komponenttijärjestelmän (harja.ui.perus, komponenttirekist
 
 Harjan uusi UI rakennetaan komponenttirekisterin kautta, ensisijaisesti shared-komponenteista (`harja.ui.perus`). Käyttöpaikan source of truth on komponenttirekisteri: käytä rekisteröidyn komponentin API:a, vaikka sen nykyinen toteutus olisi legacy-namespacessa, kuten `harja.ui.kentat/tee-kentta`. Älä käytä raakaa HTML-markupia, jos vastaava rekisteröity komponentti löytyy. Toteutusnamespace ei yksin ratkaise, onko komponentin käyttö sallittua. Tämä skill kertoo, miten järjestelmää kehitetään ja käytetään. Pysyvä sopimus ja review-portti on [README:ssä](../../../src/cljc/harja/ui/perus/README.md); lue se, kun muutat sopimusta, rekisteriä tai simulaattoria. Design-dokumentin CLI-validoinnin ohje on [design-dokumentin validaattorissa](design-dokumentin-validaattori.md). Esimerkkisivun muoto ja simulaattorin dataraja ovat [esimerkkisivut/README.md](../../../src/cljc/harja/ui/perus/esimerkkisivut/README.md)-tiedostossa.
 
-Design-katalogi: `lein design-sopimus export` tulostaa JSONin stdoutiin; `lein design-sopimus export <polku>` kirjoittaa sen tiedostoon. Sama generoitu sisältö on `resources/json/design-sopimus/katalogi.json`-tiedostossa; päivitä se komennolla `lein design-sopimus kirjoita`. `sisaltotunniste` on informatiivinen, eikä vanha `julkaisuversio` estä validointia.
+Design-katalogi: `lein design katalogi` tulostaa JSONin stdoutiin; `lein design katalogi <polku>` kirjoittaa sen tiedostoon. Sama generoitu sisältö on `resources/json/design-sopimus/katalogi.json`-tiedostossa; päivitä se komennolla `lein design generoi`. `sisaltotunniste` on informatiivinen, eikä vanha `julkaisuversio` estä validointia.
 
 ## Aloita tästä
 
@@ -19,7 +19,7 @@ Design-katalogi: `lein design-sopimus export` tulostaa JSONin stdoutiin; `lein d
 | Tietosisältö | `kortti` + `tietolista` |
 | Palaute | `tilaviesti`; toteuta flash-ilmoitus `viesti`-API:n kautta |
 
-1. Hae sopimus: `lein komponenttirekisteri :id <id>` tai `:ryhma <ryhma>`. Suodatettu kysely palauttaa vain osuvat komponentit; koko komponentti- ja esimerkkikatalogi haetaan ilman suodattimia. Lue vähintään `:suositus`, `:asetukset`, `:slotit`, `:sallitut-vanhemmat`, `:tilat`, `:sanastot` ja `:bootstrap-tila`. Älä päättele API:a komponentin tyyleistä tai vanhasta käyttöpaikasta.
+1. Hae sopimus: `lein design komponentit :id <id>` tai `:ryhma <ryhma>`. Suodatettu kysely palauttaa vain osuvat komponentit; koko komponentti- ja esimerkkikatalogi haetaan ilman suodattimia. Lue vähintään `:suositus`, `:asetukset`, `:slotit`, `:sallitut-vanhemmat`, `:tilat`, `:sanastot` ja `:bootstrap-tila`. Älä päättele API:a komponentin tyyleistä tai vanhasta käyttöpaikasta.
 2. `:uuteen-ui` on sallittu lähtökohta. `:kaytossa` edellyttää tunnettua käyttötapausta, `:ei-suositusta` poikkeuksen perustelua ja `:vanha` ei ole uuden näkymän oletus.
 3. Valitse lähin EDN-esimerkki hakemistosta `src/cljc/harja/ui/perus/esimerkkisivut/` ja säilytä sen rakenne, vanhempisuhteet ja `data-cy`-ankkureiden malli. EDN on simulaattorin tietorakenne, ei tuotantonäkymän lähdekoodi: käännä se rekisterin API:n mukaisiksi `[ui/komponentti asetukset lapset]`-kutsuiksi. Jos komponentti tai yhdistelmä puuttuu, lisää ensin sopimus rekisteriin. Älä korvaa puuttuvaa rakennetta näkymäkohtaisella CSS:llä.
 
@@ -41,7 +41,7 @@ Yleiset yhdistelmät: sivun runko `sailio` → `osio`, useita osioita `sailio` �
 | --- | --- |
 | Shared-komponentit | `src/cljc/harja/ui/perus/<ryhma>/<komponentti>.cljc`; facade `src/cljc/harja/ui/perus.cljc` |
 | Jaettujen asetusarvojen sanasto | `src/cljc/harja/ui/perus/sanasto.cljc`, `dev-resources/less/komponentit/sanasto.less` |
-| Rekisteri (data, eheystarkistus, kenttien säännöt ns-docstringissä) | `src/cljc/harja/ui/perus/rekisteri.cljc`; tulostus `lein komponenttirekisteri` |
+| Rekisteri (data, eheystarkistus, kenttien säännöt ns-docstringissä) | `src/cljc/harja/ui/perus/rekisteri.cljc`; tulostus `lein design komponentit` |
 | Asetusten validointimoottori (rekisteristä johdettu, komponentit ja simulaattori) | `src/cljc/harja/ui/perus/sopimus.cljc` |
 | Simulaattori (EDN-puun validointi) | `src/cljc/harja/ui/perus/simulaattori.cljc` |
 | Esimerkkisivut (EDN) ja niiden ohje | `src/cljc/harja/ui/perus/esimerkkisivut/*.edn`, `esimerkkisivut/README.md` |
@@ -170,7 +170,7 @@ Jos arvo tarvitaan vain yhdessä käyttöpaikassa, älä lisää sitä sanastoon
 
 Työjärjestys on pakollinen. Älä aloita toteutuksesta.
 
-1. **Tunnista käyttöpaikka.** Mikä näkymä, mikä on datan canonical source, mitkä ovat normaali-, lataus-, tyhjä- ja virhetilat, mitä saavutettavuusvaatimuksia on. Hae käyttöaste (`grep`) ja tarkista rekisteri (`lein komponenttirekisteri :ryhma lomakkeet`). Älä tee komponenttia pelkän abstraktion vuoksi tai ennen kuin toinen todellinen käyttöpaikka osoittaa tarpeen.
+1. **Tunnista käyttöpaikka.** Mikä näkymä, mikä on datan canonical source, mitkä ovat normaali-, lataus-, tyhjä- ja virhetilat, mitä saavutettavuusvaatimuksia on. Hae käyttöaste (`grep`) ja tarkista rekisteri (`lein design komponentit :ryhma lomakkeet`). Älä tee komponenttia pelkän abstraktion vuoksi tai ennen kuin toinen todellinen käyttöpaikka osoittaa tarpeen.
 2. **Lukitse API ja DOM-sopimus.** Argumentit ja oletukset, callbackit, roolit, fokus, `data-cy`-ankkurit, sallitut poikkeukset. Pidä API pienenä ja säilytä se ennallaan, jos komponentti on jo käytössä. Älä sido käyttöpaikkaa komponentin sisäiseen DOM-rakenteeseen tai CSS-luokkiin.
 3. **Lisää rekisterimerkintä** (`rekisteri.cljc`): `:id`, `:ryhma`, `:nimi`, `:kuvaus`, `:funktio`, `:asetukset`, `:slotit`, `:tilat`, `:sallitut-vanhemmat`, `:sanastot`, `:suositus`, `:korvaa`, `:bootstrap-tila`. Kun layout-komponentti saa uuden tyypillisen lapsen, lisää layout-komponentin id lapsen `:sallitut-vanhemmat`-joukkoon. Lisää `:sanastot`, kun public API käyttää jaettua arvosanastoa.
 4. **Lisää esikatselu tarkastelusivulle** ryhmän tiedostoon: `(register! :id {:esikatselu ... :renderoi ...})`. Jokainen id esiintyy `register!`-kutsussa täsmälleen kerran. Kortin pitää näyttää käyttötarkoitus, public API, normaalitila ja rajatilat, toteutustila sekä juuri- ja lapsiankkurit.
@@ -203,7 +203,7 @@ Työjärjestys on pakollinen. Älä aloita toteutuksesta.
 Aja pienin kattava joukko:
 
 ```
-lein komponenttirekisteri :id <id>        # rekisterin sisältö
+lein design komponentit :id <id>        # rekisterin sisältö
 lein test :only harja.ui.perus.valit-test
 lein test harja.ui.perus-test harja.ui.perus.rekisteri-test harja.ui.perus.sopimus-test harja.ui.perus.komponenttisopimus-test harja.ui.perus.simulaattori-test harja.ui.perus.esimerkkisivut-test harja.ui.perus.bootstrap-luokat-test
 npm run build-css                          # kun LESS muuttui

@@ -1,7 +1,7 @@
 (ns harja.ui.perus.tokenit
   "Kanoninen tokenilähde: kuusi primitiiviä (neljä väliä ja kaksi väriä) ja niihin viittaavat
   semanttiset tokenit. Arvot ovat merkkijonoja, jotta tuotokset eivät riipu lokaalista.
-  LESS-tuotos generoidaan `lein design-sopimus kirjoita` -komennolla; tämä nimiavaruus ei tunne
+  LESS-tuotos generoidaan `lein design generoi` -komennolla; tämä nimiavaruus ei tunne
   sanastoa, rekisteriä eikä generaattoria."
   (:require [clojure.string :as str]))
 
@@ -95,6 +95,6 @@
   (str (str/join "\n"
                  (concat ["// GENEROITU TIEDOSTO - ÄLÄ MUOKKAA KÄSIN."
                           "// Lähde: src/cljc/harja/ui/perus/tokenit.cljc"
-                          "// Päivitä komennolla: lein design-sopimus kirjoita"]
+                          "// Päivitä komennolla: lein design generoi"]
                          (less-rivit)))
        "\n"))

@@ -12,7 +12,7 @@ löytyy sovelluksesta: Hallinta → Työkalut → "UI-komponenttien tarkastelu".
 | Kysymys | Lähde |
 | --- | --- |
 | Mikä komponentti valitaan ja miten sivu rakennetaan? | [Skillin](../../../../../.github/skills/komponenttijarjestelma/SKILL.md) "Aloita tästä" -taulukko |
-| Komponentin public API, tila, suositus, Bootstrap-riippuvuus, vanhempisuhteet | `rekisteri.cljc` tai `lein komponenttirekisteri :id <id>`; suodatettu kysely palauttaa vain osuvat komponentit |
+| Komponentin public API, tila, suositus, Bootstrap-riippuvuus, vanhempisuhteet | `rekisteri.cljc` tai `lein design komponentit :id <id>`; suodatettu kysely palauttaa vain osuvat komponentit |
 | Rekisterimerkinnän kenttien säännöt | `rekisteri.cljc`:n ns-docstring; `rekisteri-test` valvoo niitä |
 | Simulaattorin kopioitava rakennemalli ja EDN:n dataraja | [`esimerkkisivut/`](./esimerkkisivut/README.md) |
 | Jaetut visuaaliset arvot (`:savy`, `:vali`, `:leveys` ja muut) | [`sanasto.cljc`](./sanasto.cljc) ja Sanastot-näkymä; omistajasääntö on [komponenttijärjestelmän skillissä](../../../../../.github/skills/komponenttijarjestelma/SKILL.md) |
@@ -112,24 +112,40 @@ domain-kytkeytyvän komponentin arkkitehtuurimuutos vaativat oman muutoksensa.
 Tuotantokomponentteja (`src/cljs/harja/ui/`, `src/cljs/harja/views/`) ei
 muokata komponenttijärjestelmän muutoksen yhteydessä.
 
-## Design-dokumentin CLI-validointi
+## Design-työkalut: `lein design`
+
+Kaikki design-työkalut kutsutaan yhdellä komennolla `lein design <alikomento>`.
+Stdout sisältää vain koneluettavan tuloksen (JSON tai EDN); ihmisluettava teksti ja
+korjausohjeet menevät stderriin.
+
+| Komento | Tarkoitus | stdout | Poistumiskoodi |
+|---|---|---|---|
+| `lein design validoi <polku.json\|->` | Validoi design-dokumentin | JSON: `virheet` (OK ja löydökset myös stderriin) | 0 kelvollinen, 1 löydös, 2 käyttövirhe |
+| `lein design ero <polku.json\|-> [vanha.json]` | Sopimuseron JSON | JSON | 0 ok, 1 löydös, 2 käyttövirhe |
+| `lein design katalogi [polku]` | Vie nykyinen katalogi | JSON (ilman polkua) | 0 ok, 1 virhe, 2 käyttövirhe |
+| `lein design generoi` | Kirjoita generoidut tuotokset | tyhjä | 0 ok, 1 virhe |
+| `lein design generoi --tarkista` | Tarkista tuotosten ajantasaisuus, ei kirjoita | tyhjä | 0 ajan tasalla, 1 vanhentunut tai puuttuva, 2 käyttövirhe |
+| `lein design komponentit [:id x] [:ryhma y]` | Komponenttirekisterin kysely | EDN | 0 ok, 2 käyttövirhe |
+
+Koodi 2 tarkoittaa käyttövirhettä (tuntematon alikomento tai argumentti). Vanhat
+aliakset `komponenttirekisteri`, `design-dokumentti` ja `design-sopimus` on poistettu.
 
 Design-dokumentin voi validoida komennolla
-`lein design-dokumentti <polku.json|->`. Komento käyttää samaa runtime-validaattoria
+`lein design validoi <polku.json|->`. Komento käyttää samaa runtime-validaattoria
 kuin Sivusimulaattori; osallistujan työvaiheet ja hyväksyntäpolku ovat
 [validaattorin käyttöohjeessa](../../../../../.github/skills/komponenttijarjestelma/design-dokumentin-validaattori.md).
 
-Vie nykyinen sopimus stdoutiin komennolla `lein design-sopimus export` tai
-valittuun tiedostoon komennolla `lein design-sopimus export nykyinen-katalogi.json`.
+Vie nykyinen sopimus stdoutiin komennolla `lein design katalogi` tai
+valittuun tiedostoon komennolla `lein design katalogi nykyinen-katalogi.json`.
 Generoitua katalogia ei muokata käsin. `sisaltotunniste` ja vanha valinnainen
 `julkaisuversio` ovat informatiivisia; niiden muuttaminen ei korjaa sisältövirheitä.
 
 Sopimuseron ja nykyisen dokumenttidiagnostiikan saa JSONina:
 
 ```bash
-lein design-dokumentti ero design.json vanha-katalogi.json
-lein design-dokumentti ero design.json
-lein design-dokumentti ero - vanha-katalogi.json
+lein design ero design.json vanha-katalogi.json
+lein design ero design.json
+lein design ero - vanha-katalogi.json
 ```
 
 Vanha katalogi hankitaan erikseen esimerkiksi komennolla

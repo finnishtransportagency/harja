@@ -1,0 +1,105 @@
+(ns harja.tyokalut.design
+  "Design-työkalujen yhtenäinen sisäänkäynti: `lein design <alikomento>`.
+
+  Alikomennot:
+    validoi <dokumentti.json|->          validoi design-dokumentin (entinen design-dokumentti)
+    ero <dokumentti.json|-> [vanha.json] vertaa dokumenttia katalogiin (JSON stdoutiin)
+    katalogi [polku]                     vie katalogin JSONina stdoutiin tai polkuun
+    generoi [--tarkista]                 kirjoita generoidut tuotokset tai tarkista ne
+    komponentit [:id x] [:ryhma y]       komponenttirekisteri EDN:nä stdoutiin
+
+  Poistumiskoodit: 0 = ok, 1 = löydös (virheellinen dokumentti, vanhentunut tuotos),
+  2 = käyttövirhe (tuntematon alikomento, väärä argumenttimäärä, tuntematon suodatin).
+  Stdout sisältää vain koneluettavan tuloksen; ihmisluettava teksti ja diagnostiikka menevät stderriin.
+
+  Työkalujen logiikka on nimiavaruuksissa harja.tyokalut.design-dokumentti,
+  harja.tyokalut.design-sopimus ja harja.tyokalut.komponenttirekisteri; tämä nimiavaruus vain välittää."
+  (:require [cheshire.core :as json]
+            [harja.tyokalut.design-dokumentti :as dokumentti]
+            [harja.tyokalut.design-sopimus :as sopimus]
+            [harja.tyokalut.komponenttirekisteri :as komponenttirekisteri]))
+
+(def ^:private kayttoohje
+  (str "Käyttö: lein design <alikomento>\n"
+    "  validoi <dokumentti.json|->\n"
+    "  ero <dokumentti.json|-> [vanha-katalogi.json]\n"
+    "  katalogi [polku]\n"
+    "  generoi [--tarkista]\n"
+    "  komponentit [:id x] [:ryhma y]\n"
+    "Koodit: 0 = ok, 1 = löydös, 2 = käyttövirhe"))
+
+(defn- rivi [teksti]
+  (when (seq teksti)
+    (if (.endsWith ^String teksti "\n") teksti (str teksti "\n"))))
+
+(defn- tulos
+  "Normalisoi työkalun tuloksen muotoon {:koodi n :stdout s :stderr s}; tyhjät kentät ovat \"\"."
+  [koodi stdout stderr]
+  {:koodi koodi
+   :stdout (or stdout "")
+   :stderr (or (rivi stderr) "")})
+
+(defn- kayttovirhe [viesti]
+  (tulos 2 nil (str viesti "\n" kayttoohje)))
+
+(defn- dokumentti-tulos
+  "design-dokumentti palauttaa JSON-tuloksen (json? true) stdoutiin, muut tulosteet stderriin."
+  [{:keys [koodi tuloste json?]}]
+  (if json?
+    (tulos koodi tuloste nil)
+    (tulos koodi nil tuloste)))
+
+(defn- sopimus-tulos
+  "design-sopimus palauttaa JSON-tuloksen (json? true) stdoutiin, muut viestit stderriin."
+  [{:keys [koodi viesti json?]}]
+  (if json?
+    (tulos koodi viesti nil)
+    (tulos koodi nil viesti)))
+
+(defn- sopimus-komento [komento polku]
+  (try
+    (sopimus-tulos (sopimus/suorita komento (sopimus/tuotokset) polku))
+    (catch Exception e
+      (tulos 1 nil (str (ex-message e) " " (ex-data e))))))
+
+(defn suorita
+  "Ajaa alikomennon ja palauttaa {:koodi n :stdout merkkijono :stderr merkkijono}.
+  `stdin` on funktio, joka palauttaa vakiosyötteen tekstinä (käytetään `-`-polun kanssa)."
+  [argumentit stdin]
+  (let [[alikomento & parametrit] argumentit]
+    (case alikomento
+      "validoi" (if (= 1 (count parametrit))
+                  (let [{:keys [koodi virheet tuloste]} (dokumentti/suorita parametrit stdin)]
+                    (tulos koodi
+                      (when (not= 2 koodi) (str (json/generate-string {:virheet virheet}) "\n"))
+                      tuloste))
+                  (kayttovirhe "validoi vaatii tasan yhden polun (tai -)."))
+
+      "ero" (if (<= 1 (count parametrit) 2)
+              (dokumentti-tulos (dokumentti/suorita argumentit stdin))
+              (kayttovirhe "ero vaatii polun (tai -) ja valinnaisen vanhan katalogin."))
+
+      "katalogi" (if (<= (count parametrit) 1)
+                   (sopimus-komento "export" (first parametrit))
+                   (kayttovirhe "katalogi ottaa enintään yhden polun."))
+
+      "generoi" (case (vec parametrit)
+                  [] (sopimus-komento "kirjoita" nil)
+                  ["--tarkista"] (sopimus-komento "tarkista" nil)
+                  (kayttovirhe (str "Tuntematon generoi-argumentti: " (pr-str parametrit))))
+
+      "komponentit" (let [{:keys [koodi stdout stderr]} (komponenttirekisteri/suorita parametrit)]
+                      (if (= 2 koodi)
+                        (tulos 2 nil (str stderr "\nKäyttö: lein design komponentit [:id x] [:ryhma y]"))
+                        (tulos koodi stdout stderr)))
+
+      (kayttovirhe (if alikomento
+                     (str "Tuntematon alikomento: " alikomento)
+                     "Anna alikomento.")))))
+
+(defn -main [& argumentit]
+  (let [{:keys [koodi stdout stderr]} (suorita argumentit #(slurp *in*))]
+    (when (seq stdout) (print stdout) (flush))
+    (when (seq stderr) (binding [*out* *err*] (print stderr) (flush)))
+    (shutdown-agents)
+    (System/exit koodi)))

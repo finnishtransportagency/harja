@@ -51,7 +51,7 @@ runs:
         echo "Building frontend ($BUILD_MODE)..."
         
         echo "Checking generated design catalog and LESS outputs..."
-        lein design-sopimus tarkista
+        lein design generoi --tarkista
 
         echo "Building less styles..."
         npx lessc dev-resources/less/application.less resources/public/css/application.css

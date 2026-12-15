@@ -1,8 +1,8 @@
 (ns harja.tyokalut.design-sopimus
   "Generoi design-sopimuksen tuotokset kanonisesta tokenidatasta.
-  Käyttö: lein design-sopimus kirjoita | tarkista | export [polku]
-  `kirjoita` kirjoittaa vain muuttuneet tiedostot. `tarkista` ei kirjoita mitään ja päättyy
-  koodiin 1, jos tuotos puuttuu tai on vanhentunut."
+  Käyttö: lein design generoi [--tarkista] | katalogi [polku]  (ks. harja.tyokalut.design)
+  `generoi` kirjoittaa vain muuttuneet tiedostot. `generoi --tarkista` ei kirjoita mitään ja päättyy
+  koodiin 1, jos tuotos puuttuu tai on vanhentunut. Käyttövirheet päättyvät koodiin 2."
   (:require [clojure.java.io :as io]
             [clojure.string :as str]
             [harja.ui.perus.design-sopimus :as ds]
@@ -102,7 +102,7 @@
   ([komento tuotokset] (suorita komento tuotokset nil))
   ([komento tuotokset polku]
    (cond
-     (and polku (not= komento "export")) {:koodi 1 :viesti "Polku sallitaan vain export-komennolle"}
+     (and polku (not= komento "export")) {:koodi 2 :viesti "Polku sallitaan vain katalogi-komennolle"}
      (= komento "export") (let [sisalto (get tuotokset katalogi-polku)]
                              (if polku
                                (do (io/make-parents polku)
@@ -114,13 +114,13 @@
      (= komento "tarkista") (if-let [polut (seq (vanhentuneet tuotokset))]
                               {:koodi 1
                                :viesti (str "Vanhentunut tai puuttuva tuotos: " (str/join ", " polut)
-                                            "\nKorjaa komennolla: lein design-sopimus kirjoita")}
+                                            "\nKorjaa komennolla: lein design generoi")}
                               {:koodi 0 :viesti "Design-sopimuksen tuotokset ovat ajantasalla."})
-     :else {:koodi 1 :viesti "Anna alikomento: kirjoita, tarkista tai export"})))
+     :else {:koodi 2 :viesti "Tuntematon tai puuttuva alikomento. Käyttö: lein design generoi [--tarkista] | katalogi [polku]"})))
 
 (defn -main [& [komento polku & loput]]
   (let [{:keys [koodi viesti json?]} (if (seq loput)
-                                      {:koodi 1 :viesti "Liikaa argumentteja"}
+                                      {:koodi 2 :viesti "Liikaa argumentteja"}
                                       (try (suorita komento (tuotokset) polku)
                                            (catch Exception e {:koodi 1 :viesti (str (ex-message e) " " (ex-data e))})))]
     (binding [*out* (if (zero? koodi) *out* *err*)]

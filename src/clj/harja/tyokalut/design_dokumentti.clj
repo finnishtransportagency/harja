@@ -1,6 +1,6 @@
 (ns harja.tyokalut.design-dokumentti
   "Validoi design-dokumentin JSON-tekstiä ilman tiedostojen muuttamista.
-  Käyttö: lein design-dokumentti <polku.json|->."
+  Käyttö: lein design validoi <polku.json|->  (ks. harja.tyokalut.design)."
   (:require [cheshire.core :as json]
             [clojure.java.io :as io]
             [clojure.string :as str]
@@ -174,7 +174,7 @@
 
     (or (= "ero" (first argumentit)) (not= 1 (count argumentit)))
     {:koodi 2
-     :tuloste "Käyttö: lein design-dokumentti <polku.json|-> | ero <polku.json|-> [vanha-katalogi.json]"}
+     :tuloste "Käyttö: lein design validoi <polku.json|-> | ero <polku.json|-> [vanha-katalogi.json]"}
 
     :else
     (try

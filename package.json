@@ -13,11 +13,8 @@
     "source-map": "~0.6.1"
   },
   "scripts": {
-    "tokenit": "lein design-sopimus kirjoita",
-    "tokenit-tarkista": "lein design-sopimus tarkista",
-    "design-sopimus-export": "lein design-sopimus export",
     "build-css-lessc": "lessc dev-resources/less/application.less resources/public/css/application.css && lessc dev-resources/less/laadunseuranta/laadunseuranta.less resources/public/css/laadunseuranta.css",
-    "build-css": "npm run tokenit-tarkista && npm run build-css-lessc",
+    "build-css": "npm run build-css-lessc",
     "less": "nodemon --watch dev-resources/less -e less --exec \"npm run build-css-lessc\""
   }
 }

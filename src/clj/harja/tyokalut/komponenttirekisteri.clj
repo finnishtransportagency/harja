@@ -2,11 +2,11 @@
   "Tulostaa UI-komponenttirekisterin EDN:nä ilman appia, tietokantaa tai selainta.
   Tulos on `{:komponentit [...] :esimerkit [...]}`. Komponentit sisältävät rekisterimerkinnän
   kaikki avaimet ja lisäksi `:ankkuri`; funktioarvot jätetään pois.
-  Käyttö: lein komponenttirekisteri [:id nappi] [:ryhma lomakkeet]
+  Käyttö: lein design komponentit [:id nappi] [:ryhma lomakkeet]
   Suodattimet annetaan avain-arvo-pareina. Ilman suodattimia tulos sisältää myös kaikki
   esimerkkisivut; suodatettu tulos sisältää vain osuvat komponentit. Tuntematon suodatin, pariton
   argumenttimäärä sekä tuntematon `:id` tai `:ryhma` tulostavat virheen stderriin ja päättyvät
-  koodilla 1."
+  koodilla 2 (käyttövirhe)."
   (:require [clojure.string :as str]
             [clojure.walk :as walk]
             [harja.ui.perus.esimerkkisivut :as esimerkkisivut]
@@ -65,14 +65,22 @@
               (and (nil? id) (nil? ryhma))
               (assoc :esimerkit (mapv poista-funktiot (hae-esimerkit)))))))
 
+(defn suorita
+  "Palauttaa {:koodi n :stdout merkkijono} tai {:koodi 2 :stderr merkkijono} käyttövirheissä.
+  Suodattamaton tai osuva tulos on EDN stdoutissa; käyttövirheet ovat koodilla 2."
+  [argumentit]
+  (if-let [virhe (tarkista-argumentit argumentit)]
+    {:koodi 2 :stderr virhe}
+    (let [{:keys [tulos esimerkit virhe] :as vastaus} (muotoile (parsi-argumentit argumentit))]
+      (if virhe
+        {:koodi 2 :stderr virhe}
+        {:koodi 0
+         :stdout (str (pr-str (cond-> {:komponentit tulos}
+                                (contains? vastaus :esimerkit) (assoc :esimerkit esimerkit)))
+                      "\n")}))))
+
 (defn -main [& argumentit]
-  (let [{:keys [tulos esimerkit virhe] :as vastaus}
-        (if-let [virhe (tarkista-argumentit argumentit)]
-          {:virhe virhe}
-          (muotoile (parsi-argumentit argumentit)))]
-    (if virhe
-      (do (binding [*out* *err*] (println virhe))
-          (System/exit 1))
-      (println (pr-str
-                (cond-> {:komponentit tulos}
-                  (contains? vastaus :esimerkit) (assoc :esimerkit esimerkit)))))))
+  (let [{:keys [koodi stdout stderr]} (suorita argumentit)]
+    (when stdout (print stdout) (flush))
+    (when stderr (binding [*out* *err*] (println stderr)))
+    (System/exit koodi)))

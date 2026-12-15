@@ -21,16 +21,16 @@ katalogin muotoa.
 Aja tiedostolle:
 
 ```bash
-lein design-dokumentti polku/design.json
+lein design validoi polku/design.json
 ```
 
 Voit antaa JSON-tekstin myös stdinistä:
 
 ```bash
-cat polku/design.json | lein design-dokumentti -
+cat polku/design.json | lein design validoi -
 ```
 
-Kelvollinen dokumentti tulostaa `OK`-kuittauksen ja palauttaa exit-koodin `0`.
+Kelvollinen dokumentti tulostaa `OK`-kuittauksen stderriin ja palauttaa exit-koodin `0`. Stdout sisältää JSON-raportin, jonka `virheet`-taulukko on kelvolliselle dokumentille tyhjä.
 Virheellinen dokumentti palauttaa exit-koodin `1`. Tulosteessa on yksi rivi virhettä
 kohti: `koodi polku viesti Korjaus: ohje`. Käytä koodia ja JSON Pointer -polkua
 virhekohdan paikantamiseen, korjaa ohjeen mukaisesti ja aja komento uudelleen.
@@ -43,7 +43,7 @@ validaattorin ilmoittamat virheet ja aja validointi uudelleen.
 
 Validointi tehdään runtime-validaattorilla; JSON Schemaa ei ole käytössä.
 Komento ei kirjoita syötetiedostoa eikä kutsu design-sopimuksen generaattoria.
-`lein design-sopimus tarkista` tarkistaa vain generaattorin tuotokset, ei tätä dokumenttia.
+`lein design generoi --tarkista` tarkistaa vain generaattorin tuotokset, ei tätä dokumenttia.
 
 ## Vanhan designin päivitys
 
@@ -53,13 +53,13 @@ perustele rakenteelliset muutokset ja raportoi myös ratkaisemattomat päätöks
 
 1. Hanki dokumenttiin kuuluva vanha export erikseen, esimerkiksi
    `git show <ref>:resources/json/design-sopimus/katalogi.json`. Erokomento ei
-   itse käytä Gitiä. Vie nykyinen sopimus `lein design-sopimus export` -komennolla
-   tai tiedostoon komennolla `lein design-sopimus export nykyinen-katalogi.json`.
-2. Aja `lein design-dokumentti ero design.json vanha-katalogi.json`. `erot`
+   itse käytä Gitiä. Vie nykyinen sopimus `lein design katalogi` -komennolla
+   tai tiedostoon komennolla `lein design katalogi nykyinen-katalogi.json`.
+2. Aja `lein design ero design.json vanha-katalogi.json`. `erot`
    kuvaa koko katalogia, `havainnot` dokumentin polkuja ja vaikutuksia. Tarkista
    vertailurajoitteet ja tunnisteiden yhteys ennen historiallisten vaikutusten
    tulkintaa. Yhteensopiva lisäys ei vaadi dokumentin muuttamista.
-3. Jos snapshot puuttuu, aja `lein design-dokumentti ero design.json`: saat
+3. Jos snapshot puuttuu, aja `lein design ero design.json`: saat
    nykyisen diagnostiikan, et historiaa. Jos korvaus on monitulkintainen, kysy
    päätöstä; älä poista sisältöä hiljaa tai valitse lähintä tokenia. Tuntematonta
    formaattia ei saa tulkita nykyiseksi pelkällä version vaihdolla: hanki
