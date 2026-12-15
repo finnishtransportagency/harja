@@ -34,6 +34,17 @@
       (is (nil? (:asetukset (first puu))))
       (is (= [:laatikko :laatikko] (mapv :komponentti (:lapset (first puu))))))))
 
+(deftest vanha-julkaisuversio-ei-peita-sisaltovirheita
+  (is (empty? (koodit "{\"formaattiversio\":\"1.0.0\",\"julkaisuversio\":\"0.1.0\",\"puu\":[]}")))
+  (is (= [[:vapaa-mitta "/puu/0/asetukset/vali"]]
+         (koodit "{\"formaattiversio\":\"1.0.0\",\"julkaisuversio\":\"0.1.0\",\"puu\":[{\"komponentti\":\"pino\",\"asetukset\":{\"vali\":\"10rem\"}}]}"))))
+
+(deftest sisaltotunniste-on-vain-informatiivinen
+  (is (empty? (koodit "{\"formaattiversio\":\"1.0.0\",\"sisaltotunniste\":\"sha256:vanha\",\"puu\":[]}")))
+  (is (= [[:vapaa-mitta "/puu/0/asetukset/vali"]]
+         (koodit "{\"formaattiversio\":\"1.0.0\",\"sisaltotunniste\":\"sha256:nykyinen\",\"puu\":[{\"komponentti\":\"pino\",\"asetukset\":{\"vali\":\"10rem\"}}]}")))
+  (is (empty? (koodit "{\"formaattiversio\":\"1.0.0\",\"puu\":[]}"))))
+
 (deftest json-edn-muunnos-sailyttaa-merkityksen
   (let [{:keys [puu json]} (ds/tarkista fixture-a)]
     (is (= puu (ds/json->edn (ds/edn->json puu))))
@@ -67,11 +78,9 @@
   (testing "data-cy-kuvio"
     (is (= [[:virheellinen-data-cy "/puu/0/asetukset/data-cy"]]
            (koodit (dokumentti "[{\"komponentti\":\"pino\",\"asetukset\":{\"data-cy\":\"Iso Kirjain\"}}]")))))
-  (testing "versiot hylätään ilman fallbackia"
+  (testing "tuntematon formaatti hylätään ilman fallbackia"
     (is (= [[:tuntematon-formaattiversio "/formaattiversio"]]
-           (koodit "{\"formaattiversio\":\"9.0.0\",\"julkaisuversio\":\"0.2.0\",\"puu\":[]}")))
-    (is (= [[:tuntematon-julkaisuversio "/julkaisuversio"]]
-           (koodit "{\"formaattiversio\":\"1.0.0\",\"julkaisuversio\":\"0.1.0\",\"puu\":[]}"))))
+           (koodit "{\"formaattiversio\":\"9.0.0\",\"julkaisuversio\":\"0.2.0\",\"puu\":[]}"))))
   (testing "syntaksi ja duplikaatit"
     (is (= [[:json-syntaksi ""]] (koodit "{\"puu\":")))
     (is (= [[:duplikaattiavain "/puu/0"]]
@@ -127,16 +136,12 @@
         (is (= [[:liian-iso ""]] (koodit (tayte (inc (- raja perus))))))))
     (is some? sisakkain)))
 
-(deftest julkaisun-lukitus
-  (let [hashit {:katalogi "a"}]
-    (is (nil? (ds/lukituksen-virheet {} "0.2.0" hashit)) "julkaisematon versio on luonnos")
-    (is (nil? (ds/lukituksen-virheet {"0.2.0" hashit} "0.2.0" hashit)))
-    (is (= ["julkaistua versiota on muutettu: nosta julkaisuversio (0.2.0)"]
-           (ds/lukituksen-virheet {"0.2.0" hashit} "0.2.0" {:katalogi "x"})))))
-
 (deftest katalogi-johdetaan-kanonisesta-datasta
   (let [k (ds/katalogi)]
-    (is (= tokenit/julkaisuversio (get k "julkaisuversio")))
+    (is (= tokenit/formaattiversio (get k "formaattiversio")))
+    (is (= "keski" (get-in k ["komponentit" 1 "asetukset" "vali" "oletus"])))
+    (is (= "ei" (get-in k ["komponentit" 0 "asetukset" "savy" "oletus"])))
+    (is (contains? (get-in k ["komponentit" 0 "asetukset" "data-cy"]) "oletus"))
     (is (= ["laatikko" "pino"] (mapv #(get % "id") (get k "komponentit"))))
     (is (= ["ei" "neutraali"] (get-in k ["komponentit" 0 "asetukset" "savy" "arvot"])))
     (is (= ["minimi" "pieni" "keski" "suuri"] (get-in k ["sanastot" "vali" "arvot"])))

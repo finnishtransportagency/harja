@@ -92,15 +92,16 @@
                   (if (contains? sanastot avain)
                     {"tyyppi" "sanasto"
                      "sanasto" (name (get sanastot avain))
+                     "oletus" (name (get-in sanasto/sanastot [(get sanastot avain) :oletus]))
                      "arvot" (asetuksen-arvot komponentti avain)}
-                    {"tyyppi" "merkkijono" "kuvio" data-cy-kuvio})]))}))))
+                    {"tyyppi" "merkkijono" "kuvio" data-cy-kuvio
+                     "oletus" (get-in komponentti [:asetukset avain :oletus])})]))}))))
 
 (defn katalogi
   "Julkaisun sisältö JSON-yhteensopivana datana (avaimet merkkijonoja, avainjärjestys vakaa)."
   []
   (sorted-map
     "formaattiversio" tokenit/formaattiversio
-    "julkaisuversio" tokenit/julkaisuversio
     "tokenit" (tokenit-katalogiin)
     "sanastot" (sanastot-katalogiin)
     "komponentit" (komponentit-katalogiin)))
@@ -346,12 +347,12 @@
                     "Anna lapset taulukkona.")]))))))
 
 (defn- rakennevirheet [komponentit dokumentti]
-  (let [tuntemattomat (remove #{"formaattiversio" "julkaisuversio" "puu"} (keys dokumentti))
+  (let [tuntemattomat (remove #{"formaattiversio" "julkaisuversio" "sisaltotunniste" "puu"} (keys dokumentti))
         puu (get dokumentti "puu")]
     (concat
       (for [avain (sort tuntemattomat)]
         (virhe :tuntematon-kentta [avain] (str "kenttä " avain " ei ole sallittu")
-               "Sallitut kentät: formaattiversio, julkaisuversio, puu."))
+               "Sallitut kentät: formaattiversio, sisaltotunniste, julkaisuversio, puu."))
       (cond
         (not (contains? dokumentti "puu"))
         [(virhe :puuttuva-kentta ["puu"] "dokumentilta puuttuu puu" "Lisää kenttä puu.")]
@@ -459,17 +460,11 @@
                :else
                (let [dokumentti (:ok parsittu)
                      versiovirheet
-                     (concat
-                       (when (not= (get katalogi "formaattiversio") (get dokumentti "formaattiversio"))
-                         [(virhe :tuntematon-formaattiversio ["formaattiversio"]
-                                 (str "formaattiversio " (pr-str (get dokumentti "formaattiversio"))
-                                      " ei ole tuettu")
-                                 (str "Käytä versiota " (get katalogi "formaattiversio") ".")) ])
-                       (when (not= (get katalogi "julkaisuversio") (get dokumentti "julkaisuversio"))
-                         [(virhe :tuntematon-julkaisuversio ["julkaisuversio"]
-                                 (str "julkaisuversio " (pr-str (get dokumentti "julkaisuversio"))
-                                      " ei ole tuettu")
-                                 (str "Käytä versiota " (get katalogi "julkaisuversio") ".")) ]))]
+                     (when (not= (get katalogi "formaattiversio") (get dokumentti "formaattiversio"))
+                       [(virhe :tuntematon-formaattiversio ["formaattiversio"]
+                               (str "formaattiversio " (pr-str (get dokumentti "formaattiversio"))
+                                    " ei ole tuettu")
+                               (str "Käytä versiota " (get katalogi "formaattiversio") "."))])]
                  (cond
                    (seq versiovirheet) (tulos (viimeistele versiovirheet))
 
@@ -497,14 +492,3 @@
                              (if (seq simu)
                                (tulos (viimeistele simu))
                                {:virheet [] :puu edn :json puu}))))))))))))))))
-
-;; ---------------------------------------------------------------------------
-;; Julkaisun lukitus (R4)
-
-(defn lukituksen-virheet
-  "Jos julkaisuversio on julkaistujen listassa, tuotosten tiivisteiden pitää täsmätä.
-  Julkaisemattomat versiot ovat luonnoksia. Aktiivisen julkaisun tallenne sisältää katalogin tiivisteen."
-  [julkaistut julkaisuversio tiivisteet]
-  (when-let [lukittu (get julkaistut julkaisuversio)]
-    (when (not= lukittu tiivisteet)
-      [(str "julkaistua versiota on muutettu: nosta julkaisuversio (" julkaisuversio ")")])))

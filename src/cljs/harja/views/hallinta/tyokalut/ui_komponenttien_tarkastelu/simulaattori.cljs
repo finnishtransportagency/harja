@@ -60,7 +60,6 @@
 (defn- json-tekstina [puu]
   (.stringify js/JSON
               (clj->js {"formaattiversio" tokenit/formaattiversio
-                        "julkaisuversio" tokenit/julkaisuversio
                         "puu" (design-sopimus/edn->json puu)})
               nil 2))
 

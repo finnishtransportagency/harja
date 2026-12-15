@@ -50,7 +50,7 @@ runs:
 
         echo "Building frontend ($BUILD_MODE)..."
         
-        echo "Checking generated design contract outputs..."
+        echo "Checking generated design catalog and LESS outputs..."
         lein design-sopimus tarkista
 
         echo "Building less styles..."

@@ -4,13 +4,15 @@
 
 Aloita katalogista `resources/json/design-sopimus/katalogi.json` ja tiketin briefistä.
 Katalogi kertoo käytettävät komponentit, asetukset, nimetyt arvot ja sallitut vanhemmat.
-Kirjoita dokumentti katalogin `formaattiversio`- ja `julkaisuversio`-arvoilla.
+Kirjoita dokumentti katalogin `formaattiversio`-arvolla. `sisaltotunniste` on
+valinnainen vihje katalogin sisällöstä; vanha `julkaisuversio` on valinnainen
+informatiivinen kenttä, ei validointiportti.
 
 
 ## Dokumentti
 
-Kirjoita UTF-8-koodattu JSON-tiedosto, jossa ovat `formaattiversio`, `julkaisuversio`
-ja `puu`. Käytä komponenttien rekisteröityjä asetuksia ja nimettyjä arvoja; älä anna
+Kirjoita UTF-8-koodattu JSON-tiedosto, jossa ovat `formaattiversio` ja `puu`.
+Käytä komponenttien rekisteröityjä asetuksia ja nimettyjä arvoja; älä anna
 vapaita CSS-mittoja. `data-cy`-ankkurit ovat vapaaehtoisia, mutta niiden pitää noudattaa
 katalogin muotoa.
 
@@ -34,8 +36,36 @@ kohti: `koodi polku viesti Korjaus: ohje`. Käytä koodia ja JSON Pointer -polku
 virhekohdan paikantamiseen, korjaa ohjeen mukaisesti ja aja komento uudelleen.
 Puuttuva tiedosto tai väärä käyttö palauttaa exit-koodin `2`.
 
+Vanha `julkaisuversio` ei enää aiheuta `tuntematon-julkaisuversio`-virhettä,
+eikä kentän tai sisältötunnisteen vaihtaminen korjaa sisältövirheitä. Vertaa
+vanhaa exportia nykyiseen sopimukseen alla kuvatulla erokomennolla, korjaa
+validaattorin ilmoittamat virheet ja aja validointi uudelleen.
+
+Validointi tehdään runtime-validaattorilla; JSON Schemaa ei ole käytössä.
 Komento ei kirjoita syötetiedostoa eikä kutsu design-sopimuksen generaattoria.
 `lein design-sopimus tarkista` tarkistaa vain generaattorin tuotokset, ei tätä dokumenttia.
+
+## Vanhan designin päivitys
+
+Oletuksena päivitä design uusimpaan sopimukseen, älä pyydä vanhan runtime-version
+ylläpitoa. Säilytä tarkoitus, tekstit, lapsijärjestys ja `data-cy`-ankkurit;
+perustele rakenteelliset muutokset ja raportoi myös ratkaisemattomat päätökset.
+
+1. Hanki dokumenttiin kuuluva vanha export erikseen, esimerkiksi
+   `git show <ref>:resources/json/design-sopimus/katalogi.json`. Erokomento ei
+   itse käytä Gitiä. Vie nykyinen sopimus `lein design-sopimus export` -komennolla
+   tai tiedostoon komennolla `lein design-sopimus export nykyinen-katalogi.json`.
+2. Aja `lein design-dokumentti ero design.json vanha-katalogi.json`. `erot`
+   kuvaa koko katalogia, `havainnot` dokumentin polkuja ja vaikutuksia. Tarkista
+   vertailurajoitteet ja tunnisteiden yhteys ennen historiallisten vaikutusten
+   tulkintaa. Yhteensopiva lisäys ei vaadi dokumentin muuttamista.
+3. Jos snapshot puuttuu, aja `lein design-dokumentti ero design.json`: saat
+   nykyisen diagnostiikan, et historiaa. Jos korvaus on monitulkintainen, kysy
+   päätöstä; älä poista sisältöä hiljaa tai valitse lähintä tokenia. Tuntematonta
+   formaattia ei saa tulkita nykyiseksi pelkällä version vaihdolla: hanki
+   formaatin kuvaus ja tarvittava muunnos ennen jatkamista.
+4. Korjaa dokumentti, kirjaa perustelut ja ratkaisemattomat kohdat, validoi
+   tavallisella CLI:llä ja tarkista sama JSON tuoreessa Sivusimulaattorissa.
 
 ## Esikatselu ja hyväksyntä
 

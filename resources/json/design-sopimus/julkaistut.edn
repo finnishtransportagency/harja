@@ -1,6 +1,0 @@
-;; Julkaistut design-sopimuksen versiot ja niiden tuotosten SHA-256-tiivisteet.
-;; Versio, jota ei ole listassa, on luonnos. Lisää versio vasta julkaisussa:
-;; Julkaisuversio 0.1.0 on lukittu katalogin ja design-dokumentin skeeman tiivisteillä.
-{"0.1.0" {:katalogi "5217947371318f7fa42659ea35c7d485c5dc6a36716eab42832c80d1f985ae5c"
-           :skeema "83c1936dd33bedd1ddca8a24ed7775dbe817c2d8fef95253ca7accda64b8e3f2"}
- "0.2.0" {:katalogi "6b6cedc6ee8410c94d220757f9a9ae7352d12c84d5562de010b9091a4f79ed74"}}

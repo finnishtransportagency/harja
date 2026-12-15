@@ -9,10 +9,6 @@
   "Rakenteen yhteensopivuus: muuttuu vain, kun dokumentin tai katalogin rakenne muuttuu."
   "1.0.0")
 
-(def julkaisuversio
-  "Komponentti- ja tokenisisältö. Julkaistun version sisältöä ei muuteta: katso julkaistut.edn."
-  "0.2.0")
-
 (def primitiivit
   "Tunnus -> {:tyyppi :mitta|:vari, :arvo merkkijono, :yksikko (vain mitalla), :less vanha LESS-nimi}."
   {:mitta-4 {:tyyppi :mitta :arvo "0.25" :yksikko :rem :less "valistys-4"}

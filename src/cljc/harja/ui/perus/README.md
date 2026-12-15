@@ -118,3 +118,39 @@ Design-dokumentin voi validoida komennolla
 `lein design-dokumentti <polku.json|->`. Komento käyttää samaa runtime-validaattoria
 kuin Sivusimulaattori; osallistujan työvaiheet ja hyväksyntäpolku ovat
 [validaattorin käyttöohjeessa](../../../../../.github/skills/komponenttijarjestelma/design-dokumentin-validaattori.md).
+
+Vie nykyinen sopimus stdoutiin komennolla `lein design-sopimus export` tai
+valittuun tiedostoon komennolla `lein design-sopimus export nykyinen-katalogi.json`.
+Generoitua katalogia ei muokata käsin. `sisaltotunniste` ja vanha valinnainen
+`julkaisuversio` ovat informatiivisia; niiden muuttaminen ei korjaa sisältövirheitä.
+
+Sopimuseron ja nykyisen dokumenttidiagnostiikan saa JSONina:
+
+```bash
+lein design-dokumentti ero design.json vanha-katalogi.json
+lein design-dokumentti ero design.json
+lein design-dokumentti ero - vanha-katalogi.json
+```
+
+Vanha katalogi hankitaan erikseen esimerkiksi komennolla
+`git show <ref>:resources/json/design-sopimus/katalogi.json`; erokomento ei aja
+Gitiä eikä muokkaa syötteitä. Ilman vertailupohjaa tai sen puuttuessa saadaan
+nykyisen sopimuksen diagnostiikka, mutta muutoshistoriaa ei päätellä. Vanhan
+katalogin puuttuvat komponenttikohtaiset oletukset ilmoitetaan rajoitteina,
+ei arvata. Jos vertailupohjan tunniste ei vastaa sisältöään tai dokumentin
+tunnistetta, historiallisia dokumenttivaikutuksia ei päätellä; jos tunniste
+puuttuu, yhteys on varmistettava erikseen. `erot` sisältää koko katalogin
+luokitellut muutokset, `havainnot` dokumentin JSON Pointer -polut ja ohjeet;
+sisältötunnisteen poikkeama on vihje,
+ei validoinnin korvike. JSON tulee stdoutiin myös sisältövirheissä. Exit-koodi
+on 0 kelvolliselle dokumentille, 1 sisältö- tai kokorajavirheelle ja 2 käyttö- tai
+lukuvirheelle; kelvollisen dokumentin mahdolliset tokenivaikutukset eivät yksin
+tee siitä virheellistä. Tuntematon formaatti pysäyttää sisältödiagnostiikan.
+
+Päivitä vanha design oletuksena uusimpaan sopimukseen: säilytä tarkoitus, tekstit,
+lapsijärjestys ja ankkurit, ja perustele rakenteelliset muutokset. Älä muuta
+dokumenttia vain yhteensopivan lisäyksen vuoksi. Puuttuva snapshot estää tarkan
+historiapäätelmän; monitulkintainen korvaus vaatii päätöksen, eikä tuntematonta
+formaattia saa korjata pelkällä version vaihdolla. Raportoi ratkaisemattomat
+kohdat. Validoi korjattu JSON CLI:llä ja tarkista se tuoreessa Sivusimulaattorissa;
+tarkemmat työvaiheet ovat yllä linkitetyssä käyttöohjeessa.

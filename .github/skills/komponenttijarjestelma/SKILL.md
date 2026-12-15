@@ -7,6 +7,8 @@ description: Harjan komponenttijärjestelmän (harja.ui.perus, komponenttirekist
 
 Harjan uusi UI rakennetaan komponenttirekisterin kautta, ensisijaisesti shared-komponenteista (`harja.ui.perus`). Käyttöpaikan source of truth on komponenttirekisteri: käytä rekisteröidyn komponentin API:a, vaikka sen nykyinen toteutus olisi legacy-namespacessa, kuten `harja.ui.kentat/tee-kentta`. Älä käytä raakaa HTML-markupia, jos vastaava rekisteröity komponentti löytyy. Toteutusnamespace ei yksin ratkaise, onko komponentin käyttö sallittua. Tämä skill kertoo, miten järjestelmää kehitetään ja käytetään. Pysyvä sopimus ja review-portti on [README:ssä](../../../src/cljc/harja/ui/perus/README.md); lue se, kun muutat sopimusta, rekisteriä tai simulaattoria. Design-dokumentin CLI-validoinnin ohje on [design-dokumentin validaattorissa](design-dokumentin-validaattori.md). Esimerkkisivun muoto ja simulaattorin dataraja ovat [esimerkkisivut/README.md](../../../src/cljc/harja/ui/perus/esimerkkisivut/README.md)-tiedostossa.
 
+Design-katalogi: `lein design-sopimus export` tulostaa JSONin stdoutiin; `lein design-sopimus export <polku>` kirjoittaa sen tiedostoon. Sama generoitu sisältö on `resources/json/design-sopimus/katalogi.json`-tiedostossa; päivitä se komennolla `lein design-sopimus kirjoita`. `sisaltotunniste` on informatiivinen, eikä vanha `julkaisuversio` estä validointia.
+
 ## Aloita tästä
 
 | Käyttötapaus | Aloita rakenteesta |
