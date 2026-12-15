@@ -77,12 +77,7 @@
   (oikeudet/vaadi-kirjoitusoikeus oikeudet/urakat-tiemerkinta-kustannukset user)
   (try
     (jdbc/with-db-transaction [db db]
-      (let [tulokset (mapv (fn [tieto]
-                             (let [tieto-muokattu (assoc tieto
-                                                    :muokkaaja (:id user)
-                                                    :muokattu (pvm/nyt))]
-                               (q/tallenna-tiemerkinta-yllapitokohde-kustannuskirjaus! db
-                                 (assoc tieto-muokattu :luoja (:id user)))))
+      (let [tulokset (mapv #(apurit/tallenna-yllapitokohteen-kustannus! db user %)
                        tiedot)]
         {:onnistui true
          :paivitetyt tulokset}))

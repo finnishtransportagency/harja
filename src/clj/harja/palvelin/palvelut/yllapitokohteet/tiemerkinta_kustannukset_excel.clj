@@ -3,9 +3,11 @@
   (:require [clojure.java.jdbc :as jdbc]
             [clojure.string :as str]
             [dk.ative.docjure.spreadsheet :as xls]
+            [slingshot.slingshot :refer [try+ throw+]]
             [harja.domain.oikeudet :as oikeudet]
             [harja.fmt :as fmt]
             [harja.kyselyt.kustannusten-kirjaus :as q]
+            [harja.palvelin.palvelut.yllapitokohteet.tiemerkinta-apurit :as apurit]
             [harja.kyselyt.urakat :as q-urakat]
             [harja.palvelin.raportointi.excel :as excel]
             [harja.pvm :as pvm]))
@@ -105,14 +107,6 @@
                   [:taulukko optiot (excelin-sarakkeet) (muodosta-excelrivit kohteet)]]]
     (excel/muodosta-excel raportti workbook)))
 
-(defn- lue-solu [rivi sarake]
-  (when-let [solu (.getCell rivi (int sarake))]
-    (let [arvo (xls/read-cell solu)]
-      (if (string? arvo)
-        (let [arvo (str/trim arvo)]
-          (when-not (str/blank? arvo) arvo))
-        arvo))))
-
 (defn- lue-kohde-id [arvo]
   (cond
     (and (number? arvo) (== arvo (Math/floor (double arvo))))
@@ -132,8 +126,8 @@
 (defn- yhteenvetorivi?
   "Yhteenvetorivillä ei ole HARJA-ID:tä. Kohde, jonka nimi on yhteenvetoteksti, luetaan normaalisti."
   [rivi]
-  (and (nil? (lue-solu rivi 0))
-    (= yhteenvetoteksti (lue-solu rivi yhteenvetosarake))))
+  (and (nil? (excel/lue-solu rivi 0))
+    (= yhteenvetoteksti (excel/lue-solu rivi yhteenvetosarake))))
 
 (defn- lue-summa
   "Palauttaa [summa virhe]. Tyhjä solu tulkitaan nollaksi."
@@ -160,11 +154,11 @@
   "Palauttaa {:rivi n :id id :kustannukset {...} :virheet [...]} tai nil, jos rivillä ei ole HARJA-ID:tä."
   [rivi]
   (let [rivinumero (inc (.getRowNum rivi))
-        id-arvo (lue-solu rivi 0)]
+        id-arvo (excel/lue-solu rivi 0)]
     (when (some? id-arvo)
       (if-let [id (lue-kohde-id id-arvo)]
         (let [luetut (map (fn [{:keys [avain sarake]}]
-                            (let [[summa virhe] (lue-summa (lue-solu rivi sarake))]
+                            (let [[summa virhe] (lue-summa (excel/lue-solu rivi sarake))]
                               {:avain avain :summa summa
                                :virhe (when virhe (str (nth otsikot sarake) " " virhe))}))
                        kustannussarakkeet)]
@@ -177,21 +171,22 @@
 
 (defn parsi-tiemerkintakustannukset
   "Lukee Excelin ensimmäiseltä sheetiltä kohteiden kustannukset.
-  Palauttaa {:rivit [...]} tai {:virheet [...]}, jos tiedoston rakenne on väärä."
+  Palauttaa {:rivit [...]}. Heittää :validaatiovirhe-poikkeuksen, jos tiedoston rakenne on väärä."
   [workbook]
   (let [rivit (->> (xls/sheet-seq workbook)
                 first
                 xls/row-seq
                 (remove nil?))
-        otsikkorivi (first (filter #(= (first otsikot) (lue-solu % 0)) rivit))
+        otsikkorivi (first (filter #(= (first otsikot) (excel/lue-solu % 0)) rivit))
         luetut-otsikot (when otsikkorivi
-                         (mapv #(lue-solu otsikkorivi %) (range (count otsikot))))]
-    (if (not= otsikot luetut-otsikot)
-      {:virheet ["Tiedoston rakenne ei vastaa mallipohjaa. Lataa pohja Lataa Excel -napista."]}
-      {:rivit (into []
+                         (mapv #(excel/lue-solu otsikkorivi %) (range (count otsikot))))]
+    (when (not= otsikot luetut-otsikot)
+      (throw+ {:type :validaatiovirhe
+               :virheet ["Tiedoston rakenne ei vastaa mallipohjaa. Lataa pohja Lataa Excel -napista."]}))
+    {:rivit (into []
                 (comp (take-while (complement yhteenvetorivi?))
                       (keep parsi-rivi))
-                (rest (drop-while #(not= otsikkorivi %) rivit)))})))
+                (rest (drop-while #(not= otsikkorivi %) rivit)))}))
 
 (defn validoi-rivit
   "Palauttaa listan virheviestejä. Tyhjä lista tarkoittaa, että rivit ovat kunnossa."
@@ -208,33 +203,22 @@
                     (conj (str "HARJA-ID " id " esiintyy tiedostossa useammin kuin kerran"))))))
       rivit)))
 
-(defn- tallenna-kohteen-kustannukset! [db user {:keys [id kustannukset]}]
-  (let [tiedot (assoc kustannukset
-                 :id id
-                 :muokkaaja (:id user)
-                 :muokattu (pvm/nyt)
-                 :luoja (:id user))]
-    (q/tallenna-tiemerkinta-yllapitokohde-kustannuskirjaus! db tiedot)))
-
 (defn tuo-tiemerkintakustannukset-excelista
   "Validoi ja tallentaa Excelin kustannukset. Jos yksikin rivi on virheellinen, mitään ei tallenneta.
   Palauttaa {:tallennettu n} tai {:virheet [...]}."
   [db user workbook urakka-id vuosi]
   (oikeudet/vaadi-kirjoitusoikeus oikeudet/urakat-tiemerkinta-kustannukset user urakka-id)
-  (let [{:keys [rivit virheet]} (parsi-tiemerkintakustannukset workbook)]
-    (cond
-      (seq virheet)
-      {:virheet virheet}
-
-      (empty? rivit)
-      {:virheet ["Tiedostosta ei löytynyt yhtään kohdetta."]}
-
-      :else
-      (let [sallitut-idt (into #{} (map :id) (hae-kohteet db urakka-id vuosi))
-            virheet (validoi-rivit rivit sallitut-idt)]
-        (if (seq virheet)
-          {:virheet virheet}
-          (jdbc/with-db-transaction [db db]
-            (doseq [rivi rivit]
-              (tallenna-kohteen-kustannukset! db user rivi))
-            {:tallennettu (count rivit)}))))))
+  (try+
+    (let [{:keys [rivit]} (parsi-tiemerkintakustannukset workbook)]
+      (if (empty? rivit)
+        {:virheet ["Tiedostosta ei löytynyt yhtään kohdetta."]}
+        (let [sallitut-idt (into #{} (map :id) (hae-kohteet db urakka-id vuosi))
+              virheet (validoi-rivit rivit sallitut-idt)]
+          (if (seq virheet)
+            {:virheet virheet}
+            (jdbc/with-db-transaction [db db]
+              (doseq [{:keys [id kustannukset]} rivit]
+                (apurit/tallenna-yllapitokohteen-kustannus! db user (assoc kustannukset :id id)))
+              {:tallennettu (count rivit)})))))
+    (catch [:type :validaatiovirhe] {:keys [virheet]}
+      {:virheet virheet})))

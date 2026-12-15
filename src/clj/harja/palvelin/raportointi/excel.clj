@@ -53,6 +53,16 @@
       :vain-arvo)))
 
 
+(defn lue-solu
+  "Lukee rivin solun arvon. Merkkijonot trimmataan ja tyhjä solu palautetaan nil-arvona."
+  [rivi sarake]
+  (when-let [solu (.getCell rivi (int sarake))]
+    (let [arvo (excel/read-cell solu)]
+      (if (string? arvo)
+        (let [arvo (str/trim arvo)]
+          (when-not (str/blank? arvo) arvo))
+        arvo))))
+
 (defn solu [rivi-nro sarake-nro]
   (.formatAsString (CellReference. rivi-nro sarake-nro)))
 
