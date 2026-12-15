@@ -175,7 +175,11 @@
        :valinnat (if
                    (seq aiheet-ja-tarkenteet) (into [nil] (map :aihe-id aiheet-ja-tarkenteet))
                    [])
-       :valinta-nayta #(or (palautevayla/hae-aihe aiheet-ja-tarkenteet %) "Ei rajoitusta")}
+       :valinta-nayta #(or (palautevayla/hae-aihe aiheet-ja-tarkenteet %) "Ei rajoitusta")
+       :aseta (fn [data aihe]
+                (-> data
+                  (assoc :aihe aihe)
+                  (assoc :tarkenne [])))}
       {:nimi :tarkenne
        :palstoja 2
        :rivi-luokka "grid-column-end-span-2"
@@ -486,7 +490,7 @@
         (or (nil? (:selite haku-ehdot)) (nil? (first (:selite haku-ehdot))))
         (str/blank? (:tunniste haku-ehdot))
         (str/blank? (:tr-numero haku-ehdot))
-        (str/blank? (:tarkenne haku-ehdot))
+        (empty? (:tarkenne haku-ehdot))
         (str/blank? (:aihe haku-ehdot))
         (= (:toimenpiteet-aloitettu-vakioaikavali haku-ehdot) (:toimenpiteet-aloitettu-vakioaikavali tiedot/oletus-valinnat))
         (= (:valitetty-urakkaan-vakioaikavali haku-ehdot) (:valitetty-urakkaan-vakioaikavali tiedot/oletus-valinnat))
