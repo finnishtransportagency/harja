@@ -111,3 +111,78 @@
     color: @harmaa7;
   }
 }
+
+.kayttoliittyma-inventaario {
+  max-width: 70rem;
+  padding: @valistys-8;
+
+  .kayttoliittyma-inventaario-otsikko {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: @valistys-4 @valistys-12;
+    margin-bottom: @valistys-8;
+
+    h2 { margin: 0; }
+  }
+
+  details {
+    border-bottom: 1px solid @white-darker;
+
+    &:first-of-type {
+      border-top: 1px solid @white-darker;
+    }
+
+    &[open] > summary::before {
+      transform: rotate(45deg);
+    }
+  }
+
+  summary {
+    display: flex;
+    align-items: center;
+    gap: @valistys-8;
+    padding: @valistys-6 @valistys-8;
+    color: @black-default;
+    cursor: pointer;
+    font-weight: 600;
+
+    &::before {
+      content: "";
+      flex: 0 0 .4rem;
+      height: .4rem;
+      border: solid @black-light;
+      border-width: 0 1px 1px 0;
+      transform: rotate(-45deg);
+    }
+
+    &::-webkit-details-marker { display: none; }
+    &:hover { background-color: @blue-lighter; }
+    &:focus-visible { outline: 2px solid @focus-color; }
+
+    .small-caption {
+      margin-inline-start: auto;
+      text-align: end;
+      font-weight: 400;
+    }
+  }
+
+  .kayttoliittyma-inventaario-lista {
+    margin: 0 0 @valistys-4;
+  }
+
+  .kayttoliittyma-inventaario-kohde {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: @valistys-8;
+    padding: 2px @valistys-8;
+    cursor: pointer;
+    overflow-wrap: anywhere;
+
+    &:hover { background-color: @blue-lighter; }
+  }
+
+  .kayttoliittyma-inventaario-tila {
+    margin-inline-start: @valistys-32;
+  }
+}
