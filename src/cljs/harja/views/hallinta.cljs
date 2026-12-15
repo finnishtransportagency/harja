@@ -2,6 +2,7 @@
   "Päätason sivu Hallinta, josta kaikkeen ylläpitötyöhön pääsee käsiksi."
   (:require [harja.ui.bootstrap :as bs]
             [harja.domain.oikeudet :as oikeudet]
+            [harja.domain.roolit :as roolit]
             [harja.tiedot.navigaatio :as nav]
             [harja.views.toimenpidekoodit :as tp]
             [harja.views.hallinta.indeksit :as i]
@@ -10,6 +11,7 @@
             [harja.views.hallinta.urakoiden-lyhytnimet :as lyhytnimet]
             [harja.views.hallinta.integraatiotilanne :as integraatiotilanne]
             [harja.views.hallinta.tyokalut.hairiot :as hairiot]
+            [harja.views.hallinta.tyokalut.kayttoliittyma-inventaario :as kayttoliittyma-inventaario]
             [harja.views.hallinta.valtakunnalliset-valitavoitteet :as valitavoitteet]
             [harja.views.hallinta.api-jarjestelmatunnukset :as api-jarjestelmatunnukset]
             [harja.views.vesivaylat.hallinta :as vu]
@@ -283,4 +285,9 @@
     :viestitestaus
     (when true
       ^{:key "viestitestaus"}
-      [viestinakyma/viestitestaus])]])
+      [viestinakyma/viestitestaus])
+
+    "UI-inventaario"
+    :kayttoliittyma-inventaario
+    (when (roolit/jvh? @istunto/kayttaja)
+      [kayttoliittyma-inventaario/kayttoliittyma-inventaario])]])

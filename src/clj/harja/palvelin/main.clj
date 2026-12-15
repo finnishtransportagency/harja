@@ -81,6 +81,7 @@
     [harja.palvelin.palvelut.hallinta.lupaukset-palvelu :as lupaukset-hallinta]
     [harja.palvelin.palvelut.hallinta.ajastukset-palvelu :as ajastukset-hallinta]
     [harja.palvelin.palvelut.hallinta.raporttityokalu-palvelu :as raporttityokalu-hallinta]
+    [harja.palvelin.palvelut.hallinta.kayttoliittyma-inventaario-palvelu :as kayttoliittyma-inventaario]
     [harja.palvelin.palvelut.hallinta.paallystysilmoitukset-hallinta-palvelu :as paallystysilmoitukset-hallinta]
     [harja.palvelin.palvelut.hallinta.tieosoitteet-palvelu :as tieosoitteet-hallinta]
     [harja.palvelin.palvelut.hallinta.rahavaraukset :as rahavaraukset-hallinta]
@@ -869,6 +870,11 @@
       :raporttityokalu-hallinta
       (component/using
         (raporttityokalu-hallinta/->RaporttityokaluHallinta)
+        [:http-palvelin :db])
+
+      :kayttoliittyma-inventaario
+      (component/using
+        (kayttoliittyma-inventaario/->KayttoliittymaInventaario)
         [:http-palvelin :db])
 
       :paallystysilmoitukset-hallinta
