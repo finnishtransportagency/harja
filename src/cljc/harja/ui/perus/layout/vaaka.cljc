@@ -1,14 +1,16 @@
 (ns harja.ui.perus.layout.vaaka
   (:require [harja.ui.perus.apurit :as apurit]
-            [harja.ui.perus.sanasto :as sanasto]))
+            [harja.ui.perus.sanasto :as sanasto]
+            [harja.ui.perus.sopimus :as sopimus]))
 
 (defn vaaka
   "Vaakasuuntainen asettelu, joka omistaa lasten välit, rivityksen ja tasaukset.
 
   Väli on nimetty tokeni `:pieni`, `:keski` tai `:suuri`."
   [{:keys [data-cy luokka vali rivita? tasaus ristitasaus]
-    :or {vali :keski rivita? false}} & lapset]
-  {:pre [(boolean? rivita?)]}
+    :or {vali :keski rivita? false}
+    :as asetukset} & lapset]
+  (sopimus/varmista! :vaaka asetukset)
   (into [:div {:class (apurit/luokat "ui-vaaka"
                         (sanasto/luokka :vali vali)
                         (when rivita? "ui-vaaka-rivita")

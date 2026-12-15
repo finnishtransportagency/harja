@@ -42,6 +42,21 @@
         (is (contains? laatikko :variantit))
         (is (empty? (clojure.set/intersection (:tilat laatikko) (:variantit laatikko))))))))
 
+(deftest virheet-tunnistaa-rikkinaiset-sopimusavaimet
+  (let [ok (rekisteri/hae :osio)
+        virheet (fn [asetus]
+                  (rekisteri/virheet rekisteri/ryhmat
+                    [(assoc-in ok [:asetukset :testi] (merge {:tyyppi :merkkijono :pakollinen? false} asetus))]))]
+    (testing "pakollinen-kun viittaa tuntemattomaan asetukseen"
+      (is (some #(str/includes? % "pakollinen-kun") (virheet {:pakollinen-kun :ei-ole}))))
+    (testing "ei-tyhja? sopii vain merkkijonolle"
+      (is (some #(str/includes? % "ei-tyhja?") (virheet {:tyyppi :boolean :ei-tyhja? true}))))
+    (testing "tuntematon sanasto"
+      (is (some #(str/includes? % "tuntematon sanasto") (virheet {:tyyppi :keyword :sanasto :ei-ole}))))
+    (testing "sisäkkäisen asetuksen virhe löytyy polulla"
+      (is (some #(str/includes? % ":testi.:sisainen")
+            (virheet {:tyyppi :map :avaimet {:sisainen {:tyyppi :boolean :ei-tyhja? true}}}))))))
+
 (deftest ryhmittele-jarjestaa-ryhmat-ja-jattaa-tyhjat-pois
   (let [ryhmat [{:id :a :nimi "A"} {:id :tyhja :nimi "Tyhjä"} {:id :b :nimi "B"}]
         komponentit [{:id :x :ryhma :b} {:id :y :ryhma :a} {:id :z :ryhma :b}]]

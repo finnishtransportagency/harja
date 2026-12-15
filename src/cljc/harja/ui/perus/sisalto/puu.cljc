@@ -1,6 +1,7 @@
 (ns harja.ui.perus.sisalto.puu
   (:require [clojure.string :as str]
-            [harja.ui.perus.apurit :as apurit]))
+            [harja.ui.perus.apurit :as apurit]
+            [harja.ui.perus.sopimus :as sopimus]))
 
 (defn- solmuvirheet [polku solmu]
   (cond
@@ -44,5 +45,7 @@
   ei-tyhjä merkkijono ja :lapset on valinnainen lista samassa muodossa. Hierarkia näytetään
   sisennyksellä. Komponentti ei aseta ulkomarginaalia."
   [{:keys [solmut] :as asetukset}]
-  {:pre [(empty? (puun-virheet solmut))]}
+  (sopimus/varmista! :puu asetukset)
+  (let [virheet (puun-virheet solmut)]
+    (assert (empty? virheet) (str/join "; " virheet)))
   (puun-lista solmut asetukset))

@@ -1,0 +1,91 @@
+(ns harja.ui.perus.sopimus-test
+  (:require [clojure.test :refer [deftest is testing]]
+            [harja.ui.perus.rekisteri :as rekisteri]
+            [harja.ui.perus.sanasto :as sanasto]
+            [harja.ui.perus.simulaattori :as simulaattori]
+            [harja.ui.perus.sopimus :as sopimus]))
+
+(defn- poikkeus [f]
+  (try (f) nil
+    (catch #?(:clj AssertionError :cljs js/Error) e e)))
+
+(deftest kelvolliset-asetukset-eivat-anna-virheita
+  (is (empty? (sopimus/virheet :osio {:id "osio" :otsikko "Otsikko"})))
+  (is (empty? (sopimus/virheet :kortti {:id "kortti"}))))
+
+(deftest tuntematon-komponentti-ilmoitetaan
+  (is (= ["Tuntematon komponentti: :ei-ole"] (sopimus/virheet :ei-ole {}))))
+
+(deftest tuntematon-asetus-ja-vaara-tyyppi-nimetaan-viestissa
+  (is (= ["osio: tuntematon asetus :ei-ole"]
+         (sopimus/virheet :osio {:id "o" :otsikko "O" :ei-ole 1})))
+  (is (= ["osio: asetus :id on väärän tyyppinen; odotettiin :merkkijono"]
+         (sopimus/virheet :osio {:id 42 :otsikko "O"}))))
+
+(deftest sanastoarvo-tarkistetaan-rekisterin-sanastosta
+  (is (= ["osio: asetus :vali sisältää tuntemattoman arvon :iso"]
+         (sopimus/virheet :osio {:id "o" :otsikko "O" :vali :iso})))
+  (is (= ["osio: asetus :otsikkotaso sisältää tuntemattoman arvon 7"]
+         (sopimus/virheet :osio {:id "o" :otsikko "O" :otsikkotaso 7}))))
+
+(deftest tyhja-merkkijono-hylataan-kun-kuvaus-vaatii-ei-tyhjan
+  (is (= ["osio: asetus :id ei saa olla tyhjä"]
+         (sopimus/virheet :osio {:id " " :otsikko "O"}))))
+
+(deftest pakollinen-asetus-puuttuu
+  (is (= ["osio: pakollinen asetus :id puuttuu"]
+         (sopimus/virheet :osio {:otsikko "O"}))))
+
+(deftest ehdollinen-pakollisuus-seuraa-toista-asetusta
+  (is (empty? (sopimus/virheet :kortti {:id "k" :avattava? false})))
+  (is (= ["kortti: pakollinen asetus :auki? puuttuu, kun :avattava? on tosi"
+          "kortti: pakollinen asetus :otsikko puuttuu, kun :avattava? on tosi"
+          "kortti: pakollinen asetus :vaihda-fn puuttuu, kun :avattava? on tosi"]
+         (sopimus/virheet :kortti {:id "k" :avattava? true}))))
+
+(deftest sisakkaiset-asetukset-tarkistetaan-polulla
+  (is (= ["kortti: tuntematon asetus :merkki.variantti"]
+         (sopimus/virheet :kortti {:id "k" :merkki {:teksti "T" :variantti :x}})))
+  (is (= ["kortti: pakollinen asetus :merkki.teksti puuttuu"]
+         (sopimus/virheet :kortti {:id "k" :merkki {}})))
+  (is (= ["tietolista: asetus :rivit[1].sisennys sisältää tuntemattoman arvon :iso"]
+         (sopimus/virheet :tietolista {:rivit [{:otsikko "A" :arvo 1}
+                                               {:otsikko "B" :arvo 2 :sisennys :iso}]}))))
+
+(deftest valinnainen-nil-vastaa-puuttuvaa-vain-sallituille-tyypeille
+  (is (empty? (sopimus/virheet :osio {:id "o" :otsikko "O" :luokka nil})))
+  (is (seq (sopimus/virheet :osio {:id "o" :otsikko "O" :vali nil})))
+  (is (seq (sopimus/virheet :osio {:id "o" :otsikko "O" :otsikkotaso nil}))))
+
+(deftest varmista-heittaa-assert-virheen-viestilla
+  (is (nil? (poikkeus #(sopimus/varmista! :osio {:id "o" :otsikko "O"}))))
+  (let [virhe (poikkeus #(sopimus/varmista! :osio {:otsikko "O" :ei-ole 1}))]
+    (is (some? virhe))
+    (is (re-find #"tuntematon asetus :ei-ole" (str virhe)))
+    (is (re-find #"pakollinen asetus :id puuttuu" (str virhe)))))
+
+(deftest konteksti-mukauttaa-suojauksen-ja-pakollisuuden
+  (let [kuvaukset {:id {:tyyppi :merkkijono :pakollinen? true}
+                   :teksti {:tyyppi :merkkijono :pakollinen? true}}
+        konteksti {:suojatut #{:id}}]
+    (is (= ["x: suojattu asetus :id ei ole sallittu"]
+           (sopimus/asetusvirheet "x" kuvaukset {:id "a" :teksti "t"} konteksti)))
+    (is (= ["x: pakollinen asetus :teksti puuttuu"]
+           (sopimus/asetusvirheet "x" kuvaukset {} konteksti)))
+    (is (empty? (sopimus/asetusvirheet "x" kuvaukset {:teksti "t"}
+                  (assoc konteksti :ohita-pakollinen? (constantly true)))))))
+
+(deftest simulaattori-hyvaksyy-jokaisen-sanastoarvon
+  (testing "sanastoon sidotun asetuksen arvot johdetaan sanastosta, joten simulaattori ei voi ajautua erilleen"
+    (doseq [{:keys [id asetukset]} rekisteri/komponentit
+            [avain {sanasto-id :sanasto}] asetukset
+            :when sanasto-id
+            arvo (get-in sanasto/sanastot [sanasto-id :arvot])
+            :let [komponentin-virheet
+                  (sopimus/virheet id (assoc {} avain arvo))]]
+      (is (not-any? #(re-find (re-pattern (str "asetus " avain " sisältää tuntemattoman")) %)
+            komponentin-virheet)
+        (str id " " avain " " arvo))
+      (is (not-any? #(re-find (re-pattern (str "asetus " avain " sisältää tuntemattoman")) %)
+            (simulaattori/virheet [{:komponentti id :asetukset {avain arvo}}]))
+        (str "simulaattori " id " " avain " " arvo)))))

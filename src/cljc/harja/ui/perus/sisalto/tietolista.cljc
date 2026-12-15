@@ -1,24 +1,14 @@
 (ns harja.ui.perus.sisalto.tietolista
   (:require [harja.ui.perus.apurit :as apurit]
-            [harja.ui.perus.sanasto :as sanasto]))
+            [harja.ui.perus.sanasto :as sanasto]
+            [harja.ui.perus.sopimus :as sopimus]))
 
 (defn tietolista
   "Semanttinen otsikko-arvo-lista. Vain nil-arvoiset rivit jätetään pois."
   [{:keys [rivit data-cy luokka otsikkoleveys tiivis? viivat?]
     :or {otsikkoleveys :keski tiivis? false viivat? true}
     :as asetukset}]
-  {:pre [(vector? rivit)
-         (every? #(and (map? %)
-                    (contains? % :otsikko)
-                    (some? (:otsikko %))
-                    (contains? % :arvo)
-                    (or (nil? (:sisennys %))
-                        (sanasto/arvo? :vali (:sisennys %)))
-                    (boolean? (:korostettu? % false)))
-           rivit)
-         (sanasto/arvo? :tietolista-otsikkoleveys otsikkoleveys)
-         (boolean? tiivis?)
-         (boolean? viivat?)]}
+  (sopimus/varmista! :tietolista asetukset)
   (into [:dl {:class (apurit/luokat "ui-tietolista"
                        (sanasto/luokat {:otsikkoleveys :tietolista-otsikkoleveys
                                         :arvojen-tasaus :tekstintasaus}

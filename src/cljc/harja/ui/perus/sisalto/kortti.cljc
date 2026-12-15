@@ -1,11 +1,8 @@
 (ns harja.ui.perus.sisalto.kortti
-  (:require [clojure.string :as str]
-            [harja.ui.perus.apurit :as apurit]
+  (:require [harja.ui.perus.apurit :as apurit]
             [harja.ui.perus.sanasto :as sanasto]
-            [harja.ui.perus.sisalto.merkki :as merkki]))
-
-(def ^:private kortti-merkki-avaimet #{:teksti :savy :muoto})
-(def ^:private kortti-merkki-sijainnit #{:oikealle :otsikon-jalkeen})
+            [harja.ui.perus.sisalto.merkki :as merkki]
+            [harja.ui.perus.sopimus :as sopimus]))
 
 (defn kortti
   "Kokoava sisältöalue otsakkeelle, sisällölle, valinnaiselle toiminnolle ja alatunnisteelle.
@@ -21,20 +18,7 @@
          avattava? false
          reuna :ei
          merkki-sijainti :oikealle} :as asetukset} & sisalto]
-  {:pre [(and (string? id) (not (str/blank? id)))
-         (and (integer? otsikkotaso) (<= 1 otsikkotaso 6))
-         (sanasto/arvo? :sisennys sisennys)
-         (sanasto/arvo? :vali vali)
-         (boolean? avattava?)
-         (kortti-merkki-sijainnit merkki-sijainti)
-         (or (nil? merkki-asetukset)
-             (and (map? merkki-asetukset)
-                  (every? kortti-merkki-avaimet (keys merkki-asetukset))
-                  (string? (:teksti merkki-asetukset))))
-         (or (not avattava?)
-             (and (some? otsikko)
-                  (boolean? auki?)
-                  (fn? vaihda-fn)))]}
+  (sopimus/varmista! :kortti asetukset)
   (let [otsikko-id (when otsikko (str id "-otsikko"))
         otsikkotagi (keyword (str "h" otsikkotaso))
         avauspainike-id (when avattava? (str id "-avauspainike"))

@@ -43,7 +43,9 @@
               :asetukset {:otsikko "Urakkatyyppi"
                           :data-cy "urakkatyyppi"}
               :lapset [{:komponentti :livi-pudotusvalikko
-                        :asetukset asetukset}]}]}])
+                        :asetukset (merge {:otsikko "Urakkatyyppi"
+                                           :valinnat [{:arvo :hoito :nimi "Hoito"}]}
+                                     asetukset)}]}]}])
 
 (deftest tuntematon-asetus-hylataan
   (is (= ["livi-pudotusvalikko: tuntematon asetus :ei-ole"]
@@ -268,8 +270,8 @@
              :asetukset {:otsikko "Otsikko"}}]))))
 
 (deftest kortti-hylkaa-virheellisen-tokenin
-  (is (= ["kortti: :data-cy pitää olla ei-tyhjä merkkijono"
-          "kortti: :otsikkotaso pitää olla kokonaisluku 1–6"
+  (is (= ["kortti: asetus :data-cy ei saa olla tyhjä"
+          "kortti: asetus :otsikkotaso sisältää tuntemattoman arvon 7"
           "kortti: asetus :sisennys sisältää tuntemattoman arvon :iso"]
          (simulaattori/virheet
            [{:komponentti :kortti
@@ -278,23 +280,23 @@
                          :otsikkotaso 7}}]))))
 
 (deftest avattava-kortti-vaatii-kontrolloidun-tilan-ja-otsikon
-  (is (= ["kortti: avattavalla kortilla pitää olla :otsikko"
-          "kortti: avattavalla kortilla pitää olla :auki?"]
+  (is (= ["kortti: pakollinen asetus :auki? puuttuu, kun :avattava? on tosi"
+          "kortti: pakollinen asetus :otsikko puuttuu, kun :avattava? on tosi"]
          (simulaattori/virheet
            [{:komponentti :kortti
              :asetukset {:data-cy "paatos"
                          :avattava? true}}]))))
 
 (deftest merkki-hylkaa-tuntemattoman-savyn
-  (is (= ["merkki: pakollinen asetus :data-cy puuttuu"
-          "merkki: asetus :savy sisältää tuntemattoman arvon :tuntematon"]
+  (is (= ["merkki: asetus :savy sisältää tuntemattoman arvon :tuntematon"
+          "merkki: pakollinen asetus :data-cy puuttuu"]
          (simulaattori/virheet
            [{:komponentti :merkki
              :asetukset {:teksti "Avoin"
                          :savy :tuntematon}}]))))
 
 (deftest kortti-hylkaa-tuntemattoman-merkin-asetuksen
-  (is (= ["kortti: :merkki sisältää tuntemattoman asetuksen :variantti"]
+  (is (= ["kortti: tuntematon asetus :merkki.variantti"]
          (simulaattori/virheet
            [{:komponentti :kortti
              :asetukset {:data-cy "paatos"
@@ -303,7 +305,7 @@
                                   :variantti :pilla}}}]))))
 
 (deftest kortti-hylkaa-tuntemattoman-merkin-muodon-ja-sijainnin
-  (is (= ["kortti: :merkki-muoto sisältää tuntemattoman arvon :neliö"
+  (is (= ["kortti: asetus :merkki.muoto sisältää tuntemattoman arvon :neliö"
           "kortti: asetus :merkki-sijainti sisältää tuntemattoman arvon :satunnainen"]
          (simulaattori/virheet
            [{:komponentti :kortti
@@ -360,7 +362,7 @@
              (simulaattori/virheet puu))))))
 
 (deftest tietolista-hylkaa-virheellisen-rivin
-  (is (= ["tietolista: rivi 2 ei ole {:otsikko ... :arvo ...}-kartta"]
+  (is (= ["tietolista: asetus :rivit[1] on väärän tyyppinen; odotettiin :map"]
          (simulaattori/virheet
            [{:komponentti :tietolista
              :asetukset {:rivit [{:otsikko "Nimi" :arvo "Urakka"}
@@ -388,8 +390,8 @@
                          :viivat? 1}}]))))
 
 (deftest tietolista-hylkaa-virheelliset-summariviasetukset
-  (is (= ["tietolista: rivi 1 :sisennys sisältää tuntemattoman arvon :massive"
-          "tietolista: rivi 1 :korostettu? pitää olla boolean"]
+  (is (= ["tietolista: asetus :rivit[0].korostettu? on väärän tyyppinen; odotettiin :boolean"
+          "tietolista: asetus :rivit[0].sisennys sisältää tuntemattoman arvon :massive"]
          (simulaattori/virheet
            [{:komponentti :tietolista
              :asetukset {:rivit [{:otsikko "Rivi"
@@ -438,11 +440,15 @@
                          :lapset lapset}]}])))))
 
 (deftest kenttaryhma-vaatii-vakaan-data-cy-tunnisteen
-  (is (= ["kenttaryhma: simulaattorissa vaaditaan :data-cy elementti-id:n muodostamiseen"]
-         (simulaattori/virheet
-           [{:komponentti :lomake
-             :lapset [{:komponentti :kenttaryhma
-                       :lapset [{:komponentti :tekstikentta}]}]}]))))
+  (doseq [data-cy [{} {:data-cy ""}]]
+    (is (= [(if (contains? data-cy :data-cy)
+              "kenttaryhma: asetus :data-cy ei saa olla tyhjä"
+              "kenttaryhma: pakollinen asetus :data-cy puuttuu")]
+           (simulaattori/virheet
+             [{:komponentti :lomake
+               :lapset [{:komponentti :kenttaryhma
+                         :asetukset (merge {:otsikko "Kenttä"} data-cy)
+                         :lapset [{:komponentti :tekstikentta}]}]}])))))
 
 (defn- perusgrid-sarakkeella [sarake]
   [{:komponentti :perusgrid

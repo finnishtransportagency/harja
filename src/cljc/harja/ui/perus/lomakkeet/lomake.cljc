@@ -1,14 +1,14 @@
 (ns harja.ui.perus.lomakkeet.lomake
-  (:require [clojure.string :as str]
-            [harja.ui.perus.apurit :as apurit]
-            [harja.ui.perus.sanasto :as sanasto]))
+  (:require [harja.ui.perus.apurit :as apurit]
+            [harja.ui.perus.sanasto :as sanasto]
+            [harja.ui.perus.sopimus :as sopimus]))
 
 (defn lomake
   "Kokoaa rekisteröidyt lomakelapset lomakkeeksi ja delegoi submitin käyttöpaikalle."
   [{:keys [id otsikko submit-fn data-cy luokka vali]
-    :or {vali :keski}} & lapset]
-  {:pre [(and (string? id) (not (str/blank? id)))
-         (fn? submit-fn)]}
+    :or {vali :keski}
+    :as asetukset} & lapset]
+  (sopimus/varmista! :lomake asetukset)
   (let [otsikko-id (when otsikko (str id "-otsikko"))
         alku [:form {:id id
                      :class (apurit/luokat "ui-lomake" (sanasto/luokka :vali vali) luokka)

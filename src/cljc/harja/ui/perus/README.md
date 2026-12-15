@@ -74,6 +74,18 @@ ja `harja.ui.perus` on niiden yhteinen facade. Älä sekoita sitä
 `harja.ui.komponentti`-nimiavaruuteen (komponentin elinkaari, `komp/luo`), jota
 käyttää yli 160 tiedostoa ja joka ei muutu tässä.
 
+## Asetussopimus
+
+Rekisterin `:asetukset` on ajettava totuuslähde. `sopimus.cljc` validoi sen
+perusteella sekä komponenttien sisääntulon (`sopimus/varmista!`) että
+simulaattorin EDN-puun, joten sama asetus ei ole kuvattu kahdessa paikassa.
+Sopimusavaimet (`:tyyppi`, `:pakollinen?`, `:pakollinen-kun`, `:ei-tyhja?`,
+`:sanasto`, `:avaimet`, `:alkio`) on kuvattu `rekisteri.cljc`:n ns-docstringissä.
+`komponenttisopimus_test.clj` varmistaa, että jokainen rekisterin sallittu arvo
+renderöityy ja että rekisterin ulkopuolinen tai väärätyyppinen asetus
+hylätään. Uusi asetus lisätään ensin rekisteriin; komponentin `:or`-oletus
+pidetään rekisterin `:oletus`-arvon mukaisena (tätä ei vielä testata).
+
 ## v1:n takuu
 
 v1 takaa rekisteröidyn API:n, DOM-ankkurit, tarkastelukortin ja validointipolun
@@ -89,7 +101,7 @@ Muutos hyväksytään, kun:
 - public API ja vastuunjako näkyvät rekisterissä ja tarkastelusivulla
 - domain-tila pysyy näkymässä
 - normaali- ja olennaiset rajatilat sekä saavutettavuusankkurit on validoitu
-- rakennetestit, editoridiagnostiikka ja tarvittava selainpassi ovat vihreitä
+- rakennetestit (mukaan lukien `komponenttisopimus_test.clj`), editoridiagnostiikka ja tarvittava selainpassi ovat vihreitä
 - uusi käyttöpaikka ei lisää suoraa Bootstrap-markupia.
 
 ## Rajauksen ulkopuolella

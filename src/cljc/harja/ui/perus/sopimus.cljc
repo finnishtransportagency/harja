@@ -1,0 +1,155 @@
+(ns harja.ui.perus.sopimus
+  "Komponentin asetussopimuksen ajaminen rekisterin `:asetukset`-datasta.
+
+  Rekisteri on komponentin API:n ainoa kuvaus. Komponentit kutsuvat `varmista!`:a ja simulaattori
+  `asetusvirheet`:ia, joten asetuksen tyyppi, sallitut arvot, pakollisuus ja tuntemattomat avaimet
+  tarkistetaan kaikkialla samalla tavalla eikä niitä kopioida `:pre`-ehtoihin tai simulaattoriin.
+
+  Asetuksen kuvauksessa (`:asetukset`-kartan arvo) tarkistuksia ohjaavat avaimet:
+  - `:tyyppi`: ks. `harja.ui.perus.rekisteri/asetustyypit`. `:hiccup`, `:atomi` ja `:muu` hyväksyvät
+    minkä tahansa arvon.
+  - `:pakollinen?`: arvo pitää antaa. `:muu`-tyypillä riittää, että avain on olemassa.
+  - `:pakollinen-kun`: toisen asetuksen avain. Asetus on pakollinen, kun sen arvo on tosi.
+  - `:arvot` tai `:sanasto`: sallittujen arvojen joukko, suoraan tai sanaston kautta.
+  - `:ei-tyhja?`: merkkijono ei saa olla tyhjä tai pelkkää tyhjää.
+  - `:avaimet`: `:map`-tyypin sisäiset asetukset samassa muodossa. Muut avaimet hylätään.
+  - `:alkio`: `:vektori`-tyypin jokaisen alkion kuvaus.
+
+  Valinnainen asetus, jonka arvo on nil, vastaa annettua mutta puuttuvaa asetusta, kun tyyppi on
+  `:merkkijono`, `:funktio`, `:hiccup`, `:map`, `:vektori`, `:atomi` tai `:muu`. Enum-, boolean- ja
+  numeroasetuksessa nil hylätään, koska komponentin `:or`-oletus ei korvaa eksplisiittistä nil:iä.
+
+  Rekursiiviset rakenteet (esim. `puu`) eivät sovi tähän kuvaukseen. Ne säilyttävät oman
+  tarkistuksensa komponentissa."
+  (:require [clojure.string :as str]
+            [harja.ui.perus.rekisteri :as rekisteri]
+            [harja.ui.perus.sanasto :as sanasto]))
+
+(def ^:private tyyppitarkistukset
+  {:merkkijono string?
+   :numero number?
+   :boolean boolean?
+   :keyword keyword?
+   :map map?
+   :vektori vector?
+   :funktio fn?})
+
+(def ^:private nil-sallivat-tyypit
+  #{:merkkijono :funktio :hiccup :map :vektori :atomi :muu})
+
+(def ^:private kuvaukset-id-mukaan
+  (into {} (map (juxt :id identity)) rekisteri/komponentit))
+
+(defn- polku-teksti
+  "Asetuksen polku luettavassa muodossa, esim. `:rivit[0].sisennys`."
+  [polku]
+  (reduce (fn [teksti osa]
+            (cond
+              (number? osa) (str teksti "[" osa "]")
+              (str/blank? teksti) (str osa)
+              :else (str teksti "." (name osa))))
+    ""
+    polku))
+
+(defn- sallitut-arvot [{:keys [arvot] sanasto-id :sanasto}]
+  (or arvot (get-in sanasto/sanastot [sanasto-id :arvot])))
+
+(defn- jarjesta [kartta]
+  (sort-by (comp str key) kartta))
+
+(declare ^:private asetusten-virheet)
+
+(defn- arvon-virheet [nimi polku {:keys [tyyppi ei-tyhja? avaimet alkio] :as kuvaus} arvo konteksti]
+  (let [teksti (polku-teksti polku)
+        tarkista (when-not (contains? (:ohita-tyypit konteksti) tyyppi)
+                   (get tyyppitarkistukset tyyppi))
+        sallitut (sallitut-arvot kuvaus)
+        ohita-arvo? (:ohita-arvo? konteksti)]
+    (cond
+      (and (nil? arvo) (contains? nil-sallivat-tyypit tyyppi)) []
+      (and ohita-arvo? (ohita-arvo? arvo)) []
+      (and tarkista (not (tarkista arvo)))
+      [(str nimi ": asetus " teksti " on väärän tyyppinen; odotettiin " tyyppi)]
+      (and (set? sallitut) (not (contains? sallitut arvo)))
+      [(str nimi ": asetus " teksti " sisältää tuntemattoman arvon " (pr-str arvo))]
+      (and ei-tyhja? (string? arvo) (str/blank? arvo))
+      [(str nimi ": asetus " teksti " ei saa olla tyhjä")]
+      (and avaimet (map? arvo))
+      (asetusten-virheet nimi polku avaimet arvo konteksti)
+      (and alkio (vector? arvo))
+      (into []
+        (mapcat (fn [indeksi alkion-arvo]
+                  (arvon-virheet nimi (conj polku indeksi) alkio alkion-arvo konteksti))
+          (range)
+          arvo))
+      :else [])))
+
+(defn- annettu? [{:keys [tyyppi]} kartta avain]
+  (if (= :muu tyyppi)
+    (contains? kartta avain)
+    (some? (get kartta avain))))
+
+(defn- puuttuvan-virhe [nimi polku avain kuvaus kartta]
+  (let [teksti (polku-teksti (conj polku avain))
+        ehto (:pakollinen-kun kuvaus)]
+    (cond
+      (annettu? kuvaus kartta avain) nil
+      (:pakollinen? kuvaus) (str nimi ": pakollinen asetus " teksti " puuttuu")
+      (and ehto (get kartta ehto))
+      (str nimi ": pakollinen asetus " teksti " puuttuu, kun " (polku-teksti (conj polku ehto)) " on tosi"))))
+
+(defn- asetusten-virheet [nimi polku kuvaukset kartta konteksti]
+  (let [ylin? (empty? polku)
+        suojatut (when ylin? (:suojatut konteksti))
+        ohita-pakollinen? (when ylin?
+                            (fn [avain kuvaus]
+                              (or (contains? suojatut avain)
+                                (when-let [ohita? (:ohita-pakollinen? konteksti)]
+                                  (ohita? avain kuvaus)))))
+        kartta (or kartta {})]
+    (into []
+      (concat
+        (mapcat (fn [[avain arvo]]
+                  (let [kuvaus (get kuvaukset avain)
+                        avaimen-polku (conj polku avain)]
+                    (cond
+                      (contains? suojatut avain)
+                      [(str nimi ": suojattu asetus " (polku-teksti avaimen-polku) " ei ole sallittu")]
+                      (nil? kuvaus)
+                      [(str nimi ": tuntematon asetus " (polku-teksti avaimen-polku))]
+                      :else
+                      (arvon-virheet nimi avaimen-polku kuvaus arvo konteksti))))
+          (jarjesta kartta))
+        (keep (fn [[avain kuvaus]]
+                (when-not (and ohita-pakollinen? (ohita-pakollinen? avain kuvaus))
+                  (puuttuvan-virhe nimi polku avain kuvaus kartta)))
+          (jarjesta kuvaukset))))))
+
+(defn asetusvirheet
+  "Palauttaa asetuskartan virheet annettua asetuskuvausta vasten, tyhjä vektori jos kartta on kelvollinen.
+
+  `kuvaukset` on rekisterin `:asetukset`-muotoinen kartta ja `nimi` virheviestin etuliite. Valinnainen
+  `konteksti` mukauttaa tarkistusta, kun asetukset eivät tule suoraan komponentin kutsujalta:
+  - `:suojatut`: asetusavaimet, joita syöte ei saa asettaa. Niitä ei myöskään vaadita.
+  - `:ohita-tyypit`: asetustyypit, joiden arvon tyyppiä ei tarkisteta.
+  - `:ohita-pakollinen?`: `(fn [avain kuvaus])`, joka palauttaa tosi, kun puuttuvaa ylimmän tason
+    asetusta ei vaadita.
+  - `:ohita-arvo?`: `(fn [arvo])`, joka palauttaa tosi, kun arvon tarkistus tehdään muualla."
+  ([nimi kuvaukset asetukset]
+   (asetusvirheet nimi kuvaukset asetukset nil))
+  ([nimi kuvaukset asetukset konteksti]
+   (asetusten-virheet nimi [] kuvaukset asetukset konteksti)))
+
+(defn virheet
+  "Komponentin `id` kutsun asetusten virheet rekisterin `:asetukset`-kuvausta vasten."
+  [id asetukset]
+  (if-let [kuvaus (get kuvaukset-id-mukaan id)]
+    (asetusvirheet (name id) (:asetukset kuvaus) asetukset)
+    [(str "Tuntematon komponentti: " id)]))
+
+(defn varmista!
+  "Heittää (assert) virheen, jos komponentin `id` asetukset rikkovat rekisterin sopimusta.
+  Virheviesti listaa kaikki virheet. Kutsutaan komponentin alussa kaikilla asetuksilla."
+  [id asetukset]
+  (let [lista (virheet id asetukset)]
+    (assert (empty? lista) (str/join "; " lista))))

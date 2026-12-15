@@ -40,6 +40,7 @@ Yleiset yhdistelmät: sivun runko `sailio` → `osio`, useita osioita `sailio` �
 | Shared-komponentit | `src/cljc/harja/ui/perus/<ryhma>/<komponentti>.cljc`; facade `src/cljc/harja/ui/perus.cljc` |
 | Jaettujen asetusarvojen sanasto | `src/cljc/harja/ui/perus/sanasto.cljc`, `dev-resources/less/komponentit/sanasto.less` |
 | Rekisteri (data, eheystarkistus, kenttien säännöt ns-docstringissä) | `src/cljc/harja/ui/perus/rekisteri.cljc`; tulostus `lein komponenttirekisteri` |
+| Asetusten validointimoottori (rekisteristä johdettu, komponentit ja simulaattori) | `src/cljc/harja/ui/perus/sopimus.cljc` |
 | Simulaattori (EDN-puun validointi) | `src/cljc/harja/ui/perus/simulaattori.cljc` |
 | Esimerkkisivut (EDN) ja niiden ohje | `src/cljc/harja/ui/perus/esimerkkisivut/*.edn`, `esimerkkisivut/README.md` |
 | Sopimus ja review-portti | `src/cljc/harja/ui/perus/README.md` |
@@ -171,8 +172,8 @@ Työjärjestys on pakollinen. Älä aloita toteutuksesta.
 2. **Lukitse API ja DOM-sopimus.** Argumentit ja oletukset, callbackit, roolit, fokus, `data-cy`-ankkurit, sallitut poikkeukset. Pidä API pienenä ja säilytä se ennallaan, jos komponentti on jo käytössä. Älä sido käyttöpaikkaa komponentin sisäiseen DOM-rakenteeseen tai CSS-luokkiin.
 3. **Lisää rekisterimerkintä** (`rekisteri.cljc`): `:id`, `:ryhma`, `:nimi`, `:kuvaus`, `:funktio`, `:asetukset`, `:slotit`, `:tilat`, `:sallitut-vanhemmat`, `:sanastot`, `:suositus`, `:korvaa`, `:bootstrap-tila`. Kun layout-komponentti saa uuden tyypillisen lapsen, lisää layout-komponentin id lapsen `:sallitut-vanhemmat`-joukkoon. Lisää `:sanastot`, kun public API käyttää jaettua arvosanastoa.
 4. **Lisää esikatselu tarkastelusivulle** ryhmän tiedostoon: `(register! :id {:esikatselu ... :renderoi ...})`. Jokainen id esiintyy `register!`-kutsussa täsmälleen kerran. Kortin pitää näyttää käyttötarkoitus, public API, normaalitila ja rajatilat, toteutustila sekä juuri- ja lapsiankkurit.
-5. **Kirjoita kapea regressiotesti ennen laajaa käyttöä** (`perus_test.cljc`): renderöinti, normaali- ja rajatilat, callbackit, saavutettavuusankkurit, vakaa `data-cy`, virheelliset tokenit (`{:pre ...}` heittää). Todenna, että testi epäonnistuu ilman muutosta.
-6. **Toteuta** komponentti ja LESS. Tyylit tulevat Väylä-tokeneista (`colors.less`, `typography.less`, `@ui-vali-*`), rem-yksiköillä.
+5. **Kirjoita kapea regressiotesti ennen laajaa käyttöä** (`perus_test.cljc`): renderöinti, normaali- ja rajatilat, callbackit, saavutettavuusankkurit, vakaa `data-cy`, virheelliset tokenit (`sopimus/varmista!` heittää). Todenna, että testi epäonnistuu ilman muutosta.
+6. **Toteuta** komponentti ja LESS. Komponentin alussa kutsutaan `(sopimus/varmista! :id asetukset)`; älä kirjoita asetuksille omia `:pre`-tarkistuksia, vaan kuvaa säännöt rekisterin `:asetukset`-kuvauksessa (`:tyyppi`, `:pakollinen?`, `:pakollinen-kun`, `:ei-tyhja?`, `:sanasto`). Tyylit tulevat Väylä-tokeneista (`colors.less`, `typography.less`, `@ui-vali-*`), rem-yksiköillä.
 7. **Validoi** (ks. alla).
 
 ### Nimeäminen ja API-sopimus
@@ -202,7 +203,7 @@ Aja pienin kattava joukko:
 ```
 lein komponenttirekisteri :id <id>        # rekisterin sisältö
 lein test :only harja.ui.perus.valit-test
-lein test harja.ui.perus-test harja.ui.perus.rekisteri-test harja.ui.perus.simulaattori-test harja.ui.perus.esimerkkisivut-test harja.ui.perus.bootstrap-luokat-test
+lein test harja.ui.perus-test harja.ui.perus.rekisteri-test harja.ui.perus.sopimus-test harja.ui.perus.komponenttisopimus-test harja.ui.perus.simulaattori-test harja.ui.perus.esimerkkisivut-test harja.ui.perus.bootstrap-luokat-test
 npm run build-css                          # kun LESS muuttui
 lein compile-dev                           # kun CLJS muuttui
 ```

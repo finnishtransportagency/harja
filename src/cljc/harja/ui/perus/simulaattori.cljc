@@ -5,7 +5,8 @@
   vanhempi-slot-suhteita. Se ei suorita agentin tuottamaa koodia."
   (:require [clojure.string :as str]
             [harja.ui.perus :as ui]
-            [harja.ui.perus.rekisteri :as rekisteri]))
+            [harja.ui.perus.rekisteri :as rekisteri]
+            [harja.ui.perus.sopimus :as sopimus]))
 
 (def sivutilat
   "Simulaattorin yhteiset sivutilat ja niiden esitys viestinä."
@@ -48,118 +49,41 @@
     (symbol? x) "symboli"
     (tagattu? x) "tagattu literaali"))
 
-(def ^:private asetustyyppitarkistukset
-  {:merkkijono string?
-   :numero number?
-   :boolean boolean?
-   :keyword keyword?
-   :map map?
-   :vektori vector?})
-
-(defn- asetusarvon-virhe [nimi avain arvo asetustieto]
-  (let [{:keys [tyyppi arvot]} asetustieto
-        tarkista (get asetustyyppitarkistukset tyyppi)]
-    (cond
-      (kielletty-tyyppi arvo) nil
-
-      (and tarkista (not (tarkista arvo)))
-      (str nimi ": asetus " avain " on väärän tyyppinen; odotettiin " tyyppi)
-
-      (and (set? arvot)
-           (or (nil? tarkista) (tarkista arvo))
-           (not (contains? arvot arvo)))
-      (str nimi ": asetus " avain " sisältää tuntemattoman arvon " (pr-str arvo)))))
-
-(defn- asetusvirheet [id kuvaus asetukset]
-  (let [nimi (name id)
-        asetustiedot (rekisteri/simulaattori-asetukset kuvaus)]
-    (for [[avain arvo] asetukset
-          virhe (concat
-                  (cond
-                    (contains? suojatut-asetukset avain)
-                    [(str nimi ": suojattu asetus " avain " ei ole sallittu")]
-
-                    (not (contains? asetustiedot avain))
-                    [(str nimi ": tuntematon asetus " avain)])
-                  (when-let [asetustieto (get asetustiedot avain)]
-                    (when-let [virhe (asetusarvon-virhe nimi avain arvo asetustieto)]
-                      [virhe]))
-                  (for [osa (tree-seq coll? seq arvo)
-                        :let [tyyppi (kielletty-tyyppi osa)]
-                        :when tyyppi]
-                    (str nimi ": asetus " avain " on " tyyppi ", ei sallittu")))]
-      virhe)))
-
 (def ^:private simulaattorin-omistamat-asetustyypit
   #{:funktio :atomi :hiccup})
 
-(defn- pakolliset-asetusvirheet [id kuvaus asetukset]
-  (when (and (map? asetukset)
-             (empty? (asetusvirheet id kuvaus asetukset)))
-    (for [[avain asetustieto] (rekisteri/simulaattori-asetukset kuvaus)
-          :when (:pakollinen? asetustieto)
-          :when (not (contains? suojatut-asetukset avain))
-          :when (not= :tyyppi avain)
-          :when (not (contains? simulaattorin-omistamat-asetustyypit (:tyyppi asetustieto)))
-          :when (not (contains? asetukset avain))]
-      (str (name id) ": pakollinen asetus " avain " puuttuu"))))
+(def ^:private tarkistettavat-ilman-asetuksia
+  "Komponentit, joiden pakolliset asetukset tarkistetaan myös silloin, kun solmulla ei ole :asetukset-avainta.
+  Muilla komponenteilla puuttuva :asetukset sallii rakennetestien kevyen, asetuksettoman solmun."
+  #{:kenttaryhma :kortti :merkki :tietolista})
 
-(defn- tietolistarivivirheet [id asetukset]
-  (mapcat
-    (fn [[indeksi rivi]]
-      (let [rivi-kunnossa? (and (map? rivi)
-                                (contains? rivi :otsikko)
-                                (some? (:otsikko rivi))
-                                (contains? rivi :arvo))]
-        (if-not rivi-kunnossa?
-          [(str (name id) ": rivi " (inc indeksi)
-                " ei ole {:otsikko ... :arvo ...}-kartta")]
-          (let [sisennys (:sisennys rivi)]
-            (cond-> []
-              (and sisennys
-                   (not (contains? #{:ei :pieni :keski :suuri} sisennys)))
-              (conj (str (name id) ": rivi " (inc indeksi)
-                         " :sisennys sisältää tuntemattoman arvon " (pr-str sisennys)))
+(defn- ohita-pakollinen?
+  "Simulaattori rakentaa funktiot, atomit ja hiccupin itse. Ehdollinen pakollisuus
+  (`:pakollinen-kun`) koskee silti syötettä, esim. avattavan kortin otsikkoa."
+  [avain {:keys [tyyppi pakollinen-kun]}]
+  (or (= :tyyppi avain)
+      (and (nil? pakollinen-kun)
+           (contains? simulaattorin-omistamat-asetustyypit tyyppi))))
 
-              (and (contains? rivi :korostettu?)
-                   (not (boolean? (:korostettu? rivi))))
-              (conj (str (name id) ": rivi " (inc indeksi)
-                         " :korostettu? pitää olla boolean")))))))
-    (map-indexed vector (get asetukset :rivit))))
-
-(defn- korttivirheet [id asetukset]
-  (let [otsikkotaso (:otsikkotaso asetukset 3)
-        data-cy (:data-cy asetukset)
-        avattava? (:avattava? asetukset false)
-        merkki-asetukset (:merkki asetukset)
-        {:keys [teksti savy muoto]} merkki-asetukset]
+(defn- asetusvirheet
+  "Asetusten tyyppi-, arvo- ja pakollisuussäännöt tulevat rekisteristä jaetun sopimuksen kautta.
+  Simulaattori lisää vain EDN-syötteen oman rajauksen: funktiot, symbolit ja tagatut literaalit
+  eivät ole sallittuja missään asetusarvon sisällä."
+  [id kuvaus asetukset]
+  (let [nimi (name id)]
     (concat
-      (when (and (map? asetukset)
-                 (contains? asetukset :data-cy)
-                 (or (not (string? data-cy))
-                     (str/blank? data-cy)))
-        [(str (name id) ": :data-cy pitää olla ei-tyhjä merkkijono")])
-      (when (or (not (integer? otsikkotaso))
-                (not (<= 1 otsikkotaso 6)))
-        [(str (name id) ": :otsikkotaso pitää olla kokonaisluku 1–6")])
-      (when (and avattava? (nil? (:otsikko asetukset)))
-        [(str (name id) ": avattavalla kortilla pitää olla :otsikko")])
-      (when (and avattava? (not (contains? asetukset :auki?)))
-        [(str (name id) ": avattavalla kortilla pitää olla :auki?")])
-      (when (and merkki-asetukset (not (string? teksti)))
-        [(str (name id) ": :merkki-tekstin pitää olla merkkijono")])
-      (when-let [tuntematon (first (remove #{:teksti :savy :muoto}
-                                     (keys merkki-asetukset)))]
-        [(str (name id) ": :merkki sisältää tuntemattoman asetuksen "
-              (pr-str tuntematon))])
-      (when (and savy (not (contains? (set [:ei :neutraali :info :varoitus :onnistui :virhe]) savy)))
-        [(str (name id) ": :merkki-savy sisältää tuntemattoman arvon " (pr-str savy))])
-      (when (and muoto (not (contains? #{:pilleri :tunniste} muoto)))
-        [(str (name id) ": :merkki-muoto sisältää tuntemattoman arvon " (pr-str muoto))]))))
-
-(defn- tietolistavirheet [id asetukset]
-  (when (vector? (:rivit asetukset))
-    (tietolistarivivirheet id asetukset)))
+      (sopimus/asetusvirheet nimi
+                             (rekisteri/simulaattori-asetukset kuvaus)
+                             asetukset
+                             {:suojatut suojatut-asetukset
+                              :ohita-pakollinen? ohita-pakollinen?
+                              :ohita-arvo? kielletty-tyyppi
+                              :ohita-tyypit #{:funktio}})
+      (for [[avain arvo] (sort-by (comp str key) asetukset)
+            osa (tree-seq coll? seq arvo)
+            :let [tyyppi (kielletty-tyyppi osa)]
+            :when tyyppi]
+        (str nimi ": asetus " avain " on " tyyppi ", ei sallittu")))))
 
 (defn- slottivirheet [id kuvaus lapset]
   (let [lapsimaara (count lapset)]
@@ -302,31 +226,17 @@
           [(str komponentti ": lapset ei ole lista")])
         (when (and kuvaus lapset-kunnossa?)
           (slottivirheet komponentti kuvaus lapset))
-        (when (and (= :kenttaryhma komponentti)
+        (when (and kuvaus
                    asetukset-kunnossa?
-                   (str/blank? (:data-cy asetukset)))
-          ["kenttaryhma: simulaattorissa vaaditaan :data-cy elementti-id:n muodostamiseen"])
-        (when (and (= :kortti komponentti) (nil? asetukset))
-          ["kortti: pakollinen asetus :data-cy puuttuu"])
-        (when (and (= :merkki komponentti)
-                   (or (nil? asetukset)
-                       (str/blank? (:data-cy asetukset))))
-          ["merkki: pakollinen asetus :data-cy puuttuu"])
-        (when (and (= :tietolista komponentti) (nil? asetukset))
-          ["tietolista: pakollinen asetus :rivit puuttuu"])
-        (when (and (= :kortti komponentti) (map? asetukset))
-          (korttivirheet komponentti asetukset))
-        (when (and kuvaus asetukset-kunnossa?)
-          (concat (asetusvirheet komponentti kuvaus asetukset)
-                  (pakolliset-asetusvirheet komponentti kuvaus asetukset)))
+                   (or (some? asetukset)
+                       (contains? tarkistettavat-ilman-asetuksia komponentti)))
+          (asetusvirheet komponentti kuvaus asetukset))
         (when (and (= :perusgrid komponentti) (map? asetukset))
           (concat (solutyyppivirheet komponentti asetukset)
                   (vetolaatikkovirheet komponentti asetukset)
                   (perusgrid-suodatinvirheet komponentti asetukset)
                   (rivityyppivirheet komponentti asetukset)
                   (sivutusvirheet komponentti asetukset)))
-        (when (and (= :tietolista komponentti) (map? asetukset))
-          (tietolistavirheet komponentti asetukset))
         (when (and (= :puu komponentti) (map? asetukset) (contains? asetukset :solmut))
           (ui/puun-virheet (:solmut asetukset)))))))
 

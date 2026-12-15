@@ -1,5 +1,6 @@
 (ns harja.ui.perus.palaute.tilaviesti
-  (:require [harja.ui.perus.apurit :as apurit]))
+  (:require [harja.ui.perus.apurit :as apurit]
+            [harja.ui.perus.sopimus :as sopimus]))
 
 (def tilaviestin-roolit
   "Tilaviestin tila -> ARIA-rooli. Vain virhe keskeyttää ruudunlukijan (alert)."
@@ -11,8 +12,8 @@
   "Lataus-, onnistumis- tai virhetila käyttöpaikan antamalla viestillä.
 
   Säiliö renderöidään aina, jotta ruudunlukija huomaa viestin muuttumisen. Tyhjä viesti ei näy."
-  [{:keys [tila viesti data-cy luokka]}]
-  {:pre [(contains? tilaviestin-roolit tila)]}
+  [{:keys [tila viesti data-cy luokka] :as asetukset}]
+  (sopimus/varmista! :tilaviesti asetukset)
   [:p {:class (apurit/luokat "ui-tilaviesti" (str "ui-tilaviesti-" (name tila)) luokka)
        :role (tilaviestin-roolit tila)
        :data-cy data-cy}
