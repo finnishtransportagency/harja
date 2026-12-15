@@ -1,7 +1,7 @@
-(ns harja.tyokalut.komponenttirekisteri-test
+(ns harja.tyokalut.design.komponentit-test
   (:require [clojure.test :refer [deftest is testing]]
             [clojure.walk :as walk]
-            [harja.tyokalut.komponenttirekisteri :as komponenttirekisteri]))
+            [harja.tyokalut.design.komponentit :as komponenttirekisteri]))
 
 (defn- funktio-loytyy? [arvo]
   (let [loydetty (atom false)]

@@ -1,7 +1,7 @@
 (ns harja.ui.perus.sisalto.tekstirooli
   (:require [harja.ui.perus.apurit :as apurit]
             [harja.ui.perus.sanasto :as sanasto]
-            [harja.ui.perus.sopimus :as sopimus]))
+            [harja.ui.perus.asetusvalidointi :as asetusvalidointi]))
 
 (def ^:private tekstiroolin-elementit {:kappale :p :rivi :span})
 
@@ -10,7 +10,7 @@
   [{:keys [teksti elementti data-cy luokka]
     :or {elementti :kappale}
     :as asetukset}]
-  (sopimus/varmista! :tekstirooli asetukset)
+  (asetusvalidointi/varmista! :tekstirooli asetukset)
   [(get tekstiroolin-elementit elementti)
    {:class (apurit/luokat "ui-tekstirooli"
               (sanasto/luokat {:tyyli :tekstityyli

@@ -1,4 +1,4 @@
-(ns harja.ui.perus.sopimus
+(ns harja.ui.perus.asetusvalidointi
   "Komponentin asetussopimuksen ajaminen rekisterin `:asetukset`-datasta.
 
   Rekisteri on komponentin API:n ainoa kuvaus. Komponentit kutsuvat `varmista!`:a ja simulaattori

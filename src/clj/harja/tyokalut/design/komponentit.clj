@@ -1,4 +1,4 @@
-(ns harja.tyokalut.komponenttirekisteri
+(ns harja.tyokalut.design.komponentit
   "Tulostaa UI-komponenttirekisterin EDN:nä ilman appia, tietokantaa tai selainta.
   Tulos on `{:komponentit [...] :esimerkit [...]}`. Komponentit sisältävät rekisterimerkinnän
   kaikki avaimet ja lisäksi `:ankkuri`; funktioarvot jätetään pois.

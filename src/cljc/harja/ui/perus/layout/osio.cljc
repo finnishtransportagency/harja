@@ -1,14 +1,14 @@
 (ns harja.ui.perus.layout.osio
   (:require [harja.ui.perus.apurit :as apurit]
             [harja.ui.perus.sanasto :as sanasto]
-            [harja.ui.perus.sopimus :as sopimus]))
+            [harja.ui.perus.asetusvalidointi :as asetusvalidointi]))
 
 (defn osio
   "Otsikollinen, semanttinen sisältöalue. Käyttöpaikka antaa vakaan id:n."
   [{:keys [id otsikko otsikkotaso vali data-cy luokka]
     :or {otsikkotaso 2 vali :keski}
     :as asetukset} & sisalto]
-  (sopimus/varmista! :osio asetukset)
+  (asetusvalidointi/varmista! :osio asetukset)
   (let [otsikko-id (str id "-otsikko")
         otsikkotagi (keyword (str "h" otsikkotaso))]
     [:section {:id id

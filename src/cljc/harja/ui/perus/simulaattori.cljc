@@ -6,7 +6,7 @@
   (:require [clojure.string :as str]
             [harja.ui.perus :as ui]
             [harja.ui.perus.rekisteri :as rekisteri]
-            [harja.ui.perus.sopimus :as sopimus]))
+            [harja.ui.perus.asetusvalidointi :as asetusvalidointi]))
 
 (def sivutilat
   "Simulaattorin yhteiset sivutilat ja niiden esitys viestinä."
@@ -72,13 +72,13 @@
   [id kuvaus asetukset]
   (let [nimi (name id)]
     (concat
-      (sopimus/asetusvirheet nimi
-                             (rekisteri/simulaattori-asetukset kuvaus)
-                             asetukset
-                             {:suojatut suojatut-asetukset
-                              :ohita-pakollinen? ohita-pakollinen?
-                              :ohita-arvo? kielletty-tyyppi
-                              :ohita-tyypit #{:funktio}})
+      (asetusvalidointi/asetusvirheet nimi
+        (rekisteri/simulaattori-asetukset kuvaus)
+        asetukset
+        {:suojatut suojatut-asetukset
+         :ohita-pakollinen? ohita-pakollinen?
+         :ohita-arvo? kielletty-tyyppi
+         :ohita-tyypit #{:funktio}})
       (for [[avain arvo] (sort-by (comp str key) asetukset)
             osa (tree-seq coll? seq arvo)
             :let [tyyppi (kielletty-tyyppi osa)]

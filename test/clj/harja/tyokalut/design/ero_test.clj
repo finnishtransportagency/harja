@@ -1,9 +1,9 @@
-(ns harja.tyokalut.design-dokumentti-test
+(ns harja.tyokalut.design.ero-test
   (:require [cheshire.core :as json]
             [clojure.java.io :as io]
             [clojure.test :refer [deftest is testing]]
-            [harja.tyokalut.design-dokumentti :as cli]
-            [harja.tyokalut.design-sopimus :as vienti]
+            [harja.tyokalut.design.ero :as cli]
+            [harja.tyokalut.design.katalogi :as vienti]
             [harja.ui.perus.design-sopimus :as ds]))
 
 (def kelvollinen
@@ -166,48 +166,3 @@
     (is (= "puuttuu" (:vertailupohja raportti)))
     (is (= "vertailupohja-puuttuu" (get-in raportti [:vertailurajoitteet 0 :koodi])))
     (is (= "/puu/0/asetukset/vali" (get-in raportti [:havainnot 0 :polku])))))
-
-(deftest validointi-kutsuu-samaa-validaattoria
-  (let [polku (valiaikainen-tiedosto kelvollinen)
-        vastaus (cli/suorita [(.getPath polku)] (constantly nil))]
-    (is (= 0 (:koodi vastaus)))
-    (is (= (:virheet (ds/tarkista kelvollinen)) (:virheet vastaus)))))
-
-(deftest virheet-tulostuvat-vakaassa-muodossa
-  (let [teksti (str "{\"formaattiversio\":\"1.0.0\",\"julkaisuversio\":\"0.2.0\",\"puu\":[{\"komponentti\":\"pino\",\"asetukset\":{\"vali\":\"10rem\"}}]}")
-        polku (valiaikainen-tiedosto teksti)
-        vastaus (cli/suorita [(.getPath polku)] (constantly nil))]
-    (is (= 1 (:koodi vastaus)))
-    (is (= (mapv (juxt :koodi :polku) (:virheet vastaus))
-           (mapv (juxt :koodi :polku) (:virheet (ds/tarkista teksti)))))
-    (is (re-find #"vapaa-mitta /puu/0/asetukset/vali" (:tuloste vastaus)))
-    (is (re-find #"Korjaus:" (:tuloste vastaus)))))
-
-(deftest validaattorin-virhekoodit-sailyvat-cli:ssa
-  (doseq [teksti ["{\"formaattiversio\":\"9.0.0\",\"puu\":[]}"
-                  "{\"formaattiversio\":\"1.0.0\",\"julkaisuversio\":\"0.2.0\",\"puu\":[{\"komponentti\":\"pino\",\"komponentti\":\"pino\"}]}"]]
-    (let [vastaus (cli/suorita ["-"] (constantly teksti))]
-      (is (= 1 (:koodi vastaus)))
-      (is (= (mapv (juxt :koodi :polku) (:virheet (ds/tarkista teksti)))
-             (mapv (juxt :koodi :polku) (:virheet vastaus)))))))
-
-(deftest kaytto-ja-tiedostovirheet-erotellaan
-  (let [puuttuva (cli/suorita ["/ei/olevaa/design.json"] (constantly nil))
-        tyhja (cli/suorita ["-"] (constantly ""))
-        liikaa (cli/suorita ["a" "b"] (constantly nil))]
-    (is (= 2 (:koodi puuttuva)))
-    (is (= 1 (:koodi tyhja)))
-    (is (= 2 (:koodi liikaa)))))
-
-(deftest syote-ei-kirjoita-tiedostoja
-  (let [polku (valiaikainen-tiedosto kelvollinen)
-        ennen (.lastModified polku)]
-    (cli/suorita [(.getPath polku)] (constantly nil))
-    (is (= ennen (.lastModified polku)))))
-
-(deftest liian-suuri-tiedosto-hylataan-ennen-validaattoria
-  (let [teksti (apply str (repeat (inc (:tavut ds/rajat)) "a"))
-        polku (valiaikainen-tiedosto teksti)
-        vastaus (cli/suorita [(.getPath polku)] (constantly nil))]
-    (is (= 1 (:koodi vastaus)))
-    (is (= :liian-suuri (:koodi (first (:virheet vastaus)))))))

@@ -2,7 +2,7 @@
   (:require [harja.ui.perus.apurit :as apurit]
             [harja.ui.perus.lomakkeet.apurit :as lomake-apurit]
             [harja.ui.perus.sanasto :as sanasto]
-            [harja.ui.perus.sopimus :as sopimus]))
+            [harja.ui.perus.asetusvalidointi :as asetusvalidointi]))
 
 (defn kenttaryhma
   "Ryhmittelee labelin, kentän sekä valinnaisen ohjeen ja virheen.
@@ -12,7 +12,7 @@
   yhdistyvät siihen. Arvo ei kuulu callback-sopimukseen: kenttä käyttää käyttöpaikan omaa arvoa
   tai callbackia."
   [{:keys [otsikko id ohje virhe pakollinen? data-cy luokka] :as asetukset} kentta]
-  (sopimus/varmista! :kenttaryhma asetukset)
+  (asetusvalidointi/varmista! :kenttaryhma asetukset)
   [:div {:class (apurit/luokat "ui-kenttaryhma"
                   (sanasto/luokat {:leveys :leveys} asetukset)
                   luokka)

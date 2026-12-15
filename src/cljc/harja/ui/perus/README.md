@@ -74,10 +74,18 @@ ja `harja.ui.perus` on niiden yhteinen facade. Älä sekoita sitä
 `harja.ui.komponentti`-nimiavaruuteen (komponentin elinkaari, `komp/luo`), jota
 käyttää yli 160 tiedostoa ja joka ei muutu tässä.
 
+## Käsitteet
+
+- **Design-sopimus**: design-dokumentin säännöt ja katalogi.
+- **Design-dokumentti**: designerin tai agentin tuottama JSON.
+- **Katalogi**: generoitu `katalogi.json`, jonka voi viedä komennolla `lein design katalogi`.
+- **Rekisteri**: komponenttien kanoninen data (`harja.ui.perus.rekisteri`).
+- **Asetusvalidointi**: komponentin ajonaikainen asetusten tarkistus rekisterin datasta.
+
 ## Asetussopimus
 
-Rekisterin `:asetukset` on ajettava totuuslähde. `sopimus.cljc` validoi sen
-perusteella sekä komponenttien sisääntulon (`sopimus/varmista!`) että
+Rekisterin `:asetukset` on ajettava totuuslähde. `asetusvalidointi.cljc` validoi sen
+perusteella sekä komponenttien sisääntulon (`asetusvalidointi/varmista!`) että
 simulaattorin EDN-puun, joten sama asetus ei ole kuvattu kahdessa paikassa.
 Sopimusavaimet (`:tyyppi`, `:pakollinen?`, `:pakollinen-kun`, `:ei-tyhja?`,
 `:sanasto`, `:avaimet`, `:alkio`) on kuvattu `rekisteri.cljc`:n ns-docstringissä.

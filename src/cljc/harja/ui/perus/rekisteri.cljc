@@ -25,7 +25,7 @@
     Ryhmä-id tai rooli ei kelpaa. Simulaattori hylkää muut yhdistelmät, joten kun layout-komponentti
     (`pino`, `suodatinrivi`, `toimintoryhma`, `panel`) saa uuden tyypillisen lapsen, lisää
     layout-komponentin id lapsen vanhempiin. `sallitut-lapset` johdetaan tästä eikä sitä ylläpidetä erikseen.
-  - Asetuksen kuvauksen sopimusavaimet (`harja.ui.perus.sopimus` ajaa ne komponenteissa ja
+  - Asetuksen kuvauksen sopimusavaimet (`harja.ui.perus.asetusvalidointi` ajaa ne komponenteissa ja
     simulaattorissa): `:tyyppi`, `:pakollinen?`, `:pakollinen-kun` (toisen asetuksen avain),
     `:arvot` tai `:sanasto`, `:ei-tyhja?`, `:avaimet` (map-asetuksen sisäiset asetukset) ja
     `:alkio` (vektorin alkion kuvaus). Komponentin API muuttuu siis vain tässä; sopimustesti

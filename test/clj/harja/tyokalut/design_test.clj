@@ -2,7 +2,8 @@
   (:require [cheshire.core :as json]
             [clojure.test :refer [deftest is testing]]
             [harja.tyokalut.design :as design]
-            [harja.tyokalut.design-sopimus :as design-sopimus]))
+            [harja.tyokalut.design.generoi :as generoi]
+            [harja.tyokalut.design.katalogi :as katalogi]))
 
 (def ^:private kelvollinen
   "{\"formaattiversio\":\"1.0.0\",\"julkaisuversio\":\"0.2.0\",\"puu\":[]}")
@@ -59,7 +60,7 @@
   (is (= 2 (:koodi (aja ["ero" "a" "b" "c"] (constantly kelvollinen))))))
 
 (deftest generoi-tarkista-vanhentuneella-tuotoksella-on-loydos
-  (with-redefs [design-sopimus/tuotokset (fn [] {"dev-resources/less/muuttujat/tokenit-generoitu.less" "vanha"})]
+  (with-redefs [generoi/tuotokset (fn [] {"dev-resources/less/muuttujat/tokenit-generoitu.less" "vanha"})]
     (let [{:keys [koodi stdout stderr]} (aja ["generoi" "--tarkista"] (constantly nil))]
       (is (= 1 koodi))
       (is (= "" stdout))
@@ -72,8 +73,8 @@
 
 (deftest generoi-kirjoittaa-ja-viesti-menee-stderriin
   (let [kirjoitetut (atom nil)]
-    (with-redefs [design-sopimus/kirjoita! (fn [tuotokset] (reset! kirjoitetut tuotokset) ["x"])
-                  design-sopimus/tuotokset (fn [] {"x" "y"})]
+    (with-redefs [generoi/kirjoita! (fn [tuotokset] (reset! kirjoitetut tuotokset) ["x"])
+                  generoi/tuotokset (fn [] {"x" "y"})]
       (let [{:keys [koodi stdout stderr]} (aja ["generoi"] (constantly nil))]
         (is (= 0 koodi))
         (is (= {"x" "y"} @kirjoitetut))
@@ -86,7 +87,7 @@
 (deftest katalogi-kirjoittaa-stdoutiin-katalogin-jsonin
   (let [{:keys [koodi stdout stderr]} (aja ["katalogi"] (constantly nil))]
     (is (= 0 koodi))
-    (is (= (slurp design-sopimus/katalogi-polku) stdout))
+    (is (= (slurp katalogi/katalogi-polku) stdout))
     (is (map? (json/parse-string stdout)))
     (is (= "" stderr))))
 
@@ -116,7 +117,7 @@
     (is (re-find #"ei-ole" stderr))))
 
 (deftest tuotosten-lukuvirhe-on-loydos-eikä-kaadu
-  (with-redefs [design-sopimus/tuotokset (fn [] (throw (ex-info "rikki" {})))]
+  (with-redefs [generoi/tuotokset (fn [] (throw (ex-info "rikki" {})))]
     (let [{:keys [koodi stdout]} (aja ["generoi" "--tarkista"] (constantly nil))]
       (is (= 1 koodi))
       (is (= "" stdout)))))

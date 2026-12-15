@@ -1,4 +1,4 @@
-(ns harja.tyokalut.design-sopimus-test
+(ns harja.tyokalut.design.generoi-test
   (:require [cheshire.core :as json]
             [clojure.java.io :as io]
             [harja.ui.perus.sanasto]
@@ -6,7 +6,7 @@
             [clojure.java.shell :as sh]
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
-            [harja.tyokalut.design-sopimus :as design-sopimus]
+            [harja.tyokalut.design.generoi :as design-sopimus]
             [harja.ui.perus.design-sopimus :as ds])
   (:import (com.fasterxml.jackson.core JsonFactory JsonParser$Feature)))
 
@@ -52,50 +52,9 @@
     (is (= [katalogi] (design-sopimus/vanhentuneet tuotokset)))
     (is (= 1 (:koodi (design-sopimus/suorita "tarkista" tuotokset))))))
 
-(deftest export-on-deterministinen-ja-kirjoittaa-valittuun-tiedostoon
-  (let [tuotokset (design-sopimus/tuotokset)
-        ensimmainen (design-sopimus/suorita "export" tuotokset)
-        toinen (design-sopimus/suorita "export" tuotokset)
-        polku (tmp-polku)]
-    (is (= 0 (:koodi ensimmainen)))
-    (is (= (:viesti ensimmainen) (:viesti toinen) (get tuotokset design-sopimus/katalogi-polku)))
-    (is (= 0 (:koodi (design-sopimus/suorita "export" tuotokset polku))))
-    (is (= (:viesti ensimmainen) (slurp polku)))))
-
-(deftest export-komennon-stdout-on-katalogin-json
-  (let [{:keys [exit out err]} (sh/sh "lein" "design" "katalogi"
-                                  :env (dissoc (into {} (System/getenv)) "CLASSPATH"))]
-    (is (= 0 exit))
-    (is (= "" err))
-    (is (= (slurp design-sopimus/katalogi-polku) out))
-    (is (map? (json/parse-string out)))))
-
 (deftest repon-tuotokset-ovat-ajantasalla
   (is (= [] (design-sopimus/vanhentuneet (design-sopimus/tuotokset)))
       "Aja: lein design generoi"))
-
-(deftest exportin-tunniste-kuvaa-katalogia-ilman-itseaan
-  (let [sisalto (get (design-sopimus/json-tuotokset) design-sopimus/katalogi-polku)
-        katalogi (json/parse-string sisalto)]
-    (is (= (get katalogi "sisaltotunniste")
-           (str "sha256:" (design-sopimus/sha256 (design-sopimus/json-teksti (dissoc katalogi "sisaltotunniste"))))))
-    (is (not (contains? katalogi "julkaisuversio")))
-    (let [muutettu (assoc (ds/katalogi) "esimerkki" "muutos")
-          toinen (with-redefs [ds/katalogi (constantly muutettu)]
-                   (json/parse-string (get (design-sopimus/json-tuotokset) design-sopimus/katalogi-polku)))]
-      (is (not= (get katalogi "sisaltotunniste") (get toinen "sisaltotunniste"))))))
-
-(deftest json-serialisointi-on-kanoninen
-  (let [a (array-map "ö" [1 -2 nil true] "a" {"z" "ääni\n" "b" 123})
-        b (array-map "a" (array-map "b" 123 "z" "ääni\n") "ö" [1 -2 nil true])]
-    (is (= (design-sopimus/json-teksti a) (design-sopimus/json-teksti b)))
-    (is (= a (json/parse-string (design-sopimus/json-teksti a))))
-    (is (thrown? Exception (design-sopimus/json-teksti 1.5)))))
-
-(deftest json-tuotokset-sisaltavat-vain-katalogin
-  (let [tuotokset (design-sopimus/json-tuotokset)]
-    (is (= #{design-sopimus/katalogi-polku} (set (keys tuotokset))))
-    (is (= tuotokset (design-sopimus/json-tuotokset)))))
 
 (def ^:private jackson-tehdas
   (doto (JsonFactory.) (.enable JsonParser$Feature/STRICT_DUPLICATE_DETECTION)))

@@ -2,7 +2,7 @@
   (:require [harja.ui.perus.apurit :as apurit]
             [harja.ui.perus.sanasto :as sanasto]
             [harja.ui.perus.sisalto.merkki :as merkki]
-            [harja.ui.perus.sopimus :as sopimus]))
+            [harja.ui.perus.asetusvalidointi :as asetusvalidointi]))
 
 (defn kortti
   "Kokoava sisältöalue otsakkeelle, sisällölle, valinnaiselle toiminnolle ja alatunnisteelle.
@@ -18,7 +18,7 @@
          avattava? false
          reuna :ei
          merkki-sijainti :oikealle} :as asetukset} & sisalto]
-  (sopimus/varmista! :kortti asetukset)
+  (asetusvalidointi/varmista! :kortti asetukset)
   (let [otsikko-id (when otsikko (str id "-otsikko"))
         otsikkotagi (keyword (str "h" otsikkotaso))
         avauspainike-id (when avattava? (str id "-avauspainike"))

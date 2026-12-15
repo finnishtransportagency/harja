@@ -12,12 +12,13 @@
   2 = käyttövirhe (tuntematon alikomento, väärä argumenttimäärä, tuntematon suodatin).
   Stdout sisältää vain koneluettavan tuloksen; ihmisluettava teksti ja diagnostiikka menevät stderriin.
 
-  Työkalujen logiikka on nimiavaruuksissa harja.tyokalut.design-dokumentti,
-  harja.tyokalut.design-sopimus ja harja.tyokalut.komponenttirekisteri; tämä nimiavaruus vain välittää."
+  Alikomentojen toteutukset ovat harja.tyokalut.design-nimiavaruuden alaisuudessa."
   (:require [cheshire.core :as json]
-            [harja.tyokalut.design-dokumentti :as dokumentti]
-            [harja.tyokalut.design-sopimus :as sopimus]
-            [harja.tyokalut.komponenttirekisteri :as komponenttirekisteri]))
+            [harja.tyokalut.design.ero :as ero]
+            [harja.tyokalut.design.generoi :as generoi]
+            [harja.tyokalut.design.katalogi :as katalogi]
+            [harja.tyokalut.design.komponentit :as komponentit]
+            [harja.tyokalut.design.validoi :as validoi]))
 
 (def ^:private kayttoohje
   (str "Käyttö: lein design <alikomento>\n"
@@ -43,14 +44,14 @@
   (tulos 2 nil (str viesti "\n" kayttoohje)))
 
 (defn- dokumentti-tulos
-  "design-dokumentti palauttaa JSON-tuloksen (json? true) stdoutiin, muut tulosteet stderriin."
+  "Eroraportin JSON palautetaan stdoutiin, muut tulosteet stderriin."
   [{:keys [koodi tuloste json?]}]
   (if json?
     (tulos koodi tuloste nil)
     (tulos koodi nil tuloste)))
 
 (defn- sopimus-tulos
-  "design-sopimus palauttaa JSON-tuloksen (json? true) stdoutiin, muut viestit stderriin."
+  "Katalogin JSON palautetaan stdoutiin, muut viestit stderriin."
   [{:keys [koodi viesti json?]}]
   (if json?
     (tulos koodi viesti nil)
@@ -58,7 +59,9 @@
 
 (defn- sopimus-komento [komento polku]
   (try
-    (sopimus-tulos (sopimus/suorita komento (sopimus/tuotokset) polku))
+    (sopimus-tulos (if (= komento "export")
+                     (katalogi/suorita (generoi/tuotokset) polku)
+                     (generoi/suorita komento (generoi/tuotokset) polku)))
     (catch Exception e
       (tulos 1 nil (str (ex-message e) " " (ex-data e))))))
 
@@ -69,14 +72,14 @@
   (let [[alikomento & parametrit] argumentit]
     (case alikomento
       "validoi" (if (= 1 (count parametrit))
-                  (let [{:keys [koodi virheet tuloste]} (dokumentti/suorita parametrit stdin)]
+                  (let [{:keys [koodi virheet tuloste]} (validoi/suorita parametrit stdin)]
                     (tulos koodi
                       (when (not= 2 koodi) (str (json/generate-string {:virheet virheet}) "\n"))
                       tuloste))
                   (kayttovirhe "validoi vaatii tasan yhden polun (tai -)."))
 
       "ero" (if (<= 1 (count parametrit) 2)
-              (dokumentti-tulos (dokumentti/suorita argumentit stdin))
+              (dokumentti-tulos (ero/suorita argumentit stdin))
               (kayttovirhe "ero vaatii polun (tai -) ja valinnaisen vanhan katalogin."))
 
       "katalogi" (if (<= (count parametrit) 1)
@@ -88,7 +91,7 @@
                   ["--tarkista"] (sopimus-komento "tarkista" nil)
                   (kayttovirhe (str "Tuntematon generoi-argumentti: " (pr-str parametrit))))
 
-      "komponentit" (let [{:keys [koodi stdout stderr]} (komponenttirekisteri/suorita parametrit)]
+      "komponentit" (let [{:keys [koodi stdout stderr]} (komponentit/suorita parametrit)]
                       (if (= 2 koodi)
                         (tulos 2 nil (str stderr "\nKäyttö: lein design komponentit [:id x] [:ryhma y]"))
                         (tulos koodi stdout stderr)))
