@@ -1,0 +1,1111 @@
+openapi: 3.1.0
+info:
+  title: Harja API
+  version: 1.0.69
+  description: |
+    Harjan API dokumentaatio
+tags:
+  - name: Ilmoitukset
+    description: Tieliikenneilmoitusten haku ja käsittely.
+  - name: Tieluvat
+    description: Tielupien haku ja kirjaus.
+  - name: Seuranta
+    description: Reaaliaikaisten tapahtumien kirjaus.
+paths:
+  /urakat/{id}/ilmoitukset:
+    get:
+      tags:
+        - Ilmoitukset
+      summary: Hae urakan ilmoituksia
+      description: Palauttaa urakan ilmoituksia. Kutsu voi odottaa uusia ilmoituksia.
+      parameters:
+        - $ref: '#/components/parameters/urakka-id'
+        - $ref: '#/components/parameters/muuttunut-jalkeen'
+        - $ref: '#/components/parameters/odota-uusia'
+        - $ref: '#/components/parameters/sulje-vastauksen-jalkeen'
+      responses:
+        '200':
+          $ref: '#/components/responses/Ilmoitukset'
+        '400':
+          $ref: '#/components/responses/VirheellinenPyynto'
+  /ilmoitukset/{ytunnus}/{alkuaika}:
+    get:
+      tags:
+        - Ilmoitukset
+      summary: Hae organisaation ilmoitukset alkaen aikaleimasta
+      parameters:
+        - $ref: '#/components/parameters/ytunnus'
+        - $ref: '#/components/parameters/alkuaika'
+      responses:
+        '200':
+          $ref: '#/components/responses/Ilmoitukset'
+        '400':
+          $ref: '#/components/responses/VirheellinenPyynto'
+  /ilmoitukset/{ytunnus}/{alkuaika}/{loppuaika}:
+    get:
+      tags:
+        - Ilmoitukset
+      summary: Hae organisaation ilmoitukset aikaväliltä
+      parameters:
+        - $ref: '#/components/parameters/ytunnus'
+        - $ref: '#/components/parameters/alkuaika'
+        - $ref: '#/components/parameters/loppuaika'
+      responses:
+        '200':
+          $ref: '#/components/responses/Ilmoitukset'
+        '400':
+          $ref: '#/components/responses/VirheellinenPyynto'
+        '500':
+          $ref: '#/components/responses/Palvelinvirhe'
+  /urakat/{id}/ilmoitukset/haku/{alkuaika}:
+    get:
+      tags:
+        - Ilmoitukset
+      summary: Hae urakan ilmoitukset alkaen aikaleimasta
+      parameters:
+        - $ref: '#/components/parameters/urakka-id'
+        - $ref: '#/components/parameters/alkuaika'
+      responses:
+        '200':
+          $ref: '#/components/responses/Ilmoitukset'
+        '400':
+          $ref: '#/components/responses/VirheellinenPyynto'
+  /urakat/{id}/ilmoitukset/haku/{alkuaika}/{loppuaika}:
+    get:
+      tags:
+        - Ilmoitukset
+      summary: Hae urakan ilmoitukset aikaväliltä
+      parameters:
+        - $ref: '#/components/parameters/urakka-id'
+        - $ref: '#/components/parameters/alkuaika'
+        - $ref: '#/components/parameters/loppuaika'
+      responses:
+        '200':
+          $ref: '#/components/responses/Ilmoitukset'
+        '400':
+          $ref: '#/components/responses/VirheellinenPyynto'
+  /ilmoitukset/{id}:
+    put:
+      tags:
+        - Ilmoitukset
+      summary: Kirjaa ilmoitustoimenpide
+      parameters:
+        - $ref: '#/components/parameters/ilmoitus-id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ilmoitustoimenpiteen-kirjaaminen-request.schema'
+      responses:
+        '200':
+          $ref: '#/components/responses/KirjausVastaus'
+        '400':
+          $ref: '#/components/responses/VirheellinenPyynto'
+        '500':
+          $ref: '#/components/responses/Palvelinvirhe'
+  /seuranta/tyokone:
+    post:
+      tags:
+        - Seuranta
+      summary: Kirjaa työkoneen seurantatietoja
+      description: Kirjaa työkoneen pistegeometrialla ilmoitetut seurantahavainnot.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/tyokoneenseurannan-kirjaus-request.schema'
+      responses:
+        '200':
+          $ref: '#/components/responses/KirjausVastaus'
+        '400':
+          $ref: '#/components/responses/VirheellinenPyynto'
+        '500':
+          $ref: '#/components/responses/Palvelinvirhe'
+  /seuranta/tyokone/reitti:
+    post:
+      tags:
+        - Seuranta
+      summary: Kirjaa työkoneen seurantatietoja viivageometrialla
+      description: Kirjaa työkoneen viivageometrialla ilmoitetut seurantahavainnot.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/tyokoneenseurannan-kirjaus-viivageometrialla-request.schema'
+      responses:
+        '200':
+          $ref: '#/components/responses/KirjausVastaus'
+        '400':
+          $ref: '#/components/responses/VirheellinenPyynto'
+        '500':
+          $ref: '#/components/responses/Palvelinvirhe'
+  /tieluvat:
+    post:
+      tags:
+        - Tieluvat
+      summary: Kirjaa tielupa
+      description: Kirjaa uuden tieluvan ja sen sijaintitiedot Harjaan.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/tieluvan-kirjaus-request.schema'
+      responses:
+        '200':
+          $ref: '#/components/responses/KirjausVastaus'
+        '400':
+          $ref: '#/components/responses/VirheellinenPyynto'
+        '500':
+          $ref: '#/components/responses/Palvelinvirhe'
+components:
+  parameters:
+    UrakkaId:
+      $ref: '#/components/parameters/urakka-id'
+    IlmoitusId:
+      $ref: '#/components/parameters/ilmoitus-id'
+    Ytunnus:
+      $ref: '#/components/parameters/ytunnus'
+    Alkuaika:
+      $ref: '#/components/parameters/alkuaika'
+    Loppuaika:
+      $ref: '#/components/parameters/loppuaika'
+    MuuttunutJalkeen:
+      $ref: '#/components/parameters/muuttunut-jalkeen'
+    OdotaUusia:
+      $ref: '#/components/parameters/odota-uusia'
+    SuljeVastauksenJalkeen:
+      $ref: '#/components/parameters/sulje-vastauksen-jalkeen'
+    urakka-id:
+      name: id
+      in: path
+      required: true
+      description: Urakan tunniste.
+      schema:
+        type: integer
+    muuttunut-jalkeen:
+      name: muuttunutJalkeen
+      in: query
+      required: false
+      description: Aikaleima, jonka jälkeen ilmoitukset haetaan.
+      schema:
+        type: string
+        format: date-time
+    odota-uusia:
+      name: odotaUusia
+      in: query
+      required: false
+      description: Jää odottamaan uusia ilmoituksia, jos vanhoja ei löydy.
+      schema:
+        type: boolean
+        default: false
+    sulje-vastauksen-jalkeen:
+      name: suljeVastauksenJalkeen
+      in: query
+      required: false
+      description: Sulje ilmoituskanava vastauksen jälkeen.
+      schema:
+        type: boolean
+        default: true
+    ytunnus:
+      name: ytunnus
+      in: path
+      required: true
+      description: Organisaation Y-tunnus.
+      schema:
+        type: string
+    alkuaika:
+      name: alkuaika
+      in: path
+      required: true
+      description: Haun alkuaika.
+      schema:
+        type: string
+        format: date-time
+    loppuaika:
+      name: loppuaika
+      in: path
+      required: true
+      description: Haun loppuaika.
+      schema:
+        type: string
+        format: date-time
+    ilmoitus-id:
+      name: id
+      in: path
+      required: true
+      description: Ilmoituksen tunniste.
+      schema:
+        type: integer
+  responses:
+    Ilmoitukset:
+      description: |
+        Ilmoitusten hakuvastaus. [ilmoitusten-haku-response.schema.json](/api-v2/schemas/ilmoitusten-haku-response.schema.json)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ilmoitusten-haku-response.schema'
+    KirjausVastaus:
+      description: Ilmoitustoimenpide kirjattiin.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/kirjaus-response.schema'
+    VirheellinenPyynto:
+      description: Pyyntö oli virheellinen tai urakkaa ei löytynyt.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/virhe-response.schema'
+    Palvelinvirhe:
+      description: Palvelimella tapahtui virhe.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/virhe-response.schema'
+  schemas:
+    henkilo-opt.schema:
+      $schema: https://json-schema.org/draft/2020-12/schema
+      type:
+        - object
+        - 'null'
+      additionalProperties: false
+      properties:
+        id:
+          type: integer
+        etunimi:
+          type:
+            - string
+            - 'null'
+        sukunimi:
+          type:
+            - string
+            - 'null'
+        email:
+          type:
+            - string
+            - 'null'
+        matkapuhelin:
+          type:
+            - string
+            - 'null'
+        tyopuhelin:
+          type:
+            - string
+            - 'null'
+        liviTunnus:
+          type:
+            - string
+            - 'null'
+    koordinaattisijainti.schema:
+      $schema: https://json-schema.org/draft/2020-12/schema
+      type: object
+      additionalProperties: false
+      required:
+        - x
+        - 'y'
+      properties:
+        x:
+          type: number
+          minimum: 73963
+          maximum: 733682
+        'y':
+          type: number
+          minimum: 6631383
+          maximum: 7777222
+        z:
+          type: number
+    tiesijainti-myos-vanhat-kaistat.schema:
+      $schema: https://json-schema.org/draft/2020-12/schema
+      type: object
+      properties:
+        nimi:
+          type: string
+        numero:
+          type: integer
+          minimum: 0
+        aet:
+          type: integer
+          minimum: 0
+        aosa:
+          type: integer
+          minimum: 0
+        let:
+          type: integer
+          minimum: 0
+        losa:
+          type: integer
+          minimum: 0
+        ajr:
+          type: integer
+          minimum: 0
+        kaista:
+          enum:
+            - 1
+            - 11
+            - 12
+            - 13
+            - 14
+            - 15
+            - 16
+            - 17
+            - 18
+            - 19
+            - 21
+            - 22
+            - 23
+            - 24
+            - 25
+            - 26
+            - 27
+            - 28
+            - 29
+            - 31
+        puoli:
+          type: integer
+          minimum: 0
+        alkupvm:
+          type: string
+          format: date-time
+        loppupvm:
+          type: string
+          format: date-time
+        karttapvm:
+          type: string
+          format: date-time
+      required:
+        - numero
+        - aet
+        - aosa
+    linkkisijainti.schema:
+      $schema: https://json-schema.org/draft/2020-12/schema
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: integer
+        marvo:
+          type: integer
+      required:
+        - id
+        - marvo
+    viivageometriasijainti.schema:
+      $schema: https://json-schema.org/draft/2020-12/schema
+      type: object
+      additionalProperties: false
+      properties:
+        type:
+          const: LineString
+        coordinates:
+          type: array
+          items:
+            type: array
+            minItems: 2
+            maxItems: 2
+            prefixItems:
+              - type: number
+                minimum: 60000
+                maximum: 736400
+              - type: number
+                minimum: 6500000
+                maximum: 7800000
+            items: false
+      required:
+        - type
+        - coordinates
+    sijainti-myos-vanhat-kaistat.schema:
+      $schema: https://json-schema.org/draft/2020-12/schema
+      type: object
+      additionalProperties: false
+      properties:
+        koordinaatit:
+          $ref: '#/components/schemas/koordinaattisijainti.schema'
+        tie:
+          $ref: '#/components/schemas/tiesijainti-myos-vanhat-kaistat.schema'
+        linkki:
+          $ref: '#/components/schemas/linkkisijainti.schema'
+        viivageometria:
+          $ref: '#/components/schemas/viivageometriasijainti.schema'
+    organisaatio.schema:
+      $schema: https://json-schema.org/draft/2020-12/schema
+      type: object
+      properties:
+        nimi:
+          type: string
+        ytunnus:
+          type: string
+      required:
+        - ytunnus
+    toimenpidekuittaus.schema:
+      $schema: https://json-schema.org/draft/2020-12/schema
+      type: object
+      properties:
+        kuitattu:
+          type: string
+          format: date-time
+        kuittaustyyppi:
+          enum:
+            - vastaanotto
+            - lopetus
+            - vastaus
+            - muutos
+            - aloitus
+            - valitys
+            - vaara-urakka
+        vakiofraasi:
+          type: string
+        vapaateksti:
+          type: string
+        kuittaaja:
+          $ref: '#/components/schemas/henkilo-opt.schema'
+        kuittaajaorganisaatio:
+          $ref: '#/components/schemas/organisaatio.schema'
+      required:
+        - kuitattu
+        - kuittaustyyppi
+        - vakiofraasi
+        - vapaateksti
+    ilmoitusten-haku-response.schema:
+      $schema: https://json-schema.org/draft/2020-12/schema
+      type: object
+      additionalProperties: false
+      properties:
+        ilmoitukset:
+          type: array
+          maxItems: 1000
+          items:
+            type: object
+            additionalProperties: false
+            properties:
+              ilmoitus:
+                type: object
+                additionalProperties: false
+                required:
+                  - ilmoitusid
+                  - tila
+                  - ilmoitettu
+                  - valitetty-harjaan
+                  - valitetty-urakkaan
+                  - vastaanotettu-harjaan
+                  - ilmoitustyyppi
+                  - yhteydenottopyynto
+                  - ilmoittaja
+                  - lahettaja
+                  - sijainti
+                properties:
+                  ilmoitusid:
+                    type: integer
+                  tunniste:
+                    type: string
+                  tila:
+                    enum:
+                      - kuittaamaton
+                      - vastaanotettu
+                      - aloitettu
+                      - lopetettu
+                      - ei-valitetty
+                  alueurakkanumero:
+                    type:
+                      - string
+                      - integer
+                  ilmoitettu:
+                    type: string
+                    format: date-time
+                  valitetty-harjaan:
+                    type: string
+                    format: date-time
+                  valitetty-urakkaan:
+                    type: string
+                    format: date-time
+                  vastaanotettu-harjaan:
+                    type: string
+                    format: date-time
+                  paivitetty-harjaan:
+                    type: string
+                    format: date-time
+                  ilmoitustyyppi:
+                    enum:
+                      - tiedoitus
+                      - toimenpidepyynto
+                      - kysely
+                  yhteydenottopyynto:
+                    type: boolean
+                  ilmoittaja:
+                    $ref: '#/components/schemas/henkilo-opt.schema'
+                  lahettaja:
+                    $ref: '#/components/schemas/henkilo-opt.schema'
+                  emon-ilmoitusid:
+                    type: integer
+                  kuvat:
+                    type: array
+                    maxItems: 5
+                    items:
+                      type: object
+                      additionalProperties: false
+                      properties:
+                        url:
+                          type: string
+                  selitteet:
+                    type: array
+                    maxItems: 100
+                    items:
+                      type: object
+                      additionalProperties: false
+                      properties:
+                        selite:
+                          type: string
+                  aihe:
+                    type: object
+                    additionalProperties: false
+                    properties:
+                      id:
+                        type: integer
+                      nimi:
+                        type: string
+                  tarkenne:
+                    type: object
+                    additionalProperties: false
+                    properties:
+                      id:
+                        type: integer
+                      nimi:
+                        type: string
+                  sijainti:
+                    $ref: '#/components/schemas/sijainti-myos-vanhat-kaistat.schema'
+                  tienumero:
+                    type: integer
+                    minimum: 0
+                  otsikko:
+                    type: string
+                  paikankuvaus:
+                    type: string
+                  lisatieto:
+                    type: string
+                  aiheutti-toimenpiteita:
+                    type: boolean
+                  kuittaukset:
+                    type: array
+                    maxItems: 100
+                    items:
+                      type: object
+                      additionalProperties: false
+                      properties:
+                        kuittaus:
+                          $ref: '#/components/schemas/toimenpidekuittaus.schema'
+    virhe-response.schema:
+      $schema: https://json-schema.org/draft/2020-12/schema
+      type: object
+      properties:
+        virheet:
+          type: array
+          maxItems: 100
+          items:
+            type: object
+            additionalProperties: false
+            properties:
+              virhe:
+                type: object
+                additionalProperties: false
+                properties:
+                  koodi:
+                    type: string
+                  viesti:
+                    type: string
+    tunniste.schema:
+      $schema: https://json-schema.org/draft/2020-12/schema
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: integer
+          maximum: 2147483647
+      required:
+        - id
+    otsikko.schema:
+      $schema: https://json-schema.org/draft/2020-12/schema
+      type: object
+      additionalProperties: false
+      required:
+        - lahettaja
+        - viestintunniste
+        - lahetysaika
+      properties:
+        lahettaja:
+          type: object
+          additionalProperties: false
+          required:
+            - jarjestelma
+            - organisaatio
+          properties:
+            jarjestelma:
+              type: string
+            organisaatio:
+              $ref: '#/components/schemas/organisaatio.schema'
+        viestintunniste:
+          $ref: '#/components/schemas/tunniste.schema'
+        lahetysaika:
+          type: string
+          format: date-time
+    henkilo.schema:
+      $schema: https://json-schema.org/draft/2020-12/schema
+      type: object
+      additionalProperties: false
+      required:
+        - etunimi
+        - sukunimi
+      properties:
+        id:
+          type: integer
+        etunimi:
+          type: string
+        sukunimi:
+          type: string
+        email:
+          type: string
+        matkapuhelin:
+          type: string
+        tyopuhelin:
+          type: string
+        liviTunnus:
+          type: string
+    ilmoitustoimenpiteen-kirjaaminen-request.schema:
+      $schema: https://json-schema.org/draft/2020-12/schema
+      type: object
+      additionalProperties: false
+      required:
+        - otsikko
+      properties:
+        otsikko:
+          $ref: '#/components/schemas/otsikko.schema'
+        ilmoitustoimenpide:
+          type: object
+          additionalProperties: false
+          required:
+            - aika
+            - tyyppi
+            - ilmoittaja
+            - kasittelija
+          properties:
+            aika:
+              type: string
+              format: date-time
+            tyyppi:
+              enum:
+                - vastaanotto
+                - aloitus
+                - muutos
+                - lopetus
+                - vastaus
+            aiheutti-toimenpiteita:
+              type: boolean
+            ilmoittaja:
+              type: object
+              additionalProperties: false
+              required:
+                - henkilo
+                - organisaatio
+              properties:
+                henkilo:
+                  $ref: '#/components/schemas/henkilo.schema'
+                organisaatio:
+                  $ref: '#/components/schemas/organisaatio.schema'
+            kasittelija:
+              type: object
+              additionalProperties: false
+              required:
+                - henkilo
+                - organisaatio
+              properties:
+                henkilo:
+                  $ref: '#/components/schemas/henkilo.schema'
+                organisaatio:
+                  $ref: '#/components/schemas/organisaatio.schema'
+            vapaateksti:
+              type: string
+    kirjaus-response.schema:
+      $schema: https://json-schema.org/draft/2020-12/schema
+      type: object
+      properties:
+        id:
+          type: string
+        virheet:
+          type: string
+        varoitukset:
+          type: string
+        ilmoitukset:
+          type: string
+        huomiot:
+          type: array
+          maxItems: 100
+          items:
+            type: object
+            additionalProperties: false
+            properties:
+              tunniste:
+                $ref: '#/components/schemas/tunniste.schema'
+              varoitukset:
+                type: array
+                maxItems: 100
+                items:
+                  type: object
+                  additionalProperties: false
+                  properties:
+                    varoitus:
+                      type: string
+              virheet:
+                type: array
+                maxItems: 100
+                items:
+                  type: object
+                  additionalProperties: false
+                  properties:
+                    virhe:
+                      type: string
+              ilmoitukset:
+                type: array
+                maxItems: 100
+                items:
+                  type: object
+                  properties:
+                    tiedotus:
+                      type: string
+    suoritettavat-tehtavat.schema:
+      $schema: https://json-schema.org/draft/2020-12/schema
+      type: array
+      maxItems: 100
+      items:
+        type: string
+        enum:
+          - asfaltointi
+          - auraus ja sohjonpoisto
+          - aurausviitoitus ja kinostimet
+          - harjaus
+          - huoltokierros
+          - jyrays
+          - kelintarkastus
+          - koneellinen niitto
+          - koneellinen vesakonraivaus
+          - kuumennus
+          - l- ja p-alueiden puhdistus
+          - liikennemerkkien puhdistus
+          - liik. opast. ja ohjausl. hoito seka reunapaalujen kun.pito
+          - liikenteen varmistaminen kelirikkokohteessa
+          - linjahiekoitus
+          - lumensiirto
+          - lumivallien madaltaminen
+          - muu
+          - muut valaistusurakoiden toimenpiteet
+          - ojitus
+          - paallysteiden juotostyot
+          - paallysteiden paikkaus
+          - paannejaan poisto
+          - palteen poisto
+          - palteen poisto kaiteen alta
+          - pinnan tasaus
+          - pistehiekoitus
+          - paallystetyn tien polynsidonta
+          - paallystetyn tien sorapientareen taytto
+          - reunapaalujen uusiminen
+          - roskien keruu
+          - ryhmavaihto
+          - sekoitus tai stabilointi
+          - siltojen puhdistus
+          - sohjo-ojien teko
+          - sorastus
+          - sorapientareen taytto
+          - sorateiden muokkaushoylays
+          - sorateiden polynsidonta
+          - sorateiden tasaus
+          - sulamisveden haittojen torjunta
+          - suolaus
+          - tiemerkinta
+          - tiestotarkastus
+          - tieturvallisuustarkastus
+          - tilaajan laadunvalvonta
+          - turvalaite
+          - valaistusurakoiden tarkastusajo
+    tyokoneenseurannan-kirjaus-request.schema:
+      $schema: https://json-schema.org/draft/2020-12/schema
+      type: object
+      additionalProperties: false
+      required:
+        - otsikko
+        - havainnot
+      properties:
+        otsikko:
+          $ref: '#/components/schemas/otsikko.schema'
+        havainnot:
+          type: array
+          maxItems: 4096
+          items:
+            type: object
+            additionalProperties: false
+            required:
+              - havainto
+            properties:
+              havainto:
+                type: object
+                additionalProperties: false
+                required:
+                  - tyokone
+                  - sijainti
+                  - havaintoaika
+                properties:
+                  tyokone:
+                    type: object
+                    additionalProperties: false
+                    required:
+                      - id
+                      - tyokonetyyppi
+                    properties:
+                      id:
+                        type: integer
+                      tunnus:
+                        type: string
+                      tyokonetyyppi:
+                        type: string
+                  sijainti:
+                    $ref: '#/components/schemas/koordinaattisijainti.schema'
+                  suunta:
+                    type:
+                      - number
+                      - 'null'
+                  urakkaid:
+                    type: integer
+                  havaintoaika:
+                    type: string
+                    format: date-time
+                  suoritettavatTehtavat:
+                    $ref: '#/components/schemas/suoritettavat-tehtavat.schema'
+    tyokoneenseurannan-kirjaus-viivageometrialla-request.schema:
+      $schema: https://json-schema.org/draft/2020-12/schema
+      type: object
+      additionalProperties: false
+      required:
+        - otsikko
+        - havainnot
+      properties:
+        otsikko:
+          $ref: '#/components/schemas/otsikko.schema'
+        havainnot:
+          type: array
+          maxItems: 4096
+          items:
+            type: object
+            additionalProperties: false
+            required:
+              - havainto
+            properties:
+              havainto:
+                type: object
+                additionalProperties: false
+                required:
+                  - tyokone
+                  - sijainti
+                  - havaintoaika
+                properties:
+                  tyokone:
+                    type: object
+                    additionalProperties: false
+                    required:
+                      - id
+                      - tyokonetyyppi
+                    properties:
+                      id:
+                        type: integer
+                      tunnus:
+                        type: string
+                      tyokonetyyppi:
+                        type: string
+                  sijainti:
+                    $ref: '#/components/schemas/viivageometriasijainti.schema'
+                  suunta:
+                    type:
+                      - number
+                      - 'null'
+                  urakkaid:
+                    type: integer
+                  havaintoaika:
+                    type: string
+                    format: date-time
+                  suoritettavatTehtavat:
+                    $ref: '#/components/schemas/suoritettavat-tehtavat.schema'
+    tielupa-osapuoli.schema:
+      $schema: https://json-schema.org/draft/2020-12/schema
+      type: object
+      additionalProperties: false
+      properties:
+        nimi:
+          type: string
+        osasto:
+          type: string
+        postiosoite:
+          type: string
+        postinumero:
+          type: string
+        puhelinnumero:
+          type: string
+        sahkopostiosoite:
+          type: string
+          format: email
+        tyyppi:
+          type: string
+        maakoodi:
+          type: string
+        yhteyshenkilo:
+          type: string
+        lupapaallikko:
+          type: string
+        kasittelija:
+          type: string
+    tielupa.schema:
+      $schema: https://json-schema.org/draft/2020-12/schema
+      type: object
+      additionalProperties: false
+      required:
+        - perustiedot
+      properties:
+        perustiedot:
+          type: object
+          additionalProperties: false
+          required:
+            - tunniste
+            - tyyppi
+            - paatoksen-diaarinumero
+            - otsikko
+            - kunta
+          properties:
+            tunniste:
+              $ref: '#/components/schemas/tunniste.schema'
+            tyyppi:
+              type: string
+              enum:
+                - johto-ja-kaapelilupa
+                - liittymalupa
+                - mainoslupa
+                - mainosilmoitus
+                - opastelupa
+                - suoja-aluerakentamislupa
+                - tilapainen-myyntilupa
+                - tilapainen-liikennemerkkijarjestely
+                - tietyolupa
+                - vesihuoltolupa
+            paatoksen-diaarinumero:
+              type: string
+            saapumispvm:
+              type: string
+              format: date-time
+            myontamispvm:
+              type: string
+              format: date-time
+            voimassaolon-alkupvm:
+              type: string
+              format: date-time
+            voimassaolon-loppupvm:
+              type: string
+              format: date-time
+            otsikko:
+              type: string
+            liite-url:
+              type: string
+              format: uri
+            katselmus-url:
+              type: string
+              format: uri
+            elinvoimakeskus:
+              type: string
+            ely:
+              type: string
+            alueurakka:
+              type: array
+              maxItems: 2000
+              items:
+                type: string
+            kunta:
+              type: string
+            kohteen-lahiosoite:
+              type: string
+            kohteen-postinumero:
+              type: string
+            kohteen-postitoimipaikka:
+              type: string
+            tien-nimi:
+              type: string
+        sijainnit:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            properties:
+              sijainti:
+                $ref: '#/components/schemas/tiesijainti-myos-vanhat-kaistat.schema'
+            required:
+              - sijainti
+        hakija:
+          $ref: '#/components/schemas/tielupa-osapuoli.schema'
+        urakoitsija:
+          $ref: '#/components/schemas/tielupa-osapuoli.schema'
+        liikenteenohjauksesta-vastaava:
+          $ref: '#/components/schemas/tielupa-osapuoli.schema'
+        tienpitoviranomainen:
+          $ref: '#/components/schemas/tielupa-osapuoli.schema'
+        valmistumisilmoitus:
+          type: object
+          additionalProperties: false
+          properties:
+            vaaditaan:
+              type: boolean
+            palautettu:
+              type: boolean
+            valmistumisilmoitus:
+              type: string
+        tyolupa:
+          type: object
+          additionalProperties: true
+        johto-ja-kaapelilupa:
+          type: object
+          additionalProperties: true
+        liittymalupa:
+          type: object
+          additionalProperties: true
+        mainosilmoitus:
+          type: object
+          additionalProperties: true
+        mainoslupa:
+          type: object
+          additionalProperties: true
+        opastelupa:
+          type: object
+          additionalProperties: true
+        suoja-aluerakentamislupa:
+          type: object
+          additionalProperties: true
+        tilapainen-myyntilupa:
+          type: object
+          additionalProperties: true
+        tilapaiset-liikennemerkkijarjestelyt:
+          type: object
+          additionalProperties: true
+        vesihuoltolupa:
+          type: object
+          additionalProperties: true
+        liitteet:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+    tieluvan-kirjaus-request.schema:
+      $schema: https://json-schema.org/draft/2020-12/schema
+      type: object
+      additionalProperties: false
+      required:
+        - otsikko
+        - tielupa
+      properties:
+        otsikko:
+          $ref: '#/components/schemas/otsikko.schema'
+        tielupa:
+          $ref: '#/components/schemas/tielupa.schema'
