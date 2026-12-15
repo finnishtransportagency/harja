@@ -598,17 +598,17 @@
                {:paatos-kk [0] :vastaukset '({:paatos true :pisteet nil :kuukausi 2} {:paatos true :pisteet nil :kuukausi 3} {:paatos true :pisteet nil :kuukausi 4} {:paatos true :pisteet 0 :kuukausi 5} {:paatos true :pisteet 0 :kuukausi 6} {:paatos true :pisteet 4 :kuukausi 7} {:paatos true :pisteet 4 :kuukausi 8} {:paatos true :pisteet 4 :kuukausi 9} {:paatos true :pisteet 4 :kuukausi 10} {:paatos true :pisteet 4 :kuukausi 11} {:paatos true :pisteet 4 :kuukausi 12})}))
       "4. Ennuste. Keskiarvo lasketaan kirjatuille kuukausille. Kokonaan kirjaamatta jääneitä kuukausia ei lasketa mukaan.")
 
-    (is (= 0 (lupaus-domain/monivalinta->ennuste
-                 {:paatos-kk [0] :vastaukset '()}))
-      "5. Ennuste. Kun mitään ei ole kirjattu, keskiarvo on nolla (tyhjä lista).")
+    (is (= 5 (lupaus-domain/monivalinta->ennuste
+                 {:paatos-kk [0] :vastaukset '() :kyselypisteet 5}))
+      "5. Ennuste. Kun mitään ei ole kirjattu, ennuste on maksimipisteet (tyhjä lista).")
 
-    (is (= 0 (lupaus-domain/monivalinta->ennuste
-               {:paatos-kk [0] :vastaukset nil}))
-      "6. Ennuste. Kun mitään ei ole kirjattu, keskiarvo on nolla (lista nil).")
+    (is (= 5 (lupaus-domain/monivalinta->ennuste
+               {:paatos-kk [0] :vastaukset nil :kyselypisteet 5}))
+      "6. Ennuste. Kun mitään ei ole kirjattu, ennuste on maksimipisteet (lista nil).")
 
-    (is (= 0 (lupaus-domain/monivalinta->ennuste
-               nil))
-      "7. Ennuste. Kun mitään ei ole kirjattu, keskiarvo on nolla (vastaukset nil).")
+    (is (nil? (lupaus-domain/monivalinta->ennuste
+                nil))
+      "7. Ennuste. Ilman kyselypisteitä ja vastauksia ennustetta ei ole.")
 
     (is (= 3 (lupaus-domain/monivalinta->ennuste
                {:paatos-kk [1 2]  :vastaukset '({:paatos true :pisteet 2 :kuukausi 1} {:paatos true :pisteet 4 :kuukausi 2} {:paatos true :pisteet 10 :kuukausi 3})} ))
