@@ -49,3 +49,19 @@ Swagger UI lataa bundlatun entry-dokumentin osoitteesta:
 ```
 
 Bundle sisältää kaikki skeemat Swagger UI:n käyttöä varten. Lisäksi `schemas/`-hakemisto mountataan erikseen, jotta dokumentaation mahdolliset linkit yksittäisiin skeematiedostoihin toimivat.
+
+## Julkaisu gh-pages-haaraan
+
+Muodosta ensin staattinen Swagger UI -julkaisupaketti develop-haarassa:
+
+```bash
+sh ./sh/muodosta-apidoc-v2.sh
+```
+
+Oletuksena paketti muodostetaan repositoryn viereen kansioon `../apidoc-v2`. Vaihda sen jälkeen `gh-pages`-haaraan ja julkaise paketti:
+
+```bash
+sh ./sh/julkaise-apidoc-v2.sh
+```
+
+Julkaisu kopioidaan haarassa kansioon `apidoc-v2/`, joten Swagger UI avautuu polusta `/apidoc-v2/`. Pakettiin kuuluvat bundlattu OpenAPI-tiedosto polussa `/apidoc-v2/api-v2/openapi-bundled.yaml` sekä yksittäiset skeemat polussa `/apidoc-v2/api-v2/schemas/`.

@@ -186,7 +186,7 @@ components:
           schema:
             $ref: './schemas/kirjaus-response.schema.json'
     VirheellinenPyynto:
-      description: Pyyntö oli virheellinen tai urakkaa ei löytynyt. TESTITESTI
+      description: Pyyntö oli virheellinen tai urakkaa ei löytynyt.
       content:
         application/json:
           schema:
