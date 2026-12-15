@@ -8,3 +8,4 @@ services:
       - "127.0.0.1:8080:8080"
     volumes:
       - ../../target/openapi-bundled.yaml:/usr/share/nginx/html/api-v2/openapi-bundled.yaml:ro
+      - ../../resources/api-v2/schemas:/usr/share/nginx/html/api-v2/schemas:ro

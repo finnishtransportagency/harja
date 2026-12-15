@@ -48,4 +48,4 @@ Swagger UI lataa bundlatun entry-dokumentin osoitteesta:
 /api-v2/openapi-bundled.yaml
 ```
 
-Bundlessa kaikki skeemat ovat mukana, joten selain ei hae erillisiä `schemas/`- tai `parameters/`-tiedostoja.
+Bundle sisältää kaikki skeemat Swagger UI:n käyttöä varten. Lisäksi `schemas/`-hakemisto mountataan erikseen, jotta dokumentaation mahdolliset linkit yksittäisiin skeematiedostoihin toimivat.
