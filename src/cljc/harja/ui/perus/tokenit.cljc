@@ -11,7 +11,7 @@
 
 (def julkaisuversio
   "Komponentti- ja tokenisisältö. Julkaistun version sisältöä ei muuteta: katso julkaistut.edn."
-  "0.1.0")
+  "0.2.0")
 
 (def primitiivit
   "Tunnus -> {:tyyppi :mitta|:vari, :arvo merkkijono, :yksikko (vain mitalla), :less vanha LESS-nimi}."

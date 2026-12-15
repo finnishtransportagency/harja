@@ -2,9 +2,8 @@
   "JSON-design-dokumentin deterministinen validointi ja JSON <-> EDN -whitelist-muunnos.
 
   Katalogi (julkaisu) johdetaan kanonisesta datasta: tokenit.cljc, sanasto.cljc ja rekisterin
-  `:design-sopimus`-merkinnät. Tämä nimiavaruus on auktoritatiivinen runtime-validaattori;
-  generoitu JSON Schema on ulkoisten työkalujen sopimus, ja sen kattamattomat ehdot on lueteltu
-  `skeeman-kattamattomat-ehdot`-vakiossa.
+  `:design-sopimus`-merkinnät. Tämä nimiavaruus on auktoritatiivinen runtime-validaattori.
+  Se tarkistaa myös syöterajat, duplikaattiavaimet, vanhempi–lapsi-suhteet ja simulaattorin säännöt.
 
   Validointivaiheet (kaskadi; vaihe ajetaan vain, jos edellinen on virheetön):
   koko -> syvyys -> JSON-syntaksi -> versio -> duplikaattiavaimet ja solmumäärä -> rakenne
@@ -26,13 +25,6 @@
    :syvyys 32})
 
 (def data-cy-kuvio "^[a-z][a-z0-9-]{0,63}$")
-
-(def skeeman-kattamattomat-ehdot
-  "Ehdot, jotka vain runtime-validaattori tarkistaa."
-  [:duplikaattiavaimet "JSON Schema ei tunnista toistuvia avaimia."
-   :syotteen-koko "Tavukoko ja solmumäärä rajataan ennen parsintaa/rekursiota."
-   :vanhempi-lapsi-suhde "Sallitut vanhemmat tarkistetaan puun kontekstissa."
-   :simulaattorin-saannot "Simulaattorin säännöt (esim. slotit) ajetaan muunnetulle EDN-puulle."])
 
 ;; ---------------------------------------------------------------------------
 ;; Katalogi
@@ -511,8 +503,8 @@
 
 (defn lukituksen-virheet
   "Jos julkaisuversio on julkaistujen listassa, tuotosten tiivisteiden pitää täsmätä.
-  Julkaisemattomat versiot ovat luonnoksia. `julkaistut`: {versio {:katalogi sha :skeema sha}}."
+  Julkaisemattomat versiot ovat luonnoksia. Aktiivisen julkaisun tallenne sisältää katalogin tiivisteen."
   [julkaistut julkaisuversio tiivisteet]
   (when-let [lukittu (get julkaistut julkaisuversio)]
-    (when (not= lukittu (select-keys tiivisteet [:katalogi :skeema]))
+    (when (not= lukittu tiivisteet)
       [(str "julkaistua versiota on muutettu: nosta julkaisuversio (" julkaisuversio ")")])))

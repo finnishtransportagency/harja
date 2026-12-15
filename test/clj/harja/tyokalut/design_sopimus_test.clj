@@ -1,11 +1,14 @@
 (ns harja.tyokalut.design-sopimus-test
-  (:require [clojure.java.io :as io]
+  (:require [clojure.edn :as edn]
+            [clojure.java.io :as io]
             [harja.ui.perus.sanasto]
             [harja.ui.perus.tokenit]
             [clojure.java.shell :as sh]
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
-            [harja.tyokalut.design-sopimus :as design-sopimus]))
+            [harja.tyokalut.design-sopimus :as design-sopimus]
+            [harja.ui.perus.design-sopimus :as ds])
+  (:import (com.fasterxml.jackson.core JsonFactory JsonParser$Feature)))
 
 (defn- tmp-polku []
   (str (.toString (java.nio.file.Files/createTempDirectory "design-sopimus" (make-array java.nio.file.attribute.FileAttribute 0)))
@@ -39,11 +42,52 @@
   (is (= [] (design-sopimus/vanhentuneet (design-sopimus/tuotokset)))
       "Aja: lein design-sopimus kirjoita"))
 
+(deftest julkaisutallenteet-sailyvat-ja-aktiivinen-julkaisu-on-lukittu
+  (let [julkaistut (edn/read-string (slurp design-sopimus/julkaistut-polku))
+        tuotokset (design-sopimus/json-tuotokset)]
+    (is (= {"0.1.0" {:katalogi "5217947371318f7fa42659ea35c7d485c5dc6a36716eab42832c80d1f985ae5c"
+                        :skeema "83c1936dd33bedd1ddca8a24ed7775dbe817c2d8fef95253ca7accda64b8e3f2"}}
+           (select-keys julkaistut ["0.1.0"])))
+    (is (= "0.2.0" harja.ui.perus.tokenit/julkaisuversio))
+    (is (= {:katalogi (design-sopimus/sha256 (get tuotokset design-sopimus/katalogi-polku))}
+           (get julkaistut "0.2.0")))
+    (is (empty? (design-sopimus/lukitusvirheet julkaistut tuotokset)))))
+
+(deftest json-tuotokset-sisaltavat-vain-katalogin
+  (let [tuotokset (design-sopimus/json-tuotokset)]
+    (is (= #{design-sopimus/katalogi-polku} (set (keys tuotokset))))
+    (is (= tuotokset (design-sopimus/json-tuotokset)))))
+
 (deftest julkaistun-version-hash-muutos-hylataan
   (let [tuotokset (design-sopimus/json-tuotokset)
-        julkaistut {"0.1.0" {:katalogi "tahallisesti-vaarä"
-                               :skeema (design-sopimus/sha256 (get tuotokset design-sopimus/skeema-polku))}}]
+        julkaistut {harja.ui.perus.tokenit/julkaisuversio {:katalogi "tahallisesti-vaara"}}]
     (is (seq (design-sopimus/lukitusvirheet julkaistut tuotokset)))))
+
+(def ^:private jackson-tehdas
+  (doto (JsonFactory.) (.enable JsonParser$Feature/STRICT_DUPLICATE_DETECTION)))
+
+(defn- jackson-hylkaa-duplikaatin? [teksti]
+  (try
+    (with-open [parser (.createParser jackson-tehdas ^String teksti)]
+      (while (.nextToken parser)))
+    false
+    (catch Exception _ true)))
+
+(defn- skanneri-loytaa-duplikaatin? [teksti]
+  (let [dokumentti (str "{\"formaattiversio\":\"1.0.0\",\"julkaisuversio\":\"0.2.0\",\"puu\":[],\"x\":" teksti "}")]
+    (boolean (some #(= :duplikaattiavain (:koodi %)) (:virheet (ds/tarkista dokumentti))))))
+
+(deftest skanneri-vastaa-jacksonin-duplikaatintunnistusta
+  (doseq [teksti ["{\"a\":1,\"a\":2}"
+                  "{\"a\":{\"b\":1,\"b\":2}}"
+                  "{\"a\":[{\"b\":1},{\"c\":1,\"c\":1}]}"
+                  "{\"a\":1,\"\\u0061\":2}"
+                  "{\"a\":{\"x\":1},\"b\":{\"x\":2}}"
+                  "[{\"a\":1},{\"a\":2}]"
+                  "{\"a\":\"a\",\"b\":\"a\"}"
+                  "{\"a\":\"{\\\"a\\\":1,\\\"a\\\":2}\"}"
+                  "{\"a\":[1,2,3],\"b\":[1,2,3]}"]]
+    (is (= (jackson-hylkaa-duplikaatin? teksti) (skanneri-loytaa-duplikaatin? teksti)) teksti)))
 
 (deftest generoitu-tiedosto-on-lf-ja-ilman-bomia
   (let [sisalto (get (design-sopimus/tuotokset) "dev-resources/less/muuttujat/tokenit-generoitu.less")]

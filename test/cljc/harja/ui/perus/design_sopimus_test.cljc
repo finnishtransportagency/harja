@@ -5,13 +5,13 @@
             [harja.ui.perus.tokenit :as tokenit]))
 
 (def fixture-a
-  "{\"formaattiversio\":\"1.0.0\",\"julkaisuversio\":\"0.1.0\",\"puu\":[{\"komponentti\":\"pino\",\"asetukset\":{\"vali\":\"keski\",\"data-cy\":\"design-pino\"},\"lapset\":[{\"komponentti\":\"laatikko\",\"asetukset\":{\"sisennys\":\"pieni\",\"savy\":\"neutraali\",\"data-cy\":\"design-laatikko-1\"},\"lapset\":[]},{\"komponentti\":\"laatikko\",\"asetukset\":{\"sisennys\":\"keski\",\"data-cy\":\"design-laatikko-2\"},\"lapset\":[]}]}]}")
+  "{\"formaattiversio\":\"1.0.0\",\"julkaisuversio\":\"0.2.0\",\"puu\":[{\"komponentti\":\"pino\",\"asetukset\":{\"vali\":\"keski\",\"data-cy\":\"design-pino\"},\"lapset\":[{\"komponentti\":\"laatikko\",\"asetukset\":{\"sisennys\":\"pieni\",\"savy\":\"neutraali\",\"data-cy\":\"design-laatikko-1\"},\"lapset\":[]},{\"komponentti\":\"laatikko\",\"asetukset\":{\"sisennys\":\"keski\",\"data-cy\":\"design-laatikko-2\"},\"lapset\":[]}]}]}")
 
 (def fixture-b
-  "{\"formaattiversio\":\"1.0.0\",\"julkaisuversio\":\"0.1.0\",\"puu\":[{\"komponentti\":\"pino\",\"lapset\":[{\"komponentti\":\"laatikko\",\"lapset\":[]},{\"komponentti\":\"laatikko\",\"lapset\":[]}]}]}")
+  "{\"formaattiversio\":\"1.0.0\",\"julkaisuversio\":\"0.2.0\",\"puu\":[{\"komponentti\":\"pino\",\"lapset\":[{\"komponentti\":\"laatikko\",\"lapset\":[]},{\"komponentti\":\"laatikko\",\"lapset\":[]}]}]}")
 
 (defn- dokumentti [puu-json]
-  (str "{\"formaattiversio\":\"1.0.0\",\"julkaisuversio\":\"0.1.0\",\"puu\":" puu-json "}"))
+  (str "{\"formaattiversio\":\"1.0.0\",\"julkaisuversio\":\"0.2.0\",\"puu\":" puu-json "}"))
 
 (defn- koodit [teksti] (mapv (juxt :koodi :polku) (:virheet (ds/tarkista teksti))))
 
@@ -69,9 +69,9 @@
            (koodit (dokumentti "[{\"komponentti\":\"pino\",\"asetukset\":{\"data-cy\":\"Iso Kirjain\"}}]")))))
   (testing "versiot hylätään ilman fallbackia"
     (is (= [[:tuntematon-formaattiversio "/formaattiversio"]]
-           (koodit "{\"formaattiversio\":\"9.0.0\",\"julkaisuversio\":\"0.1.0\",\"puu\":[]}")))
+           (koodit "{\"formaattiversio\":\"9.0.0\",\"julkaisuversio\":\"0.2.0\",\"puu\":[]}")))
     (is (= [[:tuntematon-julkaisuversio "/julkaisuversio"]]
-           (koodit "{\"formaattiversio\":\"1.0.0\",\"julkaisuversio\":\"0.0.1\",\"puu\":[]}"))))
+           (koodit "{\"formaattiversio\":\"1.0.0\",\"julkaisuversio\":\"0.1.0\",\"puu\":[]}"))))
   (testing "syntaksi ja duplikaatit"
     (is (= [[:json-syntaksi ""]] (koodit "{\"puu\":")))
     (is (= [[:duplikaattiavain "/puu/0"]]
@@ -81,9 +81,14 @@
         "escape-muotoinen avain on sama avain"))
   (testing "puuttuva ja väärätyyppinen puu"
     (is (= [[:puuttuva-kentta "/puu"]]
-           (koodit "{\"formaattiversio\":\"1.0.0\",\"julkaisuversio\":\"0.1.0\"}")))
+           (koodit "{\"formaattiversio\":\"1.0.0\",\"julkaisuversio\":\"0.2.0\"}")))
     (is (= [[:vaara-tyyppi "/puu"]]
-           (koodit "{\"formaattiversio\":\"1.0.0\",\"julkaisuversio\":\"0.1.0\",\"puu\":{}}")))))
+           (koodit "{\"formaattiversio\":\"1.0.0\",\"julkaisuversio\":\"0.2.0\",\"puu\":{}}"))))
+  (testing "väärätyyppiset lapset ja ylimääräinen juurikenttä"
+    (is (= [[:vaara-tyyppi "/puu/0/lapset"]]
+           (koodit (dokumentti "[{\"komponentti\":\"pino\",\"lapset\":{}}]"))))
+    (is (= [[:tuntematon-kentta "/x"]]
+           (koodit "{\"formaattiversio\":\"1.0.0\",\"julkaisuversio\":\"0.2.0\",\"puu\":[],\"x\":1}")))))
 
 (deftest virheet-ovat-koneellisia-ja-jarjestettyja
   (let [{:keys [virheet]} (ds/tarkista (dokumentti "[{\"komponentti\":\"pino\",\"asetukset\":{\"vali\":\"x\"}},{\"komponentti\":\"ufo\"}]"))]
@@ -114,7 +119,7 @@
       (is (not= [[:liian-syva ""]] (koodit (str "{\"a\":" (apply str (repeat 31 "[")) (apply str (repeat 31 "]")) "}"))))
       (is (= [[:liian-syva ""]] (koodit (str "{\"a\":" (apply str (repeat 32 "[")) (apply str (repeat 32 "]")) "}")))))
     (testing "tavukoko"
-      (let [tayte (fn [n] (str "{\"formaattiversio\":\"1.0.0\",\"julkaisuversio\":\"0.1.0\",\"puu\":[],\"x\":\""
+      (let [tayte (fn [n] (str "{\"formaattiversio\":\"1.0.0\",\"julkaisuversio\":\"0.2.0\",\"puu\":[],\"x\":\""
                                 (apply str (repeat n "a")) "\"}"))
             perus (count (tayte 0))
             raja (:tavut ds/rajat)]
@@ -123,11 +128,11 @@
     (is some? sisakkain)))
 
 (deftest julkaisun-lukitus
-  (let [hashit {:katalogi "a" :skeema "b"}]
-    (is (nil? (ds/lukituksen-virheet {} "0.1.0" hashit)) "julkaisematon versio on luonnos")
-    (is (nil? (ds/lukituksen-virheet {"0.1.0" hashit} "0.1.0" hashit)))
-    (is (= ["julkaistua versiota on muutettu: nosta julkaisuversio (0.1.0)"]
-           (ds/lukituksen-virheet {"0.1.0" hashit} "0.1.0" {:katalogi "x" :skeema "b"})))))
+  (let [hashit {:katalogi "a"}]
+    (is (nil? (ds/lukituksen-virheet {} "0.2.0" hashit)) "julkaisematon versio on luonnos")
+    (is (nil? (ds/lukituksen-virheet {"0.2.0" hashit} "0.2.0" hashit)))
+    (is (= ["julkaistua versiota on muutettu: nosta julkaisuversio (0.2.0)"]
+           (ds/lukituksen-virheet {"0.2.0" hashit} "0.2.0" {:katalogi "x"})))))
 
 (deftest katalogi-johdetaan-kanonisesta-datasta
   (let [k (ds/katalogi)]

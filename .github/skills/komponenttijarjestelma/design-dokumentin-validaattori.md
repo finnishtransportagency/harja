@@ -6,8 +6,6 @@ Aloita katalogista `resources/json/design-sopimus/katalogi.json` ja tiketin brie
 Katalogi kertoo käytettävät komponentit, asetukset, nimetyt arvot ja sallitut vanhemmat.
 Kirjoita dokumentti katalogin `formaattiversio`- ja `julkaisuversio`-arvoilla.
 
-Tämä ohje ei vaadi JSON Schema -tiedostoa tai skeemaan perustuvaa työvaihetta.
-Design-dokumentin auktoritatiivinen tarkistus tehdään Harjan runtime-validaattorilla.
 
 ## Dokumentti
 
