@@ -8,8 +8,9 @@
             [harja.ui.perus.design-sopimus :as ds]))
 
 (def ^:private pino-indeksi
-  "Pinon paikka katalogin komponenttilistassa (katalogi sisältää koko rekisterin)."
-  (first (keep-indexed #(when (= :pino (get %2 :id)) %1) (get (ds/katalogi) :komponentit))))
+  "Pinon paikka viedyn katalogin komponenttilistassa."
+  (first (keep-indexed #(when (= :pino (get %2 :id)) %1)
+           (:komponentit (edn/read-string (get (vienti/edn-tuotokset) vienti/katalogi-polku))))))
 
 (def kelvollinen
   "{:formaattiversio \"1.0.0\" :julkaisuversio \"0.2.0\" :puu []}")
@@ -20,9 +21,20 @@
     (spit polku sisalto)
     polku))
 
-(defn- tunnisteella [katalogi]
-  (let [sisalto (dissoc katalogi :sisaltotunniste)]
-    (assoc sisalto :sisaltotunniste (str "sha256:" (vienti/sha256 (vienti/edn-teksti sisalto))))))
+(deftest tunniste-lasketaan-viedysta-sisallosta
+  (let [katalogi (edn/read-string (get (vienti/edn-tuotokset) vienti/katalogi-polku))
+        odotettu (str "sha256:" (vienti/sha256 (vienti/edn-teksti katalogi)))
+        raportti (fn [tunniste]
+                   (let [dokumentti (cond-> {:formaattiversio "1.0.0" :puu []}
+                                      (some? tunniste) (assoc :sisaltotunniste tunniste))]
+                     (-> (cli/suorita ["ero" "-"] (constantly (pr-str dokumentti)))
+                       :tuloste (json/parse-string true))))]
+    (is (not (contains? katalogi :sisaltotunniste)))
+    (is (= odotettu (get-in (raportti odotettu) [:sisaltotunniste :nykyinen])))
+    (is (= "sama" (get-in (raportti odotettu) [:sisaltotunniste :tila])))
+    (is (= "poikkeaa" (get-in (raportti "eri") [:sisaltotunniste :tila])))
+    (is (= "puuttuu" (get-in (raportti nil) [:sisaltotunniste :tila])))
+    (is (= "virheellinen" (get-in (raportti 42) [:sisaltotunniste :tila])))))
 
 (deftest eroraportti-toimii-ilman-vertailupohjaa
   (let [teksti "{:formaattiversio \"1.0.0\" :julkaisuversio \"vanha\" :puu [{:komponentti :pino :asetukset {:vali :poistunut}}]}"
@@ -52,19 +64,14 @@
         (is (not= 2 (:koodi vastaus)) (:tuloste vastaus)))
       (finally (.delete tiedosto)))))
 
-(deftest tuotantoasetuksen-sisakkainen-muutos-nakyy-eroraportissa
-  (let [nykyinen (edn/read-string (get (vienti/edn-tuotokset) vienti/katalogi-polku))
-        vanha (assoc-in nykyinen [:komponentit pino-indeksi :tuotantoAsetukset :vali :tyyppi] :vanha-tyyppi)
-        tiedosto (valiaikainen-tiedosto (vienti/edn-teksti vanha))]
-    (try
-      (let [vastaus (cli/suorita ["ero" "-" (.getPath tiedosto)] (constantly kelvollinen))
-            raportti (json/parse-string (:tuloste vastaus) true)]
-        (is (some #(and (= "tuotantoasetus" (:tyyppi %))
-                     (= ["pino" "vali" "tyyppi"] (:tunnukset %))
-                     (= "vanha-tyyppi" (:vanha %)))
-              (:erot raportti))
-          (pr-str (:erot raportti))))
-      (finally (.delete tiedosto)))))
+(deftest tuotantoasetuksia-ei-vertailla
+  (let [vanha (ds/katalogi)
+        nykyinen (update vanha :komponentit
+                   #(mapv (fn [k] (if (= :pino (:id k))
+                                    (assoc-in k [:tuotantoAsetukset :testi] {:tyyppi :uusi}) k)) %))]
+    (is (not-any? #(= "tuotantoasetus" (get % "tyyppi")) (cli/vertaile vanha nykyinen)))
+    (is (not-any? #(= :tuotantoAsetukset (second (get % "tunnukset")))
+          (cli/vertailurajoitteet vanha nykyinen)))))
 
 (deftest puuttuva-vanha-metadata-ei-keksi-slottilisayksia
   (let [nykyinen (edn/read-string (get (vienti/edn-tuotokset) vienti/katalogi-polku))
@@ -102,15 +109,13 @@
           erot)
       (pr-str erot))))
 
-(deftest valinnaisen-tuotantoasetuksen-lisays-on-yhteensopiva
-  (let [nykyinen (edn/read-string (get (vienti/edn-tuotokset) vienti/katalogi-polku))
-        vanha (update-in nykyinen [:komponentit pino-indeksi :tuotantoAsetukset] dissoc :data-cy)
-        erot (cli/vertaile vanha nykyinen)]
-    (is (some #(and (= "tuotantoasetus" (get % "tyyppi"))
-                 (= [:pino :data-cy] (get % "tunnukset"))
-                 (= "yhteensopiva" (get % "luokka")))
-          erot)
-      (pr-str erot))))
+(deftest design-tuetun-komponentin-poisto-on-rikkova
+  (let [vanha (edn/read-string (get (vienti/edn-tuotokset) vienti/katalogi-polku))
+        nykyinen (update vanha :komponentit #(vec (remove (fn [k] (= :pino (:id k))) %)))]
+    (is (some #(and (= "komponentti" (get % "tyyppi"))
+                 (= [:pino] (get % "tunnukset"))
+                 (= "rikkova" (get % "luokka")))
+          (cli/vertaile vanha nykyinen)))))
 
 (deftest katalogierot-ja-dokumentin-osumat
   (let [nykyinen (edn/read-string (get (vienti/edn-tuotokset) vienti/katalogi-polku))
@@ -132,15 +137,39 @@
     (is (= "/puu/0/asetukset/vali" (get-in raportti [:havainnot 0 :polku])))
     (is (= (:tuloste vastaus) (:tuloste (cli/suorita ["ero" "-" (.getPath tiedosto)] (constantly teksti)))))))
 
+(deftest sanastoarvon-poisto-on-rikkova-viedyissa-katalogeissa
+  (let [nykyinen (edn/read-string (get (vienti/edn-tuotokset) vienti/katalogi-polku))
+        sanasto (first (keys (:sanastot nykyinen)))
+        vanha (update-in nykyinen [:sanastot sanasto :arvot] conj :vanha-arvo)
+        tiedosto (valiaikainen-tiedosto (vienti/edn-teksti vanha))]
+    (try
+      (let [raportti (-> (cli/suorita ["ero" "-" (.getPath tiedosto)] (constantly kelvollinen))
+                       :tuloste (json/parse-string true))]
+        (is (some #(and (= "sanastoarvo" (:tyyppi %)) (= "rikkova" (:luokka %))
+                     (= [(name sanasto) "vanha-arvo"] (:tunnukset %))) (:erot raportti))))
+      (finally (.delete tiedosto)))))
+
 (deftest tokenimuutos-koskee-myos-kanonista-oletusta
   (let [nykyinen (edn/read-string (get (vienti/edn-tuotokset) vienti/katalogi-polku))
-        vanha (tunnisteella (assoc-in nykyinen [:tokenit :mitta-16 :arvo] "2"))
+        vanha (assoc-in nykyinen [:tokenit :mitta-16 :arvo] "2")
         tiedosto (valiaikainen-tiedosto (vienti/edn-teksti vanha))
-        teksti (pr-str {:formaattiversio "1.0.0" :sisaltotunniste (get vanha :sisaltotunniste)
+        teksti (pr-str {:formaattiversio "1.0.0" :sisaltotunniste (vienti/sisaltotunniste vanha)
                         :puu [{:komponentti :pino}]})
         raportti (-> (cli/suorita ["ero" "-" (.getPath tiedosto)] (constantly teksti)) :tuloste (json/parse-string true))]
     (is (= "poikkeaa" (get-in raportti [:sisaltotunniste :tila])))
     (is (some #(and (= "tokenimuutos" (:koodi %)) (= "/puu/0" (:polku %))) (:havainnot raportti)))))
+
+(deftest puuttuva-tai-virheellinen-tunniste-ei-varmista-yhteytta
+  (let [katalogi (edn/read-string (get (vienti/edn-tuotokset) vienti/katalogi-polku))
+        tiedosto (valiaikainen-tiedosto (vienti/edn-teksti katalogi))]
+    (try
+      (doseq [tunniste [nil 42]]
+        (let [dokumentti (cond-> {:formaattiversio "1.0.0" :puu []}
+                           (some? tunniste) (assoc :sisaltotunniste tunniste))
+              raportti (-> (cli/suorita ["ero" "-" (.getPath tiedosto)] (constantly (pr-str dokumentti)))
+                         :tuloste (json/parse-string true))]
+          (is (some #(= "vertailupohjan-yhteys-varmistamaton" (:koodi %)) (:vertailurajoitteet raportti)))))
+      (finally (.delete tiedosto)))))
 
 (deftest vaaran-vertailupohjan-tunniste-ei-tuota-historiavaikutuksia
   (let [nykyinen (edn/read-string (get (vienti/edn-tuotokset) vienti/katalogi-polku))
@@ -155,10 +184,10 @@
   (let [nykyinen (edn/read-string (get (vienti/edn-tuotokset) vienti/katalogi-polku))
         vanha (assoc-in nykyinen [:tokenit :mitta-16 :arvo] "2")
         tiedosto (valiaikainen-tiedosto (vienti/edn-teksti vanha))
-        teksti (pr-str {:formaattiversio "1.0.0" :sisaltotunniste (get vanha :sisaltotunniste)
+        teksti (pr-str {:formaattiversio "1.0.0" :sisaltotunniste (vienti/sisaltotunniste nykyinen)
                         :puu [{:komponentti :pino}]})
         raportti (-> (cli/suorita ["ero" "-" (.getPath tiedosto)] (constantly teksti)) :tuloste (json/parse-string true))]
-    (is (some #(= "vertailupohjan-sisalto-poikkeaa" (:koodi %)) (:vertailurajoitteet raportti)))
+    (is (some #(= "vertailupohjan-tunniste-poikkeaa" (:koodi %)) (:vertailurajoitteet raportti)))
     (is (some #(= "token" (:tyyppi %)) (:erot raportti)))
     (is (not-any? #(= "tokenimuutos" (:koodi %)) (:havainnot raportti)))))
 
@@ -207,7 +236,7 @@
       (is (some? (:virhe (json/parse-string (:tuloste vastaus) true)))))))
 
 (deftest sama-tunniste-ei-ohita-sisaltovalidointia
-  (let [tunniste (get (edn/read-string (get (vienti/edn-tuotokset) vienti/katalogi-polku)) :sisaltotunniste)
+  (let [tunniste (vienti/sisaltotunniste (edn/read-string (get (vienti/edn-tuotokset) vienti/katalogi-polku)))
         teksti (pr-str {:formaattiversio "1.0.0" :sisaltotunniste tunniste :puu [{:komponentti :pino :asetukset {:vali :poistunut}}]})
         vastaus (cli/suorita ["ero" "-"] (constantly teksti))
         raportti (json/parse-string (:tuloste vastaus) true)]

@@ -3,8 +3,7 @@
             [clojure.java.shell :as sh]
             [clojure.test :refer [deftest is]]
             [harja.tyokalut.design.generoi :as generoi]
-            [harja.tyokalut.design.katalogi :as katalogi]
-            [harja.ui.perus.design-sopimus :as ds]))
+            [harja.tyokalut.design.katalogi :as katalogi]))
 
 (defn- tmp-polku []
   (str (.toString (java.nio.file.Files/createTempDirectory "design-katalogi" (make-array java.nio.file.attribute.FileAttribute 0)))
@@ -22,22 +21,21 @@
 
 (deftest export-komennon-stdout-on-katalogin-edn
   (let [{:keys [exit out err]} (sh/sh "lein" "design" "katalogi"
-                                  :env (dissoc (into {} (System/getenv)) "CLASSPATH"))]
+                                 :env (dissoc (into {} (System/getenv)) "CLASSPATH"))]
     (is (= 0 exit))
     (is (= "" err))
     (is (= (slurp katalogi/katalogi-polku) out))
     (is (map? (edn/read-string out)))))
 
-(deftest exportin-tunniste-kuvaa-katalogia-ilman-itseaan
+(deftest laskettu-tunniste-kuvaa-katalogin-sisaltoa
   (let [sisalto (get (katalogi/edn-tuotokset) katalogi/katalogi-polku)
-        katalogi (edn/read-string sisalto)]
-    (is (= (get katalogi :sisaltotunniste)
-           (str "sha256:" (katalogi/sha256 (katalogi/edn-teksti (dissoc katalogi :sisaltotunniste))))))
+        katalogi (edn/read-string sisalto)
+        tunniste (katalogi/sisaltotunniste katalogi)]
+    (is (not (contains? katalogi :sisaltotunniste)))
     (is (not (contains? katalogi :julkaisuversio)))
-    (let [muutettu (assoc (into {} (ds/katalogi)) :esimerkki "muutos")
-          toinen (with-redefs [ds/katalogi (constantly muutettu)]
-                   (edn/read-string (get (katalogi/edn-tuotokset) katalogi/katalogi-polku)))]
-      (is (not= (get katalogi :sisaltotunniste) (get toinen :sisaltotunniste))))))
+    (is (= tunniste (katalogi/sisaltotunniste (edn/read-string sisalto))))
+    (is (= tunniste (str "sha256:" (katalogi/sha256 sisalto))))
+    (is (not= tunniste (katalogi/sisaltotunniste (assoc katalogi :esimerkki "muutos"))))))
 
 (deftest edn-serialisointi-on-kanoninen
   (let [a (array-map "ö" [1 -2 nil true] "a" {"z" "ääni\n" "b" 123})

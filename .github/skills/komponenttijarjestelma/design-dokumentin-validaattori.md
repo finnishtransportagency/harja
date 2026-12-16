@@ -3,10 +3,13 @@
 ## Aineisto
 
 Aloita generoidusta EDN-katalogista `resources/design-sopimus/katalogi.edn` ja tiketin briefistä.
-Katalogi kertoo käytettävät komponentit, asetukset, nimetyt arvot ja sallitut vanhemmat.
-Kirjoita dokumentti katalogin `formaattiversio`-arvolla. `sisaltotunniste` on
-valinnainen vihje katalogin sisällöstä; vanha `julkaisuversio` on valinnainen
-informatiivinen kenttä, ei validointiportti.
+Katalogi sisältää vain design-tuetut komponentit ja niiden design-asetukset,
+sanastot ja tokenit. Tuotantometadata on rekisterissä, ei katalogissa. Kirjoita
+dokumentti katalogin `formaattiversio`-arvolla. Dokumentin `sisaltotunniste` on
+valinnainen vihje, joka lasketaan katalogin sisällöstä eikä sisälly katalogitiedostoon.
+Nykyisen tunnisteen saa `lein design ero` -raportin kentästä
+`sisaltotunniste.nykyinen`. Vanha `julkaisuversio` on valinnainen informatiivinen
+kenttä, ei validointiportti.
 
 
 ## Dokumentti
@@ -22,10 +25,11 @@ Kirjoita UTF-8-koodattu EDN-tiedosto, jossa ovat `:formaattiversio` ja `:puu`. V
 ```
 Käytä komponenttien rekisteröityjä asetuksia ja nimettyjä arvoja; älä anna
 vapaita CSS-mittoja. `data-cy`-ankkurit ovat vapaaehtoisia, mutta niiden pitää noudattaa
-katalogin muotoa. Katalogi kuvaa myös komponentit, joita design-puu ei vielä tue:
-käytä vain komponentteja, joiden design-tuki on `true`, ja niiden asetuskuvauksen
-mukaisia arvoja. Tuotantoasetukset kuvaavat tuotannon API:a eivätkä sellaisenaan anna
-lupaa käyttää asetuksia design-dokumentissa. Puuttuva tokenisidonta ei automaattisesti kiellä sanastoarvoa.
+katalogin muotoa. Käytä katalogiin vietyjä komponentteja ja niiden design-asetuskuvauksen
+mukaisia arvoja. Rekisterin tuotantoasetukset eivät sellaisenaan anna lupaa käyttää
+asetuksia design-dokumentissa. Puuttuva tokenisidonta ei automaattisesti kiellä sanastoarvoa.
+Sopimusero ei luokittele tuotantoasetusten muutoksia; ne tarkistetaan rekisterin
+diffistä ja rekisterin sopimustestillä.
 
 Muokkausgridin `rivit`-arvoissa jokaisella rivillä pitää olla yksilöllinen numeerinen
 `id`. Sarakkeiden nimien on oltava yksilöllisiä, ja rivin muiden avainten ja arvojen
@@ -73,7 +77,9 @@ perustele rakenteelliset muutokset ja raportoi myös ratkaisemattomat päätöks
 2. Aja `lein design ero design.edn vanha-katalogi.edn`. `erot`
    kuvaa koko katalogia, `havainnot` dokumentin polkuja ja vaikutuksia. Tarkista
    vertailurajoitteet ja tunnisteiden yhteys ennen historiallisten vaikutusten
-   tulkintaa. Yhteensopiva lisäys ei vaadi dokumentin muuttamista.
+   tulkintaa. Vanha täysi EDN-katalogi ja tallennetun sisältötunnisteen sisältävä
+   katalogi hylätään virheellä `vaara-formaatti`; käytä kavennettua katalogia.
+   Yhteensopiva lisäys ei vaadi dokumentin muuttamista.
 3. Jos snapshot puuttuu, aja `lein design ero design.edn`: saat
    nykyisen diagnostiikan, et historiaa. Jos korvaus on monitulkintainen, kysy
    päätöstä; älä poista sisältöä hiljaa tai valitse lähintä tokenia. Tuntematonta

@@ -30,6 +30,11 @@
   (let [md (java.security.MessageDigest/getInstance "SHA-256")]
     (apply str (map #(format "%02x" (bit-and % 0xff)) (.digest md (.getBytes sisalto StandardCharsets/UTF_8))))))
 
+(defn sisaltotunniste
+  "Laskee sha256-tunnisteen luetun, tunnisteettoman design-katalogin kanonisesta EDN:stä."
+  [katalogi]
+  (str "sha256:" (sha256 (edn-teksti katalogi))))
+
 (defn- jarjesta-joukot [x]
   (cond
     (map? x) (into {} (map (fn [[k v]] [k (jarjesta-joukot v)]) x))
@@ -40,9 +45,20 @@
 (defn edn-tuotokset
   "{polku sisältö} katalogille. Joukot viedään järjestettyinä vektoreina."
   []
-  (let [sisalto (jarjesta-joukot (ds/katalogi))
-        tunniste (str "sha256:" (sha256 (edn-teksti sisalto)))]
-    {katalogi-polku (edn-teksti (assoc sisalto :sisaltotunniste tunniste))}))
+  (let [sisalto (-> (ds/katalogi)
+                  (update :komponentit
+                    (fn [komponentit]
+                      (mapv (fn [komponentti]
+                              (into {} (remove (fn [[k v]]
+                                                 (or (str/starts-with? (name k) "tuotanto")
+                                                   (str/starts-with? (name k) "simulaattori")
+                                                   (= k :tilat)
+                                                   (and (not (contains? #{:asetukset :sallitutVanhemmat :slotit} k))
+                                                     (or (nil? v) (and (coll? v) (empty? v))))))
+                                         komponentti)))
+                        (filter :designTuki komponentit))))
+                  jarjesta-joukot)]
+    {katalogi-polku (edn-teksti sisalto)}))
 
 (defn suorita
   "Vie tuotosten katalogin stdoutiin tai annettuun polkuun."
@@ -50,7 +66,7 @@
   (let [sisalto (get tuotokset katalogi-polku)]
     (if polku
       (do (io/make-parents polku)
-          (Files/write (.toPath (io/file polku)) (.getBytes ^String sisalto StandardCharsets/UTF_8)
-            (make-array java.nio.file.OpenOption 0))
-          {:koodi 0 :viesti (str "Katalogi kirjoitettu: " polku)})
+        (Files/write (.toPath (io/file polku)) (.getBytes ^String sisalto StandardCharsets/UTF_8)
+          (make-array java.nio.file.OpenOption 0))
+        {:koodi 0 :viesti (str "Katalogi kirjoitettu: " polku)})
       {:koodi 0 :viesti sisalto :json? true})))

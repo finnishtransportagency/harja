@@ -151,8 +151,14 @@ kuin Sivusimulaattori; osallistujan työvaiheet ja hyväksyntäpolku ovat
 
 Vie nykyinen sopimus stdoutiin komennolla `lein design katalogi` tai
 valittuun tiedostoon komennolla `lein design katalogi nykyinen-katalogi.edn`.
-Generoitua katalogia ei muokata käsin. `sisaltotunniste` ja vanha valinnainen
-`julkaisuversio` ovat informatiivisia; niiden muuttaminen ei korjaa sisältövirheitä.
+Generoitua katalogia ei muokata käsin. Se sisältää design-tuetut komponentit,
+niiden design-asetukset, sanastot ja tokenit, mutta ei rekisterin tuotantometadataa.
+Dokumentin valinnainen `sisaltotunniste` lasketaan katalogin sisällöstä eikä sitä
+tallenneta katalogiin. Tunniste ja vanha valinnainen `julkaisuversio` ovat
+informatiivisia; niiden muuttaminen ei korjaa sisältövirheitä. Nykyisen tunnisteen
+saa `lein design ero` -raportin kentästä `sisaltotunniste.nykyinen`. Sopimusero ei
+luokittele tuotantoasetusten muutoksia: ne tarkistetaan rekisterin diffistä ja
+rekisterin sopimustestillä.
 
 Sopimuseron ja nykyisen dokumenttidiagnostiikan saa JSONina:
 
@@ -167,9 +173,11 @@ Vanha katalogi hankitaan erikseen esimerkiksi komennolla
 Gitiä eikä muokkaa syötteitä. Ilman vertailupohjaa tai sen puuttuessa saadaan
 nykyisen sopimuksen diagnostiikka, mutta muutoshistoriaa ei päätellä. Vanhan
 katalogin puuttuvat komponenttikohtaiset oletukset ilmoitetaan rajoitteina,
-ei arvata. Jos vertailupohjan tunniste ei vastaa sisältöään tai dokumentin
-tunnistetta, historiallisia dokumenttivaikutuksia ei päätellä; jos tunniste
-puuttuu, yhteys on varmistettava erikseen. `erot` sisältää koko katalogin
+ei arvata. Vertailupohjan tunniste lasketaan sen sisällöstä. Jos dokumentin
+tunniste ei vastaa vertailupohjaa, historiallisia dokumenttivaikutuksia ei päätellä.
+Jos tunniste puuttuu, raportoituja vaikutuksia ei pidä tulkita varmoiksi ennen
+kuin yhteys on varmistettu erikseen. Vanha täysi EDN-katalogi ja tallennetun
+tunnisteen sisältävä katalogi hylätään virheellä `vaara-formaatti`. `erot` sisältää koko katalogin
 luokitellut muutokset, `havainnot` dokumenttipolut (esim. `/puu/0/asetukset/vali`) ja ohjeet;
 sisältötunnisteen poikkeama on vihje,
 ei validoinnin korvike. JSON tulee stdoutiin myös sisältövirheissä. Exit-koodi

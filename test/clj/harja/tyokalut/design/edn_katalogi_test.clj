@@ -20,8 +20,22 @@
         (is (= "1.0.0" (:formaattiversio katalogi)))
         (is (every? keyword? (keys katalogi)))
         (is (= [] (:virheet luettu)))
-        (is (= katalogi (:arvo luettu)))
-        (is (= (ds/katalogi) (dissoc katalogi :sisaltotunniste)))))))
+        (is (= katalogi (:arvo luettu)))))))
+
+(deftest vienti-sisaltaa-vain-design-tuetun-sopimuksen
+  (let [runtime (ds/katalogi)
+        vienti (edn/read-string (get (katalogi/edn-tuotokset) katalogi/katalogi-polku))
+        tuetut (filter :designTuki (:komponentit runtime))
+        viedyt (:komponentit vienti)
+        runtime-idlla (into {} (map (juxt :id identity) tuetut))]
+    (is (= (set (keys runtime-idlla)) (set (map :id viedyt))))
+    (is (every? :designTuki viedyt))
+    (is (every? #(not-any? (fn [avain] (.startsWith (name avain) "tuotanto")) (keys %)) viedyt))
+    (is (every? #(= (:asetukset %) (:asetukset (runtime-idlla (:id %)))) viedyt))
+    (is (= (select-keys runtime [:formaattiversio :sanastot :tokenit])
+           (select-keys vienti [:formaattiversio :sanastot :tokenit])))
+    (is (some (complement :designTuki) (:komponentit runtime)))
+    (is (some :tuotantoAsetukset (:komponentit runtime)))))
 
 (deftest edn-katalogien-erot-luokitellaan-kuten-ennen
   (let [vanha {:komponentit [{:id :pino :asetukset {:vali {:tyyppi :sanasto :arvot [:pieni :vanha]}}
@@ -38,8 +52,8 @@
 
 (deftest ero-lukee-edn-dokumentin-ja-edn-vertailukatalogin
   (let [nykyinen {:formaattiversio "1.0.0"
-                  :komponentit [{:id :pino :asetukset {:vali {:tyyppi :sanasto :sanasto :vali
-                                                              :arvot [:pieni :suuri] :oletus :suuri}}
+                  :komponentit [{:id :pino :designTuki true :asetukset {:vali {:tyyppi :sanasto :sanasto :vali
+                                                                               :arvot [:pieni :suuri] :oletus :suuri}}
                                  :sallitutVanhemmat [:sivu]}]
                   :tokenit {:mitta {:tyyppi :mitta :arvo "16"}}
                   :sanastot {:vali {:arvot [:pieni :suuri] :oletus :suuri :sidonnat {:suuri :mitta}}}}
@@ -73,6 +87,30 @@
                 raportti (json/parse-string (:tuloste vastaus) true)]
             (is (= 2 (:koodi vastaus)) syote)
             (is (= "vaara-formaatti" (:koodi raportti)) syote))))
+      (finally (.delete tiedosto)))))
+
+(deftest vanha-taysi-katalogi-hylataan-selvasti
+  (let [tiedosto (.toFile (java.nio.file.Files/createTempFile "vanha-taysi-katalogi" ".edn"
+                            (make-array java.nio.file.attribute.FileAttribute 0)))]
+    (try
+      (spit tiedosto (katalogi/edn-teksti (ds/katalogi)))
+      (let [vastaus (ero/suorita ["ero" "-" (.getPath tiedosto)]
+                      (constantly "{:formaattiversio \"1.0.0\" :puu []}"))
+            raportti (json/parse-string (:tuloste vastaus) true)]
+        (is (= 2 (:koodi vastaus)))
+        (is (= "vaara-formaatti" (:koodi raportti))))
+      (finally (.delete tiedosto)))))
+
+(deftest tallennetun-tunnisteen-sisaltava-katalogi-hylataan
+  (let [k (edn/read-string (get (katalogi/edn-tuotokset) katalogi/katalogi-polku))
+        tiedosto (.toFile (java.nio.file.Files/createTempFile "vanha-tunniste" ".edn"
+                            (make-array java.nio.file.attribute.FileAttribute 0)))]
+    (try
+      (spit tiedosto (katalogi/edn-teksti (assoc k :sisaltotunniste (katalogi/sisaltotunniste k))))
+      (let [vastaus (ero/suorita ["ero" "-" (.getPath tiedosto)]
+                      (constantly "{:formaattiversio \"1.0.0\" :puu []}"))]
+        (is (= 2 (:koodi vastaus)))
+        (is (= "vaara-formaatti" (:koodi (json/parse-string (:tuloste vastaus) true)))))
       (finally (.delete tiedosto)))))
 
 (deftest vanha-json-katalogi-hylataan

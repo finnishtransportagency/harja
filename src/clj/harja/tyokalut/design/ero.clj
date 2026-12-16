@@ -3,6 +3,7 @@
   (:require [cheshire.core :as json]
             [clojure.java.io :as io]
             [clojure.set :as set]
+            [clojure.string :as str]
             [harja.tyokalut.design.katalogi :as vienti]
             [harja.tyokalut.design.validoi :as validoi]
             [harja.ui.perus.design-sopimus :as ds]))
@@ -103,33 +104,15 @@
               (avaimet vanhat uudet)))]
     (asetuskartta-erot [id] vanha nykyinen)))
 
-(defn- sisakkaiset-erot [tyyppi tunnukset vanha nykyinen]
-  (if (and (map? vanha) (map? nykyinen))
-    (mapcat (fn [avain]
-              (let [a (get vanha avain)
-                    b (get nykyinen avain)
-                    polku (conj tunnukset avain)]
-                (if (and (contains? vanha avain) (contains? nykyinen avain))
-                  (sisakkaiset-erot tyyppi polku a b)
-                  [(ero tyyppi
-                     (if (and (not (contains? vanha avain)) (map? b) (false? (get b :pakollinen?)))
-                       "yhteensopiva" "rikkova")
-                     polku a b)])))
-      (avaimet vanha nykyinen))
-    (when (not= vanha nykyinen)
-      [(ero tyyppi "rikkova" tunnukset vanha nykyinen)])))
-
 (defn- metadata-erot
-  "Komponentin laajennetun metadatan erot: design-tuki, slotit ja tuotantoasetukset."
+  "Komponentin metadatan erot: design-tuki ja slotit."
   [id x y]
   (concat
     (let [a (get x :designTuki) b (get y :designTuki)]
       (when (and (contains? x :designTuki) (contains? y :designTuki) (not= a b))
         [(ero "designTuki" (if (and a (not b)) "rikkova" "yhteensopiva") [id :designTuki] a b)]))
     (when (and (contains? x :slotit) (contains? y :slotit))
-      (joukkoerot "slotti" [id :slotit] (get x :slotit) (get y :slotit)))
-    (when (and (contains? x :tuotantoAsetukset) (contains? y :tuotantoAsetukset))
-      (sisakkaiset-erot "tuotantoasetus" [id] (get x :tuotantoAsetukset) (get y :tuotantoAsetukset)))))
+      (joukkoerot "slotti" [id :slotit] (get x :slotit) (get y :slotit)))))
 
 (defn vertailurajoitteet [vanha nykyinen]
   (let [uudet (into {} (map (juxt #(get % :id) identity) (get nykyinen :komponentit)))]
@@ -146,7 +129,7 @@
            (for [komponentti (sort-by #(get % :id) (get vanha :komponentit))
                  :let [id (get komponentti :id) uusi (get uudet id)]
                  :when uusi
-                 kentta [:designTuki :slotit :tuotantoAsetukset]
+                 kentta [:designTuki :slotit]
                  :when (not= (contains? komponentti kentta) (contains? uusi kentta))]
              {"koodi" "metadata-ei-tiedossa" "tunnukset" [id kentta]
               "ohje" "Katalogi ei sisällä molempia metatietoja; muutosta ei voi päätellä."})))))
@@ -210,6 +193,16 @@
               (throw (ex-info "Vertailukatalogi ei ole kelvollista EDN:ää."
                        {:koodi :vaara-formaatti} e))))
         komponentit (get k :komponentit)]
+    (when (and (map? k) (contains? k :sisaltotunniste))
+      (throw (ex-info "Tallennetun tunnisteen sisältävä vanha katalogi ei ole vertailukelpoinen; käytä tunnisteetonta design-katalogia."
+               {:koodi :vaara-formaatti})))
+    (when (and (sequential? komponentit)
+            (some (fn [komponentti]
+                    (and (map? komponentti)
+                      (some #(and (keyword? %) (str/starts-with? (name %) "tuotanto"))
+                        (keys komponentti)))) komponentit))
+      (throw (ex-info "Täysi tuotantometadataa sisältävä katalogi ei ole vertailukelpoinen; käytä kavennettua design-katalogia."
+               {:koodi :vaara-formaatti})))
     (when-not (and (map? k)
                 (= (get (into {} (ds/katalogi)) :formaattiversio) (get k :formaattiversio))
                 (string? (get k :formaattiversio))
@@ -248,32 +241,27 @@
                       :duplikaattiavain :liian-monta-solmua :tuntematon-formaattiversio} (map :koodi virheet))
         dokumentti (when-not este? (try (lue-edn teksti) (catch Exception _ nil)))
         tunniste (get dokumentti :sisaltotunniste)
-        vanha-tunniste (get vanha :sisaltotunniste)
-        laskettu (when vanha-tunniste
-                   (str "sha256:" (vienti/sha256 (vienti/edn-teksti (dissoc vanha :sisaltotunniste)))))
-        vaaran-katalogin-tunniste? (and vanha-tunniste (not= vanha-tunniste laskettu))
-        vaaran-dokumentin-tunniste? (and (string? tunniste) (string? vanha-tunniste)
+        nykyinen-tunniste (vienti/sisaltotunniste nykyinen)
+        vanha-tunniste (when vanha (vienti/sisaltotunniste vanha))
+        vaaran-dokumentin-tunniste? (and (string? tunniste) vanha-tunniste
                                       (not= tunniste vanha-tunniste))
         raportti {"vertailupohja" (if vanha "annettu" "puuttuu")
                   "sisaltotunniste" (when dokumentti
                                       {"tila" (cond (nil? tunniste) "puuttuu"
                                                 (not (string? tunniste)) "virheellinen"
-                                                (= tunniste (get nykyinen :sisaltotunniste)) "sama"
+                                                (= tunniste nykyinen-tunniste) "sama"
                                                 :else "poikkeaa")
                                        "vanha" (when (string? tunniste) tunniste)
-                                       "nykyinen" (get nykyinen :sisaltotunniste)})
+                                       "nykyinen" nykyinen-tunniste})
                   "erot" (if vanha (vertaile vanha nykyinen) [])
                   "vertailurajoitteet" (cond-> (if vanha (vertailurajoitteet vanha nykyinen) [])
                                          (and vanha-polku (not vanha))
                                          (conj {"koodi" "vertailupohja-puuttuu"
                                                 "ohje" "Tarkista vanhan katalogin tiedostopolku."})
-                                         vaaran-katalogin-tunniste?
-                                         (conj {"koodi" "vertailupohjan-sisalto-poikkeaa"
-                                                "ohje" "Vertailupohjan tunniste ei vastaa sen sisältöä."})
                                          vaaran-dokumentin-tunniste?
                                          (conj {"koodi" "vertailupohjan-tunniste-poikkeaa"
                                                 "ohje" "Vertailupohja ei vastaa dokumentin tunnistetta."})
-                                         (and vanha dokumentti (or (nil? tunniste) (nil? vanha-tunniste)))
+                                         (and vanha dokumentti (not (string? tunniste)))
                                          (conj {"koodi" "vertailupohjan-yhteys-varmistamaton"
                                                 "ohje" "Varmista, että katalogi kuuluu dokumenttiin."}))
                   "havainnot" (into (mapv (fn [v]
@@ -281,8 +269,8 @@
                                               (= :tuntematon-formaattiversio (:koodi v))
                                               (assoc "korjaus" "Älä vaihda vain versionumeroa; selvitä formaatin muunnos ennen validointia.")))
                                       virheet)
-                                (if (and vanha dokumentti (not vaaran-katalogin-tunniste?)
-                                      (not vaaran-dokumentin-tunniste?))
+                                (if (and vanha dokumentti (not vaaran-dokumentin-tunniste?)
+                                      (or (nil? tunniste) (string? tunniste)))
                                   (dokumentin-vaikutukset vanha nykyinen dokumentti) []))}]
     {:koodi (if (seq virheet) 1 0) :json? true :tuloste (json-tuloste raportti)}))
 
