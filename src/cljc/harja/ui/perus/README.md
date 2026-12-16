@@ -11,13 +11,13 @@ löytyy sovelluksesta: Hallinta → Työkalut → "UI-komponenttien tarkastelu".
 
 | Kysymys | Lähde |
 | --- | --- |
-| Mikä komponentti valitaan ja miten sivu rakennetaan? | [Skillin](../../../../../.github/skills/komponenttijarjestelma/SKILL.md) "Aloita tästä" -taulukko |
+| Mikä komponentti valitaan ja miten sivu rakennetaan? | [Skillin](../../../../../.github/skills/komponenttijarjestelma/views.md) "Start here" -taulukko |
 | Komponentin public API, tila, suositus, Bootstrap-riippuvuus, vanhempisuhteet | `rekisteri.cljc` tai `lein design komponentit :id <id>`; suodatettu kysely palauttaa vain osuvat komponentit |
 | Rekisterimerkinnän kenttien säännöt | `rekisteri.cljc`:n ns-docstring; `rekisteri-test` valvoo niitä |
 | Simulaattorin kopioitava rakennemalli ja EDN:n dataraja | [`esimerkkisivut/`](./esimerkkisivut/README.md) |
-| Jaetut visuaaliset arvot (`:savy`, `:vali`, `:leveys` ja muut) | [`sanasto.cljc`](./sanasto.cljc) ja Sanastot-näkymä; omistajasääntö on [komponenttijärjestelmän skillissä](../../../../../.github/skills/komponenttijarjestelma/SKILL.md) |
+| Jaetut visuaaliset arvot (`:savy`, `:vali`, `:leveys` ja muut) | [`sanasto.cljc`](./sanasto.cljc) ja Sanastot-näkymä; omistajasääntö on [komponenttijärjestelmän skillissä](../../../../../.github/skills/komponenttijarjestelma/vocabularies.md) |
 | Komponentin toiminta selaimessa | Tarkastelusivu |
-| Komponentin kehittäminen ja validointi | [Skill](../../../../../.github/skills/komponenttijarjestelma/SKILL.md) |
+| Komponentin kehittäminen ja validointi | [Skill](../../../../../.github/skills/komponenttijarjestelma/SKILL.md), [komponentin kehittäminen](../../../../../.github/skills/komponenttijarjestelma/component-development.md) ja [validointi](../../../../../.github/skills/komponenttijarjestelma/validation.md) |
 | Livi-pudotusvalikon tavoitesopimus (poistetaan porttauksen jälkeen) | [livi_pudotusvalikko_tavoite.md](./livi_pudotusvalikko_tavoite.md) |
 
 Yksittäinen vanha toteutus ei ole uusi käyttöliittymäsopimus. Älä kopioi
@@ -147,7 +147,7 @@ aliakset `komponenttirekisteri`, `design-dokumentti` ja `design-sopimus` on pois
 Design-dokumentin voi validoida komennolla
 `lein design validoi <polku.edn|->`. Komento käyttää samaa runtime-validaattoria
 kuin Sivusimulaattori; osallistujan työvaiheet ja hyväksyntäpolku ovat
-[validaattorin käyttöohjeessa](../../../../../.github/skills/komponenttijarjestelma/design-dokumentin-validaattori.md).
+[validaattorin käyttöohjeessa](../../../../../.github/skills/komponenttijarjestelma/design-document-validator.md).
 
 Vie nykyinen sopimus stdoutiin komennolla `lein design katalogi` tai
 valittuun tiedostoon komennolla `lein design katalogi nykyinen-katalogi.edn`.

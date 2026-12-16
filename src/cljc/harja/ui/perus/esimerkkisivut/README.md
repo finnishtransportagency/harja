@@ -65,7 +65,7 @@ Kun esimerkki toistaa tuotantonäkymää, mittaa tuotanto ja pilotti samassa vie
 `getBoundingClientRect`-mittoja ja kontrollien näkyviä syöte-elementtejä; yksin
 `scrollWidth === viewport` ei hyväksy leveyttä tai rivitystä. Samalla rivillä
 olleiden kontrollien pystysuuntaisten keskipisteiden ero saa olla korkeintaan
-4 px. Tarkempi mittausohje on skillin selainvalidoinnissa.
+4 px. Tarkempi mittausohje on skillin [selainvalidoinnissa](../../../../../../.github/skills/komponenttijarjestelma/validation.md).
 
 ## Tarkastelusivun omat kontrollit
 
