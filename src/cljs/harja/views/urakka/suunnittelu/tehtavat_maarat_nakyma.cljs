@@ -13,6 +13,7 @@
             [harja.ui.yleiset :refer [ajax-loader-pieni] :as yleiset]
             [harja.ui.napit :as napit]
             [harja.ui.kentat :as kentat]
+            [harja.ui.valinnat :as valinnat]
 
             [harja.tiedot.istunto :as istunto]
             [harja.tiedot.urakka :as u]
@@ -118,10 +119,12 @@
   (let [hoitokauden-alkuvuosi (pvm/vuosi (first @u/valittu-hoitokausi))
         urakan-alkuvuosi (pvm/vuosi (-> @tila/yleiset :urakka :alkupvm))
         urakan-loppuvuosi (pvm/vuosi (-> @tila/yleiset :urakka :loppupvm))
+        urakan-tyyppi (-> @tila/yleiset :urakka :tyyppi)
         hoitovuodet (into [] (range urakan-alkuvuosi urakan-loppuvuosi))]
     [:div
      [:h2 "Muutokset"]
-     [:div.body-text {:style {:margin-top "-15px" :margin-bottom "1rem"}} (str tehtava ", " (fmt/hoitokauden-jarjestysluku-ja-vuodet hoitokauden-alkuvuosi hoitovuodet "Hoitovuosi"))]
+     [:div.body-text {:style {:margin-top "-15px" :margin-bottom "1rem"}}
+      (str tehtava ", " (fmt/hoitokauden-jarjestysluku-ja-vuodet hoitokauden-alkuvuosi hoitovuodet (valinnat/palauta-urakkatyypin-vuosi-termi urakan-tyyppi)))]
      [:div.vetolaatikko-border {:style {:border-left "4px solid lightblue" :padding-left "18px"}}
       [grid/grid
        {:otsikko ""

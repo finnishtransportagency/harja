@@ -143,6 +143,7 @@ SELECT t.id                 AS tehtava_id,
  WHERE tro.urakkatyyppi = 'vesivayla-hoito'
    AND t."vhu-tehtava?" IS TRUE
    AND t.poistettu IS NOT TRUE
+   AND t.piilota IS NOT TRUE
    AND (tr.voimassaolo_alkuvuosi IS NULL OR tr.voimassaolo_alkuvuosi <= DATE_PART('year', u.alkupvm)::INTEGER)
    AND (tr.voimassaolo_loppuvuosi IS NULL OR tr.voimassaolo_loppuvuosi >= DATE_PART('year', u.alkupvm)::INTEGER)
    AND (t.voimassaolo_alkuvuosi IS NULL OR t.voimassaolo_alkuvuosi <= DATE_PART('year', u.alkupvm)::INTEGER)
