@@ -71,7 +71,7 @@
 
                  ;; -- Tietokanta: ajuri, kirjastot ja -migraatiot --
                  ;; Ajuria päivittäessä, muista päivittää myös pom.xml, koska flyway käyttää sitä ajurin versiota
-                 [org.postgresql/postgresql "42.7.14"]
+                 [org.postgresql/postgresql "42.7.15"]
                  [net.postgis/postgis-jdbc "2025.1.1"]
                  [org.locationtech.jts/jts-core "1.20.0"]
                  ;; cp3p0 on tietokantayhteyksien hallintaan
@@ -149,7 +149,7 @@
                  [org.apache.commons/commons-compress "1.28.0"]
 
                  ;; Apache POI wrapper (Excel yms lukemiseen)
-                 [dk.ative/docjure "1.22.0"]
+                 [dk.ative/docjure "1.23.0"]
 
                  ;; -- Front-end tilan hallinta
                  [webjure/tuck "20181204"]
