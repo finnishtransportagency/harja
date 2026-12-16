@@ -145,11 +145,11 @@
 
 (deftest rekisterissa-ei-ole-sanastoa-kopioivia-inline-arvoja-ilman-viitetta
   (is (empty? (puuttuvat-sanastoviitteet rekisteri/komponentit)))
-  (is (= [[:testi :vali #{:vali :sisennys}]]
+  (is (= [[:testi :vali #{:vali}]]
          (vec (puuttuvat-sanastoviitteet
                 [{:id :testi
                   :sanastot {}
-                  :asetukset {:vali {:arvot #{:minimi :pieni :keski :suuri}}}}])))))
+                  :asetukset {:vali {:arvot #{:minimi :pieni :keskipieni :keski :suuri :erittain-suuri :valtava}}}}])))))
 
 (deftest sanastoviitteet-osoittavat-olemassaoleviin-sanastoihin
   (let [viitatut (set (for [{:keys [sanastot]} rekisteri/komponentit

@@ -580,7 +580,7 @@
     :funktio "harja.ui.perus.layout.pino/pino"
     :sanastot {:vali :vali}
     :design-sopimus {:asetukset {:vali {} :data-cy {}}}
-    :asetukset {:vali {:tyyppi :keyword :pakollinen? false :kuvaus "Lasten väli: :minimi, :pieni, :keski tai :suuri."}
+    :asetukset {:vali {:tyyppi :keyword :pakollinen? false :kuvaus "Lasten väli: :minimi, :pieni, :keskipieni, :keski, :suuri, :erittain-suuri tai :valtava."}
                 :data-cy {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "E2E-testien tunniste."}
                 :luokka {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "Lisäluokka."}}}
    {:id :vaaka
@@ -597,7 +597,7 @@
     :kuvaus "Vaakasuuntainen flex-asettelu, joka omistaa lasten välit, rivityksen ja tasaukset."
     :funktio "harja.ui.perus.layout.vaaka/vaaka"
     :sanastot {:vali :vali :tasaus :paatasaus :ristitasaus :ristitasaus}
-    :asetukset {:vali {:tyyppi :keyword :pakollinen? false :kuvaus "Lasten väli: :minimi, :pieni, :keski tai :suuri."}
+    :asetukset {:vali {:tyyppi :keyword :pakollinen? false :kuvaus "Lasten väli: :minimi, :pieni, :keskipieni, :keski, :suuri, :erittain-suuri tai :valtava."}
                 :rivita? {:tyyppi :boolean :pakollinen? false :oletus false :kuvaus "Rivittää lapset seuraavalle riville tilan loppuessa."}
                 :tasaus {:tyyppi :keyword :pakollinen? false :kuvaus "Päätasaus: :alku, :keskelle, :loppu tai :valiin."}
                 :ristitasaus {:tyyppi :keyword :pakollinen? false :kuvaus "Ristitasaus: :alku, :keskelle, :loppu tai :venyta."}
@@ -620,7 +620,7 @@
     :funktio "harja.ui.perus.layout.sailio/sailio"
     :sanastot {:leveys :sailio-leveys :sisareuna :vali}
     :asetukset {:leveys {:tyyppi :keyword :pakollinen? false :kuvaus "Sisällön enimmäisleveys: :pieni, :keski, :suuri tai :taysi."}
-                :sisareuna {:tyyppi :keyword :pakollinen? false :kuvaus "Vaakasuuntainen sisäreuna: :minimi, :pieni, :keski tai :suuri."}
+                :sisareuna {:tyyppi :keyword :pakollinen? false :kuvaus "Vaakasuuntainen sisäreuna: :minimi, :pieni, :keskipieni, :keski, :suuri, :erittain-suuri tai :valtava."}
                 :keskita? {:tyyppi :boolean :pakollinen? false :oletus false :kuvaus "Keskittää säiliön vaakasuunnassa, kun sisältö on rajattua leveyttä kapeampi."}
                 :data-cy {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "E2E-testien tunniste."}
                 :luokka {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "Lisäluokka."}}}
@@ -699,7 +699,7 @@
     :asetukset {:savy {:tyyppi :keyword :pakollinen? false :kuvaus "Laatikon pintasävy."}
                 :reuna {:tyyppi :keyword :pakollinen? false :kuvaus "Laatikon reunasävy."}
                 :sisennys {:tyyppi :keyword :pakollinen? false :kuvaus "Laatikon sisäreuna: :minimi, :pieni, :keski tai :suuri."}
-                :vali {:tyyppi :keyword :pakollinen? false :kuvaus "Laatikon lasten väli: :minimi, :pieni, :keski tai :suuri."}
+                :vali {:tyyppi :keyword :pakollinen? false :kuvaus "Laatikon lasten väli: :minimi, :pieni, :keskipieni, :keski, :suuri, :erittain-suuri tai :valtava."}
                 :leveys {:tyyppi :keyword :pakollinen? false :kuvaus "Laatikon leveys."}
                 :data-cy {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "E2E-testien tunniste."}
                 :luokka {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "Lisäluokka juurielementille."}}
@@ -722,7 +722,7 @@
     :asetukset {:id {:tyyppi :merkkijono :pakollinen? true :ei-tyhja? true :oletus nil :kuvaus "Vakaa osion id ja saavutettavuusyhteyden perusta."}
                 :otsikko {:tyyppi :hiccup :pakollinen? true :oletus nil :kuvaus "Osion otsikko."}
                 :otsikkotaso {:tyyppi :numero :arvot #{1 2 3 4 5 6} :pakollinen? false :oletus 2 :kuvaus "Otsikkoelementin taso 1–6."}
-                :vali {:tyyppi :keyword :pakollinen? false :kuvaus "Otsikon ja sisällön sekä sisällön lasten väli: :minimi, :pieni, :keski tai :suuri."}
+                :vali {:tyyppi :keyword :pakollinen? false :kuvaus "Otsikon ja sisällön sekä sisällön lasten väli: :minimi, :pieni, :keskipieni, :keski, :suuri, :erittain-suuri tai :valtava."}
                 :data-cy {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "E2E-testien tunniste, oletuksena id."}
                 :luokka {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "Lisäluokka."}}
     :simulaattori-asetukset {:data-cy {:tyyppi :merkkijono :pakollinen? true :ei-tyhja? true :oletus nil :kuvaus "Vakaa osion id, aria-labelledby-yhteys ja E2E-ankkuri simulaattorissa."}}}
@@ -744,7 +744,7 @@
                :jako :ruudukko-jako}
     :asetukset {:palstoja {:tyyppi :numero :arvot #{1 2 3 4 5 6} :pakollinen? false :oletus 2 :kuvaus "Tasapalstaisen ruudukon palstojen määrä 1–6."}
                 :jako {:tyyppi :keyword :pakollinen? false :kuvaus "Ruudukon palstajako: tasainen, 1/4, 2/1, 5/7 tai 7/5. 1/4 on kapea sivupalkki ja sisältö. Epäsymmetrinen jako ohittaa palstojen määrän."}
-                :vali {:tyyppi :keyword :pakollinen? false :kuvaus "Lasten väli: :minimi, :pieni, :keski tai :suuri."}
+                :vali {:tyyppi :keyword :pakollinen? false :kuvaus "Lasten väli: :minimi, :pieni, :keskipieni, :keski, :suuri, :erittain-suuri tai :valtava."}
                 :data-cy {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "E2E-testien tunniste."}
                 :luokka {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "Lisäluokka."}}}
    {:id :kortti
@@ -778,7 +778,7 @@
                 :merkki-sijainti {:tyyppi :keyword :arvot #{:oikealle :otsikon-jalkeen} :pakollinen? false :oletus :oikealle :kuvaus "Merkin sijainti: otsakkeen oikea reuna tai heti otsikon jälkeen."}
                 :alatunniste {:tyyppi :hiccup :pakollinen? false :oletus nil :kuvaus "Kortin alatunniste, esimerkiksi toiminnot."}
                 :sisennys {:tyyppi :keyword :pakollinen? false :kuvaus "Kortin sisäreuna: :minimi, :pieni, :keski tai :suuri."}
-                :vali {:tyyppi :keyword :pakollinen? false :kuvaus "Kortin sisällön lasten väli: :minimi, :pieni, :keski tai :suuri."}
+                :vali {:tyyppi :keyword :pakollinen? false :kuvaus "Kortin sisällön lasten väli: :minimi, :pieni, :keskipieni, :keski, :suuri, :erittain-suuri tai :valtava."}
                 :savy {:tyyppi :keyword :pakollinen? false :kuvaus "Kortin pintasävy."}
                 :reuna {:tyyppi :keyword :pakollinen? false :kuvaus "Kortin reunasävy. Sävy ei muuta kortin pintaa."}
                 :avattava? {:tyyppi :boolean :pakollinen? false :oletus false :kuvaus "Kun true, kortin sisältö avataan saavutettavalla kontrolloidulla painikkeella."}
@@ -902,7 +902,7 @@
     :asetukset {:id {:tyyppi :merkkijono :pakollinen? true :ei-tyhja? true :oletus nil :kuvaus "Vakaa lomakkeen id."}
                 :otsikko {:tyyppi :hiccup :pakollinen? false :oletus nil :kuvaus "Valinnainen lomakkeen otsikko. Lomake yhdistää sen formiin aria-labelledby-suhteella."}
                 :submit-fn {:tyyppi :funktio :pakollinen? true :oletus nil :kuvaus "Käyttöpaikan callback natiivin submit-tapahtuman jälkeen."}
-                :vali {:tyyppi :keyword :pakollinen? false :kuvaus "Lasten väli: :minimi, :pieni, :keski tai :suuri."}
+                :vali {:tyyppi :keyword :pakollinen? false :kuvaus "Lasten väli: :minimi, :pieni, :keskipieni, :keski, :suuri, :erittain-suuri tai :valtava."}
                 :data-cy {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "E2E-testien tunniste, oletuksena id."}
                 :luokka {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "Lisäluokka juurielementille."}}
     :design-sopimus {:asetukset {:otsikko {:tyyppi :merkkijono} :vali {} :data-cy {}}}

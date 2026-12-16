@@ -7,7 +7,7 @@
 
 (def ^:private less-hakemisto "dev-resources/less/komponentit")
 (def ^:private perus-hakemisto "src/cljc/harja/ui/perus")
-(def ^:private valit [:pieni :keski :suuri])
+(def ^:private valit [:pieni :keskipieni :keski :suuri :erittain-suuri :valtava])
 (def ^:private sisalto-wrapperit ["ui-osio-sisalto" "ui-kortti-sisalto" "ui-laatikko"])
 (def ^:private vali-gap-valitsimet [".ui-pino" ".ui-vaaka" ".ui-osio"
                                     ".ui-osio-sisalto" ".ui-ruudukko" ".ui-laatikko"])

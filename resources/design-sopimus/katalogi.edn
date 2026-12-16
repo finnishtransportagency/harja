@@ -253,8 +253,11 @@
           :arvot [
             :minimi
             :pieni
+            :keskipieni
             :keski
             :suuri
+            :erittain-suuri
+            :valtava
           ]
           :oletus :keski
           :sanasto :vali
@@ -327,8 +330,11 @@
           :arvot [
             :minimi
             :pieni
+            :keskipieni
             :keski
             :suuri
+            :erittain-suuri
+            :valtava
           ]
           :oletus :keski
           :sanasto :vali
@@ -549,8 +555,11 @@
           :arvot [
             :minimi
             :pieni
+            :keskipieni
             :keski
             :suuri
+            :erittain-suuri
+            :valtava
           ]
           :oletus :keski
           :sanasto :vali
@@ -826,8 +835,11 @@
           :arvot [
             :minimi
             :pieni
+            :keskipieni
             :keski
             :suuri
+            :erittain-suuri
+            :valtava
           ]
           :oletus :keski
           :sanasto :vali
@@ -1063,8 +1075,11 @@
           :arvot [
             :minimi
             :pieni
+            :keskipieni
             :keski
             :suuri
+            :erittain-suuri
+            :valtava
           ]
           :oletus :keski
           :sanasto :vali
@@ -1137,8 +1152,11 @@
           :arvot [
             :minimi
             :pieni
+            :keskipieni
             :keski
             :suuri
+            :erittain-suuri
+            :valtava
           ]
           :oletus :keski
           :sanasto :vali
@@ -1204,8 +1222,11 @@
           :arvot [
             :minimi
             :pieni
+            :keskipieni
             :keski
             :suuri
+            :erittain-suuri
+            :valtava
           ]
           :oletus :keski
           :sanasto :vali
@@ -1457,8 +1478,11 @@
                 :arvot [
                   :minimi
                   :pieni
+                  :keskipieni
                   :keski
                   :suuri
+                  :erittain-suuri
+                  :valtava
                 ]
                 :oletus :keski
                 :sanasto :vali
@@ -1619,8 +1643,11 @@
           :arvot [
             :minimi
             :pieni
+            :keskipieni
             :keski
             :suuri
+            :erittain-suuri
+            :valtava
           ]
           :oletus :keski
           :sanasto :vali
@@ -1965,16 +1992,22 @@
       :arvot [
         :minimi
         :pieni
+        :keskipieni
         :keski
         :suuri
+        :erittain-suuri
+        :valtava
       ]
       :oletus :keski
       :omistaja :jaettu
       :sidonnat {
+        :erittain-suuri :vali-erittain-suuri
         :keski :vali-keski
+        :keskipieni :vali-keskipieni
         :minimi :vali-minimi
         :pieni :vali-pieni
         :suuri :vali-suuri
+        :valtava :vali-valtava
       }
       :sidonnatPuuttuvat []
       :tuntemattomatTokenit []
@@ -1989,6 +2022,11 @@
       :arvo "#191919"
       :tyyppi :vari
     }
+    :mitta-12 {
+      :arvo "0.75"
+      :tyyppi :mitta
+      :yksikko :rem
+    }
     :mitta-16 {
       :arvo "1"
       :tyyppi :mitta
@@ -1999,8 +2037,18 @@
       :tyyppi :mitta
       :yksikko :rem
     }
+    :mitta-32 {
+      :arvo "2"
+      :tyyppi :mitta
+      :yksikko :rem
+    }
     :mitta-4 {
       :arvo "0.25"
+      :tyyppi :mitta
+      :yksikko :rem
+    }
+    :mitta-48 {
+      :arvo "3"
       :tyyppi :mitta
       :yksikko :rem
     }
@@ -2017,9 +2065,17 @@
       :tyyppi :vari
       :viittaus :harmaa-25
     }
+    :vali-erittain-suuri {
+      :tyyppi :mitta
+      :viittaus :mitta-32
+    }
     :vali-keski {
       :tyyppi :mitta
       :viittaus :mitta-16
+    }
+    :vali-keskipieni {
+      :tyyppi :mitta
+      :viittaus :mitta-12
     }
     :vali-minimi {
       :tyyppi :mitta
@@ -2032,6 +2088,10 @@
     :vali-suuri {
       :tyyppi :mitta
       :viittaus :mitta-24
+    }
+    :vali-valtava {
+      :tyyppi :mitta
+      :viittaus :mitta-48
     }
   }
 }

@@ -8,7 +8,7 @@
 (def ^:private asettelukomponentit [:pino :vaaka :ruudukko])
 (def ^:private rakennekomponentit [:sailio :osio])
 (def ^:private rakenteet (into asettelukomponentit rakennekomponentit))
-(def ^:private valit [:pieni :keski :suuri])
+(def ^:private valit [:pieni :keskipieni :keski :suuri :erittain-suuri :valtava])
 (def ^:private tasaukset [:alku :keskelle :loppu :valiin])
 (def ^:private palstamaarat [1 2 3 4 5 6])
 

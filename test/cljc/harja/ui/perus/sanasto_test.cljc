@@ -259,10 +259,11 @@
           :when jarjestys]
     (is (= arvot (set jarjestys)) (str nimi ": arvot johdetaan järjestyksestä"))
     (is (apply distinct? jarjestys) (str nimi ": järjestyksessä ei ole toistoa")))
-  (is (= [:minimi :pieni :keski :suuri] (get-in sanasto/sanastot [:vali :jarjestys]))))
+  (is (= [:minimi :pieni :keskipieni :keski :suuri :erittain-suuri :valtava]
+         (get-in sanasto/sanastot [:vali :jarjestys]))))
 
 (deftest jarjestetyt-arvot-noudattaa-asteikkoa-ja-aakkosia
-  (is (= [:minimi :pieni :keski :suuri]
+  (is (= [:minimi :pieni :keskipieni :keski :suuri :erittain-suuri :valtava]
          (sanasto/jarjestetyt-arvot (:vali sanasto/sanastot))))
   (is (= (vec (sort-by name (:arvot (:savy sanasto/sanastot))))
          (sanasto/jarjestetyt-arvot (:savy sanasto/sanastot)))))

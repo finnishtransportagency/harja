@@ -277,7 +277,7 @@
     (is (= (sort [:info-laatikko :kenttaryhma :kortti :laatikko :linkki :livi-pudotusvalikko :numerokentta :lomake :muokkausgrid :nappi :osio :pino :ruudukko :sailio :suodatinrivi :tekstikentta :tietolista :tekstirooli :tilaviesti :toimintoryhma :vaaka :perusgrid :tabs :vihje])
            (sort (keep #(when (get % :designTuki) (get % :id)) (get k :komponentit)))))
     (is (= [:ei :neutraali] (get-in (kohde :laatikko) [:asetukset :savy :arvot])))
-    (is (= [:minimi :pieni :keski :suuri] (get-in k [:sanastot :vali :arvot])))
+    (is (= [:minimi :pieni :keskipieni :keski :suuri :erittain-suuri :valtava] (get-in k [:sanastot :vali :arvot])))
     (is (= #{:sivu :pino :laatikko :vaaka :ruudukko :sailio :osio :kortti}
            (set (get (kohde :laatikko) :sallitutVanhemmat))))))
 
@@ -753,10 +753,11 @@
     (testing "nil-oletus viedään nullina eikä kadota avainta"
       (is (contains? (get sanastot :ikoni) :oletus))
       (is (nil? (get-in sanastot [:ikoni :oletus]))))
-    (testing "vanha snapshot: vali-sanasto säilyy ennallaan"
-      (is (= [:minimi :pieni :keski :suuri] (get-in sanastot [:vali :arvot])))
+    (testing "vali-sanasto kattaa seitsemän askelta"
+      (is (= [:minimi :pieni :keskipieni :keski :suuri :erittain-suuri :valtava] (get-in sanastot [:vali :arvot])))
       (is (= :keski (get-in sanastot [:vali :oletus])))
-      (is (= {:minimi :vali-minimi :pieni :vali-pieni :keski :vali-keski :suuri :vali-suuri}
+      (is (= {:minimi :vali-minimi :pieni :vali-pieni :keskipieni :vali-keskipieni :keski :vali-keski
+              :suuri :vali-suuri :erittain-suuri :vali-erittain-suuri :valtava :vali-valtava}
              (get-in sanastot [:vali :sidonnat]))))
     (testing "ilman sidontaa olevat arvot raportoituvat"
       (is (= [:ei :info :onnistui :varoitus :virhe] (get-in sanastot [:savy :sidonnatPuuttuvat]))))

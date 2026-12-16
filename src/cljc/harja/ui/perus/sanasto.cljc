@@ -17,12 +17,14 @@
 
 (def sanastot
   {:vali (asteikko
-           {:kuvaus "Komponenttien ja ryhmien välin askel (4/8/16/24 px)."
+           {:kuvaus "Komponenttien ja ryhmien välin askel (4/8/12/16/24/32/48 px)."
             :omistaja :jaettu
             :less "sanasto.less"
             :kanavat #{"--ui-vali"}
-            :jarjestys [:minimi :pieni :keski :suuri]
-            :sidonnat {:minimi :vali-minimi :pieni :vali-pieni :keski :vali-keski :suuri :vali-suuri}
+            :jarjestys [:minimi :pieni :keskipieni :keski :suuri :erittain-suuri :valtava]
+            :sidonnat {:minimi :vali-minimi :pieni :vali-pieni :keskipieni :vali-keskipieni
+                       :keski :vali-keski :suuri :vali-suuri
+                       :erittain-suuri :vali-erittain-suuri :valtava :vali-valtava}
             :oletus :keski})
   :sisennys (asteikko
               {:kuvaus "Komponentin sisäreunan askel (4/8/16/24 px)."
