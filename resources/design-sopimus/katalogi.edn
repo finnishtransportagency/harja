@@ -3,6 +3,66 @@
   :komponentit [
     {
       :asetukset {
+        :ensisijainen-viesti {
+          :oletus nil
+          :pakollinen true
+          :tyyppi :merkkijono
+        }
+        :ikoni {
+          :arvot [
+            :huomio
+            :lataa
+            :lisaa
+            :peruuta
+            :raportti
+            :vahvista
+          ]
+          :oletus nil
+          :sanasto :ikoni
+          :tyyppi :sanasto
+        }
+        :toissijainen-viesti {
+          :oletus nil
+          :tyyppi :merkkijono
+        }
+        :tyyppi {
+          :arvot [
+            :huolto
+            :neutraali
+            :onnistunut
+            :vahva-ilmoitus
+            :varoitus
+          ]
+          :pakollinen true
+          :tyyppi :avain
+        }
+      }
+      :bootstrapTila :ei-riippuvuutta
+      :designTuki true
+      :id :info-laatikko
+      :legacyPaatos :aktiivinen
+      :luonne :shared-komponentti
+      :nimi "Info-laatikko"
+      :rooli :palaute
+      :ryhma :palautteet
+      :sallitutVanhemmat [
+        :laatikko
+        :pino
+        :ruudukko
+        :sivu
+        :vaaka
+      ]
+      :sanastot {
+        :ikoni :ikoni
+      }
+      :slotit [
+        :ensisijainen
+        :toissijainen
+      ]
+      :suositus :kaytossa
+    }
+    {
+      :asetukset {
         :data-cy {
           :kuvio "^[a-z][a-z0-9-]{0,63}$"
           :oletus nil
@@ -132,6 +192,51 @@
       }
       :slotit [
         :lapset
+      ]
+      :suositus :uuteen-ui
+    }
+    {
+      :asetukset {
+        :ikoni {
+          :arvot [
+            :huomio
+            :lataa
+            :lisaa
+            :peruuta
+            :raportti
+            :vahvista
+          ]
+          :oletus nil
+          :sanasto :ikoni
+          :tyyppi :sanasto
+        }
+        :otsikko {
+          :oletus nil
+          :pakollinen true
+          :tyyppi :merkkijono
+        }
+      }
+      :bootstrapTila :ei-riippuvuutta
+      :designTuki true
+      :id :linkki
+      :legacyPaatos :aktiivinen
+      :luonne :shared-komponentti
+      :nimi "Linkki"
+      :rooli :toiminto
+      :ryhma :toiminnot
+      :sallitutVanhemmat [
+        :pino
+        :ruudukko
+        :sivu
+        :toimintoryhma
+        :vaaka
+      ]
+      :sanastot {
+        :ikoni :ikoni
+      }
+      :slotit [
+        :teksti
+        :toiminto
       ]
       :suositus :uuteen-ui
     }
@@ -846,6 +951,42 @@
     }
     {
       :asetukset {
+        :tila {
+          :arvot [
+            :lataus
+            :onnistui
+            :virhe
+          ]
+          :pakollinen true
+          :tyyppi :avain
+        }
+        :viesti {
+          :oletus nil
+          :tyyppi :merkkijono
+        }
+      }
+      :bootstrapTila :ei-riippuvuutta
+      :designTuki true
+      :id :tilaviesti
+      :legacyPaatos :aktiivinen
+      :luonne :shared-komponentti
+      :nimi "Tilaviesti"
+      :rooli :palaute
+      :ryhma :palautteet
+      :sallitutVanhemmat [
+        :lomake
+        :pino
+        :ruudukko
+        :sivu
+        :vaaka
+      ]
+      :slotit [
+        :viesti
+      ]
+      :suositus :uuteen-ui
+    }
+    {
+      :asetukset {
         :data-cy {
           :kuvio "^[a-z][a-z0-9-]{0,63}$"
           :oletus nil
@@ -952,6 +1093,32 @@
         :lapset
       ]
       :suositus :uuteen-ui
+    }
+    {
+      :asetukset {
+        :teksti {
+          :oletus nil
+          :pakollinen true
+          :tyyppi :merkkijono
+        }
+      }
+      :bootstrapTila :ei-riippuvuutta
+      :designTuki true
+      :id :vihje
+      :legacyPaatos :aktiivinen
+      :luonne :shared-komponentti
+      :nimi "Pikkuvihje"
+      :rooli :palaute
+      :ryhma :palautteet
+      :sallitutVanhemmat [
+        :laatikko
+        :pino
+        :sivu
+      ]
+      :slotit [
+        :teksti
+      ]
+      :suositus :kaytossa
     }
   ]
   :sanastot {

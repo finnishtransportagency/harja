@@ -34,8 +34,8 @@
   [kuvaus]
   (when (map? kuvaus)
     (concat (when-let [sanasto-id (:sanasto kuvaus)] [sanasto-id])
-            (mapcat kuvauksen-sanastot (vals (:avaimet kuvaus)))
-            (kuvauksen-sanastot (:alkio kuvaus)))))
+      (mapcat kuvauksen-sanastot (vals (:avaimet kuvaus)))
+      (kuvauksen-sanastot (:alkio kuvaus)))))
 
 (defn sanastojen-kayttosidonnat
   "Kaikki sanastot, joita komponentit käyttävät: :sanastot-kartan arvot ja asetusten sekä niiden
@@ -44,7 +44,7 @@
   ([komponentit]
    (set (for [komponentti komponentit
               sanasto-id (concat (vals (:sanastot komponentti))
-                                 (mapcat kuvauksen-sanastot (vals (:asetukset komponentti))))]
+                           (mapcat kuvauksen-sanastot (vals (:asetukset komponentti))))]
           sanasto-id))))
 
 (defn- sanasto-arvot
@@ -99,8 +99,8 @@
 
 (defn- sanastot-katalogiin []
   (sanastojen-kuvaus sanasto/sanastot
-                     (merge tokenit/primitiivit tokenit/semanttiset)
-                     (sort (sanastojen-kayttosidonnat))))
+    (merge tokenit/primitiivit tokenit/semanttiset)
+    (sort (sanastojen-kayttosidonnat))))
 
 (defn edn-kuvaus
   "Säilyttää rekisterikuvauksen EDN-tyypit ja muuttaa joukot järjestetyiksi vektoreiksi.
@@ -146,7 +146,7 @@
   (let [rajaus (:tyyppi design)]
     (when (and rajaus (not (contains? #{:hiccup :muu} tyyppi)))
       (throw (ex-info "Design-tyyppirajaus sallitaan vain hiccup- ja muille asetuksille"
-                      {:avain avain :tyyppi tyyppi})))
+               {:avain avain :tyyppi tyyppi})))
     (cond-> (cond
               (some? sanasto-id)
               {:tyyppi :sanasto
@@ -207,12 +207,15 @@
    :muu "tyyppi :muu ei ole koneellisesti rajattavissa EDN-sopimukseen"})
 
 (defn poissuljetut-asetukset
-  "Rekisterikomponentin asetukset, joita design-sopimus ei voi viedä, koneellisine syineen.
-  Syy johdetaan rekisterin :tyyppi-arvosta, ei erillisestä listasta. Palauttaa [avain syy] -parit."
+  "Rekisterikomponentin asetukset, joita ei viedä design-sopimukseen, koneellisine syineen."
   [komponentti]
-  (for [[avain {:keys [tyyppi]}] (sort-by key (:asetukset komponentti))
-        :let [syy (get ei-serialisoitavat-tyypit tyyppi)]
-        :when syy]
+  (for [[avain {:keys [tyyppi] :as maaritys}] (sort-by key (:asetukset komponentti))
+        :let [syy (get ei-serialisoitavat-tyypit tyyppi)
+              design (get-in komponentti [:design-sopimus :asetukset])]
+        :when (and syy
+                (not (and (contains? design avain)
+                       (rekisteri/design-sopimuksen-asetus-sallittu?
+                         maaritys (get-in komponentti [:sanastot avain]) (get design avain)))))]
     [avain syy]))
 
 (defn katalogi
@@ -310,19 +313,19 @@
   ja lisää JSON Pointer -polun."
   [virheet]
   (->> virheet
-       (sort (fn [a b]
-               (let [c (vertaa-polkuja (:segmentit a) (:segmentit b))]
-                 (if (zero? c) (compare (name (:koodi a)) (name (:koodi b))) c))))
-       (reduce (fn [{:keys [nahdyt tulos]} v]
-                 (let [avain [(:koodi v) (:segmentit v)]]
-                   (if (contains? nahdyt avain)
-                     {:nahdyt nahdyt :tulos tulos}
-                     {:nahdyt (conj nahdyt avain) :tulos (conj tulos v)})))
-               {:nahdyt #{} :tulos []})
-       :tulos
-       (mapv (fn [v] (-> v
-                         (assoc :polku (json-pointer (:segmentit v)))
-                         (dissoc :segmentit))))))
+    (sort (fn [a b]
+            (let [c (vertaa-polkuja (:segmentit a) (:segmentit b))]
+              (if (zero? c) (compare (name (:koodi a)) (name (:koodi b))) c))))
+    (reduce (fn [{:keys [nahdyt tulos]} v]
+              (let [avain [(:koodi v) (:segmentit v)]]
+                (if (contains? nahdyt avain)
+                  {:nahdyt nahdyt :tulos tulos}
+                  {:nahdyt (conj nahdyt avain) :tulos (conj tulos v)})))
+      {:nahdyt #{} :tulos []})
+    :tulos
+    (mapv (fn [v] (-> v
+                    (assoc :polku (json-pointer (:segmentit v)))
+                    (dissoc :segmentit))))))
 
 ;; ---------------------------------------------------------------------------
 ;; Rakenne ja semantiikka

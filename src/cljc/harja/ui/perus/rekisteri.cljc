@@ -228,6 +228,7 @@
     :bootstrap-tila :ei-riippuvuutta
     :funktio "harja.ui.yleiset/linkki"
     :sanastot {:ikoni :ikoni}
+    :design-sopimus {:asetukset {:otsikko {:tyyppi :merkkijono} :ikoni {}}}
     :kuvaus "Toimintolinkki, joka kutsuu käyttöpaikan funktiota. Disabloituna näkyy tekstinä ilman href-linkkiä."
     :asetukset {:otsikko {:tyyppi :hiccup :pakollinen? true :oletus nil :kuvaus "Linkin teksti tai sisältö."}
                 :toiminto {:tyyppi :funktio :pakollinen? true :oletus nil :kuvaus "Kutsutaan klikkauksella."}
@@ -796,6 +797,7 @@
     :bootstrap-tila :ei-riippuvuutta
     :kuvaus "Lataus-, onnistumis- tai virhetila käyttöpaikan antamalla viestillä. Säiliö näkyy aina, tyhjä viesti ei näy."
     :funktio "harja.ui.perus.palaute.tilaviesti/tilaviesti"
+    :design-sopimus {:asetukset {:tila {} :viesti {}}}
     :asetukset {:tila {:tyyppi :keyword :arvot #{:lataus :onnistui :virhe} :pakollinen? true :oletus nil :kuvaus "Tila: :lataus, :onnistui tai :virhe."}
                 :viesti {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "Näytettävä viesti."}
                 :data-cy {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "E2E-testien tunniste."}
@@ -902,10 +904,10 @@
     ;; jäävät pois, koska ne vaativat funktioita tai rivikohtaista Hiccupia.
     :design-sopimus {:asetukset {:otsikko {} :tyhja {}
                                  :sarakkeet {:alkio {:kuvaus {:tyyppi :map :avaimet {:nimi {:tyyppi :keyword :pakollinen? true :oletus nil :kuvaus "Sarakkeen avain riveillä."}
-                                                                                        :otsikko {:tyyppi :merkkijono :pakollinen? true :oletus nil :kuvaus "Sarakkeen otsikko."}
-                                                                                        :leveys {:tyyppi :numero :pakollinen? false :oletus nil :kuvaus "Sarakkeen suhteellinen leveys."}
-                                                                                        :tyyppi {:tyyppi :keyword :pakollinen? false :oletus nil :arvot #{:string :numero :euro} :kuvaus "Sarakkeen arvotyyppi. Puuttuessa arvo on merkkijono."}}}
-                                                      :avaimet {:nimi {} :otsikko {} :leveys {} :tyyppi {}}}}
+                                                                                     :otsikko {:tyyppi :merkkijono :pakollinen? true :oletus nil :kuvaus "Sarakkeen otsikko."}
+                                                                                     :leveys {:tyyppi :numero :pakollinen? false :oletus nil :kuvaus "Sarakkeen suhteellinen leveys."}
+                                                                                     :tyyppi {:tyyppi :keyword :pakollinen? false :oletus nil :arvot #{:string :numero :euro} :kuvaus "Sarakkeen arvotyyppi. Puuttuessa arvo on merkkijono."}}}
+                                                     :avaimet {:nimi {} :otsikko {} :leveys {} :tyyppi {}}}}
                                  :rivit {:alkio {:kuvaus {:tyyppi :map :dynaaminen? true :avaimet {:id {:tyyppi :numero :pakollinen? true :oletus nil :kuvaus "Rivin tunniste."}}}
                                                  :avaimet {:id {}}
                                                  :dynaamiset-avaimet {:sarakkeet "sarakkeet"
@@ -1149,6 +1151,7 @@
     :bootstrap-tila :ei-riippuvuutta
     :kuvaus "Kevyt ohjeteksti kuvakkeella. Käytetään kenttien ja otsikoiden yhteydessä."
     :funktio "harja.ui.yleiset/vihje"
+    :design-sopimus {:asetukset {:teksti {}}}
     :asetukset {:teksti {:tyyppi :merkkijono :pakollinen? true :oletus nil :kuvaus "Vihjeen teksti."}
                 :luokka {:tyyppi :keyword :pakollinen? false :oletus nil :kuvaus "Vihjeen tyyppi."}
                 :ikonin-koko {:tyyppi :muu :pakollinen? false :oletus nil :kuvaus "Ikonin koko."}}}
@@ -1260,11 +1263,11 @@
                                  :data-cy {}
                                  :luokka {}}}
     :asetukset {:rivit {:tyyppi :vektori :pakollinen? true :oletus nil :kuvaus "Rivit karttoina [{:otsikko ... :arvo ...}]. Rivikohtaiset valinnaiset asetukset: :sisennys (:vali-sanasto; ei asetusta = ei sisennystä) ja :korostettu?. Arvo voi olla merkkijono tai Hiccup."
-                         :alkio {:tyyppi :map
-                                 :avaimet {:otsikko {:tyyppi :hiccup :pakollinen? true :kuvaus "Rivin otsikko."}
-                                           :arvo {:tyyppi :muu :pakollinen? true :kuvaus "Rivin arvo. nil-arvoinen rivi jätetään pois."}
-                                           :sisennys {:tyyppi :keyword :sanasto :vali :pakollinen? false :kuvaus "Rivin sisennys."}
-                                           :korostettu? {:tyyppi :boolean :pakollinen? false :kuvaus "Korostaa rivin."}}}}
+                        :alkio {:tyyppi :map
+                                :avaimet {:otsikko {:tyyppi :hiccup :pakollinen? true :kuvaus "Rivin otsikko."}
+                                          :arvo {:tyyppi :muu :pakollinen? true :kuvaus "Rivin arvo. nil-arvoinen rivi jätetään pois."}
+                                          :sisennys {:tyyppi :keyword :sanasto :vali :pakollinen? false :kuvaus "Rivin sisennys."}
+                                          :korostettu? {:tyyppi :boolean :pakollinen? false :kuvaus "Korostaa rivin."}}}}
                 :otsikkoleveys {:tyyppi :keyword :pakollinen? false :kuvaus "Otsikkopalstan leveys: :pieni, :keski tai :suuri."}
                 :arvojen-tasaus {:tyyppi :keyword :pakollinen? false :kuvaus "Arvopalstan tekstin tasaus: :alku, :keskelle tai :loppu. Kapealla näytöllä tasaus palaa alkuun."}
                 :tiivis? {:tyyppi :boolean :pakollinen? false :oletus false :kuvaus "Käyttää pienempää pystysuuntaista sisäreunaa."}
@@ -1339,7 +1342,9 @@
     :kuvaus "Tyypitelty ilmoitus ensisijaisella ja toissijaisella viestillä. Sulkeminen on valinnainen."
     :funktio "harja.ui.yleiset/info-laatikko"
     :sanastot {:ikoni :ikoni}
-    :asetukset {:tyyppi {:tyyppi :keyword :pakollinen? true :oletus nil :kuvaus "Laatikon tyyppi."}
+    :design-sopimus {:asetukset {:tyyppi {} :ensisijainen-viesti {:tyyppi :merkkijono}
+                                 :toissijainen-viesti {:tyyppi :merkkijono} :ikoni {}}}
+    :asetukset {:tyyppi {:tyyppi :keyword :arvot #{:varoitus :onnistunut :neutraali :vahva-ilmoitus :huolto} :pakollinen? true :oletus nil :kuvaus "Laatikon tyyppi."}
                 :ensisijainen-viesti {:tyyppi :hiccup :pakollinen? true :oletus nil :kuvaus "Pääviesti."}
                 :toissijainen-viesti {:tyyppi :hiccup :pakollinen? false :oletus nil :kuvaus "Toissijainen viesti."}
                 :ikoni {:tyyppi :hiccup :pakollinen? false :oletus nil :kuvaus "Info-laatikon ikonikomponentti."}
@@ -1380,10 +1385,10 @@
   Pakolliset asetukset merkitään sulkeissa."
   [{:keys [funktio asetukset]}]
   (str funktio ": {"
-       (str/join ", "
-                 (for [[avain {:keys [tyyppi pakollinen?]}] (sort-by key asetukset)]
-                   (str avain " " tyyppi (when pakollinen? " (pakollinen)"))))
-       "}"))
+    (str/join ", "
+      (for [[avain {:keys [tyyppi pakollinen?]}] (sort-by key asetukset)]
+        (str avain " " tyyppi (when pakollinen? " (pakollinen)"))))
+    "}"))
 
 (defn hae
   "Komponentti id:llä tai nil."
@@ -1397,14 +1402,14 @@
   ([komponentit]
    (reduce (fn [tulos {:keys [id sallitut-vanhemmat]}]
              (reduce #(update %1 %2 (fnil conj #{}) id) tulos sallitut-vanhemmat))
-           {}
-           komponentit)))
+     {}
+     komponentit)))
 
 (defn simulaattori-asetukset
   "Simulaattorin sallimat asetukset. Simulaattorikohtainen muoto korvaa saman avaimen tuotantoasetuksen."
   [{:keys [asetukset simulaattori-asetukset]}]
   (merge (or asetukset {})
-         (or simulaattori-asetukset {})))
+    (or simulaattori-asetukset {})))
 
 (defn ryhmittele
   "Palauttaa vain ne ryhmät, joissa on komponentteja: [{:id :nimi :komponentit [...]}]."
@@ -1435,7 +1440,7 @@
 (def legacy-paatokset
   "Komponentin elinkaaren päätös. Puuttuva eksplisiittinen päätös johdetaan suosituksesta."
   {:aktiivinen {:teksti "Aktiivinen"
-                 :lyhyt-teksti "Aktiivinen"}
+                :lyhyt-teksti "Aktiivinen"}
    :legacy {:teksti "Legacy — uusi käyttö kielletty"
             :lyhyt-teksti "Legacy"}
    :paatamatta {:teksti "Legacy-päätös puuttuu"
@@ -1448,11 +1453,11 @@
   ovat aktiivisia, `:vanha` on legacy ja `:ei-suositusta` ilman päivitystä jää avoimeksi."
   [{:keys [legacy-paatos suositus]}]
   (or legacy-paatos
-      (case suositus
-        :uuteen-ui :aktiivinen
-        :kaytossa :aktiivinen
-        :vanha :legacy
-        :paatamatta)))
+    (case suositus
+      :uuteen-ui :aktiivinen
+      :kaytossa :aktiivinen
+      :vanha :legacy
+      :paatamatta)))
 
 (def uusien-merkintojen-kielletyt-avaimet
   "Vanhoja asetusavaimia, joita uusi merkintä ei käytä. Vanhat merkinnät saavat käyttää niitä."
@@ -1472,7 +1477,7 @@
     (concat
       (for [avain (keys asetukset)
             :when (and (uusien-merkintojen-kielletyt-avaimet avain)
-                       (not (contains? nimeamispoikkeukset avain)))]
+                    (not (contains? nimeamispoikkeukset avain)))]
         (str id ": kielletty asetusnimi " avain))
       (for [[avain {:keys [tyyppi]}] asetukset
             :let [nimi (name avain)]
@@ -1490,7 +1495,7 @@
     (if (set? nimeamispoikkeukset)
       (for [avain nimeamispoikkeukset
             :when (not (and (contains? asetukset avain)
-                            (uusien-merkintojen-kielletyt-avaimet avain)))]
+                         (uusien-merkintojen-kielletyt-avaimet avain)))]
         (str id ": turha nimeämispoikkeus " avain))
       [(str id ": nimeamispoikkeukset on oltava joukko")])))
 
@@ -1545,16 +1550,15 @@
     asetukset))
 
 (defn design-sopimuksen-asetus-sallittu?
-  "Design-sopimuksen asetus on sallittu, jos sen tyyppi on merkkijono, totuusarvo tai numero,
-  tai se on keyword, jolla on rekisterin sanasto. Muut tyypit (funktio, atomi, hiccup, vapaa keyword)
-  eivät ole JSON-sopimuksen piirissä."
-  [{:keys [tyyppi]} sanasto-id kentan-design]
+  "Sallii datana esitettävät asetukset sekä Hiccupin turvallisesti rajattuna merkkijonoksi tai sanastoksi."
+  [{:keys [tyyppi arvot]} sanasto-id kentan-design]
   (boolean (or (contains? #{:merkkijono :boolean :numero} tyyppi)
-               (and (= :keyword tyyppi) (some? sanasto-id))
-               ;; Rakenteelliset asetukset ovat sallittuja, kun design-merkintä kuvaa niiden alkiot.
-               (and (contains? #{:vektori :map} tyyppi)
-                    (or (contains? kentan-design :alkio)
-                        (contains? kentan-design :avaimet))))))
+             (and (= :keyword tyyppi) (or (some? sanasto-id) (seq arvot)))
+             (and (= :hiccup tyyppi)
+               (or (some? sanasto-id) (= :merkkijono (:tyyppi kentan-design))))
+             (and (contains? #{:vektori :map} tyyppi)
+               (or (contains? kentan-design :alkio)
+                 (contains? kentan-design :avaimet))))))
 
 (defn- design-sopimuksen-saavutettavat
   "Viedyt komponentit, jotka ovat saavutettavissa juuresta (:sivu) sallittujen vanhempien ketjua pitkin.
@@ -1564,7 +1568,7 @@
     (loop [saavutettu #{:sivu}]
       (let [uudet (set (for [{:keys [id sallitut-vanhemmat]} viedyt
                              :when (and (not (contains? saavutettu id))
-                                        (some saavutettu sallitut-vanhemmat))]
+                                     (some saavutettu sallitut-vanhemmat))]
                          id))]
         (if (empty? uudet)
           saavutettu
@@ -1585,7 +1589,7 @@
                                (when (and maaritys (not (design-sopimuksen-asetus-sallittu? maaritys sanasto-id kentan-design)))
                                  (str id ": design-sopimus ei tue asetusta " avain))
                                (when (and arvot sanasto-id
-                                          (not (every? (get-in sanasto/sanastot [sanasto-id :arvot]) arvot)))
+                                       (not (every? (get-in sanasto/sanastot [sanasto-id :arvot]) arvot)))
                                  (str id ": design-sopimuksen rajatut arvot eivät ole sanaston osajoukko: " avain))
                                (when (and (some? arvot) (not (set? arvot)))
                                  (str id ": design-sopimuksen :arvot pitää olla joukko: " avain))]
@@ -1614,7 +1618,7 @@
                virhe [(when-not (contains? suositukset suositus)
                         (str id ": tuntematon tai puuttuva suositus " suositus))
                       (when (and (some? legacy-paatos)
-                                 (not (contains? #{:aktiivinen :legacy} legacy-paatos)))
+                              (not (contains? #{:aktiivinen :legacy} legacy-paatos)))
                         (str id ": tuntematon legacy-paatos " legacy-paatos))
                       (when-not (and (vector? korvaa) (every? string? korvaa))
                         (str id ": korvaa on oltava tekstivektori"))
@@ -1634,10 +1638,10 @@
                       (when (and (some? simulaattori-asetukset) (not (map? simulaattori-asetukset)))
                         (str id ": simulaattori-asetukset on oltava kartta"))
                       (when (and (map? simulaattori-asetukset)
-                                 (not (every? asetustyypit (map (comp :tyyppi val) simulaattori-asetukset))))
+                              (not (every? asetustyypit (map (comp :tyyppi val) simulaattori-asetukset))))
                         (str id ": simulaattori-asetuksella on tuntematon tyyppi"))
                       (when (and (some? simulaattori-slotit)
-                                 (not (every? slotit (keys simulaattori-slotit))))
+                              (not (every? slotit (keys simulaattori-slotit))))
                         (str id ": tuntematon simulaattori-slotti " (vec (remove slotit (keys simulaattori-slotit)))))
                       (when-not (contains? roolit rooli) (str id ": tuntematon tai puuttuva rooli " rooli))
                       (when-not (set? slotit) (str id ": slotit puuttuvat"))

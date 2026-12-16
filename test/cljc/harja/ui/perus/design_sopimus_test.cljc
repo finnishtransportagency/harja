@@ -22,6 +22,40 @@
 
 (defn- koodit [teksti] (mapv (juxt :koodi :polku) (:virheet (ds/tarkista teksti))))
 
+(deftest viestit-ja-linkki-design-dokumentissa
+  (doseq [[komponentti asetukset]
+          [[:info-laatikko {:tyyppi :neutraali :ensisijainen-viesti "Tieto"
+                            :toissijainen-viesti "Lisätieto" :ikoni :huomio}]
+           [:vihje {:teksti "Ohje"}]
+           [:tilaviesti {:tila :virhe :viesti "Virhe"}]
+           [:linkki {:otsikko "Raportti" :ikoni :raportti}]]]
+    (testing (name komponentti)
+      (let [puu [{:komponentti komponentti :asetukset asetukset}]
+            tulos (ds/tarkista (pr-str {:formaattiversio "1.0.0" :puu puu}))]
+        (is (empty? (:virheet tulos)) (pr-str (:virheet tulos)))
+        (is (= puu (:puu tulos))))))
+  (testing "kunkin komponentin tuntematon asetus ja väärä tekstityyppi hylätään"
+    (doseq [[komponentti tekstiasetus perusasetukset]
+            [[:info-laatikko :ensisijainen-viesti {:tyyppi :neutraali :ensisijainen-viesti "Tieto"}]
+             [:vihje :teksti {:teksti "Ohje"}]
+             [:tilaviesti :viesti {:tila :virhe :viesti "Virhe"}]
+             [:linkki :otsikko {:otsikko "Linkki"}]]]
+      (let [tarkista-asetukset (fn [asetukset]
+                                 (koodit (pr-str {:formaattiversio "1.0.0"
+                                                  :puu [{:komponentti komponentti :asetukset asetukset}]})))]
+        (is (= [[:tuntematon-asetus "/puu/0/asetukset/tuntematon"]]
+               (tarkista-asetukset (assoc perusasetukset :tuntematon "arvo"))) (name komponentti))
+        (is (= [[:vaara-tyyppi (str "/puu/0/asetukset/" (name tekstiasetus))]]
+               (tarkista-asetukset (assoc perusasetukset tekstiasetus [:span "teksti"]))) (name komponentti)))))
+  (testing "dokumentti ei voi antaa linkin callbackia tai Hiccupia"
+    (is (= [[:tuntematon-asetus "/puu/0/asetukset/toiminto"]]
+           (koodit (dokumentti "[{:komponentti :linkki :asetukset {:otsikko \"Linkki\" :toiminto \"toiminto\"}}]"))))
+    (is (= [[:vaara-tyyppi "/puu/0/asetukset/otsikko"]]
+           (koodit (dokumentti "[{:komponentti :linkki :asetukset {:otsikko [:span \"Linkki\"]}}]")))))
+  (testing "tuntematon info-laatikon tyyppi hylätään"
+    (is (= [[:tuntematon-arvo "/puu/0/asetukset/tyyppi"]]
+           (koodit (dokumentti "[{:komponentti :info-laatikko :asetukset {:tyyppi :tuntematon :ensisijainen-viesti \"Tieto\"}}]"))))))
+
 (deftest kelvolliset-fixturet
   (testing "A: kaikki asetukset"
     (let [{:keys [virheet puu]} (ds/tarkista fixture-a)]
@@ -70,7 +104,7 @@
            (koodit (dokumentti "[{:komponentti :pino,:asetukset {:luokka \"x\"}}]"))))
     (is (= [[:tuntematon-arvo "/puu/0/asetukset/savy"]]
            (koodit (dokumentti "[{:komponentti :laatikko,:asetukset {:savy :virhe}}]")))
-        "savy rajataan arvoihin ei ja neutraali"))
+      "savy rajataan arvoihin ei ja neutraali"))
   (testing "väärä vanhempi (synteettinen katalogi, jossa laatikko sallii vain sivun)"
     (let [k (let [k0 (ds/katalogi)] (assoc-in k0 [:komponentit (indeksi k0 :laatikko) :sallitutVanhemmat] [:sivu]))
           teksti (dokumentti "[{:komponentti :pino,:lapset [{:komponentti :laatikko}]}]")]
@@ -94,7 +128,7 @@
            (koodit (dokumentti "[{:komponentti :pino,:komponentti :laatikko}]"))))
     (is (= [[:duplikaattiavain "/puu/0/asetukset"]]
            (koodit (dokumentti "[{:komponentti :pino :asetukset {\"vali\" :keski \"\\u0076ali\" :keski}}]")))
-        "escape-muotoinen merkkijonoavain on sama avain"))
+      "escape-muotoinen merkkijonoavain on sama avain"))
   (testing "puuttuva ja väärätyyppinen puu"
     (is (= [[:puuttuva-kentta "/puu"]]
            (koodit "{:formaattiversio \"1.0.0\",:julkaisuversio \"0.2.0\"}")))
@@ -109,8 +143,8 @@
 (deftest virheet-ovat-koneellisia-ja-jarjestettyja
   (let [{:keys [virheet]} (ds/tarkista (dokumentti "[{:komponentti :pino,:asetukset {:vali :x}},{:komponentti :ufo}]"))]
     (is (every? #(and (keyword? (:koodi %)) (string? (:polku %)) (= :virhe (:vakavuus %))
-                      (string? (:viesti %)) (string? (:korjaus %)))
-                virheet))
+                   (string? (:viesti %)) (string? (:korjaus %)))
+          virheet))
     (is (= ["/puu/0/asetukset/vali" "/puu/1/komponentti"] (mapv :polku virheet))))
   (testing "numeeriset indeksit järjestyvät numeerisesti (/puu/2 ennen /puu/10)"
     (let [solmut (str/join "," (repeat 12 "{:komponentti :ufo}"))
@@ -136,7 +170,7 @@
       (is (= [[:liian-syva ""]] (koodit (str "{:a " (apply str (repeat 32 "[")) (apply str (repeat 32 "]")) "}")))))
     (testing "tavukoko"
       (let [tayte (fn [n] (str "{:formaattiversio \"1.0.0\",:julkaisuversio \"0.2.0\",:puu [],:x \""
-                                (apply str (repeat n "a")) "\"}"))
+                            (apply str (repeat n "a")) "\"}"))
             perus (count (tayte 0))
             raja (:tavut ds/rajat)]
         (is (not= :liian-iso (ffirst (koodit (tayte (- raja perus))))))
@@ -150,7 +184,7 @@
     (is (= :keski (get-in (kohde :pino) [:asetukset :vali :oletus])))
     (is (= :ei (get-in (kohde :laatikko) [:asetukset :savy :oletus])))
     (is (contains? (get-in (kohde :laatikko) [:asetukset :data-cy]) :oletus))
-    (is (= (sort [:kenttaryhma :laatikko :lomake :muokkausgrid :nappi :pino :ruudukko :sailio :suodatinrivi :tekstikentta :tietolista :tekstirooli :toimintoryhma :vaaka :perusgrid :tabs])
+    (is (= (sort [:info-laatikko :kenttaryhma :laatikko :linkki :lomake :muokkausgrid :nappi :pino :ruudukko :sailio :suodatinrivi :tekstikentta :tietolista :tekstirooli :tilaviesti :toimintoryhma :vaaka :perusgrid :tabs :vihje])
            (sort (keep #(when (get % :designTuki) (get % :id)) (get k :komponentit)))))
     (is (= [:ei :neutraali] (get-in (kohde :laatikko) [:asetukset :savy :arvot])))
     (is (= [:minimi :pieni :keski :suuri] (get-in k [:sanastot :vali :arvot])))
@@ -191,7 +225,7 @@
     (is (= (count rekisteri/komponentit) (count (get k :komponentit))))
     (is (= rekisterin-idt katalogin-idt))
     (testing "vain design-tuki komponentit saavat design-asetukset"
-      (is (= #{:kenttaryhma :laatikko :lomake :muokkausgrid :nappi :pino :ruudukko :sailio :suodatinrivi :tekstikentta :tietolista :tekstirooli :toimintoryhma :vaaka :perusgrid :tabs}
+      (is (= #{:info-laatikko :kenttaryhma :laatikko :linkki :lomake :muokkausgrid :nappi :pino :ruudukko :sailio :suodatinrivi :tekstikentta :tietolista :tekstirooli :tilaviesti :toimintoryhma :vaaka :perusgrid :tabs :vihje}
              (set (keep #(when (get % :designTuki) (get % :id)) (get k :komponentit))))))))
 
 (deftest katalogi-kuvaa-rajaukset-ja-tuotantoasetukset-ilman-ei-viety-luokkaa
@@ -225,9 +259,9 @@
   (cond
     (map? arvo) (every? (fn [[k v]]
                           (and (or (not (contains? #{:avaimet} k)) (map? v))
-                               (or (not (contains? #{:alkio} k)) (map? v))
-                               (rekursiiviset-avaimet-ok? v)))
-                        arvo)
+                            (or (not (contains? #{:alkio} k)) (map? v))
+                            (rekursiiviset-avaimet-ok? v)))
+                  arvo)
     (sequential? arvo) (every? rekursiiviset-avaimet-ok? arvo)
     :else true))
 
@@ -246,7 +280,7 @@
       (let [pudotus (kohde :livi-pudotusvalikko)]
         (is (contains? (get pudotus :simulaattoriAsetukset) :optiot))
         (is (not= (get-in pudotus [:tuotantoAsetukset :optiot])
-                  (get-in pudotus [:simulaattoriAsetukset :optiot])))))
+              (get-in pudotus [:simulaattoriAsetukset :optiot])))))
     (testing "simulaattoriAsetukset ja tuotantoAsetukset vastaavat rekisterin projektioita"
       (doseq [komponentti rekisteri/komponentit
               :let [vienti (kohde (:id komponentti))]]
@@ -258,7 +292,7 @@
       (doseq [komponentti rekisteri/komponentit]
         (is (= (set (keys (rekisteri/simulaattori-asetukset komponentti)))
                (set (concat (keys (:asetukset komponentti))
-                            (keys (:simulaattori-asetukset komponentti))))))))))
+                      (keys (:simulaattori-asetukset komponentti))))))))))
 
 (deftest sanastoavaimet-tulevat-katalogista
   (testing "katalogin sanastomerkintä validoi avainsanan ja säilyttää vapaan tekstin"
@@ -279,7 +313,7 @@
   (doseq [arvo ["false" "0" "nil" "1" "{}" "[]"]]
     (is (= [[:vaara-tyyppi "/puu/0/asetukset/vali"]]
            (koodit (dokumentti (str "[{:komponentti :pino,:asetukset {:vali " arvo "}}]"))))
-        arvo)))
+      arvo)))
 
 (deftest tyhja-merkkijono-ei-kelpaa-sanastossa-eika-data-cyssa
   (is (= [[:vaara-tyyppi "/puu/0/asetukset/vali"]]
@@ -358,8 +392,8 @@
 
 (defn- design-koodit [katalogi teksti]
   (->> (:virheet (ds/tarkista katalogi teksti))
-       (remove #(= :simulaattori-saanto (:koodi %)))
-       (mapv (juxt :koodi :polku))))
+    (remove #(= :simulaattori-saanto (:koodi %)))
+    (mapv (juxt :koodi :polku))))
 
 (defn- synteettiset [asetukset-edn]
   (design-koodit synteettinen (pino-asetuksilla asetukset-edn)))
@@ -375,11 +409,11 @@
   (doseq [arvo ["\"3\"" "\"true\"" "nil" "true" "[1]" "{}"]]
     (is (= [[:vaara-tyyppi "/puu/0/asetukset/lukumaara"]]
            (synteettiset (str "{:vaadittu-luku 1,:lukumaara " arvo "}")))
-        (str "lukumaara " arvo)))
+      (str "lukumaara " arvo)))
   (doseq [arvo ["1" "0" "\"true\"" "nil" "[]"]]
     (is (= [[:vaara-tyyppi "/puu/0/asetukset/nakyvissa"]]
            (synteettiset (str "{:vaadittu-luku 1,:nakyvissa " arvo "}")))
-        (str "nakyvissa " arvo))))
+      (str "nakyvissa " arvo))))
 
 (deftest nullable-hyvaksyy-nullin-mutta-ei-muuta-vaaraa-tyyppia
   (is (= [[:vaara-tyyppi "/puu/0/asetukset/nullable-luku"]]
@@ -581,8 +615,7 @@
 
 (deftest katalogin-sanastot-kertovat-puuttuvat-tokenisidonnat
   (let [savy (get-in (ds/katalogi) [:sanastot :savy])]
-    (is (= [:ei :info :onnistui :varoitus :virhe] (get savy :sidonnatPuuttuvat)
-          ) "savy-sävyt ilman tokenisidontaa näkyvät nimettyinä")
+    (is (= [:ei :info :onnistui :varoitus :virhe] (get savy :sidonnatPuuttuvat)) "savy-sävyt ilman tokenisidontaa näkyvät nimettyinä")
     (is (= [] (get savy :tuntemattomatTokenit)))))
 
 (deftest sanastojen-kayttosidonnat-kattaa-sisakkaiset-avaimet
@@ -701,8 +734,7 @@
                        :asetukset {:otsikko "Arvot"
                                    :sarakkeet [{:nimi :hoitokausi :otsikko "Hoitokausi" :tyyppi :numero :muokattava? false}
                                                {:nimi :selite :otsikko "Selite" :tyyppi :string}]
-                                   :rivit [{:id 1 :hoitokausi 2023 :selite "Arvo 1"}]}
-                       }]}]
+                                   :rivit [{:id 1 :hoitokausi 2023 :selite "Arvo 1"}]}}]}]
            (:puu tulos)))
     (is (= [] (simulaattori/koneelliset-virheet (:puu tulos))))))
 
@@ -764,18 +796,16 @@
 (deftest perusgrid-virheelliset-rivit-saavat-polun
   (testing "numerosarakkeeseen merkkijono"
     (is (= [[:vaara-tyyppi "/puu/0/asetukset/rivit/0/maara"]]
-           (koodit (dokumentti (str/replace perusgrid-edn ":maara 10" ":maara \"10\"")))))
-    )
+           (koodit (dokumentti (str/replace perusgrid-edn ":maara 10" ":maara \"10\""))))))
   (testing "sarakkeeseen ilman tyyppiä vain merkkijono"
     (is (= [[:vaara-tyyppi "/puu/0/asetukset/rivit/0/nimi"]]
-           (koodit (dokumentti (str/replace perusgrid-edn ":nimi \"Arvo 1\"" ":nimi 5")))))
-    )
+           (koodit (dokumentti (str/replace perusgrid-edn ":nimi \"Arvo 1\"" ":nimi 5"))))))
   (testing "tuntematon sarakeavain"
     (is (= [[:tuntematon-arvo "/puu/0/asetukset/rivit/0/x"]]
            (koodit (dokumentti (str/replace perusgrid-edn ":maara 10" ":maara 10,:x 1"))))))
   (testing "rivityyppi ei ole EDN-sopimuksessa datarivi"
     (is (some #{[:tuntematon-arvo "/puu/0/asetukset/rivit/0/rivityyppi"]}
-              (koodit (dokumentti (str/replace perusgrid-edn "{:id 1," "{:rivityyppi :otsikko,:id 1,"))))))
+          (koodit (dokumentti (str/replace perusgrid-edn "{:id 1," "{:rivityyppi :otsikko,:id 1,"))))))
   (testing "vetolaatikko on funktio- tai muu-tyyppinen eikä sisälly sopimukseen"
     (is (= [[:tuntematon-asetus "/puu/0/asetukset/vetolaatikko"]]
            (koodit (dokumentti (str/replace perusgrid-edn ":otsikko \"Maarat\"" ":otsikko \"Maarat\",:vetolaatikko \"rivin-tiedot\"")))))))
@@ -792,13 +822,13 @@
                     poissuljetut (set (map first (ds/poissuljetut-asetukset komponentti)))]]
         (is (every? #(contains? (:asetukset komponentti) %) (keys design)))
         (is (empty? (set/intersection poissuljetut (set (keys design))))
-            (str (:id komponentti) " sisältää design-tuetun ja poissuljetun asetuksen"))))
+          (str (:id komponentti) " sisältää design-tuetun ja poissuljetun asetuksen"))))
     (testing "poissuljetut asetukset ovat aina perusteltuja rekisterin tyypin perusteella"
       (doseq [komponentti rekisteri/komponentit
               [avain syy] (ds/poissuljetut-asetukset komponentti)]
         (is (not (str/blank? syy)) (str (:id komponentti) "/" avain))
         (is (contains? #{:funktio :hiccup :atomi :muu}
-                       (get-in komponentti [:asetukset avain :tyyppi])))))
+              (get-in komponentti [:asetukset avain :tyyppi])))))
     (testing "perusgrid: solu, muokattava? ja vetolaatikko ovat poissuljettuja, design-tuetut eivät"
       (let [grid (first (filter #(= :perusgrid (:id %)) rekisteri/komponentit))
             poissuljetut (set (map first (ds/poissuljetut-asetukset grid)))]
