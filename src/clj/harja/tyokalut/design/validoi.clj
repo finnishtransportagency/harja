@@ -1,6 +1,6 @@
 (ns harja.tyokalut.design.validoi
-  "Validoi design-dokumentin JSON-tekstiä ilman tiedostojen muuttamista.
-  Käyttö: lein design validoi <polku.json|->  (ks. harja.tyokalut.design)."
+  "Validoi design-dokumentin EDN-tekstiä ilman tiedostojen muuttamista.
+  Käyttö: lein design validoi <polku.edn|->  (ks. harja.tyokalut.design)."
   (:require [clojure.java.io :as io]
             [clojure.string :as str]
             [harja.ui.perus.design-sopimus :as ds])
@@ -52,7 +52,7 @@
   (cond
     (or (= "ero" (first argumentit)) (not= 1 (count argumentit)))
     {:koodi 2
-     :tuloste "Käyttö: lein design validoi <polku.json|-> | ero <polku.json|-> [vanha-katalogi.json]"}
+     :tuloste "Käyttö: lein design validoi <polku.edn|-> | ero <polku.edn|-> [vanha-katalogi.edn]"}
 
     :else
     (try

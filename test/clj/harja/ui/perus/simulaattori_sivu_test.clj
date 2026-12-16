@@ -30,7 +30,7 @@
 (def ^:private data-cy-ankkurit
   ["ui-simulaattori" "ui-simulaattori-tyopoyta" "ui-simulaattori-lahde" "ui-simulaattori-syote"
    "ui-simulaattori-palauta" "ui-simulaattori-validointi" "ui-simulaattori-validointi-tila"
-   "ui-simulaattori-virheet" "ui-simulaattori-formaatti-edn" "ui-simulaattori-formaatti-json" "ui-simulaattori-esikatselu" "ui-simulaattori-esikatselu-virhe"
+   "ui-simulaattori-virheet" "ui-simulaattori-esikatselu" "ui-simulaattori-esikatselu-virhe"
    "ui-simulaattori-sivutila" "ui-simulaattori-koko-levea" "ui-simulaattori-tila"])
 
 (defn- simulaattori-lahde [] (slurp simulaattori-tiedosto))

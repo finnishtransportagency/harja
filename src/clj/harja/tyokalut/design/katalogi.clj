@@ -1,63 +1,48 @@
 (ns harja.tyokalut.design.katalogi
-  "Katalogin deterministinen JSON-vienti ja sisällön tiiviste."
+  "Katalogin deterministinen EDN-vienti ja sisällön tiiviste."
   (:require [clojure.java.io :as io]
             [clojure.string :as str]
             [harja.ui.perus.design-sopimus :as ds])
   (:import (java.nio.charset StandardCharsets)
            (java.nio.file Files)))
 
-(def ^:private json-hakemisto "resources/json/design-sopimus/")
-(def katalogi-polku (str json-hakemisto "katalogi.json"))
+(def katalogi-polku "resources/design-sopimus/katalogi.edn")
 
-(defn- escape [^String s]
-  (let [sb (StringBuilder. "\"")]
-    (doseq [c s]
-      (case c
-        \" (.append sb "\\\"")
-        \\ (.append sb "\\\\")
-        \newline (.append sb "\\n")
-        \return (.append sb "\\r")
-        \tab (.append sb "\\t")
-        (if (< (int c) 32)
-          (.append sb (format "\\u%04x" (int c)))
-          (.append sb c))))
-    (str (.append sb "\""))))
-
-(defn json-teksti
-  "Deterministinen JSON: kaksi välilyöntiä, LF ja lajitellut avaimet.
-  Tukee merkkijonoja, kokonaislukuja, totuusarvoja ja nullia."
-  ([x] (str (json-teksti x 0) "\n"))
+(defn edn-teksti
+  "Deterministinen EDN: järjestetyt avaimet ja joukot, kaksi välilyöntiä ja LF."
+  ([x] (str (edn-teksti x 0) "\n"))
   ([x taso]
-   (let [sisennys (fn [n] (apply str (repeat (* 2 n) \space)))]
+   (let [sisennys (fn [n] (apply str (repeat (* 2 n) \space)))
+         kokoelma (fn [alku loppu arvot]
+                    (if (empty? arvot)
+                      (str alku loppu)
+                      (str alku "\n" (str/join "\n" (map #(str (sisennys (inc taso)) %) arvot))
+                        "\n" (sisennys taso) loppu)))]
      (cond
-       (nil? x) "null"
-       (string? x) (escape x)
-       (integer? x) (str x)
-       (boolean? x) (str x)
-       (map? x) (if (empty? x)
-                  "{}"
-                  (str "{\n"
-                       (str/join ",\n"
-                                 (for [[k v] (sort-by (comp name key) x)]
-                                   (str (sisennys (inc taso)) (escape (name k)) ": " (json-teksti v (inc taso)))))
-                       "\n" (sisennys taso) "}"))
-       (sequential? x) (if (empty? x)
-                         "[]"
-                         (str "[\n"
-                              (str/join ",\n" (for [v x] (str (sisennys (inc taso)) (json-teksti v (inc taso)))))
-                              "\n" (sisennys taso) "]"))
-       :else (throw (ex-info "JSON-tuotos ei tue tyyppiä" {:arvo x}))))))
+       (or (nil? x) (string? x) (keyword? x) (boolean? x) (number? x)) (pr-str x)
+       (map? x) (kokoelma "{" "}" (for [[k v] (sort-by (comp pr-str key) x)]
+                                    (str (pr-str k) " " (edn-teksti v (inc taso)))))
+       (set? x) (kokoelma "#{" "}" (map #(edn-teksti % (inc taso)) (sort-by pr-str x)))
+       (vector? x) (kokoelma "[" "]" (map #(edn-teksti % (inc taso)) x))
+       :else (throw (ex-info "EDN-tuotos ei tue tyyppiä" {:arvo x}))))))
 
 (defn sha256 [^String sisalto]
   (let [md (java.security.MessageDigest/getInstance "SHA-256")]
     (apply str (map #(format "%02x" (bit-and % 0xff)) (.digest md (.getBytes sisalto StandardCharsets/UTF_8))))))
 
-(defn json-tuotokset
-  "{polku sisältö} katalogille."
+(defn- jarjesta-joukot [x]
+  (cond
+    (map? x) (into {} (map (fn [[k v]] [k (jarjesta-joukot v)]) x))
+    (set? x) (mapv jarjesta-joukot (sort-by pr-str x))
+    (vector? x) (mapv jarjesta-joukot x)
+    :else x))
+
+(defn edn-tuotokset
+  "{polku sisältö} katalogille. Joukot viedään järjestettyinä vektoreina."
   []
-  (let [sisalto (ds/katalogi)
-        tunniste (str "sha256:" (sha256 (json-teksti sisalto)))]
-    {katalogi-polku (json-teksti (assoc sisalto "sisaltotunniste" tunniste))}))
+  (let [sisalto (jarjesta-joukot (ds/katalogi))
+        tunniste (str "sha256:" (sha256 (edn-teksti sisalto)))]
+    {katalogi-polku (edn-teksti (assoc sisalto :sisaltotunniste tunniste))}))
 
 (defn suorita
   "Vie tuotosten katalogin stdoutiin tai annettuun polkuun."

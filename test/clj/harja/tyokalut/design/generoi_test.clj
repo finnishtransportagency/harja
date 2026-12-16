@@ -1,5 +1,5 @@
 (ns harja.tyokalut.design.generoi-test
-  (:require [cheshire.core :as json]
+  (:require [clojure.edn :as edn]
             [clojure.java.io :as io]
             [harja.ui.perus.sanasto]
             [harja.ui.perus.tokenit]
@@ -7,8 +7,7 @@
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
             [harja.tyokalut.design.generoi :as design-sopimus]
-            [harja.ui.perus.design-sopimus :as ds])
-  (:import (com.fasterxml.jackson.core JsonFactory JsonParser$Feature)))
+            [harja.ui.perus.design-sopimus :as ds]))
 
 (defn- tmp-polku []
   (str (.toString (java.nio.file.Files/createTempDirectory "design-sopimus" (make-array java.nio.file.attribute.FileAttribute 0)))
@@ -40,8 +39,8 @@
 
 (deftest tarkistus-havaitsee-lessin-ja-katalogin-driftin-erikseen
   (let [less (tmp-polku)
-        katalogi (str less ".json")
-        tuotokset {less "less\n" katalogi "json\n"}]
+        katalogi (str less ".edn")
+        tuotokset {less "less\n" katalogi "edn\n"}]
     (is (= 1 (:koodi (design-sopimus/suorita "tarkista" tuotokset))))
     (design-sopimus/suorita "kirjoita" tuotokset)
     (is (= 0 (:koodi (design-sopimus/suorita "tarkista" tuotokset))))
@@ -56,31 +55,21 @@
   (is (= [] (design-sopimus/vanhentuneet (design-sopimus/tuotokset)))
       "Aja: lein design generoi"))
 
-(def ^:private jackson-tehdas
-  (doto (JsonFactory.) (.enable JsonParser$Feature/STRICT_DUPLICATE_DETECTION)))
+(defn- edn-hylkaa-duplikaatin? [teksti]
+  (try (edn/read-string teksti) false (catch Exception _ true)))
 
-(defn- jackson-hylkaa-duplikaatin? [teksti]
-  (try
-    (with-open [parser (.createParser jackson-tehdas ^String teksti)]
-      (while (.nextToken parser)))
-    false
-    (catch Exception _ true)))
-
-(defn- skanneri-loytaa-duplikaatin? [teksti]
-  (let [dokumentti (str "{\"formaattiversio\":\"1.0.0\",\"julkaisuversio\":\"0.2.0\",\"puu\":[],\"x\":" teksti "}")]
-    (boolean (some #(= :duplikaattiavain (:koodi %)) (:virheet (ds/tarkista dokumentti))))))
-
-(deftest skanneri-vastaa-jacksonin-duplikaatintunnistusta
-  (doseq [teksti ["{\"a\":1,\"a\":2}"
-                  "{\"a\":{\"b\":1,\"b\":2}}"
-                  "{\"a\":[{\"b\":1},{\"c\":1,\"c\":1}]}"
-                  "{\"a\":1,\"\\u0061\":2}"
-                  "{\"a\":{\"x\":1},\"b\":{\"x\":2}}"
-                  "[{\"a\":1},{\"a\":2}]"
-                  "{\"a\":\"a\",\"b\":\"a\"}"
-                  "{\"a\":\"{\\\"a\\\":1,\\\"a\\\":2}\"}"
-                  "{\"a\":[1,2,3],\"b\":[1,2,3]}"]]
-    (is (= (jackson-hylkaa-duplikaatin? teksti) (skanneri-loytaa-duplikaatin? teksti)) teksti)))
+(deftest lukija-vastaa-edn-lukijan-duplikaatintunnistusta
+  (doseq [teksti ["{\"a\" 1 \"a\" 2}"
+                  "{\"a\" {\"b\" 1 \"b\" 2}}"
+                  "{\"a\" [{\"b\" 1} {\"c\" 1 \"c\" 1}]}"
+                  "{\"a\" 1 \"\\u0061\" 2}"
+                  "{\"a\" {\"x\" 1} \"b\" {\"x\" 2}}"
+                  "[{\"a\" 1} {\"a\" 2}]"
+                  "{\"a\" \"a\" \"b\" \"a\"}"
+                  "{\"a\" \"{\\\"a\\\" 1 \\\"a\\\" 2}\"}"
+                  "{\"a\" [1 2 3] \"b\" [1 2 3]}"]]
+    (is (= (edn-hylkaa-duplikaatin? teksti)
+           (boolean (some #(= :duplikaattiavain (:koodi %)) (:virheet (ds/lue-edn teksti))))) teksti)))
 
 (deftest generoitu-tiedosto-on-lf-ja-ilman-bomia
   (let [sisalto (get (design-sopimus/tuotokset) "dev-resources/less/muuttujat/tokenit-generoitu.less")]

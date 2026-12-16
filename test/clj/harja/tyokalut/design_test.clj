@@ -1,15 +1,16 @@
 (ns harja.tyokalut.design-test
   (:require [cheshire.core :as json]
+            [clojure.edn :as edn]
             [clojure.test :refer [deftest is testing]]
             [harja.tyokalut.design :as design]
             [harja.tyokalut.design.generoi :as generoi]
             [harja.tyokalut.design.katalogi :as katalogi]))
 
 (def ^:private kelvollinen
-  "{\"formaattiversio\":\"1.0.0\",\"julkaisuversio\":\"0.2.0\",\"puu\":[]}")
+  "{:formaattiversio \"1.0.0\" :julkaisuversio \"0.2.0\" :puu []}")
 
 (def ^:private virheellinen
-  "{\"formaattiversio\":\"9\",\"puu\":[]}")
+  "{:formaattiversio \"9\" :puu []}")
 
 (defn- aja [argumentit stdin]
   (design/suorita argumentit stdin))
@@ -49,6 +50,13 @@
     (is (= [] (:virheet raportti)))
     (is (re-find #"OK" stderr))))
 
+(deftest validoi-hylkaa-json-dokumentin
+  (let [json-dokumentti "{\"formaattiversio\":\"1.0.0\",\"puu\":[]}"
+        {:keys [koodi stdout]} (aja ["validoi" "-"] (constantly json-dokumentti))
+        raportti (json/parse-string stdout true)]
+    (is (= 1 koodi))
+    (is (some #(= "vaara-formaatti" (:koodi %)) (:virheet raportti)))))
+
 (deftest ero-kirjoittaa-stdoutiin-jsonia
   (let [{:keys [koodi stdout stderr]} (aja ["ero" "-"] (constantly virheellinen))]
     (is (= 1 koodi))
@@ -84,11 +92,11 @@
 (deftest generoi-tuntemattomalla-lipulla-on-kayttovirhe
   (is (= 2 (:koodi (aja ["generoi" "--outo"] (constantly nil))))))
 
-(deftest katalogi-kirjoittaa-stdoutiin-katalogin-jsonin
+(deftest katalogi-kirjoittaa-stdoutiin-katalogin-ednna
   (let [{:keys [koodi stdout stderr]} (aja ["katalogi"] (constantly nil))]
     (is (= 0 koodi))
     (is (= (slurp katalogi/katalogi-polku) stdout))
-    (is (map? (json/parse-string stdout)))
+    (is (map? (edn/read-string stdout)))
     (is (= "" stderr))))
 
 (deftest katalogi-liikaa-argumentteja-on-kayttovirhe

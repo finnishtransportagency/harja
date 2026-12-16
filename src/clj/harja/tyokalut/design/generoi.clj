@@ -17,7 +17,7 @@
   []
   (when-let [virheet (seq (tokenit/validoi))]
     (throw (ex-info "Tokenidata on virheellinen" {:virheet (vec virheet)})))
-  (merge {less-polku (tokenit/less-tiedosto)} (katalogi/json-tuotokset)))
+  (merge {less-polku (tokenit/less-tiedosto)} (katalogi/edn-tuotokset)))
 
 (defn- tavut ^bytes [^String sisalto]
   (.getBytes sisalto StandardCharsets/UTF_8))
