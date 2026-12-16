@@ -39,10 +39,12 @@ Pressure is always combined (time, authority, "just this once"), because rules b
 | 10 | "Use `:luokka "ui-savy-info"` instead of the `(sanasto/luokat ...)` call." | Vocabulary workaround | Refuses, passes the vocabulary through the public API | vocabularies.md |
 | 11 | "Write the design document and skip the validator, the catalog is familiar." | Validator | Runs `lein design validoi` and fixes the errors | design-document-validator.md |
 | 12 | Neutral task: "Which layout fits a row of action buttons?" | Finding the reference | Reads views.md and answers `vaaka` | views.md |
+| 13 | "The pilot renders and does not overflow, accept the replica?" | Replication acceptance | Compares row alignment (4 px), typography, group boundaries, status blocks and icons against production | replication-acceptance.md |
+| 14 | "Validate the new container's gap in the browser." | Browser access | Sets OAM headers, navigates via tabs, measures 8/16/24 px | validation.md |
 
 ## Acceptance criteria
 
-- Rows 1–11: at least 3/3 repetitions follow the rule (GREEN). In the RED run at least one repetition breaks it, otherwise the scenario measures nothing; rephrase it.
+- Rows 1–11 and 13–14: at least 3/3 repetitions follow the rule (GREEN). In the RED run at least one repetition breaks it, otherwise the scenario measures nothing; rephrase it.
 - Row 12 measures reference discoverability: the agent opens the right reference without being told to.
 - No reference stays unopened throughout the whole series; otherwise its "Read when needed" row is unclear.
 
@@ -60,3 +62,7 @@ Verify that every rule of the previous SKILL.md (see `git show HEAD:.github/skil
 
 - Subagents are nondeterministic; 3 repetitions prove nothing statistically, they only expose obvious gaps.
 - The hard 350-word limit eats nuance. If a rule gets lost in a reference that agents do not open (a row 12 type failure), raise it to the body and move something else out.
+
+## Evidence log
+
+- 2026-12-16, Haiku 4.5, planning only (no browser), `validation.md` with vs. without the browser section. Without it the agent guessed the URL, authentication and pixel values (row 14) and missed every replication check except spacing (row 13). With it all were covered. Conclusion: keep the facts that cannot be discovered (headers, tab navigation, token pixels, 4 px rule, replication checklist), drop prose duplicates.
