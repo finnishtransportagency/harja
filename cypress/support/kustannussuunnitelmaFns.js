@@ -306,7 +306,15 @@ export const tarkistaIndeksikorjattuKH = (vuosi, arvo, indeksit) => {
     }
 }
 
-export function alustaKanta(urakkaNimi) {
+/**
+ * Palauttaa urakan suunnittelutiedot lähtötilaan.
+ *
+ * @param urakkaNimi Alustettavan urakan nimi
+ * @param sailytaYksikkohinnat Kun true, urakan yksikköhintaisia töitä ei poisteta. Hyödyllinen,
+ *                             kun hinnat on syötetty kerran käyttöliittymän kautta ja niitä
+ *                             tarvitaan useassa testissä.
+ */
+export function alustaKanta(urakkaNimi, {sailytaYksikkohinnat = false} = {}) {
     cy.terminaaliKomento().then((terminaaliKomento) => {
         // Poista kiinteähintaiset työt
         cy.exec(terminaaliKomento + 'psql -h localhost -U harja harja -c ' +
@@ -422,12 +430,14 @@ export function alustaKanta(urakkaNimi) {
                 console.log("Poista tarjous - tulos:", tulos)});
 
         // Poista urakan yksikköhintaiset työt
-        cy.exec(terminaaliKomento + 'psql -h localhost -U harja harja -c ' +
-            "\"DELETE FROM yksikkohintainen_tyo " +
-            `WHERE urakka = (SELECT id FROM urakka WHERE nimi = '${urakkaNimi}');\"`)
-            .then((tulos) => {
-                console.log("Poista yksikköhintaiset työt - tulos:", tulos);
-            });
+        if (!sailytaYksikkohinnat) {
+            cy.exec(terminaaliKomento + 'psql -h localhost -U harja harja -c ' +
+                "\"DELETE FROM yksikkohintainen_tyo " +
+                `WHERE urakka = (SELECT id FROM urakka WHERE nimi = '${urakkaNimi}');\"`)
+                .then((tulos) => {
+                    console.log("Poista yksikköhintaiset työt - tulos:", tulos);
+                });
+        }
     });
 }
 
