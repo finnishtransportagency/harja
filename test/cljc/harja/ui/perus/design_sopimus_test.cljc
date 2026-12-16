@@ -56,6 +56,28 @@
     (is (= [[:tuntematon-arvo "/puu/0/asetukset/tyyppi"]]
            (koodit (dokumentti "[{:komponentti :info-laatikko :asetukset {:tyyppi :tuntematon :ensisijainen-viesti \"Tieto\"}}]"))))))
 
+(deftest osio-ja-kortti-design-dokumentissa
+  (let [puu [{:komponentti :osio
+              :asetukset {:otsikko "Yhteenveto" :data-cy "yhteenveto" :vali :keski}
+              :lapset [{:komponentti :kortti
+                        :asetukset {:otsikko "Tila" :data-cy "tila" :kuvaus "Kuvaus"
+                                    :merkki {:teksti "Valmis" :savy :onnistui :muoto :tunniste}}
+                        :lapset [{:komponentti :tekstirooli :asetukset {:teksti "Sisältö"}}]}]}]
+        tarkista (fn [puu] (ds/tarkista (pr-str {:formaattiversio "1.0.0" :puu puu})))]
+    (testing "osio ja kortti sisältöineen validoituvat"
+      (let [tulos (tarkista puu)]
+        (is (empty? (:virheet tulos)) (pr-str (:virheet tulos)))
+        (is (= puu (:puu tulos)))))
+    (testing "kortti ei salli väärän vanhemman tekstikenttää"
+      (let [virheet (:virheet (tarkista (assoc-in puu [0 :lapset 0 :lapset 0]
+                                          {:komponentti :tekstikentta})))]
+        (is (some #(= [:vanhempi-ei-sallittu "/puu/0/lapset/0/lapset/0/komponentti"]
+                      ((juxt :koodi :polku) %)) virheet) (pr-str virheet))))
+    (testing "kortin merkkiin ei voi lisätä vapaita asetuksia"
+      (let [virheet (:virheet (tarkista (assoc-in puu [0 :lapset 0 :asetukset :merkki :toiminto] "x")))]
+        (is (some #(= [:tuntematon-asetus "/puu/0/lapset/0/asetukset/merkki/toiminto"]
+                      ((juxt :koodi :polku) %)) virheet) (pr-str virheet))))))
+
 (deftest kelvolliset-fixturet
   (testing "A: kaikki asetukset"
     (let [{:keys [virheet puu]} (ds/tarkista fixture-a)]
@@ -184,11 +206,11 @@
     (is (= :keski (get-in (kohde :pino) [:asetukset :vali :oletus])))
     (is (= :ei (get-in (kohde :laatikko) [:asetukset :savy :oletus])))
     (is (contains? (get-in (kohde :laatikko) [:asetukset :data-cy]) :oletus))
-    (is (= (sort [:info-laatikko :kenttaryhma :laatikko :linkki :lomake :muokkausgrid :nappi :pino :ruudukko :sailio :suodatinrivi :tekstikentta :tietolista :tekstirooli :tilaviesti :toimintoryhma :vaaka :perusgrid :tabs :vihje])
+    (is (= (sort [:info-laatikko :kenttaryhma :kortti :laatikko :linkki :lomake :muokkausgrid :nappi :osio :pino :ruudukko :sailio :suodatinrivi :tekstikentta :tietolista :tekstirooli :tilaviesti :toimintoryhma :vaaka :perusgrid :tabs :vihje])
            (sort (keep #(when (get % :designTuki) (get % :id)) (get k :komponentit)))))
     (is (= [:ei :neutraali] (get-in (kohde :laatikko) [:asetukset :savy :arvot])))
     (is (= [:minimi :pieni :keski :suuri] (get-in k [:sanastot :vali :arvot])))
-    (is (= #{:sivu :pino :laatikko :vaaka :ruudukko :sailio}
+    (is (= #{:sivu :pino :laatikko :vaaka :ruudukko :sailio :osio :kortti}
            (set (get (kohde :laatikko) :sallitutVanhemmat))))))
 
 (deftest perassa-oleva-sisalto-hylataan
@@ -225,7 +247,7 @@
     (is (= (count rekisteri/komponentit) (count (get k :komponentit))))
     (is (= rekisterin-idt katalogin-idt))
     (testing "vain design-tuki komponentit saavat design-asetukset"
-      (is (= #{:info-laatikko :kenttaryhma :laatikko :linkki :lomake :muokkausgrid :nappi :pino :ruudukko :sailio :suodatinrivi :tekstikentta :tietolista :tekstirooli :tilaviesti :toimintoryhma :vaaka :perusgrid :tabs :vihje}
+      (is (= #{:info-laatikko :kenttaryhma :kortti :laatikko :linkki :lomake :muokkausgrid :nappi :osio :pino :ruudukko :sailio :suodatinrivi :tekstikentta :tietolista :tekstirooli :tilaviesti :toimintoryhma :vaaka :perusgrid :tabs :vihje}
              (set (keep #(when (get % :designTuki) (get % :id)) (get k :komponentit))))))))
 
 (deftest katalogi-kuvaa-rajaukset-ja-tuotantoasetukset-ilman-ei-viety-luokkaa

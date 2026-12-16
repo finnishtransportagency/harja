@@ -46,7 +46,9 @@
       :rooli :palaute
       :ryhma :palautteet
       :sallitutVanhemmat [
+        :kortti
         :laatikko
+        :osio
         :pino
         :ruudukko
         :sivu
@@ -111,8 +113,10 @@
       :rooli :rakenne
       :ryhma :lomakkeet
       :sallitutVanhemmat [
+        :kortti
         :laatikko
         :lomake
+        :osio
         :pino
         :ruudukko
         :vaaka
@@ -122,6 +126,160 @@
       }
       :slotit [
         :kentta
+      ]
+      :suositus :uuteen-ui
+    }
+    {
+      :asetukset {
+        :auki? {
+          :oletus nil
+          :tyyppi :totuusarvo
+        }
+        :avattava? {
+          :oletus false
+          :tyyppi :totuusarvo
+        }
+        :data-cy {
+          :kuvio "^[a-z][a-z0-9-]{0,63}$"
+          :oletus nil
+          :tyyppi :merkkijono
+        }
+        :kuvaus {
+          :oletus nil
+          :tyyppi :merkkijono
+        }
+        :merkki {
+          :avaimet {
+            :muoto {
+              :arvot [
+                :pilleri
+                :tunniste
+              ]
+              :oletus :pilleri
+              :sanasto :merkki-muoto
+              :tyyppi :sanasto
+            }
+            :savy {
+              :arvot [
+                :ei
+                :info
+                :neutraali
+                :onnistui
+                :varoitus
+                :virhe
+              ]
+              :oletus :ei
+              :sanasto :savy
+              :tyyppi :sanasto
+            }
+            :teksti {
+              :oletus nil
+              :pakollinen true
+              :tyyppi :merkkijono
+            }
+          }
+          :tyyppi :olio
+        }
+        :merkki-sijainti {
+          :arvot [
+            :oikealle
+            :otsikon-jalkeen
+          ]
+          :tyyppi :avain
+        }
+        :otsikko {
+          :oletus nil
+          :tyyppi :merkkijono
+        }
+        :otsikkotaso {
+          :oletus 3
+          :tyyppi :numero
+        }
+        :reuna {
+          :arvot [
+            :ei
+            :info
+            :neutraali
+            :onnistui
+            :varoitus
+            :virhe
+          ]
+          :oletus :ei
+          :sanasto :reuna
+          :tyyppi :sanasto
+        }
+        :savy {
+          :arvot [
+            :ei
+            :info
+            :neutraali
+            :onnistui
+            :varoitus
+            :virhe
+          ]
+          :oletus :ei
+          :sanasto :savy
+          :tyyppi :sanasto
+        }
+        :sisennys {
+          :arvot [
+            :minimi
+            :pieni
+            :keski
+            :suuri
+          ]
+          :oletus :keski
+          :sanasto :sisennys
+          :tyyppi :sanasto
+        }
+        :toiminto {
+          :oletus nil
+          :tyyppi :merkkijono
+        }
+        :vali {
+          :arvot [
+            :minimi
+            :pieni
+            :keski
+            :suuri
+          ]
+          :oletus :keski
+          :sanasto :vali
+          :tyyppi :sanasto
+        }
+      }
+      :bootstrapTila :ei-riippuvuutta
+      :designTuki true
+      :id :kortti
+      :korvaa [
+        "bootstrap/panel"
+        "Sivukohtainen otsake- ja sisältöwrapper"
+      ]
+      :legacyPaatos :aktiivinen
+      :luonne :shared-komponentti
+      :nimi "Kortti"
+      :rooli :rakenne
+      :ryhma :layout
+      :sallitutVanhemmat [
+        :kortti
+        :laatikko
+        :osio
+        :pino
+        :ruudukko
+        :sailio
+        :sivu
+        :vaaka
+      ]
+      :sanastot {
+        :reuna :reuna
+        :savy :savy
+        :sisennys :sisennys
+        :vali :vali
+      }
+      :slotit [
+        :alatunniste
+        :otsake
+        :sisalto
       ]
       :suositus :uuteen-ui
     }
@@ -176,7 +334,9 @@
       :rooli :rakenne
       :ryhma :layout
       :sallitutVanhemmat [
+        :kortti
         :laatikko
+        :osio
         :pino
         :ruudukko
         :sailio
@@ -225,6 +385,7 @@
       :rooli :toiminto
       :ryhma :toiminnot
       :sallitutVanhemmat [
+        :osio
         :pino
         :ruudukko
         :sivu
@@ -268,7 +429,9 @@
       :rooli :lomake
       :ryhma :lomakkeet
       :sallitutVanhemmat [
+        :kortti
         :laatikko
+        :osio
         :pino
         :ruudukko
         :sivu
@@ -365,7 +528,9 @@
       :rooli :taulukko
       :ryhma :gridit
       :sallitutVanhemmat [
+        :kortti
         :laatikko
+        :osio
         :pino
         :ruudukko
         :sivu
@@ -424,6 +589,7 @@
       :rooli :toiminto
       :ryhma :toiminnot
       :sallitutVanhemmat [
+        :osio
         :pino
         :ruudukko
         :suodatinrivi
@@ -438,6 +604,63 @@
         :toiminto
       ]
       :suositus :kaytossa
+    }
+    {
+      :asetukset {
+        :data-cy {
+          :kuvio "^[a-z][a-z0-9-]{0,63}$"
+          :oletus nil
+          :tyyppi :merkkijono
+        }
+        :otsikko {
+          :oletus nil
+          :pakollinen true
+          :tyyppi :merkkijono
+        }
+        :otsikkotaso {
+          :oletus 2
+          :tyyppi :numero
+        }
+        :vali {
+          :arvot [
+            :minimi
+            :pieni
+            :keski
+            :suuri
+          ]
+          :oletus :keski
+          :sanasto :vali
+          :tyyppi :sanasto
+        }
+      }
+      :bootstrapTila :ei-riippuvuutta
+      :designTuki true
+      :id :osio
+      :korvaa [
+        "Sivukohtainen otsikollinen wrapper-rakenne"
+      ]
+      :legacyPaatos :aktiivinen
+      :luonne :shared-komponentti
+      :nimi "Osio"
+      :rooli :rakenne
+      :ryhma :layout
+      :sallitutVanhemmat [
+        :kortti
+        :laatikko
+        :osio
+        :pino
+        :ruudukko
+        :sailio
+        :sivu
+        :vaaka
+      ]
+      :sanastot {
+        :vali :vali
+      }
+      :slotit [
+        :lapset
+      ]
+      :suositus :uuteen-ui
     }
     {
       :asetukset {
@@ -512,7 +735,9 @@
       :rooli :taulukko
       :ryhma :gridit
       :sallitutVanhemmat [
+        :kortti
         :laatikko
+        :osio
         :pino
         :ruudukko
         :sivu
@@ -552,8 +777,10 @@
       :rooli :asettelu
       :ryhma :layout
       :sallitutVanhemmat [
+        :kortti
         :laatikko
         :lomake
+        :osio
         :pino
         :ruudukko
         :sailio
@@ -603,7 +830,9 @@
       :rooli :asettelu
       :ryhma :layout
       :sallitutVanhemmat [
+        :kortti
         :laatikko
+        :osio
         :pino
         :sailio
         :sivu
@@ -700,6 +929,7 @@
       :rooli :asettelu
       :ryhma :lomakkeet
       :sallitutVanhemmat [
+        :osio
         :pino
         :ruudukko
         :sivu
@@ -828,8 +1058,10 @@
       :rooli :sisalto
       :ryhma :sisalto
       :sallitutVanhemmat [
+        :kortti
         :laatikko
         :lomake
+        :osio
         :pino
         :ruudukko
         :sailio
@@ -933,7 +1165,9 @@
       :rooli :sisalto
       :ryhma :sisalto
       :sallitutVanhemmat [
+        :kortti
         :laatikko
+        :osio
         :pino
         :ruudukko
         :sailio
@@ -975,6 +1209,7 @@
       :ryhma :palautteet
       :sallitutVanhemmat [
         :lomake
+        :osio
         :pino
         :ruudukko
         :sivu
@@ -1006,8 +1241,10 @@
       :rooli :asettelu
       :ryhma :toiminnot
       :sallitutVanhemmat [
+        :kortti
         :laatikko
         :lomake
+        :osio
         :pino
         :ruudukko
         :sivu
@@ -1075,7 +1312,9 @@
       :rooli :asettelu
       :ryhma :layout
       :sallitutVanhemmat [
+        :kortti
         :laatikko
+        :osio
         :pino
         :ruudukko
         :sailio
@@ -1111,7 +1350,9 @@
       :rooli :palaute
       :ryhma :palautteet
       :sallitutVanhemmat [
+        :kortti
         :laatikko
+        :osio
         :pino
         :sivu
       ]
