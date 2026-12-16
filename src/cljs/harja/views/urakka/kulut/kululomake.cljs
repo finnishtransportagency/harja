@@ -830,9 +830,9 @@
           #(e! (tiedot/->KulujenSyotto (not syottomoodi)))
           {:disabled haku-menossa}]]
 
+        ;; Nappi on tarkoitettu vain kehittäjän omalle koneelle, ei dev- eikä tuotantoympäristöihin.
         (when (and (= :vesivayla-hoito urakan-tyyppi)
-                (or (k/kehitysymparistossa?)
-                  (k/ciymparistossa?)))
+                (k/kehitysymparistossa-localhost?))
           [:span
            [napit/yleinen-toissijainen
             "Generoi VHU-yksikköhinnat"
