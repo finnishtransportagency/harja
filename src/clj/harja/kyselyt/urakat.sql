@@ -145,10 +145,14 @@ UPDATE urakka
 SET lyhyt_nimi = :lyhytnimi
 WHERE id = :urakka;
 
--- name: hae-mh-urakat-ilman-velho-oidia
-SELECT u.urakkanro, u.lyhyt_nimi
-FROM urakka u
-WHERE u.tyyppi = 'teiden-hoito' AND u.velho_oid IS NULL AND u.urakkanro IS NOT NULL;
+-- name: hae-mh-urakat-ilman-lyhytnimea
+-- Hakee käynnissä olevat mhu urakat, joilla ei ole lyhytnimeä
+SELECT urakkanro, u.lyhyt_nimi
+  FROM urakka u
+WHERE    u.tyyppi    = 'teiden-hoito'
+  AND    u.alkupvm  <= CURRENT_DATE
+  AND    u.loppupvm >= CURRENT_DATE
+  AND    NULLIF(BTRIM(u.lyhyt_nimi), '') IS NULL;
 
 -- name: hae-kaynnissa-olevat-hoitourakat
 SELECT

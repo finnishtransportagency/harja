@@ -80,6 +80,15 @@
                                     :db (:db j)
                                     :asetukset asetukset}))
 
+;; Lokaalia kantaa käytettäessä halutaan hakea urakat ennen muuta testausta 
+(comment
+  (def j harja.palvelin.main/harja-jarjestelma)
+  (def asetukset (get-in j [:velho-integraatio :asetukset]))
+  (harja.palvelin.integraatiot.velho.urakkatietojen-haku/hae-mh-urakoiden-oidit-ja-lyhytnimet
+    (:integraatioloki j)
+    (:db j)
+    asetukset))
+
 (comment
   (def j harja.palvelin.main/harja-jarjestelma)
   (varusteet/hae-urakan-varustetoteumat
