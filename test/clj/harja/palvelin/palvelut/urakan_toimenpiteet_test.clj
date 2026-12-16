@@ -51,3 +51,27 @@
         response (kutsu-palvelua (:http-palvelin jarjestelma)
                    :urakan-toimenpiteet-ja-tehtavat +kayttaja-jvh+ urakka-id)]
     (is (not (nil? response)))))
+
+(deftest hae-rentoselan-yksikkohintaiset-toimenpiteet-ja-tehtavat
+  (let [urakka-id (hae-urakan-id-nimella "Rentoselän urakka")
+        vastaus (kutsu-palvelua
+                  (:http-palvelin jarjestelma)
+                  :urakan-yksikkohintaiset-toimenpiteet-ja-tehtavat
+                  +kayttaja-jvh+
+                  urakka-id)]
+
+    (is (seq vastaus)
+      "Rentoselän urakalle pitää löytyä yksikköhintaisia tehtäviä")
+
+    (is (every? #(= [1 2 3 4] (mapv :taso %))
+          vastaus)
+      "Jokaisessa tuloksessa pitää olla tasot 1–4")
+
+    (is (every? #(some? (:tehtavaryhma-id (nth % 3)))
+          vastaus)
+      "Jokaisella tehtävällä pitää olla tehtäväryhmä")
+
+    (is (some #(some #{"yksikkohintainen"}
+                 (:hinnoittelu (nth % 3)))
+          vastaus)
+      "Tuloksissa pitää olla yksikköhintainen tehtävä")))

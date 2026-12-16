@@ -1,8 +1,6 @@
 (ns harja.palvelin.palvelut.indeksit-test
   (:require [clojure.test :refer :all]
-            [taoensso.timbre :as log]
             [harja.palvelin.komponentit.tietokanta :as tietokanta]
-            [harja.palvelin.palvelut.indeksit :refer :all]
             [harja.testi :refer :all]
             [com.stuartsierra.component :as component]
             [clojure.string :as str]
@@ -20,7 +18,7 @@
           :db (tietokanta/luo-tietokanta testitietokanta)
           :http-palvelin (testi-http-palvelin)
           :indeksit (component/using
-                      (->Indeksit)
+                      (indeksit/->Indeksit)
                       [:http-palvelin :db])))))
 
   (testit)
@@ -51,6 +49,14 @@
          kuukausi
          arvo))))
 
+(defn lisaa-yksikkohintainen-tyo
+  [{:keys [alkupvm loppupvm yksikkohinta tehtava urakka sopimus indeksi-kaytossa]}]
+  (i (format
+       "INSERT INTO yksikkohintainen_tyo
+          (alkupvm, loppupvm, maara, yksikko, yksikkohinta,
+           tehtava, urakka, sopimus, indeksi_kaytossa)
+        VALUES ('%s', '%s', 1, 'kpl', %s, %s, %s, %s, %s)"
+       alkupvm loppupvm yksikkohinta tehtava urakka sopimus indeksi-kaytossa)))
 
 (use-fixtures :each (compose-fixtures tietokanta-fixture jarjestelma-fixture))
 
@@ -68,6 +74,45 @@
     (is (= (get maku-2005-2013 12) (float 105.2))))) ;; <- odota ongelmia floatien kanssa
 
 
+
+(deftest indeksin-muokkaustiedot-tallennetaan
+  (let [db (:db jarjestelma)
+        luoja +kayttaja-jvh+
+        muokkaaja (assoc +kayttaja-tero+ :roolit #{"Jarjestelmavastaava"})
+        nimi "AUDITOINTI-TESTI"
+        indeksi {:nimi nimi
+                 :indeksit [{:kannassa? false
+                             :vuosi 2025
+                             1 123.45M}]}]
+    (indeksit/tallenna-indeksi db luoja indeksi)
+    (let [luotu (first (q-map (format "SELECT luoja, luotu, muokkaaja, muokattu
+                                         FROM indeksi
+                                        WHERE nimi = '%s'
+                                          AND vuosi = 2025
+                                          AND kuukausi = 1"
+                                      nimi)))]
+      (is (= (:id luoja) (:luoja luotu)))
+      (is (some? (:luotu luotu)))
+      (is (nil? (:muokkaaja luotu)))
+      (is (nil? (:muokattu luotu))))
+
+    (indeksit/tallenna-indeksi db muokkaaja
+                               (assoc indeksi :indeksit [{:kannassa? true
+                                                          :vuosi 2025
+                                                          1 234.56M}]))
+    (let [paivitetty (first (q-map (format "SELECT luoja, luotu, muokkaaja, muokattu
+                                             FROM indeksi
+                                            WHERE nimi = '%s'
+                                              AND vuosi = 2025
+                                              AND kuukausi = 1"
+                                           nimi)))]
+      (is (= (:id luoja) (:luoja paivitetty)))
+      (is (some? (:luotu paivitetty)))
+      (is (= (:id muokkaaja) (:muokkaaja paivitetty)))
+      (is (some? (:muokattu paivitetty))))
+    (let [haetut-indeksit (indeksit/hae-indeksit db luoja)]
+      (is (= "Tero Toripolliisi"
+             (get haetut-indeksit [nimi :viimeisin-muokkaaja]))))))
 
 (deftest kuukauden-indeksikorotuksen-laskenta
   (let [korotus
@@ -834,3 +879,124 @@
       (is (= 1.1 (:indeksikerroin (nth indeksikertoimet 0))))
       (is (= 1.2 (:indeksikerroin (nth indeksikertoimet 1))))
       (is (= 1.3 (:indeksikerroin (nth indeksikertoimet 2)))))))
+
+(deftest paivita-yksikkohintaiset-tyot-indeksille
+  (let [db (:db jarjestelma)
+        urakka-id (hae-urakan-id-nimella "Rentoselän urakka")
+        indeksi "TESTI-RENTOSELKA-YKSIKKOHINTA"
+        ensimmainen-tehtava-id (ffirst
+                                 (q "SELECT id
+                                       FROM tehtava
+                                      WHERE poistettu IS NOT TRUE
+                                        AND hinnoittelu @> ARRAY['yksikkohintainen'::hinnoittelutyyppi]
+                                      LIMIT 1"))
+        toinen-tehtava-id (ffirst
+                            (q (format
+                                 "SELECT id
+                                    FROM tehtava
+                                   WHERE poistettu IS NOT TRUE
+                                     AND hinnoittelu @> ARRAY['yksikkohintainen'::hinnoittelutyyppi]
+                                     AND id <> %s
+                                   ORDER BY id
+                                   LIMIT 1"
+                                 ensimmainen-tehtava-id)))
+        sopimus-id (ffirst
+                     (q (format
+                          "SELECT id
+                             FROM sopimus
+                            WHERE urakka = %s
+                            LIMIT 1"
+                          urakka-id)))
+        indeksikorotettu-tyo-id (lisaa-yksikkohintainen-tyo
+                                   {:alkupvm "2024-10-01"
+                                    :loppupvm "2025-09-30"
+                                    :yksikkohinta 100M
+                                    :tehtava ensimmainen-tehtava-id
+                                    :urakka urakka-id
+                                    :sopimus sopimus-id
+                                    :indeksi-kaytossa "TRUE"})
+        tyo-ilman-indeksikorotusta-id (lisaa-yksikkohintainen-tyo
+                                        {:alkupvm "2024-10-01"
+                                         :loppupvm "2025-09-30"
+                                         :yksikkohinta 200M
+                                         :tehtava toinen-tehtava-id
+                                         :urakka urakka-id
+                                         :sopimus sopimus-id
+                                         :indeksi-kaytossa "FALSE"})
+
+        vaara-vuosi-tyo-id (lisaa-yksikkohintainen-tyo
+                             {:alkupvm "2023-10-02"
+                              :loppupvm "2024-09-30"
+                              :yksikkohinta 300M
+                              :tehtava ensimmainen-tehtava-id
+                              :urakka urakka-id
+                              :sopimus sopimus-id
+                              :indeksi-kaytossa "TRUE"})]
+
+    (u (format
+         "UPDATE urakka
+             SET tyyppi = 'vesivayla-hoito',
+                 alkupvm = DATE '2023-10-01',
+                 loppupvm = DATE '2028-09-30',
+                 indeksi = '%s'
+           WHERE id = %s"
+         indeksi urakka-id))
+
+    ;; Perusluku = 100.
+    (lisaa-indeksit
+      indeksi
+      [[2022 9 100]
+       [2022 10 100]
+       [2022 11 100]
+       [2024 8 120]])
+
+    (is (nil?
+          (ffirst
+            (q (format
+                 "SELECT indeksikorjattu_yksikkohinta
+                    FROM yksikkohintainen_tyo
+                   WHERE id = %s"
+                 indeksikorotettu-tyo-id )))))
+
+    (is (true?
+          (ffirst
+            (q (format
+                 "SELECT indeksi_kaytossa
+                    FROM yksikkohintainen_tyo
+                   WHERE id = %s"
+                 indeksikorotettu-tyo-id )))))
+
+    (is (some? toinen-tehtava-id))
+
+    ;; Tämä kutsuu indeksit.clj:n rivillä 84 olevaa kyselyä.
+    (indeksit/indeksi-muuttunut
+      db
+      {:nimi indeksi
+       :vuosi 2024
+       :kuukausi 8})
+
+    (is (= 120M
+          (ffirst
+            (q (format
+                 "SELECT indeksikorjattu_yksikkohinta
+                    FROM yksikkohintainen_tyo
+                   WHERE id = %s"
+                 indeksikorotettu-tyo-id ))))
+      "Toisen vesiväyläurakkavuoden yksikköhinta pitää indeksikorjata")
+    (is (nil?
+          (ffirst
+            (q (format
+                 "SELECT indeksikorjattu_yksikkohinta
+                    FROM yksikkohintainen_tyo
+                   WHERE id = %s"
+                 tyo-ilman-indeksikorotusta-id))))
+      "Indeksi pois käytöstä oleva rivi pitää jättää muuttamatta")
+
+    (is (nil?
+          (ffirst
+            (q (format
+                 "SELECT indeksikorjattu_yksikkohinta
+                    FROM yksikkohintainen_tyo
+                   WHERE id = %s"
+                 vaara-vuosi-tyo-id))))
+      "Väärän urakkavuoden rivi pitää jättää muuttamatta")))
