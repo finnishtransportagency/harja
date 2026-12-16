@@ -146,7 +146,6 @@
         {:otsikko "Lisätieto" :nimi :syy :leveys "60%" :tyyppi :string :tasaa :vasen}]
        muutokset]]]))
 
-
 (defn tehtava-taulukko [e! haku-kaynnissa? tallennustila? tehtavat-ja-maarat avatut-tehtavaryhmat]
   (let [vhu? (vhu-urakka?)
         ;; Filtteröidään listasta pois ne rivit, joita ei ole aukaistu
