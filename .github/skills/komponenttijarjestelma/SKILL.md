@@ -18,7 +18,7 @@ Harja's new UI is built through the component registry (`harja.ui.perus`). The r
 
 ## Workflow
 
-Never start with the implementation. Details: [component-development.md](component-development.md).
+Never start with the implementation. Details: [component-development.md](references/component-development.md).
 
 1. Fetch the contract: `lein design komponentit :id <id>`.
 2. Pick the layout and the closest EDN example.
@@ -32,13 +32,13 @@ Never start with the implementation. Details: [component-development.md](compone
 
 | When | Read |
 | --- | --- |
-| building a view or example page | [views.md](views.md) |
-| adding container or LESS styles | [spacing-rule.md](spacing-rule.md) |
-| needing a named value | [vocabularies.md](vocabularies.md) |
-| looking for a file | [locations.md](locations.md) |
-| validating | [validation.md](validation.md) |
-| writing a design document | [design-document-validator.md](design-document-validator.md) |
-| testing this skill | [pressure-tests.md](pressure-tests.md) |
+| building a view or example page | [views.md](references/views.md) |
+| adding container or LESS styles | [spacing-rule.md](references/spacing-rule.md) |
+| needing a named value | [vocabularies.md](references/vocabularies.md) |
+| looking for a file | [locations.md](references/locations.md) |
+| validating | [validation.md](references/validation.md) |
+| writing a design document | [design-document-validator.md](references/design-document-validator.md) |
+| testing this skill | [pressure-tests.md](references/pressure-tests.md) |
 
 ## Done when
 

@@ -6,7 +6,7 @@ Read when a component needs a named visual value or when a vocabulary test fails
 
 Shared visual values are defined once in CLJC and once in LESS. The use site gives a named value to the component's public API; it does not choose the vocabulary's CSS class or custom property itself.
 
-The only source is [`sanasto.cljc`](../../../src/cljc/harja/ui/perus/sanasto.cljc) (values, defaults, `:kuvaus`, `:omistaja`, `:less`, `:kanavat`). `:kanavat` holds as a set the custom properties written by the vocabulary's CSS classes; for renderer and legacy vocabularies the set is empty. Vocabulary use sites are visible in the Sanastot view and in the registry (`:sanastot`). Do not copy value lists into this document.
+The only source is [`sanasto.cljc`](../../../../src/cljc/harja/ui/perus/sanasto.cljc) (values, defaults, `:kuvaus`, `:omistaja`, `:less`, `:kanavat`). `:kanavat` holds as a set the custom properties written by the vocabulary's CSS classes; for renderer and legacy vocabularies the set is empty. Vocabulary use sites are visible in the Sanastot view and in the registry (`:sanastot`). Do not copy value lists into this document.
 
 The owner tells where the vocabulary's meaning is decided: `:jaettu` is a general vocabulary that several components may use, whereas a vocabulary owned by a component id belongs only to that component's public API. `:legacy` is kept only for compatibility and gets no new use sites. Choose the component's own owner when the meaning of the values is not transferable to another component; use the shared owner only when the same meaning holds regardless of the component.
 
