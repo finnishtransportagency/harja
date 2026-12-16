@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "paivystajatiedot": {
+      "type": "array",
+      "maxItems": 100,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["urakka"],
+        "properties": {
+          "urakka": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["tiedot"],
+            "properties": {
+              "tiedot": { "$ref": "./entities/urakka-otsikko.schema.json" },
+              "paivystykset": {
+                "type": "array",
+                "maxItems": 1000,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["paivystys"],
+                  "properties": { "paivystys": { "$ref": "./entities/paivystys.schema.json" } }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

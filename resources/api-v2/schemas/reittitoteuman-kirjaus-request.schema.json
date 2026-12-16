@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["otsikko"],
+  "properties": {
+    "otsikko": { "$ref": "./entities/otsikko.schema.json" },
+    "reittitoteuma": { "$ref": "./entities/reittitoteuma.schema.json" },
+    "reittitoteumat": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["reittitoteuma"],
+        "properties": {
+          "reittitoteuma": { "$ref": "./entities/reittitoteuma.schema.json" }
+        }
+      }
+    }
+  }
+}
