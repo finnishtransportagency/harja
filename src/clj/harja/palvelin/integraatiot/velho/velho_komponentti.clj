@@ -28,7 +28,7 @@
           #(tuo-velho-nimikkeisto this))))))
 
 
-(defn tee-velho-oid-tuonti-tehtava [{:keys [db] :as this} suoritusaika]
+(defn tee-velho-lyhytnimi-tuonti-tehtava [{:keys [db] :as this} suoritusaika]
   (when suoritusaika
     (ajastettu-tehtava/ajasta-paivittain
       suoritusaika
@@ -42,20 +42,25 @@
   component/Lifecycle
   (start [this]
     (let [nimikkeisto-tuonti-suoritusaika (:varuste-tuonti-suoritusaika asetukset)
-          oid-tuonti-suoritusaika (:oid-tuonti-suoritusaika asetukset)]
+          lyhytnimi-tuonti-suoritusaika (:velho-lyhytnimi-tuonti-suoritusaika asetukset)]
       (-> this
-        (assoc :velho-nimikkeisto-tuonti-tehtava (tee-velho-nimikkeisto-tuonti-tehtava this nimikkeisto-tuonti-suoritusaika))
-        (assoc :velho-oid-tuonti-tehtava (tee-velho-oid-tuonti-tehtava this oid-tuonti-suoritusaika)))))
+        (assoc :velho-nimikkeisto-tuonti-tehtava
+          (tee-velho-nimikkeisto-tuonti-tehtava this nimikkeisto-tuonti-suoritusaika))
+
+        (assoc :velho-lyhytnimi-tuonti-tehtava
+          (tee-velho-lyhytnimi-tuonti-tehtava this lyhytnimi-tuonti-suoritusaika)))))
 
   (stop [this]
     (log/info "Sammutetaan tuo-uudet-varustetoteumat-velhosta -komponentti.")
     (when-let [nimikkeisto-tuonti-tehtava (:velho-nimikkeisto-tuonti-tehtava this)]
       (nimikkeisto-tuonti-tehtava))
-    (when-let [oid-tuonti-tehtava (:velho-oid-tuonti-tehtava this)]
-      (oid-tuonti-tehtava))
+
+    (when-let [lyhytnimi-tuonti-tehtava (:velho-lyhytnimi-tuonti-tehtava this)]
+      (lyhytnimi-tuonti-tehtava))
+
     (-> this
       (dissoc :varustetoteuma-tuonti-tehtava)
-      (dissoc :velho-oid-tuonti-tehtava)
+      (dissoc :velho-lyhytnimi-tuonti-tehtava)
       (dissoc :velho-nimikkeisto-tuonti-tehtava)))
 
   VelhoOidHaku
@@ -65,8 +70,10 @@
   VarustetoteumaHaku
   (hae-urakan-varustetoteumat [this tiedot]
     (varusteet/hae-urakan-varustetoteumat this tiedot))
+
   (hae-varusteen-historia [this tiedot]
     (varusteet/hae-varusteen-historia this tiedot))
+
   (tuo-velho-nimikkeisto [this]
     (varusteet/tuo-velho-nimikkeisto this)))
 
