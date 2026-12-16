@@ -62,8 +62,8 @@
   (`:pakollinen-kun`) koskee silti syötettä, esim. avattavan kortin otsikkoa."
   [avain {:keys [tyyppi pakollinen-kun]}]
   (or (= :tyyppi avain)
-      (and (nil? pakollinen-kun)
-           (contains? simulaattorin-omistamat-asetustyypit tyyppi))))
+    (and (nil? pakollinen-kun)
+      (contains? simulaattorin-omistamat-asetustyypit tyyppi))))
 
 (defn- asetusvirheet
   "Asetusten tyyppi-, arvo- ja pakollisuussäännöt tulevat rekisteristä jaetun sopimuksen kautta.
@@ -91,7 +91,7 @@
   (let [lapsimaara (count lapset)]
     (for [[slotti {:keys [min max]}] (:simulaattori-slotit kuvaus)
           :when (or (and (some? min) (< lapsimaara min))
-                    (and (some? max) (> lapsimaara max)))]
+                  (and (some? max) (> lapsimaara max)))]
       (if (and (= 1 min) (= 1 max))
         (if (= slotti :kentta)
           (str (name id) ": vaatii täsmälleen yhden kenttäkomponentin")
@@ -108,8 +108,8 @@
           :when (map? sarake)
           :let [solu (:solu sarake)]
           :when (and (some? solu)
-                     (not (kielletty-tyyppi solu))
-                     (not (contains? solutyypit solu)))]
+                  (not (kielletty-tyyppi solu))
+                  (not (contains? solutyypit solu)))]
       (str nimi ": tuntematon solutyyppi " (pr-str solu)))))
 
 (def ^:private vetolaatikkotyypit
@@ -134,25 +134,25 @@
       (when-not (keyword? rivit-avain)
         ["perusgrid: :vetolaatikko :rivit-avain pitää olla keyword"])
       (when (or (not (vector? sarakkeet))
-                (empty? sarakkeet))
+              (empty? sarakkeet))
         ["perusgrid: :vetolaatikko :sarakkeet pitää olla ei-tyhjä vektori"])
       (for [sarake (when (vector? sarakkeet) sarakkeet)
             :when (not (and (map? sarake)
-                            (keyword? (:nimi sarake))
-                            (contains? muokkausvetolaatikko-saraketyypit (:tyyppi sarake))
-                            (or (not (contains? sarake :muokattava?))
-                                (boolean? (:muokattava? sarake)))))]
+                         (keyword? (:nimi sarake))
+                         (contains? muokkausvetolaatikko-saraketyypit (:tyyppi sarake))
+                         (or (not (contains? sarake :muokattava?))
+                           (boolean? (:muokattava? sarake)))))]
         "perusgrid: :vetolaatikko-sarakkeella pitää olla :nimi, tuettu :tyyppi ja boolean :muokattava?")
       (for [avain [:otsikko :tyhja]
             :when (and (contains? vetolaatikko avain)
-                       (not (string? (get vetolaatikko avain))))]
+                    (not (string? (get vetolaatikko avain))))]
         (str "perusgrid: :vetolaatikko " avain " pitää olla merkkijono"))
       (for [avain [:voi-muokata? :voi-lisata?]
             :when (and (contains? vetolaatikko avain)
-                       (not (boolean? (get vetolaatikko avain))))]
+                    (not (boolean? (get vetolaatikko avain))))]
         (str "perusgrid: :vetolaatikko " avain " pitää olla boolean"))
       (when (and (keyword? rivit-avain)
-                 (vector? rivit))
+              (vector? rivit))
         (for [rivi (remove :rivityyppi rivit)
               :when (not (vector? (get rivi rivit-avain)))]
           (str "perusgrid: riviltä puuttuu vektorimuotoinen " (pr-str rivit-avain) " -vetolaatikkodata"))))))
@@ -163,7 +163,7 @@
       (nil? vetolaatikko) nil
       (map? vetolaatikko) (muokkausvetolaatikkovirheet asetukset vetolaatikko)
       (and (keyword? vetolaatikko)
-           (contains? vetolaatikkotyypit vetolaatikko)) nil
+        (contains? vetolaatikkotyypit vetolaatikko)) nil
       (kielletty-tyyppi vetolaatikko) nil
       :else [(str (name id) ": tuntematon vetolaatikko " (pr-str vetolaatikko))])))
 
@@ -175,9 +175,9 @@
     (for [suodatin (:suodattimet asetukset)
           :let [tyyppi (:tyyppi suodatin)]
           :when (not (and (map? suodatin)
-                          (contains? perusgrid-suodatintyypit tyyppi)
-                          (keyword? (:tila-avain suodatin))
-                          (keyword? (:rivi-avain suodatin))))]
+                       (contains? perusgrid-suodatintyypit tyyppi)
+                       (keyword? (:tila-avain suodatin))
+                       (keyword? (:rivi-avain suodatin))))]
       (str nimi ": suodattimella pitää olla tuettu :tyyppi, :tila-avain ja :rivi-avain"))))
 
 (def ^:private rivityypit
@@ -191,22 +191,24 @@
                 (let [rivityyppi (:rivityyppi rivi)]
                   (cond
                     (and (some? rivityyppi)
-                         (not (kielletty-tyyppi rivityyppi))
-                         (not (contains? rivityypit rivityyppi)))
+                      (not (kielletty-tyyppi rivityyppi))
+                      (not (contains? rivityypit rivityyppi)))
                     [(str nimi ": tuntematon rivityyppi " (pr-str rivityyppi))]
 
                     (and (= :otsikko rivityyppi)
-                         (or (not (string? (:teksti rivi)))
-                             (str/blank? (:teksti rivi))))
+                      (or (not (string? (:teksti rivi)))
+                        (str/blank? (:teksti rivi))))
                     [(str nimi ": :otsikko-riviltä puuttuu :teksti")]))))
-            (get asetukset :rivit))))
+      (get asetukset :rivit))))
 
 (defn- sivutusvirheet [id asetukset]
   (let [sivuta (:sivuta asetukset)]
     (when (and (some? sivuta)
-               (not (kielletty-tyyppi sivuta))
-               (or (not (integer? sivuta))
-                   (not (pos? sivuta))))
+            (not (kielletty-tyyppi sivuta))
+            (or (not (number? sivuta))
+              (not #?(:clj (Double/isFinite (double sivuta)) :cljs (js/Number.isFinite sivuta)))
+              (not (== sivuta #?(:clj (Math/floor (double sivuta)) :cljs (js/Math.floor sivuta))))
+              (not (pos? sivuta))))
       [(str (name id) ": :sivuta pitää olla positiivinen kokonaisluku")])))
 
 (defn- muokkausgridin-sarakevirheet [sarakkeet]
@@ -273,16 +275,16 @@
         (when (and kuvaus lapset-kunnossa?)
           (slottivirheet komponentti kuvaus lapset))
         (when (and kuvaus
-                   asetukset-kunnossa?
-                   (or (some? asetukset)
-                       (contains? tarkistettavat-ilman-asetuksia komponentti)))
+                asetukset-kunnossa?
+                (or (some? asetukset)
+                  (contains? tarkistettavat-ilman-asetuksia komponentti)))
           (asetusvirheet komponentti kuvaus asetukset))
         (when (and (= :perusgrid komponentti) (map? asetukset))
           (concat (solutyyppivirheet komponentti asetukset)
-                  (vetolaatikkovirheet komponentti asetukset)
-                  (perusgrid-suodatinvirheet komponentti asetukset)
-                  (rivityyppivirheet komponentti asetukset)
-                  (sivutusvirheet komponentti asetukset)))
+            (vetolaatikkovirheet komponentti asetukset)
+            (perusgrid-suodatinvirheet komponentti asetukset)
+            (rivityyppivirheet komponentti asetukset)
+            (sivutusvirheet komponentti asetukset)))
         (when (and (= :muokkausgrid komponentti) (map? asetukset))
           (concat (muokkausgridin-sarakevirheet (:sarakkeet asetukset))
             (muokkausgridin-tunnistesarakkeen-virheet (:sarakkeet asetukset) (:rivit asetukset))
@@ -304,8 +306,8 @@
                (if (map? virhe)
                  {:koodi (:koodi virhe)
                   :polku (into (conj polku "asetukset")
-                               (map #(if (keyword? %) (name %) %))
-                               (:polku virhe))
+                           (map #(if (keyword? %) (name %) %))
+                           (:polku virhe))
                   :viesti (:viesti virhe)}
                  {:koodi (virheen-koodi virhe)
                   :polku polku
@@ -314,7 +316,7 @@
         lapsivirheet (when (sequential? lapset)
                        (mapcat (fn [i lapsi]
                                  (tarkista-solmu lapsi (:komponentti solmu) (conj polku "lapset" i)))
-                               (range) lapset))]
+                         (range) lapset))]
     (concat omat lapsivirheet)))
 
 (defn koneelliset-virheet
@@ -322,7 +324,7 @@
   {:koodi keyword :polku [segmentti ...] :viesti merkkijono}. Polun indeksit ovat lukuja."
   [puu]
   (vec (mapcat (fn [i solmu] (tarkista-solmu solmu :sivu [i]))
-               (range) puu)))
+         (range) puu)))
 
 (defn virheet
   "Palauttaa deklaratiivisen sivupuun virheet tekstinä. Johdettu koneellisesta muodosta."

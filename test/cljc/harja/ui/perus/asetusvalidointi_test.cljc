@@ -13,6 +13,18 @@
   (is (empty? (asetusvalidointi/virheet :osio {:id "osio" :otsikko "Otsikko"})))
   (is (empty? (asetusvalidointi/virheet :kortti {:id "kortti"}))))
 
+(deftest vaihtoehdoista-riittaa-yksi-kokonaan-kelvollinen
+  (let [kuvaus {:arvo {:tyyppi :yksi-naista
+                       :vaihtoehdot [{:tyyppi :keyword :arvot #{:ensimmainen}}
+                                     {:tyyppi :yksi-naista
+                                      :vaihtoehdot [{:tyyppi :keyword :arvot #{:toinen}}
+                                                    {:tyyppi :numero}]}]}}
+        virheet #(asetusvalidointi/asetusvirheet-polulla "testi" kuvaus {:arvo %})]
+    (is (empty? (virheet :toinen)))
+    (is (empty? (virheet 42)))
+    (is (seq (virheet :tuntematon)))
+    (is (seq (virheet "väärä tyyppi")))))
+
 (deftest tuntematon-komponentti-ilmoitetaan
   (is (= ["Tuntematon komponentti: :ei-ole"] (asetusvalidointi/virheet :ei-ole {}))))
 

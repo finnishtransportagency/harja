@@ -364,6 +364,17 @@
 (defn- design-virheet [komponentit]
   (#'rekisteri/design-sopimuksen-virheet komponentit))
 
+(deftest design-vaihtoehdot-eivat-salli-funktioita
+  (let [sallittu? #(rekisteri/design-sopimuksen-asetus-sallittu? {:tyyppi :muu} nil %)]
+    (is (sallittu? {:vaihtoehdot [{:kuvaus {:tyyppi :merkkijono}}
+                                  {:kuvaus {:tyyppi :keyword}}]}))
+    (is (not (sallittu? {:vaihtoehdot [{:kuvaus {:tyyppi :funktio}}]})))
+    (is (not (sallittu? {:vaihtoehdot [{:kuvaus {:tyyppi :muu}
+                                        :vaihtoehdot [{:kuvaus {:tyyppi :funktio}}]}]})))
+    (is (not (rekisteri/design-sopimuksen-asetus-sallittu?
+               {:tyyppi :vektori} nil
+               {:alkio {:kuvaus {:tyyppi :muu} :vaihtoehdot [{:kuvaus {:tyyppi :funktio}}]}})))))
+
 (deftest design-viety-lapsi-saa-vanhemmakseen-viedyn-komponentin
   (let [juuri {:id :a :asetukset {} :sallitut-vanhemmat #{:sivu} :design-sopimus {:asetukset {}}}
         lapsi {:id :b :asetukset {} :sallitut-vanhemmat #{:a} :design-sopimus {:asetukset {}}}]

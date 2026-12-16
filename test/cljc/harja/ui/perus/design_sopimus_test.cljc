@@ -22,6 +22,19 @@
 
 (defn- koodit [teksti] (mapv (juxt :koodi :polku) (:virheet (ds/tarkista teksti))))
 
+(deftest ruudukon-ja-lomakkeen-asetukset-design-dokumentissa
+  (testing "nimetty palstajako ja määrä sekä lomakkeen tekstiotsikko hyväksytään"
+    (is (empty? (koodit (dokumentti "[{:komponentti :ruudukko :asetukset {:palstoja 3 :jako :2-1}}]"))))
+    (is (empty? (koodit (dokumentti "[{:komponentti :lomake :asetukset {:data-cy \"lomake\" :otsikko \"Otsikko\"}}]")))))
+  (testing "väärät arvot ja hiccup hylätään"
+    (is (seq (koodit (dokumentti "[{:komponentti :ruudukko :asetukset {:palstoja 7 :jako :tuntematon}}]"))))
+    (is (seq (koodit (dokumentti "[{:komponentti :lomake :asetukset {:data-cy \"lomake\" :otsikko [:span \"Otsikko\"]}}]"))))))
+
+(deftest napin-nimetty-ikoni-design-dokumentissa
+  (is (empty? (koodit (dokumentti "[{:komponentti :pino :lapset [{:komponentti :nappi :asetukset {:teksti \"Tallenna\" :ikoni :lisaa}}]}]"))))
+  (is (seq (koodit (dokumentti "[{:komponentti :pino :lapset [{:komponentti :nappi :asetukset {:teksti \"Tallenna\" :ikoni :tuntematon}}]}]"))))
+  (is (seq (koodit (dokumentti "[{:komponentti :pino :lapset [{:komponentti :nappi :asetukset {:teksti \"Tallenna\" :ikoni [:span \"ikoni\"]}}]}]")))))
+
 (deftest viestit-ja-linkki-design-dokumentissa
   (doseq [[komponentti asetukset]
           [[:info-laatikko {:tyyppi :neutraali :ensisijainen-viesti "Tieto"
@@ -68,6 +81,8 @@
       (let [tulos (tarkista puu)]
         (is (empty? (:virheet tulos)) (pr-str (:virheet tulos)))
         (is (= puu (:puu tulos)))))
+    (testing "otsikkotason kokonaislukuarvo hyväksytään myös desimaalimuodossa"
+      (is (empty? (:virheet (tarkista (assoc-in puu [0 :asetukset :otsikkotaso] 2.0))))))
     (testing "kortti ei salli väärän vanhemman tekstikenttää"
       (let [virheet (:virheet (tarkista (assoc-in puu [0 :lapset 0 :lapset 0]
                                           {:komponentti :tekstikentta})))]
@@ -77,6 +92,13 @@
       (let [virheet (:virheet (tarkista (assoc-in puu [0 :lapset 0 :asetukset :merkki :toiminto] "x")))]
         (is (some #(= [:tuntematon-asetus "/puu/0/lapset/0/asetukset/merkki/toiminto"]
                       ((juxt :koodi :polku) %)) virheet) (pr-str virheet))))))
+
+(deftest rakennekomponenttien-katalogi-kuvaa-validointirajat
+  (let [komponentit (into {} (map (juxt :id identity)) (:komponentit (ds/katalogi)))]
+    (doseq [id [:osio :kortti]]
+      (is (= true (get-in komponentit [id :asetukset :data-cy :pakollinen])) (name id))
+      (is (= [1 2 3 4 5 6] (get-in komponentit [id :asetukset :otsikkotaso :arvot])) (name id)))
+    (is (= :avattava? (get-in komponentit [:kortti :asetukset :otsikko :pakollinenKun])))))
 
 (deftest pudotusvalikko-ja-numerokentta-design-dokumentissa
   (let [puu [{:komponentti :pino
@@ -103,11 +125,26 @@
       (is (seq (virheet (assoc-in puu [0 :lapset 0 :asetukset :valinnat 1 :nimi] nil))))
       (is (empty? (virheet (assoc-in puu [0 :lapset 0 :asetukset :valinta] {:arvo :kaksi :nimi "Kaksi"}))))
       (is (seq (virheet (assoc-in puu [0 :lapset 0 :asetukset :valinta] {:arvo :kaksi :nimi "Kaksi" :fn "x"})))))
+    (testing "numerokentän pituudet ovat kelvollisia kokonaislukuja"
+      (doseq [[avain arvo] [[:desimaalien-maara -3] [:desimaalien-maara 1.5]
+                            [:kokonaisosan-maara 0] [:kokonaisosan-maara 1.5]]]
+        (is (seq (virheet (assoc-in puu [0 :lapset 1 :asetukset avain] arvo))) (str avain " " arvo)))
+      (is (empty? (virheet (assoc-in puu [0 :lapset 1 :asetukset :desimaalien-maara] 0))))
+      (is (empty? (virheet (assoc-in puu [0 :lapset 1 :asetukset :desimaalien-maara] 2.0)))))
+    (testing "desimaalitarkkuus ei ylitä formatterin rajaa"
+      (is (empty? (virheet (assoc-in puu [0 :lapset 1 :asetukset :desimaalien-maara] 308))))
+      (is (seq (virheet (assoc-in puu [0 :lapset 1 :asetukset :desimaalien-maara] 309)))))
+    (testing "sisäkkäinen data-cy vastaa katalogin kuviota"
+      (is (contains? (virheet (assoc-in puu [0 :lapset 0 :asetukset :optiot :data-cy] "EI OLE OK"))
+            [:virheellinen-data-cy "/puu/0/lapset/0/asetukset/optiot/data-cy"])))
     (testing "callbackit ja tilan atomi eivät kuulu dokumenttiin"
       (is (contains? (virheet (assoc-in puu [0 :lapset 0 :asetukset :optiot :valitse-fn] "x"))
             [:tuntematon-asetus "/puu/0/lapset/0/asetukset/optiot/valitse-fn"]))
       (is (contains? (virheet (assoc-in puu [0 :lapset 1 :asetukset :arvo] 1))
-            [:tuntematon-asetus "/puu/0/lapset/1/asetukset/arvo"])))))
+            [:tuntematon-asetus "/puu/0/lapset/1/asetukset/arvo"]))
+      (doseq [[avain arvo] [[:elementin-id "oma-id"] [:lomake? true]]]
+        (is (contains? (virheet (assoc-in puu [0 :lapset 1 :asetukset avain] arvo))
+              [:tuntematon-asetus (str "/puu/0/lapset/1/asetukset/" (name avain))]))))))
 
 (deftest kelvolliset-fixturet
   (testing "A: kaikki asetukset"
@@ -450,6 +487,23 @@
 
 (defn- synteettiset [asetukset-edn]
   (design-koodit synteettinen (pino-asetuksilla asetukset-edn)))
+
+(deftest vaihtoehtojen-sisaiset-nilit-tarkistetaan-oikeasta-vaihtoehdosta
+  (let [katalogi (katalogi-lisaasetuksilla
+                   :pino
+                   {:koe {:tyyppi :yksi-naista
+                          :vaihtoehdot [{:tyyppi :olio :avaimet {:a {:tyyppi :merkkijono}}}
+                                        {:tyyppi :olio :avaimet {:b {:tyyppi :merkkijono :pakollinen true}}}]}})
+        nullable-katalogi (katalogi-lisaasetuksilla
+                            :pino
+                            {:koe {:tyyppi :yksi-naista
+                                   :vaihtoehdot [{:tyyppi :olio :avaimet {:b {:tyyppi :merkkijono}}}
+                                                 {:tyyppi :olio :avaimet {:b {:tyyppi :merkkijono :nullable true}}}]}})]
+    (doseq [[syote polku] [["{:koe {:a nil}}" "/puu/0/asetukset/koe/a"]
+                           ["{:koe {:b nil}}" "/puu/0/asetukset/koe/b"]]]
+      (is (= [[:vaara-tyyppi polku]] (design-koodit katalogi (pino-asetuksilla syote))) syote))
+    (is (empty? (design-koodit katalogi (pino-asetuksilla "{:koe {:b \"arvo\"}}"))))
+    (is (empty? (design-koodit nullable-katalogi (pino-asetuksilla "{:koe {:b nil}}"))))))
 
 (deftest numero-ja-totuusarvo-hyvaksytaan-synteettisessa-katalogissa
   (testing "false, 0 ja nullable null ovat sallittuja arvoja"
@@ -834,6 +888,116 @@
     "{:nimi :maara,:otsikko \"Maara\",:leveys 1,:tyyppi :numero}],"
     ":rivit [{:id 1,:nimi \"Arvo 1\",:maara 10}]}}]"))
 
+(deftest perusgridin-otsikko-ja-yhteenvetorivit
+  (let [tarkista-rivit (fn [rivit]
+                         (:virheet
+                          (ds/tarkista
+                            (pr-str {:formaattiversio "1.0.0"
+                                     :puu [{:komponentti :perusgrid
+                                            :asetukset {:sarakkeet [{:nimi :nimi :otsikko "Nimi"}
+                                                                    {:nimi :maara :otsikko "Määrä" :tyyppi :numero}]
+                                                        :rivit rivit}}]}))))]
+    (testing "otsikko ja yhteenveto voidaan esittää datarivien rinnalla"
+      (let [rivit [{:rivityyppi :otsikko :teksti "Ryhmä"}
+                   {:id 1 :nimi "A" :maara 2}
+                   {:id :yhteensa :rivityyppi :yhteenveto :nimi "Yhteensä" :maara 2}]
+            puu [{:komponentti :perusgrid
+                  :asetukset {:sarakkeet [{:nimi :nimi :otsikko "Nimi"}
+                                          {:nimi :maara :otsikko "Määrä" :tyyppi :numero}]
+                              :rivit rivit}}]]
+        (is (empty? (tarkista-rivit rivit)))
+        (is (empty? (simulaattori/koneelliset-virheet puu)))))
+    (testing "rivityypit eivät salli toistensa kenttiä, virheellisiä arvoja tai samoja tunnisteita"
+      (doseq [rivit [[{:rivityyppi :otsikko}]
+                     [{:rivityyppi :otsikko :teksti nil}]
+                     [{:rivityyppi :otsikko :teksti "  "}]
+                     [{:rivityyppi :otsikko :teksti "A" :maara 1}]
+                     [{:rivityyppi :otsikko :teksti "A" :muu nil}]
+                     [{:rivityyppi :muu :teksti "A"}]
+                     [{:rivityyppi nil :teksti "A"}]
+                     [{:id nil :rivityyppi :yhteenveto}]
+                     [{:id :x :nimi "Datarivi"}]
+                     [{:id :x :rivityyppi :yhteenveto :maara "2"}]
+                     [{:id :x :rivityyppi :yhteenveto :muu 1}]
+                     [{:id :x :rivityyppi :yhteenveto} {:id :x :rivityyppi :yhteenveto}]]]
+        (is (seq (tarkista-rivit rivit)) (pr-str rivit))))))
+
+(deftest katalogi-kuvaa-perusgridin-nimien-ja-rivien-rajaukset
+  (let [k (ds/katalogi)
+        grid (get-in k [:komponentit (indeksi k :perusgrid)])
+        kielletyt (set (get-in grid [:asetukset :sarakkeet :alkio :avaimet :nimi :kielletytArvot]))]
+    (is (contains? kielletyt :oikealle?))
+    (is (contains? kielletyt :yhteenveto))
+    (is (not (contains? kielletyt :nimi)))
+    (is (= :id (get-in grid [:asetukset :rivit :yksilollinenAvain])))))
+
+(deftest perusgridin-rivitunnisteet-ovat-yksilollisia
+  (doseq [[eka toka] [["1" "1"] ["1" "1.0"] ["0" "-0.0"]]]
+    (let [teksti (str/replace perusgrid-edn ":rivit [{:id 1,:nimi \"Arvo 1\",:maara 10}]"
+                   (str ":rivit [{:id " eka ",:nimi \"A\",:maara 1} {:id " toka ",:nimi \"B\",:maara 2}]"))]
+      (is (some #{[:tuntematon-arvo "/puu/0/asetukset/rivit/1/id"]} (koodit (dokumentti teksti)))
+        (str eka " " toka)))))
+
+(deftest perusgridin-varatut-riviavaimet-eivat-ole-sarakenimia
+  (let [dokumentti-sarakkeella (fn [avain rivi]
+                                 (pr-str {:formaattiversio "1.0.0"
+                                          :puu [{:komponentti :perusgrid
+                                                 :asetukset {:sarakkeet [{:nimi avain :otsikko "Arvo"}]
+                                                             :rivit rivi}}]}))]
+    (doseq [avain [:rivityyppi :colspan :oikealle? :yhteenveto :yhteenveto-vayla
+                   :korosta :korosta-hennosti :korosta-harmaa :himmennetty :valkoinen
+                   :lihavoi :rivin-luokka :isanta-rivin-id :poistettu :koskematon]]
+      (testing (str avain)
+        (is (some #{[:tuntematon-arvo "/puu/0/asetukset/sarakkeet/0/nimi"]}
+              (koodit (dokumentti-sarakkeella avain []))))
+        (is (seq (koodit (dokumentti-sarakkeella avain [(assoc {:id 1} avain 42)]))))
+        (is (some #{[:tuntematon-arvo (str "/puu/0/asetukset/rivit/0/" (name avain))]}
+              (koodit (dokumentti-sarakkeella :nimi [(assoc {:id 1 :nimi "Arvo"} avain 42)]))))))
+    (doseq [avain [:nimi :teksti :id]]
+      (is (= [] (koodit (dokumentti-sarakkeella avain [(assoc {:id 1} avain (if (= avain :id) 1 "Arvo"))])))
+        (str avain)))))
+
+(deftest perusgridin-saraketyyppi-koskee-myos-tunnistetta-ja-toistuvia-sarakkeita
+  (let [tarkista (fn [sarakkeet rivit]
+                   (koodit (pr-str {:formaattiversio "1.0.0"
+                                    :puu [{:komponentti :perusgrid
+                                           :asetukset {:sarakkeet sarakkeet :rivit rivit}}]})))]
+    (is (some #{[:vaara-tyyppi "/puu/0/asetukset/rivit/0/id"]}
+          (tarkista [{:nimi :id :otsikko "Id" :tyyppi :numero}]
+            [{:id :yhteensa :rivityyppi :yhteenveto}])))
+    (is (some #{[:vaara-tyyppi "/puu/0/asetukset/rivit/0/id"]}
+          (tarkista [{:nimi :id :otsikko "Id" :tyyppi :string}] [{:id 1}])))
+    (is (some #{[:vaara-tyyppi "/puu/0/asetukset/rivit/0/x"]}
+          (tarkista [{:nimi :x :otsikko "A" :tyyppi :string}
+                     {:nimi :x :otsikko "B" :tyyppi :numero}]
+            [{:id 1 :x "abc"}])))
+    (is (empty? (tarkista [{:nimi :x :otsikko "A" :tyyppi :string}
+                           {:nimi :x :otsikko "B" :tyyppi :string}]
+                  [{:id 1 :x "abc"}])))))
+
+(deftest perusgridin-solu-on-rekisteroity
+  (let [solulla #(dokumentti (str/replace perusgrid-edn ":nimi :nimi,:otsikko \"Nimi\"" (str ":nimi :nimi,:otsikko \"Nimi\",:solu " %)))]
+    (doseq [arvo [":linkki" ":tila-indikaattori"]]
+      (is (= [] (koodit (solulla arvo))) arvo))
+    (doseq [arvo [":muu" "\"linkki\"" "[:div \"x\"]"]]
+      (is (seq (koodit (solulla arvo))) arvo))))
+
+(deftest perusgridin-tunniste-on-id
+  (let [tunnisteella #(dokumentti (str/replace perusgrid-edn ":otsikko \"Maarat\"" (str ":otsikko \"Maarat\",:tunniste " %)))]
+    (is (= [] (koodit (tunnisteella ":id"))))
+    (doseq [arvo [":muu" "\"id\"" "nil"]]
+      (is (seq (koodit (tunnisteella arvo))) arvo))))
+
+(deftest perusgridin-sivutus-kuuluu-design-sopimukseen
+  (let [katalogi (ds/katalogi)
+        perusgrid (nth (:komponentit katalogi) (indeksi katalogi :perusgrid))
+        dokumentti-sivutuksella #(dokumentti (str/replace perusgrid-edn ":otsikko \"Maarat\"" (str ":otsikko \"Maarat\",:sivuta " %)))]
+    (is (contains? (:asetukset perusgrid) :sivuta))
+    (doseq [arvo ["1" "2" "4.0" "9000"]]
+      (is (= [] (koodit (dokumentti-sivutuksella arvo))) arvo))
+    (doseq [arvo ["0" "-1" "1.5" "9001" "nil"]]
+      (is (seq (koodit (dokumentti-sivutuksella arvo))) arvo))))
+
 (deftest perusgrid-rivit-kulkevat-EDN-simulaattori-polun
   (let [tulos (ds/tarkista (dokumentti perusgrid-edn))]
     (is (= [] (:virheet tulos)))
@@ -850,14 +1014,15 @@
   (testing "numerosarakkeeseen merkkijono"
     (is (= [[:vaara-tyyppi "/puu/0/asetukset/rivit/0/maara"]]
            (koodit (dokumentti (str/replace perusgrid-edn ":maara 10" ":maara \"10\""))))))
-  (testing "sarakkeeseen ilman tyyppiä vain merkkijono"
+  (testing "sarakkeeseen ilman tyyppiä sallitaan merkkijono tai numero, mutta ei hiccupia"
+    (is (= [] (koodit (dokumentti (str/replace perusgrid-edn ":nimi \"Arvo 1\"" ":nimi 5")))))
     (is (= [[:vaara-tyyppi "/puu/0/asetukset/rivit/0/nimi"]]
-           (koodit (dokumentti (str/replace perusgrid-edn ":nimi \"Arvo 1\"" ":nimi 5"))))))
+           (koodit (dokumentti (str/replace perusgrid-edn ":nimi \"Arvo 1\"" ":nimi [:div \"x\"]"))))))
   (testing "tuntematon sarakeavain"
     (is (= [[:tuntematon-arvo "/puu/0/asetukset/rivit/0/x"]]
            (koodit (dokumentti (str/replace perusgrid-edn ":maara 10" ":maara 10,:x 1"))))))
-  (testing "rivityyppi ei ole EDN-sopimuksessa datarivi"
-    (is (some #{[:tuntematon-arvo "/puu/0/asetukset/rivit/0/rivityyppi"]}
+  (testing "otsikkoriviltä vaaditaan teksti"
+    (is (some #{[:puuttuu "/puu/0/asetukset/rivit/0/teksti"]}
           (koodit (dokumentti (str/replace perusgrid-edn "{:id 1," "{:rivityyppi :otsikko,:id 1,"))))))
   (testing "vetolaatikko on funktio- tai muu-tyyppinen eikä sisälly sopimukseen"
     (is (= [[:tuntematon-asetus "/puu/0/asetukset/vetolaatikko"]]

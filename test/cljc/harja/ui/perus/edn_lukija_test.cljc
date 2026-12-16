@@ -282,9 +282,7 @@
         (let [odotetut (set (mapcat (fn [i solmu] (puuttuvat solmu [:puu i])) (range) puu))
               virheet (:virheet (ds/tarkista (pr-str {:formaattiversio "1.0.0" :puu puu})))
               perustellut (set (map :polku (filter #(= :tuntematon-komponentti (:koodi %)) virheet)))]
-          (if (seq odotetut)
-            (is (= odotetut perustellut) (str id))
-            (is (empty? virheet) (str id))))))))
+          (is (= odotetut perustellut) (str id)))))))
 
 (deftest edn-oletuspuu-ja-ei-design-tuettu-komponentti
   (let [puu [{:komponentti :pino :lapset [{:komponentti :nappi :asetukset {:teksti "Tallenna"}}]}]]

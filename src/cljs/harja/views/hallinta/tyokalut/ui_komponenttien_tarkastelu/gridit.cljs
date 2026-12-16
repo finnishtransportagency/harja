@@ -60,11 +60,11 @@
   (let [solu (get solutyypit (:solu sarake))]
     (cond-> (select-keys sarake [:otsikko :nimi :leveys :tyyppi])
       solu (assoc :tyyppi :komponentti
-                  :komponentti (solu (:nimi sarake))))))
+             :komponentti (solu (:nimi sarake))))))
 
 ;; Vetolaatikon sisältö valitaan avaimella, koska EDN ei voi sisältää funktioita.
 (declare muokkausgrid-simulaattorissa-sisalto
-         suodatetut-rivit)
+  suodatetut-rivit)
 
 (def ^:private vetolaatikot
   {:rivin-tiedot (fn [rivi]
@@ -90,19 +90,21 @@
         (into {} (map (fn [rivi] [(rivintunniste rivi) (piirra rivi)]))
           (remove :rivityyppi rivit))))))
 
-(defn- simulaattorin-rivi [rivi]
+(defn- simulaattorin-rivi [indeksi rivi]
   (case (:rivityyppi rivi)
     :otsikko (grid/otsikko (:teksti rivi)
-                           {:id (:id rivi)})
+               {:id (or (:id rivi) (str "simulaattori-otsikko-" indeksi))})
     :yhteenveto (-> rivi
-                    (dissoc :rivityyppi)
-                    (assoc :yhteenveto true))
+                  (dissoc :rivityyppi)
+                  (assoc :yhteenveto true))
     rivi))
 
 (defn- perusgrid-simulaattorissa [solmu tila _lapsi-fn]
   (let [{:keys [otsikko tyhja tunniste sivuta sarakkeet rivit suodattimet] :as asetukset} (:asetukset solmu)
         naytettavat-rivit (suodatetut-rivit rivit suodattimet tila)]
     [:div {:data-cy "ui-simulaattori-perusgrid"}
+     ;; Sivutettu esikatselu aloittaa alusta, kun datan koko tai sivukoko muuttuu.
+     ^{:key (str sivuta "-" (count naytettavat-rivit))}
      [grid/grid (cond-> {:otsikko otsikko
                          :tyhja (or tyhja "Ei rivejä.")
                          :tunniste (or tunniste :id)
@@ -110,7 +112,7 @@
                   (:vetolaatikko asetukset)
                   (assoc :vetolaatikot (vetolaatikko-rivit asetukset naytettavat-rivit)))
       (mapv simulaattorin-sarake sarakkeet)
-      (mapv simulaattorin-rivi naytettavat-rivit)]]))
+      (mapv simulaattorin-rivi (range) naytettavat-rivit)]]))
 
 (def ^:private muokkausgridin-tyypit #{:string :numero :euro})
 
@@ -124,12 +126,12 @@
     :sisaltaa-teksti
     (let [haku (str (get arvot tila-avain ""))]
       (or (str/blank? haku)
-          (str/includes? (str/lower-case (str (get rivi rivi-avain)))
-                         (str/lower-case haku))))
+        (str/includes? (str/lower-case (str (get rivi rivi-avain)))
+          (str/lower-case haku))))
 
     :totuus
     (or (not (true? (get arvot tila-avain)))
-        (true? (get rivi rivi-avain)))
+      (true? (get rivi rivi-avain)))
 
     true))
 
@@ -144,10 +146,10 @@
             (recur (rest jaljella) rivi tulos)
             (if (every? #(suodatin-osuu? rivi % arvot) suodattimet)
               (recur (rest jaljella)
-                     nil
-                     (cond-> tulos
-                       odottava-otsikko (conj odottava-otsikko)
-                       true (conj rivi)))
+                nil
+                (cond-> tulos
+                  odottava-otsikko (conj odottava-otsikko)
+                  true (conj rivi)))
               (recur (rest jaljella) odottava-otsikko tulos)))
           tulos)))
     rivit))

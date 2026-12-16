@@ -117,7 +117,7 @@
       [ui/laatikko {:savy :onnistui :reuna :onnistui :data-cy "ui-simulaattori-validointi"}
        [ui/pino {:vali :pieni}
         [ui/tilaviesti {:tila :onnistui
-                        :viesti "Lähde on kelvollinen ja voidaan renderöidä."
+                        :viesti "Lähde on rakenteellisesti kelvollinen. Validointi ei takaa tuotantokäyttäytymistä."
                         :data-cy "ui-simulaattori-validointi-tila"}]]])))
 
 (defn- sivutilavalinta [sivutila]
@@ -148,6 +148,19 @@
      "Palaa normaalitilaan"
      "Koko leveä tila")])
 
+(defn- esikatselun-varoitukset [puu]
+  (let [solmut (mapcat #(tree-seq (comp seq :lapset) :lapset %) puu)
+        numero? (some #(= :numerokentta (:komponentti %)) solmut)
+        sivutus? (some #(and (= :perusgrid (:komponentti %))
+                          (some? (get-in % [:asetukset :sivuta]))) solmut)]
+    (when (or numero? sivutus?)
+      [ui/laatikko {:savy :varoitus :data-cy "ui-simulaattori-varoitukset"}
+       [ui/pino {:vali :pieni}
+        (when numero?
+          [ui/tekstirooli {:teksti "Numerokentän näytetty arvo voi poiketa syötetystä arvosta."}])
+        (when sivutus?
+          [ui/tekstirooli {:teksti "Sivutetun gridin muuttuva data voi aiheuttaa virheen tuotantokäytössä."}])]])))
+
 (defn- puu [tila]
   (let [{:keys [puu virhe]} @luettu-syote]
     (if (and (nil? virhe) (some? puu) (sopimus/kelvollinen? puu))
@@ -156,6 +169,7 @@
                   :otsikko "Renderöity esikatselu"
                   :kuvaus "Tämä alue on rendererin tuottama käyttöliittymä."
                   :merkki {:teksti "UI"}}
+       [esikatselun-varoitukset puu]
        [ui/tekstirooli {:teksti "Tulos" :tyyli :alaotsikko}]
        (let [{:keys [id tilaviesti]} (sopimus/sivutila @(:sivutila tila))]
          (if tilaviesti

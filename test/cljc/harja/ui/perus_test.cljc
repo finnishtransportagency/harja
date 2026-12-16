@@ -63,10 +63,10 @@
 
 (deftest laatikko-renderoi-nimetyn-pinnan-reunan-sisennyksen-ja-leveyden
   (let [hiccup (ui/laatikko {:savy :info
-                              :reuna :varoitus
-                              :sisennys :pieni
-                              :leveys :sisalto
-                              :data-cy "kohdistus"}
+                             :reuna :varoitus
+                             :sisennys :pieni
+                             :leveys :sisalto
+                             :data-cy "kohdistus"}
                  [:span "Sisältö"])]
     (is (= :div (first hiccup)))
     (is (= "ui-laatikko ui-savy-info ui-sisennys-pieni ui-vali-keski ui-leveys-sisalto ui-reuna-varoitus"
@@ -175,17 +175,17 @@
 
 (deftest vaaka-renderoi-lapset-ja-public-api-luokat
   (let [hiccup (ui/vaaka {:data-cy "toiminnot"
-                           :vali :suuri
-                           :rivita? true
-                           :tasaus :valiin
-                           :ristitasaus :loppu}
+                          :vali :suuri
+                          :rivita? true
+                          :tasaus :valiin
+                          :ristitasaus :loppu}
                  [:button "Tallenna"]
                  [:button "Peruuta"])]
     (is (= "ui-vaaka ui-vali-suuri ui-vaaka-rivita ui-paatasaus-valiin ui-ristitasaus-loppu"
-          (:class (attribuutit hiccup))))
+           (:class (attribuutit hiccup))))
     (is (= "toiminnot" (:data-cy (attribuutit hiccup))))
     (is (= [[:button "Tallenna"] [:button "Peruuta"]]
-          (subvec hiccup 2)))))
+           (subvec hiccup 2)))))
 
 (deftest vaaka-hylkaa-tuntemattomat-asetelmat
   (is (thrown? #?(:clj AssertionError :cljs js/Error)
@@ -203,7 +203,7 @@
                            :sisareuna :pieni}
                  [:main "Sisältö"])]
     (is (= "ui-sailio ui-sailio-leveys-suuri ui-vali-pieni"
-          (:class (attribuutit hiccup))))
+           (:class (attribuutit hiccup))))
     (is (= "sivu" (:data-cy (attribuutit hiccup))))
     (is (nil? (:style (attribuutit hiccup))))
     (is (= [:main "Sisältö"] (get hiccup 2)))))
@@ -216,32 +216,38 @@
 
 (deftest sailio-tukee-tayden-leveyden-sanastoa
   (is (= "ui-sailio ui-sailio-leveys-taysi ui-vali-pieni"
-        (:class (attribuutit
-                  (ui/sailio {:leveys :taysi
-                             :sisareuna :pieni}
-                    [:main]))))))
+         (:class (attribuutit
+                   (ui/sailio {:leveys :taysi
+                               :sisareuna :pieni}
+                     [:main]))))))
 
 (deftest sailio-keskittaa-vain-kun-keskita-on-tosi
   (is (= "ui-sailio ui-sailio-leveys-suuri ui-vali-keski ui-sailio-keskita"
-        (:class (attribuutit (ui/sailio {:keskita? true} [:main])))))
+         (:class (attribuutit (ui/sailio {:keskita? true} [:main])))))
   (is (thrown? #?(:clj AssertionError :cljs js/Error)
         (ui/sailio {:keskita? :kylla} [:main]))))
 
 (deftest osio-yhdistaa-otsikon-ja-sisallon-saavutettavasti
   (let [hiccup (ui/osio {:id "urakkakatsaus"
-                          :otsikko "Urakan yhteenveto"
-                          :otsikkotaso 3
-                          :vali :pieni}
+                         :otsikko "Urakan yhteenveto"
+                         :otsikkotaso 3
+                         :vali :pieni}
                  [:p "Sisältö"])]
     (is (= "urakkakatsaus-otsikko" (:aria-labelledby (attribuutit hiccup))))
     (is (= "urakkakatsaus" (:data-cy (attribuutit hiccup))))
     (is (= "ui-osio ui-vali-pieni" (:class (attribuutit hiccup))))
     (is (= "urakkakatsaus-otsikko"
-          (:id (attribuutit (loyda hiccup :h3 (constantly true))))))
+           (:id (attribuutit (loyda hiccup :h3 (constantly true))))))
     (is (= [:p "Sisältö"]
-          (get (loyda hiccup :div
-                 #(= "ui-osio-sisalto" (:class %)))
-            2)))))
+           (get (loyda hiccup :div
+                  #(= "ui-osio-sisalto" (:class %)))
+             2)))))
+
+(deftest otsikkotaso-renderoidaan-kokonaislukuna
+  (let [osio (ui/osio {:id "osio" :otsikko "Otsikko" :otsikkotaso 2.0})
+        kortti (ui/kortti {:id "kortti" :otsikko "Otsikko" :otsikkotaso 2.0})]
+    (is (some? (loyda osio :h2 (constantly true))))
+    (is (some? (loyda kortti :h2 (constantly true))))))
 
 (deftest osio-ei-renderoi-tyhjaa-sisalto-wrapperia
   (let [hiccup (ui/osio {:id "urakkakatsaus"
@@ -255,26 +261,30 @@
   (is (thrown? #?(:clj AssertionError :cljs js/Error)
         (ui/osio {:id "osio" :otsikko "Otsikko" :otsikkotaso 7} [:p "Sisältö"]))))
 
+(deftest ruudukon-kokonaislukuarvo-renderoidaan-kokonaislukuna
+  (is (str/includes? (:class (attribuutit (ui/ruudukko {:palstoja 2.0}))) "ui-ruudukko-palstoja-2"))
+  (is (not (str/includes? (:class (attribuutit (ui/ruudukko {:palstoja 2.0}))) "ui-ruudukko-palstoja-2.0"))))
+
 (deftest ruudukko-renderoi-rajatun-palstamaaran-ja-valin
   (doseq [palstoja [1 2 3 4 5 6]]
     (let [hiccup (ui/ruudukko {:data-cy "yhteenvedot"
-                              :palstoja palstoja
-                              :vali :suuri}
-                 [:article "A"])]
+                               :palstoja palstoja
+                               :vali :suuri}
+                   [:article "A"])]
       (is (= (str "ui-ruudukko ui-ruudukko-palstoja-" palstoja
                " ui-ruudukko-jako-tasainen ui-vali-suuri")
-            (:class (attribuutit hiccup))))
+             (:class (attribuutit hiccup))))
       (is (= "yhteenvedot" (:data-cy (attribuutit hiccup))))
       (is (= 1 (count (subvec hiccup 2)))))))
 
 (deftest ruudukko-renderoi-epasymmetrisen-jaon
   (doseq [jako [:1-4 :2-1 :7-5 :5-7]]
     (let [hiccup (ui/ruudukko {:jako jako}
-                  [:article "Ensimmäinen"]
-                  [:article "Toinen"])]
+                   [:article "Ensimmäinen"]
+                   [:article "Toinen"])]
       (is (= (str "ui-ruudukko ui-ruudukko-palstoja-2 ui-ruudukko-jako-"
                (name jako) " ui-vali-keski")
-            (:class (attribuutit hiccup)))))))
+             (:class (attribuutit hiccup)))))))
 
 (deftest ruudukko-hylkaa-tuettamattoman-palstamaaran
   (is (thrown? #?(:clj AssertionError :cljs js/Error)
@@ -290,11 +300,11 @@
 
 (deftest kortti-asettaa-savy-sanaston-oletuksen-ja-arvon
   (is (= "ui-kortti ui-savy-ei ui-reuna-ei ui-sisennys-keski ui-vali-keski"
-        (:class (attribuutit (ui/kortti {:id "kortti"})))))
+         (:class (attribuutit (ui/kortti {:id "kortti"})))))
   (is (= "ui-kortti ui-savy-info ui-reuna-ei ui-sisennys-keski ui-vali-keski"
-        (:class (attribuutit (ui/kortti {:id "kortti" :savy :info})))))
+         (:class (attribuutit (ui/kortti {:id "kortti" :savy :info})))))
   (is (= "ui-kortti ui-savy-ei ui-reuna-onnistui ui-sisennys-keski ui-vali-keski"
-        (:class (attribuutit (ui/kortti {:id "kortti" :reuna :onnistui})))))
+         (:class (attribuutit (ui/kortti {:id "kortti" :reuna :onnistui})))))
   (is (thrown? #?(:clj AssertionError :cljs js/Error)
         (ui/kortti {:id "kortti" :savy :tuntematon})))
   (is (thrown? #?(:clj AssertionError :cljs js/Error)
@@ -313,14 +323,14 @@
         sisalto (loyda hiccup :div
                   #(= "tavoitehinnan-ylitys-sisalto" (:id %)))
         avausikoni (loyda avauspainike :img
-                      #(= "ui-kortti-avausikoni-kuva" (:class %)))]
+                     #(= "ui-kortti-avausikoni-kuva" (:class %)))]
     (is (= {:id "tavoitehinnan-ylitys-avauspainike"
             :type "button"
             :aria-expanded false
             :aria-controls "tavoitehinnan-ylitys-sisalto"
             :data-cy "tavoitehinnan-ylitys-avauspainike"
             :class "ui-kortti-avauspainike"}
-          (dissoc (attribuutit avauspainike) :on-click)))
+           (dissoc (attribuutit avauspainike) :on-click)))
     (is (= true (:hidden (attribuutit sisalto))))
     (is (= "images/harja-icons/navigation/down.svg" (:src (attribuutit avausikoni))))
     (is (= "" (:alt (attribuutit avausikoni))))
@@ -347,9 +357,9 @@
 
 (deftest merkki-renderoi-tekstin-ja-savy-sanaston
   (let [hiccup (ui/merkki {:id "paatos-tila"
-                          :teksti "Päätetty"
-                          :savy :onnistui
-                          :muoto :tunniste})]
+                           :teksti "Päätetty"
+                           :savy :onnistui
+                           :muoto :tunniste})]
     (is (= :span (first hiccup)))
     (is (= "paatos-tila" (:id (attribuutit hiccup))))
     (is (= "paatos-tila" (:data-cy (attribuutit hiccup))))
@@ -399,20 +409,20 @@
 
 (deftest kenttaryhma-ja-suodatin-asettavat-leveyden
   (is (= "ui-kenttaryhma ui-leveys-taysi"
-        (:class (attribuutit
-                  (ui/kenttaryhma {:id "nimi" :otsikko "Nimi"} [:input])))))
+         (:class (attribuutit
+                   (ui/kenttaryhma {:id "nimi" :otsikko "Nimi"} [:input])))))
   (is (= "ui-kenttaryhma ui-leveys-pieni"
-        (:class (attribuutit
-                  (ui/kenttaryhma {:id "nimi" :otsikko "Nimi" :leveys :pieni}
-                    [:input])))))
+         (:class (attribuutit
+                   (ui/kenttaryhma {:id "nimi" :otsikko "Nimi" :leveys :pieni}
+                     [:input])))))
   (is (= "ui-suodatin ui-leveys-suuri ui-suodatin-ilman-otsikkoa"
-        (:class (attribuutit
-                  (ui/suodatin {:id "haku" :leveys :suuri} [:input])))))
+         (:class (attribuutit
+                   (ui/suodatin {:id "haku" :leveys :suuri} [:input])))))
   (is (= "ui-suodatin ui-leveys-sisalto ui-suodatin-ilman-otsikkoa"
-        (:class (attribuutit
-                  (ui/suodatin {:id "haku" :leveys :sisalto} [:input])))))
+         (:class (attribuutit
+                   (ui/suodatin {:id "haku" :leveys :sisalto} [:input])))))
   (is (= "ui-suodatin ui-leveys-taysi ui-suodatin-ilman-otsikkoa"
-        (:class (attribuutit (ui/suodatin {:id "haku"} [:input])))))
+         (:class (attribuutit (ui/suodatin {:id "haku"} [:input])))))
   (is (thrown? #?(:clj AssertionError :cljs js/Error)
         (ui/kenttaryhma {:id "nimi" :otsikko "Nimi" :leveys :massiivinen}
           [:input])))
@@ -430,27 +440,27 @@
 
 (deftest tietolista-renderoi-semanttiset-rivit-ja-sailyttaa-hiccup-arvon
   (let [hiccup (ui/tietolista {:data-cy "urakan-tiedot"
-                                :otsikkoleveys :suuri
-                                :arvojen-tasaus :loppu
-                                :tiivis? true
-                                :viivat? false
-                                :rivit [{:otsikko "Urakka" :arvo "Esimerkkiurakka"}
-                                        {:otsikko "Puuttuva" :arvo nil}
-                                        {:otsikko "Tila" :arvo [:a {:href "#tila"} "Käsittelyssä"]}]})
+                               :otsikkoleveys :suuri
+                               :arvojen-tasaus :loppu
+                               :tiivis? true
+                               :viivat? false
+                               :rivit [{:otsikko "Urakka" :arvo "Esimerkkiurakka"}
+                                       {:otsikko "Puuttuva" :arvo nil}
+                                       {:otsikko "Tila" :arvo [:a {:href "#tila"} "Käsittelyssä"]}]})
         juuri (attribuutit hiccup)]
     (is (= :dl (first hiccup)))
     (is (= "urakan-tiedot" (:data-cy juuri)))
     (is (= "ui-tietolista ui-tietolista-otsikkoleveys-suuri ui-tekstintasaus-loppu ui-tietolista-tiivis ui-tietolista-ilman-viivoja"
-          (:class juuri)))
+           (:class juuri)))
     (is (= ["Urakka" "Tila"]
            (->> hiccup
-                (filter vector?)
-                (filter #(= :dt (first %)))
-                (map #(nth % 2)))))
+             (filter vector?)
+             (filter #(= :dt (first %)))
+             (map #(nth % 2)))))
     (is (some? (loyda hiccup :a #(= "#tila" (:href %)))))
     (is (empty? (filter #(and (vector? %)
-                              (= "Puuttuva" (nth % 2 nil)))
-                   hiccup)))))
+                           (= "Puuttuva" (nth % 2 nil)))
+                  hiccup)))))
 
 (deftest tietolista-hylkaa-tuntemattoman-otsikkoleveyden
   (is (thrown? #?(:clj AssertionError :cljs js/Error)
@@ -486,14 +496,14 @@
     (is (= "Tavoitehinnan muutokset" (nth korostettu 2)))
     (is (= "Kirjallisesti sovitut muutokset" (nth sisennetty 2)))
     (is (empty? (filter #(and (vector? %)
-                             (= "Piilotettu rivi" (nth % 2 nil)))
+                           (= "Piilotettu rivi" (nth % 2 nil)))
                   hiccup)))))
 
 (deftest kortti-sisennys-ja-vali-kayttavat-omia-sanastojaan
   (is (= "ui-kortti ui-savy-ei ui-reuna-ei ui-sisennys-minimi ui-vali-suuri"
-        (:class (attribuutit (ui/kortti {:id "kortti"
-                                         :sisennys :minimi
-                                         :vali :suuri})))))
+         (:class (attribuutit (ui/kortti {:id "kortti"
+                                          :sisennys :minimi
+                                          :vali :suuri})))))
   (is (thrown? #?(:clj AssertionError :cljs js/Error)
         (ui/kortti {:id "kortti" :sisennys :iso}))))
 
@@ -519,25 +529,25 @@
 
 (deftest kortti-yhdistaa-otsikon-ja-sisallot-kokonaisuudeksi
   (let [hiccup (ui/kortti {:id "urakkatiedot"
-                            :otsikko "Urakkatiedot"
-                            :otsikkotaso 2
-                            :kuvaus "Keskeiset tiedot valitusta urakasta."
-                            :toiminto [:button "Muokkaa"]
-                            :alatunniste [:button "Sulje"]
-                            :sisennys :pieni
-                            :luokka "oma-kortti"}
-                   [:p "Sisältö"])]
+                           :otsikko "Urakkatiedot"
+                           :otsikkotaso 2
+                           :kuvaus "Keskeiset tiedot valitusta urakasta."
+                           :toiminto [:button "Muokkaa"]
+                           :alatunniste [:button "Sulje"]
+                           :sisennys :pieni
+                           :luokka "oma-kortti"}
+                 [:p "Sisältö"])]
     (is (= :article (first hiccup)))
     (is (= "urakkatiedot"
-          (:id (attribuutit hiccup))))
+           (:id (attribuutit hiccup))))
     (is (= "urakkatiedot"
-          (:data-cy (attribuutit hiccup))))
+           (:data-cy (attribuutit hiccup))))
     (is (= "urakkatiedot-otsikko"
-          (:aria-labelledby (attribuutit hiccup))))
+           (:aria-labelledby (attribuutit hiccup))))
     (is (= "ui-kortti ui-savy-ei ui-reuna-ei ui-sisennys-pieni ui-vali-keski oma-kortti"
-          (:class (attribuutit hiccup))))
+           (:class (attribuutit hiccup))))
     (is (= "Urakkatiedot"
-          (nth (loyda hiccup :h2 (constantly true)) 2)))
+           (nth (loyda hiccup :h2 (constantly true)) 2)))
     (is (some? (loyda hiccup :header #(= "ui-kortti-otsake" (:class %)))))
     (is (some? (loyda hiccup :div #(= "ui-kortti-sisalto" (:class %)))))
     (is (some? (loyda hiccup :footer #(= "ui-kortti-alatunniste" (:class %)))))))

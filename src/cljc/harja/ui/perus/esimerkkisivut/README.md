@@ -19,7 +19,7 @@ Tuotantonäkymän Hiccup-muoto ja komponenttijärjestelmän yleiskuva ovat
 
 ## Esimerkkisivu design-dokumenttina
 
-Esimerkin `:puu` kääritään design-dokumentiksi muodossa `{:formaattiversio "1.0.0" :puu [...]}`. Esimerkin `:id`, `:nimi` ja `:kuvaus` eivät kuulu dokumenttikääreeseen. Pelkkä renderer-tuki ei takaa design-tukea: validoi dokumentti erikseen ja selvitä mahdolliset koneelliset virheet.
+Esimerkin `:puu` kääritään design-dokumentiksi muodossa `{:formaattiversio "1.0.0" :puu [...]}`. Esimerkin `:id`, `:nimi` ja `:kuvaus` eivät kuulu dokumenttikääreeseen. Pelkkä renderer-tuki ei takaa design-tukea: validoi dokumentti erikseen ja selvitä mahdolliset koneelliset virheet. Katalogin `:eiTyhja true` tarkoittaa, ettei merkkijono saa olla tyhjä tai pelkkää tyhjää. Perusgridin sopimuksessa `:kielletytArvot` luettelee kielletyt sarakenimet, ja `:rivit`-vektorin `:yksilollinenAvain` nimeää kentän, jonka annettujen arvojen tulee olla yksilöllisiä. Validaattori tarkistaa nämä rajaukset perusgridille.
 
 ## Simulaattorin dataraja
 
@@ -38,7 +38,8 @@ Tuotantonäkymässä komponentti kutsutaan Hiccup-vektorilla, esimerkiksi
 - `:sallitut-vanhemmat` on kanoninen lapsisopimus. Simulaattori hylkää kaikki
   muut yhdistelmät.
 - `:ikoni` annetaan `sanasto.cljc`:n `:ikoni`-sanaston arvona. Renderer ratkaisee tunnuksen olemassa olevaan ikonikomponenttiin.
-- Taulukko- ja otsikko-arvo-komponentit saavat datan `:rivit`-asetuksella.
+- Taulukko- ja otsikko-arvo-komponentit saavat datan `:rivit`-asetuksella. Perusgridin design-sopimuksessa `:tunniste` on tarvittaessa `:id` ja datarivien numeeriset `:id`-arvot ovat yksilöllisiä. `:sivuta` kuuluu design-sopimukseen positiivisena kokonaislukuna väliltä 1–9000. Sarakenimenä ei voi käyttää gridin varattuja riviavaimia: `:rivityyppi`, `:colspan`, `:oikealle?`, `:yhteenveto`, `:yhteenveto-vayla`, `:korosta`, `:korosta-hennosti`, `:korosta-harmaa`, `:himmennetty`, `:valkoinen`, `:lihavoi`, `:rivin-luokka`, `:isanta-rivin-id`, `:poistettu` ja `:koskematon`. Tyypittömän sarakkeen arvo on merkkijono tai numero; tyyppiä vastaamattomat arvot ja Hiccup hylätään. `:solu` voi olla `:linkki` tai `:tila-indikaattori`.
+- Perusgridin otsikkorivi annetaan muodossa `{:rivityyppi :otsikko :teksti "Otsikko"}`. Yhteenvetorivillä on `:rivityyppi :yhteenveto`, numeerinen tai keyword-tyyppinen `:id` ja sarakkeita vastaavat arvot. Kaikkien annettujen rivitunnisteiden on oltava yksilöllisiä; otsikkorivien tunnisteet muodostetaan esikatselussa.
 - Sanastoarvot (`:savy`, `:vali`, `:leveys` jne.) ovat EDN:ssä vain `sanasto.cljc`:n `:arvot`-listan arvoja. Muu arvo ei ole kelvollinen esimerkki.
 
 Esimerkki on kelvollinen vain, jos se:
@@ -50,7 +51,9 @@ Esimerkki on kelvollinen vain, jos se:
 
 `harja.ui.perus.esimerkkisivut-test` valvoo näitä. Sivusimulaattori käyttää myös design-dokumentin validaattoria: renderer ei yksin riitä, vaan jokaisen komponentin ja sen asetusten on oltava design-tuettuja. Tukematon komponentti tuottaa koneellisen virheen eikä esikatselua renderöidä. `harja.ui.perus.design-esimerkkisivut-test` tarkistaa esimerkit myös tästä näkökulmasta.
 
-Nykyisistä 17 esimerkkisivusta jokainen sisältää vähintään yhden komponentin, jolla ei vielä ole design-tukea. Ne eivät siksi toistaiseksi renderöidy Sivusimulaattorissa. Esimerkkien toiminta palautuu, kun niiden tarvitsemat komponentit ja asetukset saavat design-tuen.
+Osa esimerkkisivuista sisältää vielä komponentteja tai asetuksia, joilla ei ole design-tukea. Ne eivät renderöidy Sivusimulaattorissa ennen kuin niiden käyttämä tuki on toteutettu.
+
+Design-validointi tarkistaa rakenteen, mutta ei takaa tuotantokomponenttien toimivuutta tai lukujen oikeellisuutta. Esikatselu on tarkoitettu suunnitteluun esimerkkidatalla. Numerokentän näyttämä arvo voi poiketa syötetystä arvosta; sivutettu grid voi puolestaan virhetilanteessa kaatua datan muuttuessa. Esikatselu nollaa sivun, kun suodatettujen rivien määrä tai sivukoko muuttuu, mutta tämä ei korjaa tuotantogridiä. Simulaattori näyttää riskivaroituksen, kun dokumentti sisältää kyseisen komponentin tai sivutusasetuksen.
 
 ## Sivutilat
 

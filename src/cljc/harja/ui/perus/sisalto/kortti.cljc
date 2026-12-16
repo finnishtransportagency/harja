@@ -20,17 +20,17 @@
          merkki-sijainti :oikealle} :as asetukset} & sisalto]
   (asetusvalidointi/varmista! :kortti asetukset)
   (let [otsikko-id (when otsikko (str id "-otsikko"))
-        otsikkotagi (keyword (str "h" otsikkotaso))
+        otsikkotagi (keyword (str "h" (int otsikkotaso)))
         avauspainike-id (when avattava? (str id "-avauspainike"))
         sisalto-id (str id "-sisalto")
         data-cy-avaus (when avattava? (str (or data-cy id) "-avauspainike"))
         merkki-otsikon-jalkeen? (and merkki-asetukset
-                                     otsikko
-                                     (= :otsikon-jalkeen merkki-sijainti))
+                                  otsikko
+                                  (= :otsikon-jalkeen merkki-sijainti))
         merkki-elementti (when merkki-asetukset
                            [merkki/merkki (merge {:id (str id "-merkki")
-                                           :data-cy (str (or data-cy id) "-merkki")}
-                                     merkki-asetukset)])
+                                                  :data-cy (str (or data-cy id) "-merkki")}
+                                            merkki-asetukset)])
         otsikko-elementti (when otsikko
                             [otsikkotagi {:id otsikko-id :class "ui-kortti-otsikko"}
                              (if avattava?
@@ -53,13 +53,13 @@
                                otsikko)])]
     [:article {:id id
                :class (apurit/luokat "ui-kortti"
-                         (sanasto/luokat {:savy :savy :reuna :reuna
-                                          :sisennys :sisennys :vali :vali}
-                                         asetukset)
-                         (when avattava? "ui-kortti-avattava")
-                         (when avattava? (if auki? "ui-kortti-auki" "ui-kortti-kiinni"))
-                         (when merkki-otsikon-jalkeen? "ui-kortti-merkki-otsikon-jalkeen")
-                         luokka)
+                        (sanasto/luokat {:savy :savy :reuna :reuna
+                                         :sisennys :sisennys :vali :vali}
+                          asetukset)
+                        (when avattava? "ui-kortti-avattava")
+                        (when avattava? (if auki? "ui-kortti-auki" "ui-kortti-kiinni"))
+                        (when merkki-otsikon-jalkeen? "ui-kortti-merkki-otsikon-jalkeen")
+                        luokka)
                :aria-labelledby otsikko-id
                :data-cy (or data-cy id)}
      (when (or otsikko kuvaus toiminto merkki-asetukset)

@@ -167,7 +167,7 @@
                :alkio (katalogimaarays (or (:alkio kuvaus) (get-in design [:alkio :kuvaus])) nil (:alkio design) :alkio)}
               (= :keyword tyyppi)
               (cond-> {:tyyppi :avain}
-                (:arvot kuvaus) (assoc :arvot (vec (sort (:arvot kuvaus)))))
+                (or (:arvot design) (:arvot kuvaus)) (assoc :arvot (vec (sort (or (:arvot design) (:arvot kuvaus))))))
               (= :map tyyppi)
               (cond-> {:tyyppi :olio
                        :avaimet (into (sorted-map)
@@ -184,10 +184,18 @@
                              (for [[sarake-tyyppi tyyppi] (get-in design [:dynaamiset-avaimet :tyypit])]
                                [sarake-tyyppi (if (string? tyyppi) (keyword tyyppi) tyyppi)]))}))
               (= :boolean tyyppi) {:tyyppi :totuusarvo :oletus oletus}
-              (= :numero tyyppi) {:tyyppi :numero :oletus oletus}
+              (= :numero tyyppi) (cond-> {:tyyppi :numero :oletus oletus}
+                                   (:arvot kuvaus) (assoc :arvot (vec (sort (:arvot kuvaus))))
+                                   (:kokonaisluku? design) (assoc :kokonaisluku true)
+                                   (contains? design :minimi) (assoc :minimi (:minimi design))
+                                   (contains? design :maksimi) (assoc :maksimi (:maksimi design)))
               (= :data-cy avain) {:tyyppi :merkkijono :kuvio data-cy-kuvio :oletus oletus}
               :else {:tyyppi :merkkijono :oletus oletus})
-      pakollinen? (assoc :pakollinen true))))
+      pakollinen? (assoc :pakollinen true)
+      (:kielletyt-arvot design) (assoc :kielletytArvot (edn-kuvaus (:kielletyt-arvot design)))
+      (:yksilollinen-avain design) (assoc :yksilollinenAvain (:yksilollinen-avain design))
+      (:ei-tyhja? kuvaus) (assoc :eiTyhja true)
+      (:pakollinen-kun kuvaus) (assoc :pakollinenKun (:pakollinen-kun kuvaus)))))
 
 (defn- komponentit-katalogiin []
   (let [viedyt (map :id (vietavat-komponentit))]
@@ -469,7 +477,12 @@
   [maaritys]
   (cond-> {:tyyppi (if (= :yksi-naista (:tyyppi maaritys)) :yksi-naista (get yhteinen-tyyppi (:tyyppi maaritys)))}
     (= :yksi-naista (:tyyppi maaritys)) (assoc :vaihtoehdot (mapv asetuksen-kuvaus (:vaihtoehdot maaritys)))
-    (and (#{:sanasto :avain} (:tyyppi maaritys)) (:arvot maaritys))
+    (:kokonaisluku maaritys) (assoc :kokonaisluku? true)
+    (contains? maaritys :minimi) (assoc :minimi (:minimi maaritys))
+    (contains? maaritys :maksimi) (assoc :maksimi (:maksimi maaritys))
+    (:kuvio maaritys) (assoc :kuvio (:kuvio maaritys))
+    (:eiTyhja maaritys) (assoc :ei-tyhja? true)
+    (and (#{:sanasto :avain :numero} (:tyyppi maaritys)) (:arvot maaritys))
     (assoc :arvot (set (:arvot maaritys)))
     (= :vektori (:tyyppi maaritys)) (assoc :alkio (asetuksen-kuvaus (:alkio maaritys)))
     (= :olio (:tyyppi maaritys))
@@ -490,23 +503,27 @@
     (virhe :vapaa-mitta polku
       (str "vapaa mitta " (pr-str arvo) " ei ole sallittu; käytä nimettyä arvoa")
       "Valitse nimetty arvo sanastosta. Uutta arvoa ehdotetaan muutosehdotuksella, ei dokumentissa.")
-    (virhe koodi polku
+    (virhe (if (= :virheellinen-kuvio koodi) :virheellinen-data-cy koodi) polku
       (str/replace viesti #"^[^:]+: " "")
       (if (and (= :vaara-tyyppi koodi) (str/includes? viesti ":keyword"))
         "Anna avainsana, esimerkiksi :keski, merkkijonon sijaan."
         "Korjaa asetuksen arvo katalogin sallituksi."))))
 
-(declare ^:private arvon-nullit)
+(declare ^:private arvon-nullit ^:private nullin-kentta?)
 
 (defn- sisaltyvat-nullit
   "Null-arvot vektorin alkioissa ja olion kentissä. Ylätason null on jo rakenteellinen virhe."
   [maaritys polku arvo]
   (cond
     (= :yksi-naista (:tyyppi maaritys))
-    (when-let [vaihtoehto (first (filter #(or (and (= :olio (:tyyppi %)) (map? arvo))
-                                            (and (= :vektori (:tyyppi %)) (vector? arvo)))
-                                   (:vaihtoehdot maaritys)))]
-      (sisaltyvat-nullit vaihtoehto polku arvo))
+    (let [syote {:arvo arvo}
+          sopivat (filter #(empty? (asetusvalidointi/asetusvirheet-polulla
+                                     "design" {:arvo (asetuksen-kuvaus %)} syote
+                                     {:ohita-arvo? nil? :ohita-annettu-pakollinen? nil?}))
+                    (:vaihtoehdot maaritys))
+          nullit (map #(sisaltyvat-nullit % polku arvo) sopivat)]
+      (when-not (some empty? nullit)
+        (first nullit)))
 
     (and (= :vektori (:tyyppi maaritys)) (sequential? arvo))
     (mapcat (fn [indeksi alkio] (arvon-nullit (:alkio maaritys) (conj polku indeksi) alkio))
@@ -538,21 +555,33 @@
         (contains? ylempi avain)
         (nil? (get ylempi avain))))))
 
+(defn- rivin-maaritys [alkio rivi]
+  (if (= :yksi-naista (:tyyppi alkio))
+    (if (contains? rivi :rivityyppi)
+      (some #(when (some #{(:rivityyppi rivi)} (get-in % [:avaimet :rivityyppi :arvot])) %)
+        (:vaihtoehdot alkio))
+      (first (:vaihtoehdot alkio)))
+    alkio))
+
 (defn- dynaamisten-avainten-virheet
-  "Olion dynaamisten avainten (esim. muokkausgridin rivin sarakeavaimet) arvot. Avaimen on oltava
-  sisaruksen `sarakkeet`-vektorin sarakkeen nimi, ja arvon on vastattava sarakkeen tyyppiä."
-  [sallitut polku asetukset]
-  (let [dyn (get-in sallitut [:rivit :alkio :dynaamisetAvaimet])
-        rivit (get asetukset :rivit)
-        sarakkeet (get asetukset (:sarakeAsetus dyn))
-        kiinteat (get-in sallitut [:rivit :alkio :avaimet])]
-    (when (and dyn (sequential? rivit) (sequential? sarakkeet))
+  "Rivin dynaamiset avaimet vastaavat sarakkeiden nimiä ja arvojen tyyppejä."
+  [sallitut polku asetukset perusgrid?]
+  (let [alkio (get-in sallitut [:rivit :alkio])
+        rivit (get asetukset :rivit)]
+    (when (sequential? rivit)
       (for [[i rivi] (map-indexed vector rivit)
             :when (map? rivi)
+            :let [maaritys (rivin-maaritys alkio rivi)
+                  dyn (:dynaamisetAvaimet maaritys)
+                  sarakkeet (get asetukset (:sarakeAsetus dyn))
+                  kiinteat (:avaimet maaritys)]
+            :when (and dyn (sequential? sarakkeet))
             [avain arvo] (sort-by (comp str key) rivi)
-            :when (not (and (keyword? avain) (contains? kiinteat avain)))
+            :let [vastaavat (seq (filter #(= avain (:nimi %)) sarakkeet))]
+            :when (or (and perusgrid? vastaavat)
+                    (not (and (keyword? avain) (contains? kiinteat avain))))
+            sarake (if perusgrid? (or vastaavat [nil]) [(first vastaavat)])
             :let [p (into (conj polku :rivit i) [avain])
-                  sarake (first (filter #(= avain (:nimi %)) sarakkeet))
                   tyyppi (get (:tyypit dyn) (or (:tyyppi sarake) (:oletusTyyppi dyn)))]
             v (cond
                 (nil? sarake)
@@ -566,7 +595,9 @@
                    "Käytä sarakkeen tyyppinä string, numero tai euro.")]
 
                 (or (nil? arvo)
-                  (seq (asetusvalidointi/asetusvirheet-polulla "design" {:arvo (asetuksen-kuvaus {:tyyppi tyyppi})} {:arvo arvo})))
+                  (if (= :merkkijono-tai-numero tyyppi)
+                    (not (or (string? arvo) (number? arvo)))
+                    (seq (asetusvalidointi/asetusvirheet-polulla "design" {:arvo (asetuksen-kuvaus {:tyyppi tyyppi})} {:arvo arvo}))))
                 [(virhe :vaara-tyyppi p
                    (str "rivin " avain " arvo pitää olla " tyyppi ", saatiin " (tyyppinimi arvo))
                    "Anna arvo sarakkeen tyypin mukaisena EDN-arvona.")]
@@ -574,16 +605,50 @@
                 :else nil)]
         v))))
 
+(defn- perusgridin-rivien-rakennevirheet [alkio polku rivit]
+  (when (vector? rivit)
+    (mapcat
+      (fn [[i rivi]]
+        (let [rivin-polku (conj polku :rivit i)
+              maaritys (when (map? rivi) (rivin-maaritys alkio rivi))
+              syote {:rivi rivi}]
+          (cond
+            (not (map? rivi))
+            [(virhe :vaara-tyyppi rivin-polku "Rivin pitää olla olio."
+               "Anna rivi katalogin mukaisena EDN-karttana.")]
+
+            (nil? maaritys)
+            [(virhe (if (nil? (:rivityyppi rivi)) :vaara-tyyppi :tuntematon-arvo)
+               (conj rivin-polku :rivityyppi) "Tuntematon rivityyppi."
+               "Käytä katalogin mukaista rivityyppiä tai jätä se pois datariviltä.")]
+
+            :else
+            (concat
+              (arvon-nullit maaritys rivin-polku rivi)
+              (for [err (asetusvalidointi/asetusvirheet-polulla
+                          "design" {:rivi (asetuksen-kuvaus maaritys)} syote
+                          {:ohita-arvo? nil? :ohita-annettu-pakollinen? nil?})
+                    :when (not (and (not= :tuntematon-asetus (:koodi err))
+                                 (nullin-kentta? syote (:polku err))))
+                    :let [rivi-sisainen-polku (rest (:polku err))]]
+                (design-virhe (into rivin-polku rivi-sisainen-polku)
+                  (get-in rivi rivi-sisainen-polku) err))))))
+      (map-indexed vector rivit))))
+
 (defn- asetuksen-virheet [katalogin-komponentti polku asetukset]
   (if-not (map? asetukset)
     [(virhe :vaara-tyyppi polku "asetukset pitää olla map" "Anna asetukset EDN-mappina.")]
     (let [sallitut (:asetukset katalogin-komponentti)
+          perusgrid? (= :perusgrid (:id katalogin-komponentti))
           kuvaukset (into {} (for [[avain maaritys] sallitut]
                                [avain (asetuksen-kuvaus maaritys)]))
+          kuvaukset (if perusgrid? (assoc-in kuvaukset [:rivit :alkio] {:tyyppi :muu}) kuvaukset)
           ;; Nil ei ole sama asia kuin puuttuva asetus, ellei design salli niliä.
           nullit (mapcat (fn [[avain arvo]]
                            (when-let [maaritys (when (keyword? avain) (get sallitut avain))]
-                             (arvon-nullit maaritys (conj polku avain) arvo)))
+                             (if (and perusgrid? (= :rivit avain) (vector? arvo))
+                               []
+                               (arvon-nullit maaritys (conj polku avain) arvo))))
                    asetukset)
           yhteiset (asetusvalidointi/asetusvirheet-polulla
                      "design" kuvaukset asetukset
@@ -591,27 +656,42 @@
                                            (or (contains? asetukset avain)
                                              (and (:pakollinen-kun kuvaus)
                                                (not (true? (get asetukset (:pakollinen-kun kuvaus)))))))
-                      :ohita-arvo? nil?})
+                      :ohita-arvo? nil?
+                      :ohita-annettu-pakollinen? nil?})
           yhteiset (remove #(and (not= :tuntematon-asetus (:koodi %))
                               (or (nullin-kentta? asetukset (:polku %))
                                 (and (= 1 (count (:polku %)))
                                   (contains? asetukset (first (:polku %)))
-                                  (nil? (get-in asetukset (:polku %)))))) yhteiset)
-          yhteiset-avaimet (set (map (comp first :polku) yhteiset))
-          kuviovirheet (for [[avain maaritys] sallitut
-                             :let [kuvio (:kuvio maaritys)
-                                   arvo (get asetukset avain)]
-                             :when (and kuvio (string? arvo)
-                                     (not (contains? yhteiset-avaimet avain))
-                                     (not (re-matches (re-pattern kuvio) arvo)))]
-                         (virhe :virheellinen-data-cy (conj polku avain)
-                           (str "data-cy " (pr-str arvo) " ei vastaa kuviota " kuvio)
-                           "Käytä pieniä kirjaimia, numeroita ja väliviivoja; alku on kirjain."))]
+                                  (nil? (get-in asetukset (:polku %)))))) yhteiset)]
       (concat nullit
         (for [err yhteiset]
           (design-virhe (into (vec polku) (:polku err)) (get-in asetukset (:polku err)) err))
-        (dynaamisten-avainten-virheet sallitut polku asetukset)
-        kuviovirheet))))
+        (dynaamisten-avainten-virheet sallitut polku asetukset perusgrid?)
+        (when perusgrid?
+          (perusgridin-rivien-rakennevirheet (get-in sallitut [:rivit :alkio]) polku (:rivit asetukset)))
+        (when (and perusgrid? (vector? (:sarakkeet asetukset)))
+          (for [[i sarake] (map-indexed vector (:sarakkeet asetukset))
+                :let [nimi (:nimi sarake)]
+                :when (some #{nimi} (get-in sallitut [:sarakkeet :alkio :avaimet :nimi :kielletytArvot]))]
+            (virhe :tuntematon-arvo (conj polku :sarakkeet i :nimi)
+              (str "Sarakkeen nimi " nimi " on varattu gridin riviavaimeksi.")
+              "Valitse sarakkeelle muu nimi.")))
+        (when (and perusgrid? (vector? (:rivit asetukset)))
+          (when-let [tunnisteavain (get-in sallitut [:rivit :yksilollinenAvain])]
+            (second
+              (reduce (fn [[nahdyt virheet] [i rivi]]
+                        (let [id (get rivi tunnisteavain)
+                              tunniste (cond
+                                         (number? id) (if (zero? id) 0.0 (double id))
+                                         (keyword? id) id)]
+                          (cond
+                            (nil? tunniste) [nahdyt virheet]
+                            (contains? nahdyt tunniste)
+                            [nahdyt (conj virheet (virhe :tuntematon-arvo (conj polku :rivit i tunnisteavain)
+                                                    "Rivin tunniste esiintyy jo taulukossa."
+                                                    "Anna jokaiselle riville yksilöllinen tunniste."))]
+                            :else [(conj nahdyt tunniste) virheet])))
+                [#{} []] (map-indexed vector (:rivit asetukset))))))))))
 
 (defn- solmun-rakennevirheet
   "Rakennevirheet yhdelle solmulle ja sen lapsille. Tuottaa myös listan (polku komponentti)

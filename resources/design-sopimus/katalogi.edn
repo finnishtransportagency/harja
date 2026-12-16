@@ -133,6 +133,7 @@
       :asetukset {
         :auki? {
           :oletus nil
+          :pakollinenKun :avattava?
           :tyyppi :totuusarvo
         }
         :avattava? {
@@ -140,8 +141,10 @@
           :tyyppi :totuusarvo
         }
         :data-cy {
+          :eiTyhja true
           :kuvio "^[a-z][a-z0-9-]{0,63}$"
           :oletus nil
+          :pakollinen true
           :tyyppi :merkkijono
         }
         :kuvaus {
@@ -173,6 +176,7 @@
               :tyyppi :sanasto
             }
             :teksti {
+              :eiTyhja true
               :oletus nil
               :pakollinen true
               :tyyppi :merkkijono
@@ -189,9 +193,18 @@
         }
         :otsikko {
           :oletus nil
+          :pakollinenKun :avattava?
           :tyyppi :merkkijono
         }
         :otsikkotaso {
+          :arvot [
+            1
+            2
+            3
+            4
+            5
+            6
+          ]
           :oletus 3
           :tyyppi :numero
         }
@@ -528,6 +541,10 @@
           :oletus nil
           :tyyppi :merkkijono
         }
+        :otsikko {
+          :oletus nil
+          :tyyppi :merkkijono
+        }
         :vali {
           :arvot [
             :minimi
@@ -673,6 +690,19 @@
           :oletus false
           :tyyppi :totuusarvo
         }
+        :ikoni {
+          :arvot [
+            :huomio
+            :lataa
+            :lisaa
+            :peruuta
+            :raportti
+            :vahvista
+          ]
+          :oletus nil
+          :sanasto :ikoni
+          :tyyppi :sanasto
+        }
         :luokka {
           :oletus nil
           :tyyppi :merkkijono
@@ -728,24 +758,21 @@
     {
       :asetukset {
         :desimaalien-maara {
+          :kokonaisluku true
+          :maksimi 308
+          :minimi 0
           :oletus nil
           :tyyppi :numero
-        }
-        :elementin-id {
-          :oletus nil
-          :tyyppi :merkkijono
         }
         :kokonaisluku? {
           :oletus nil
           :tyyppi :totuusarvo
         }
         :kokonaisosan-maara {
+          :kokonaisluku true
+          :minimi 1
           :oletus nil
           :tyyppi :numero
-        }
-        :lomake? {
-          :oletus nil
-          :tyyppi :totuusarvo
         }
         :vaadi-ei-negatiivinen? {
           :oletus nil
@@ -772,8 +799,10 @@
     {
       :asetukset {
         :data-cy {
+          :eiTyhja true
           :kuvio "^[a-z][a-z0-9-]{0,63}$"
           :oletus nil
+          :pakollinen true
           :tyyppi :merkkijono
         }
         :otsikko {
@@ -782,6 +811,14 @@
           :tyyppi :merkkijono
         }
         :otsikkotaso {
+          :arvot [
+            1
+            2
+            3
+            4
+            5
+            6
+          ]
           :oletus 2
           :tyyppi :numero
         }
@@ -834,26 +871,86 @@
         }
         :rivit {
           :alkio {
-            :avaimet {
-              :id {
-                :oletus nil
-                :pakollinen true
-                :tyyppi :numero
+            :tyyppi :yksi-naista
+            :vaihtoehdot [
+              {
+                :avaimet {
+                  :id {
+                    :oletus nil
+                    :pakollinen true
+                    :tyyppi :numero
+                  }
+                }
+                :dynaamisetAvaimet {
+                  :oletusTyyppi :oletus
+                  :sarakeAsetus :sarakkeet
+                  :tyypit {
+                    :euro :numero
+                    :numero :numero
+                    :oletus :merkkijono-tai-numero
+                    :string :merkkijono
+                  }
+                }
+                :tyyppi :olio
               }
-            }
-            :dynaamisetAvaimet {
-              :oletusTyyppi :string
-              :sarakeAsetus :sarakkeet
-              :tyypit {
-                :euro :numero
-                :numero :numero
-                :string :merkkijono
+              {
+                :avaimet {
+                  :rivityyppi {
+                    :arvot [
+                      :otsikko
+                    ]
+                    :pakollinen true
+                    :tyyppi :avain
+                  }
+                  :teksti {
+                    :eiTyhja true
+                    :oletus nil
+                    :pakollinen true
+                    :tyyppi :merkkijono
+                  }
+                }
+                :tyyppi :olio
               }
-            }
-            :tyyppi :olio
+              {
+                :avaimet {
+                  :id {
+                    :pakollinen true
+                    :tyyppi :yksi-naista
+                    :vaihtoehdot [
+                      {
+                        :oletus nil
+                        :tyyppi :numero
+                      }
+                      {
+                        :tyyppi :avain
+                      }
+                    ]
+                  }
+                  :rivityyppi {
+                    :arvot [
+                      :yhteenveto
+                    ]
+                    :pakollinen true
+                    :tyyppi :avain
+                  }
+                }
+                :dynaamisetAvaimet {
+                  :oletusTyyppi :oletus
+                  :sarakeAsetus :sarakkeet
+                  :tyypit {
+                    :euro :numero
+                    :numero :numero
+                    :oletus :merkkijono-tai-numero
+                    :string :merkkijono
+                  }
+                }
+                :tyyppi :olio
+              }
+            ]
           }
           :pakollinen true
           :tyyppi :vektori
+          :yksilollinenAvain :id
         }
         :sarakkeet {
           :alkio {
@@ -863,6 +960,23 @@
                 :tyyppi :numero
               }
               :nimi {
+                :kielletytArvot [
+                  :colspan
+                  :himmennetty
+                  :isanta-rivin-id
+                  :korosta
+                  :korosta-harmaa
+                  :korosta-hennosti
+                  :koskematon
+                  :lihavoi
+                  :oikealle?
+                  :poistettu
+                  :rivin-luokka
+                  :rivityyppi
+                  :valkoinen
+                  :yhteenveto
+                  :yhteenveto-vayla
+                ]
                 :pakollinen true
                 :tyyppi :avain
               }
@@ -870,6 +984,13 @@
                 :oletus nil
                 :pakollinen true
                 :tyyppi :merkkijono
+              }
+              :solu {
+                :arvot [
+                  :linkki
+                  :tila-indikaattori
+                ]
+                :tyyppi :avain
               }
               :tyyppi {
                 :arvot [
@@ -884,6 +1005,24 @@
           }
           :pakollinen true
           :tyyppi :vektori
+        }
+        :sivuta {
+          :tyyppi :yksi-naista
+          :vaihtoehdot [
+            {
+              :kokonaisluku true
+              :maksimi 9000
+              :minimi 1
+              :oletus nil
+              :tyyppi :numero
+            }
+          ]
+        }
+        :tunniste {
+          :arvot [
+            :id
+          ]
+          :tyyppi :avain
         }
         :tyhja {
           :oletus nil
@@ -966,9 +1105,33 @@
           :oletus nil
           :tyyppi :merkkijono
         }
+        :jako {
+          :arvot [
+            :1-4
+            :2-1
+            :5-7
+            :7-5
+            :tasainen
+          ]
+          :oletus :tasainen
+          :sanasto :ruudukko-jako
+          :tyyppi :sanasto
+        }
         :luokka {
           :oletus nil
           :tyyppi :merkkijono
+        }
+        :palstoja {
+          :arvot [
+            1
+            2
+            3
+            4
+            5
+            6
+          ]
+          :oletus 2
+          :tyyppi :numero
         }
         :vali {
           :arvot [
