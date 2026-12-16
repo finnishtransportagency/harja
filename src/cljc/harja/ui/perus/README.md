@@ -76,9 +76,11 @@ käyttää yli 160 tiedostoa ja joka ei muutu tässä.
 
 ## Käsitteet
 
+Design-dokumentti ja generoitu katalogi ovat EDN-muodossa. CLI ja Sivusimulaattori käyttävät samaa dokumenttivalidaattoria.
+
 - **Design-sopimus**: design-dokumentin säännöt ja katalogi.
-- **Design-dokumentti**: designerin tai agentin tuottama JSON.
-- **Katalogi**: generoitu `katalogi.json`, jonka voi viedä komennolla `lein design katalogi`.
+- **Design-dokumentti**: designerin tai agentin tuottama EDN-dokumentti, `:formaattiversio` "1.0.0".
+- **Katalogi**: generoitu `katalogi.edn`, jonka voi viedä komennolla `lein design katalogi`.
 - **Rekisteri**: komponenttien kanoninen data (`harja.ui.perus.rekisteri`).
 - **Asetusvalidointi**: komponentin ajonaikainen asetusten tarkistus rekisterin datasta.
 
@@ -122,49 +124,53 @@ muokata komponenttijärjestelmän muutoksen yhteydessä.
 
 ## Design-työkalut: `lein design`
 
+Generoitu EDN-katalogi sijaitsee polussa `resources/design-sopimus/katalogi.edn`.
+
 Kaikki design-työkalut kutsutaan yhdellä komennolla `lein design <alikomento>`.
 Stdout sisältää vain koneluettavan tuloksen (JSON tai EDN); ihmisluettava teksti ja
 korjausohjeet menevät stderriin.
 
 | Komento | Tarkoitus | stdout | Poistumiskoodi |
 |---|---|---|---|
-| `lein design validoi <polku.json\|->` | Validoi design-dokumentin | JSON: `virheet` (OK ja löydökset myös stderriin) | 0 kelvollinen, 1 löydös, 2 käyttövirhe |
-| `lein design ero <polku.json\|-> [vanha.json]` | Sopimuseron JSON | JSON | 0 ok, 1 löydös, 2 käyttövirhe |
-| `lein design katalogi [polku]` | Vie nykyinen katalogi | JSON (ilman polkua) | 0 ok, 1 virhe, 2 käyttövirhe |
+| `lein design validoi <polku.edn\|->` | Validoi design-dokumentin | JSON: `virheet` (OK ja löydökset myös stderriin) | 0 kelvollinen, 1 löydös, 2 käyttövirhe |
+| `lein design ero <polku.edn\|-> [vanha.edn]` | Sopimuseron JSON | JSON | 0 ok, 1 löydös, 2 käyttövirhe |
+| `lein design katalogi [polku]` | Vie nykyinen katalogi | EDN (ilman polkua) | 0 ok, 1 virhe, 2 käyttövirhe |
 | `lein design generoi` | Kirjoita generoidut tuotokset | tyhjä | 0 ok, 1 virhe |
 | `lein design generoi --tarkista` | Tarkista tuotosten ajantasaisuus, ei kirjoita | tyhjä | 0 ajan tasalla, 1 vanhentunut tai puuttuva, 2 käyttövirhe |
 | `lein design komponentit [:id x] [:ryhma y]` | Komponenttirekisterin kysely | EDN | 0 ok, 2 käyttövirhe |
+
+CLI:n virheraportti on JSONia; vanhat JSON-dokumentit ja -katalogit hylätään selvällä virheellä.
 
 Koodi 2 tarkoittaa käyttövirhettä (tuntematon alikomento tai argumentti). Vanhat
 aliakset `komponenttirekisteri`, `design-dokumentti` ja `design-sopimus` on poistettu.
 
 Design-dokumentin voi validoida komennolla
-`lein design validoi <polku.json|->`. Komento käyttää samaa runtime-validaattoria
+`lein design validoi <polku.edn|->`. Komento käyttää samaa runtime-validaattoria
 kuin Sivusimulaattori; osallistujan työvaiheet ja hyväksyntäpolku ovat
 [validaattorin käyttöohjeessa](../../../../../.github/skills/komponenttijarjestelma/design-dokumentin-validaattori.md).
 
 Vie nykyinen sopimus stdoutiin komennolla `lein design katalogi` tai
-valittuun tiedostoon komennolla `lein design katalogi nykyinen-katalogi.json`.
+valittuun tiedostoon komennolla `lein design katalogi nykyinen-katalogi.edn`.
 Generoitua katalogia ei muokata käsin. `sisaltotunniste` ja vanha valinnainen
 `julkaisuversio` ovat informatiivisia; niiden muuttaminen ei korjaa sisältövirheitä.
 
 Sopimuseron ja nykyisen dokumenttidiagnostiikan saa JSONina:
 
 ```bash
-lein design ero design.json vanha-katalogi.json
-lein design ero design.json
-lein design ero - vanha-katalogi.json
+lein design ero design.edn vanha-katalogi.edn
+lein design ero design.edn
+lein design ero - vanha-katalogi.edn
 ```
 
 Vanha katalogi hankitaan erikseen esimerkiksi komennolla
-`git show <ref>:resources/json/design-sopimus/katalogi.json`; erokomento ei aja
+`git show <ref>:<EDN-katalogin-polku>`; erokomento ei aja
 Gitiä eikä muokkaa syötteitä. Ilman vertailupohjaa tai sen puuttuessa saadaan
 nykyisen sopimuksen diagnostiikka, mutta muutoshistoriaa ei päätellä. Vanhan
 katalogin puuttuvat komponenttikohtaiset oletukset ilmoitetaan rajoitteina,
 ei arvata. Jos vertailupohjan tunniste ei vastaa sisältöään tai dokumentin
 tunnistetta, historiallisia dokumenttivaikutuksia ei päätellä; jos tunniste
 puuttuu, yhteys on varmistettava erikseen. `erot` sisältää koko katalogin
-luokitellut muutokset, `havainnot` dokumentin JSON Pointer -polut ja ohjeet;
+luokitellut muutokset, `havainnot` dokumenttipolut (esim. `/puu/0/asetukset/vali`) ja ohjeet;
 sisältötunnisteen poikkeama on vihje,
 ei validoinnin korvike. JSON tulee stdoutiin myös sisältövirheissä. Exit-koodi
 on 0 kelvolliselle dokumentille, 1 sisältö- tai kokorajavirheelle ja 2 käyttö- tai
@@ -176,5 +182,5 @@ lapsijärjestys ja ankkurit, ja perustele rakenteelliset muutokset. Älä muuta
 dokumenttia vain yhteensopivan lisäyksen vuoksi. Puuttuva snapshot estää tarkan
 historiapäätelmän; monitulkintainen korvaus vaatii päätöksen, eikä tuntematonta
 formaattia saa korjata pelkällä version vaihdolla. Raportoi ratkaisemattomat
-kohdat. Validoi korjattu JSON CLI:llä ja tarkista se tuoreessa Sivusimulaattorissa;
+kohdat. Validoi korjattu EDN CLI:llä ja tarkista se tuoreessa Sivusimulaattorissa;
 tarkemmat työvaiheet ovat yllä linkitetyssä käyttöohjeessa.

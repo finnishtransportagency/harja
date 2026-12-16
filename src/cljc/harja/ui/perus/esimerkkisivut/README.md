@@ -17,6 +17,10 @@ Tuotantonäkymän Hiccup-muoto ja komponenttijärjestelmän yleiskuva ovat
   kosketa `esimerkkisivut.cljc`-tiedostoa tai käännä uudelleen.
 - Lähtökohdaksi sopii lähin olemassa oleva esimerkki. Säilytä sen `:data-cy`-ankkureiden malli.
 
+## Esimerkkisivu design-dokumenttina
+
+Esimerkin `:puu` kääritään design-dokumentiksi muodossa `{:formaattiversio "1.0.0" :puu [...]}`. Esimerkin `:id`, `:nimi` ja `:kuvaus` eivät kuulu dokumenttikääreeseen. Pelkkä renderer-tuki ei takaa design-tukea: validoi dokumentti erikseen ja selvitä mahdolliset koneelliset virheet.
+
 ## Simulaattorin dataraja
 
 EDN sisältää vain komponentteja, dataa ja rekisteröityjä asetuksia. Se ei saa
@@ -44,9 +48,9 @@ Esimerkki on kelvollinen vain, jos se:
 - noudattaa komponenttien vanhempisuhteita
 - testaa olennaisen normaali- tai rajatilan.
 
-`harja.ui.perus.esimerkkisivut-test` valvoo näitä. Komponentti, jolla ei ole
-rendereriä, näyttää selaimessa virheen, joten tarkista uusi esimerkki
-Sivusimulaattorissa.
+`harja.ui.perus.esimerkkisivut-test` valvoo näitä. Sivusimulaattori käyttää myös design-dokumentin validaattoria: renderer ei yksin riitä, vaan jokaisen komponentin ja sen asetusten on oltava design-tuettuja. Tukematon komponentti tuottaa koneellisen virheen eikä esikatselua renderöidä. `harja.ui.perus.design-esimerkkisivut-test` tarkistaa esimerkit myös tästä näkökulmasta.
+
+Nykyisistä 17 esimerkkisivusta jokainen sisältää vähintään yhden komponentin, jolla ei vielä ole design-tukea. Ne eivät siksi toistaiseksi renderöidy Sivusimulaattorissa. Esimerkkien toiminta palautuu, kun niiden tarvitsemat komponentit ja asetukset saavat design-tuen.
 
 ## Sivutilat
 
