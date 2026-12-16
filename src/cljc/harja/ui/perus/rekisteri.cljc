@@ -86,6 +86,16 @@
   "Komponentin asetuksen tyyppi. Näytetään sopimusruudussa."
   #{:merkkijono :numero :boolean :funktio :keyword :map :hiccup :vektori :atomi :muu})
 
+(def ^:private valikon-vaihtoehdon-sopimus
+  {:vaihtoehdot [{:kuvaus {:tyyppi :merkkijono}}
+                 {:kuvaus {:tyyppi :map
+                           :avaimet {:arvo {:tyyppi :muu :pakollinen? true}
+                                     :nimi {:tyyppi :merkkijono :pakollinen? true}}}
+                  :avaimet {:arvo {:vaihtoehdot [{:kuvaus {:tyyppi :merkkijono}}
+                                                 {:kuvaus {:tyyppi :keyword}}
+                                                 {:kuvaus {:tyyppi :numero}}]}
+                            :nimi {}}}]})
+
 (def ^:private komponentit-maaritys
   [{:id :livi-pudotusvalikko
     :nimi "Livi-pudotusvalikko"
@@ -105,7 +115,12 @@
                 :optiot {:tyyppi :map :pakollinen? true :oletus nil :kuvaus "Valikon asetukset, esim. :auki-fn!, :kiinni-fn!, :elementin-id, :wrap-luokka, :vayla-tyyli?."}
                 :valinnat {:tyyppi :vektori :pakollinen? true :oletus nil :kuvaus "Vaihtoehdot vektorina tai mappina."}}
     :simulaattori-asetukset {:optiot {:tyyppi :map :pakollinen? false :oletus {} :kuvaus "Simulaattorin dokumentoidut optiot; renderer luo tilan ja callbackit."}
-                             :valinta {:tyyppi :muu :pakollinen? false :oletus nil :kuvaus "Valikon näkyvä aloitusarvo. Simulaattorin renderer omistaa myöhemmät muutokset."}}}
+                             :valinta {:tyyppi :muu :pakollinen? false :oletus nil :kuvaus "Valikon näkyvä aloitusarvo. Simulaattorin renderer omistaa myöhemmät muutokset."}}
+    :design-sopimus {:asetukset {:otsikko {}
+                                 :valinnat {:alkio (assoc valikon-vaihtoehdon-sopimus :kuvaus {:tyyppi :muu})}
+                                 :valinta valikon-vaihtoehdon-sopimus
+                                 :optiot {:simulaattori-asetus? true
+                                          :avaimet {:data-cy {:kuvaus {:tyyppi :merkkijono}}}}}}}
    {:id :checkbox-pudotusvalikko
     :nimi "Checkbox-pudotusvalikko"
     :ryhma :alasvedot
@@ -299,7 +314,9 @@
                 :kokonaisluku? {:tyyppi :boolean :pakollinen? false :oletus nil :kuvaus "Jos true, sallitaan vain kokonaisluvut."}
                 :vaadi-ei-negatiivinen? {:tyyppi :boolean :pakollinen? false :oletus nil :kuvaus "Jos true, negatiiviset arvot hylätään."}
                 :elementin-id {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "Input-elementin id."}
-                :lomake? {:tyyppi :boolean :pakollinen? false :oletus nil :kuvaus "Jos true, kenttä on lomakkeen osa."}}}
+                :lomake? {:tyyppi :boolean :pakollinen? false :oletus nil :kuvaus "Jos true, kenttä on lomakkeen osa."}}
+    :design-sopimus {:asetukset {:desimaalien-maara {} :kokonaisosan-maara {} :kokonaisluku? {}
+                                 :vaadi-ei-negatiivinen? {} :elementin-id {} :lomake? {}}}}
    {:id :paivamakentta
     :nimi "Päivämääräkenttä"
     :ryhma :lomakkeet
@@ -1562,6 +1579,7 @@
              (and (= :keyword tyyppi) (or (some? sanasto-id) (seq arvot)))
              (and (= :hiccup tyyppi)
                (or (some? sanasto-id) (= :merkkijono (:tyyppi kentan-design))))
+             (and (= :muu tyyppi) (seq (:vaihtoehdot kentan-design)))
              (and (contains? #{:vektori :map} tyyppi)
                (or (contains? kentan-design :alkio)
                  (contains? kentan-design :avaimet))))))
@@ -1584,13 +1602,16 @@
   "Viedyn komponentin :design-sopimus-merkinnän eheys (R5)."
   [komponentit]
   (let [saavutettavat (design-sopimuksen-saavutettavat komponentit)]
-    (for [{:keys [id asetukset sanastot sallitut-vanhemmat design-sopimus]} komponentit
+    (for [{:keys [id sanastot sallitut-vanhemmat design-sopimus] :as komponentti} komponentit
           :when design-sopimus
           virhe (concat
                   (for [[avain {:keys [arvot] :as kentan-design}] (:asetukset design-sopimus)
                         :let [sanasto-id (get sanastot avain)
-                              maaritys (get asetukset avain)]
-                        virhe [(when-not (contains? asetukset avain)
+                              maaritys (if (:simulaattori-asetus? kentan-design)
+                                         (get-in komponentti [:simulaattori-asetukset avain])
+                                         (or (get-in komponentti [:asetukset avain])
+                                           (get-in komponentti [:simulaattori-asetukset avain])))]
+                        virhe [(when-not maaritys
                                  (str id ": design-sopimuksen asetus " avain " puuttuu asetuksista"))
                                (when (and maaritys (not (design-sopimuksen-asetus-sallittu? maaritys sanasto-id kentan-design)))
                                  (str id ": design-sopimus ei tue asetusta " avain))

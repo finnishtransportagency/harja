@@ -17,6 +17,39 @@
 
 (def ^:private tunnetut-rajoitukset
   {:asettelut #{[:tuntematon-asetus "/puu/0/lapset/0/lapset/1/asetukset/palstoja"]}
+   :lomake-perus #{[:tuntematon-asetus "/puu/0/asetukset/otsikko"]}
+   :pilotti-tilannekuva #{[:tuntematon-asetus "/puu/1/lapset/0/lapset/0/asetukset/palstoja"]}
+   :pilotti-paallystysilmoitus
+   (into #{[:tuntematon-asetus "/puu/0/lapset/0/lapset/2/asetukset/palstoja"]
+           [:tuntematon-asetus "/puu/0/lapset/0/lapset/3/lapset/0/asetukset/sarakkeet/7/solu"]
+           [:tuntematon-asetus "/puu/0/lapset/0/lapset/3/lapset/0/asetukset/sivuta"]
+           [:tuntematon-asetus "/puu/0/lapset/0/lapset/3/lapset/0/asetukset/tunniste"]}
+     (concat (for [i (range 4) kentta ["aet" "aosa" "let-val" "losa" "tie"]]
+               [:vaara-tyyppi (str "/puu/0/lapset/0/lapset/3/lapset/0/asetukset/rivit/" i "/" kentta)])
+       (for [i (range 3)] [:tuntematon-asetus (str "/puu/0/lapset/0/lapset/3/lapset/1/asetukset/sarakkeet/" i "/leveys")])))
+   :pilotti-tyomaapaivakirja
+   (into #{[:tuntematon-asetus "/puu/0/lapset/0/lapset/1/lapset/0/asetukset/sarakkeet/1/solu"]
+           [:tuntematon-asetus "/puu/0/lapset/0/lapset/1/lapset/0/asetukset/sarakkeet/4/solu"]
+           [:tuntematon-asetus "/puu/0/lapset/0/lapset/1/lapset/0/asetukset/sivuta"]
+           [:tuntematon-asetus "/puu/0/lapset/0/lapset/1/lapset/0/asetukset/tunniste"]}
+     (for [i (range 6)] [:vaara-tyyppi (str "/puu/0/lapset/0/lapset/1/lapset/0/asetukset/rivit/" i "/havaintoja")]))
+   :pilotti-urakoiden-tilanne
+   #{[:vaara-tyyppi "/puu/0/lapset/0/lapset/2/asetukset/rivit/3/id"]
+     [:tuntematon-arvo "/puu/0/lapset/0/lapset/2/asetukset/rivit/3/rivityyppi"]
+     [:tuntematon-asetus "/puu/0/lapset/0/lapset/2/asetukset/sarakkeet/0/solu"]
+     [:tuntematon-asetus "/puu/0/lapset/0/lapset/2/asetukset/sarakkeet/2/solu"]
+     [:tuntematon-asetus "/puu/0/lapset/0/lapset/2/asetukset/sivuta"]
+     [:tuntematon-asetus "/puu/0/lapset/0/lapset/2/asetukset/tunniste"]}
+   :pilotti-valikatselmus
+   #{[:tuntematon-asetus "/puu/0/lapset/0/asetukset/jako"]
+     [:tuntematon-asetus "/puu/0/lapset/0/lapset/0/lapset/0/asetukset/jako"]
+     [:tuntematon-asetus "/puu/0/lapset/0/lapset/1/lapset/0/asetukset/jako"]
+     [:tuntematon-asetus "/puu/0/lapset/0/lapset/0/lapset/2/lapset/0/lapset/1/lapset/0/asetukset/ikoni"]
+     [:tuntematon-asetus "/puu/0/lapset/0/lapset/0/lapset/2/lapset/0/lapset/3/lapset/0/asetukset/ikoni"]
+     [:tuntematon-asetus "/puu/0/lapset/0/lapset/0/lapset/2/lapset/1/lapset/2/lapset/0/asetukset/ikoni"]
+     [:tuntematon-asetus "/puu/0/lapset/0/lapset/0/lapset/2/lapset/2/lapset/4/lapset/0/asetukset/ikoni"]
+     [:tuntematon-asetus "/puu/0/lapset/0/lapset/0/lapset/2/lapset/5/lapset/2/lapset/0/asetukset/ikoni"]
+     [:tuntematon-asetus "/puu/0/lapset/0/lapset/1/lapset/0/lapset/1/lapset/0/asetukset/ikoni"]}
    :pilotti-ilmoitukset #{[:tuntematon-asetus "/puu/0/lapset/0/lapset/3/lapset/0/asetukset/sarakkeet/3/solu"]
                           [:tuntematon-asetus "/puu/0/lapset/0/lapset/3/lapset/0/asetukset/tunniste"]}
    :pilotti-kustannussuunnitelma #{[:vaara-tyyppi "/puu/0/lapset/0/lapset/1/lapset/0/asetukset/rivit/3/id"]

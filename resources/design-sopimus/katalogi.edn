@@ -403,6 +403,126 @@
     }
     {
       :asetukset {
+        :optiot {
+          :avaimet {
+            :data-cy {
+              :kuvio "^[a-z][a-z0-9-]{0,63}$"
+              :oletus nil
+              :tyyppi :merkkijono
+            }
+          }
+          :tyyppi :olio
+        }
+        :otsikko {
+          :oletus nil
+          :pakollinen true
+          :tyyppi :merkkijono
+        }
+        :valinnat {
+          :alkio {
+            :tyyppi :yksi-naista
+            :vaihtoehdot [
+              {
+                :oletus nil
+                :tyyppi :merkkijono
+              }
+              {
+                :avaimet {
+                  :arvo {
+                    :pakollinen true
+                    :tyyppi :yksi-naista
+                    :vaihtoehdot [
+                      {
+                        :oletus nil
+                        :tyyppi :merkkijono
+                      }
+                      {
+                        :tyyppi :avain
+                      }
+                      {
+                        :oletus nil
+                        :tyyppi :numero
+                      }
+                    ]
+                  }
+                  :nimi {
+                    :oletus nil
+                    :pakollinen true
+                    :tyyppi :merkkijono
+                  }
+                }
+                :tyyppi :olio
+              }
+            ]
+          }
+          :pakollinen true
+          :tyyppi :vektori
+        }
+        :valinta {
+          :tyyppi :yksi-naista
+          :vaihtoehdot [
+            {
+              :oletus nil
+              :tyyppi :merkkijono
+            }
+            {
+              :avaimet {
+                :arvo {
+                  :pakollinen true
+                  :tyyppi :yksi-naista
+                  :vaihtoehdot [
+                    {
+                      :oletus nil
+                      :tyyppi :merkkijono
+                    }
+                    {
+                      :tyyppi :avain
+                    }
+                    {
+                      :oletus nil
+                      :tyyppi :numero
+                    }
+                  ]
+                }
+                :nimi {
+                  :oletus nil
+                  :pakollinen true
+                  :tyyppi :merkkijono
+                }
+              }
+              :tyyppi :olio
+            }
+          ]
+        }
+      }
+      :bootstrapTila :riippuvainen
+      :designTuki true
+      :id :livi-pudotusvalikko
+      :korvaa [
+        "perus/valintaryhma"
+        "kentat/tee-kentta :valinta"
+      ]
+      :legacyPaatos :aktiivinen
+      :luonne :shared-komponentti
+      :nimi "Livi-pudotusvalikko"
+      :rooli :syote
+      :ryhma :alasvedot
+      :sallitutVanhemmat [
+        :kenttaryhma
+        :osio
+        :pino
+        :ruudukko
+        :suodatinrivi
+        :vaaka
+      ]
+      :slotit [
+        :arvo
+        :vaihtoehdot
+      ]
+      :suositus :kaytossa
+    }
+    {
+      :asetukset {
         :data-cy {
           :kuvio "^[a-z][a-z0-9-]{0,63}$"
           :oletus nil
@@ -602,6 +722,50 @@
       }
       :slotit [
         :toiminto
+      ]
+      :suositus :kaytossa
+    }
+    {
+      :asetukset {
+        :desimaalien-maara {
+          :oletus nil
+          :tyyppi :numero
+        }
+        :elementin-id {
+          :oletus nil
+          :tyyppi :merkkijono
+        }
+        :kokonaisluku? {
+          :oletus nil
+          :tyyppi :totuusarvo
+        }
+        :kokonaisosan-maara {
+          :oletus nil
+          :tyyppi :numero
+        }
+        :lomake? {
+          :oletus nil
+          :tyyppi :totuusarvo
+        }
+        :vaadi-ei-negatiivinen? {
+          :oletus nil
+          :tyyppi :totuusarvo
+        }
+      }
+      :bootstrapTila :osittain-riippuvainen
+      :designTuki true
+      :id :numerokentta
+      :legacyPaatos :aktiivinen
+      :luonne :shared-komponentti
+      :nimi "Numerokenttä"
+      :rooli :syote
+      :ryhma :lomakkeet
+      :sallitutVanhemmat [
+        :kenttaryhma
+        :pino
+      ]
+      :slotit [
+        :arvo
       ]
       :suositus :kaytossa
     }

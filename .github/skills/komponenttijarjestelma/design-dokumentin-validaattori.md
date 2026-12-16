@@ -35,6 +35,12 @@ Muokkausgridin `rivit`-arvoissa jokaisella rivillä pitää olla yksilöllinen n
 `id`. Sarakkeiden nimien on oltava yksilöllisiä, ja rivin muiden avainten ja arvojen
 on vastattava määriteltyjä sarakkeita ja niiden tyyppejä.
 
+Pudotusvalikon `:valinnat` on vektori, jonka alkiot ovat merkkijonoja tai karttoja
+`{:arvo :tunnus :nimi "Nimi"}`. Kartan `:arvo` voi olla myös merkkijono tai numero.
+`:valinta` voi olla jokin näistä alkioista. `:optiot`-kartassa sallitaan vain
+`:data-cy`; tila ja callbackit ovat rendererin vastuulla. Katalogin tyyppi
+`:yksi-naista` kertoo vaihtoehtoiset alkiotyypit `:vaihtoehdot`-vektorissa.
+
 ## Validointi ja virheen korjaus
 
 Aja tiedostolle:

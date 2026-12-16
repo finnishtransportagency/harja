@@ -78,6 +78,37 @@
         (is (some #(= [:tuntematon-asetus "/puu/0/lapset/0/asetukset/merkki/toiminto"]
                       ((juxt :koodi :polku) %)) virheet) (pr-str virheet))))))
 
+(deftest pudotusvalikko-ja-numerokentta-design-dokumentissa
+  (let [puu [{:komponentti :pino
+              :lapset [{:komponentti :livi-pudotusvalikko
+                        :asetukset {:otsikko "Valitse"
+                                    :valinnat ["Yksi" {:arvo :kaksi :nimi "Kaksi"} {:arvo 3 :nimi "Kolme"}]
+                                    :optiot {:data-cy "valikko"} :valinta "Yksi"}}
+                       {:komponentti :numerokentta
+                        :asetukset {:desimaalien-maara 2 :kokonaisluku? false :vaadi-ei-negatiivinen? true}}]}]
+        tarkista (fn [puu] (ds/tarkista (pr-str {:formaattiversio "1.0.0" :puu puu})))
+        virheet (fn [puu] (set (map (juxt :koodi :polku) (:virheet (tarkista puu)))))]
+    (testing "merkkijono- ja karttavaihtoehdot sekä numerokentän rajat hyväksytään"
+      (let [tulos (tarkista puu)]
+        (is (empty? (:virheet tulos)) (pr-str (:virheet tulos)))
+        (is (= puu (:puu tulos)))))
+    (testing "vaihtoehdot ovat rajattua dataa"
+      (is (contains? (virheet (assoc-in puu [0 :lapset 0 :asetukset :valinnat 1 :toiminto] "x"))
+            [:tuntematon-asetus "/puu/0/lapset/0/asetukset/valinnat/1/toiminto"]))
+      (is (contains? (virheet (assoc-in puu [0 :lapset 0 :asetukset :valinnat 0] [:span "x"]))
+            [:vaara-tyyppi "/puu/0/lapset/0/asetukset/valinnat/0"]))
+      (is (seq (virheet (assoc-in puu [0 :lapset 0 :asetukset :valinnat 1 :arvo] nil))))
+      (is (seq (virheet (update-in puu [0 :lapset 0 :asetukset :valinnat 1] dissoc :nimi))))
+      (is (seq (virheet (assoc-in puu [0 :lapset 0 :asetukset :valinnat 1 :arvo] [:span "x"]))))
+      (is (seq (virheet (assoc-in puu [0 :lapset 0 :asetukset :valinnat 1 :nimi] nil))))
+      (is (empty? (virheet (assoc-in puu [0 :lapset 0 :asetukset :valinta] {:arvo :kaksi :nimi "Kaksi"}))))
+      (is (seq (virheet (assoc-in puu [0 :lapset 0 :asetukset :valinta] {:arvo :kaksi :nimi "Kaksi" :fn "x"})))))
+    (testing "callbackit ja tilan atomi eivät kuulu dokumenttiin"
+      (is (contains? (virheet (assoc-in puu [0 :lapset 0 :asetukset :optiot :valitse-fn] "x"))
+            [:tuntematon-asetus "/puu/0/lapset/0/asetukset/optiot/valitse-fn"]))
+      (is (contains? (virheet (assoc-in puu [0 :lapset 1 :asetukset :arvo] 1))
+            [:tuntematon-asetus "/puu/0/lapset/1/asetukset/arvo"])))))
+
 (deftest kelvolliset-fixturet
   (testing "A: kaikki asetukset"
     (let [{:keys [virheet puu]} (ds/tarkista fixture-a)]
@@ -206,7 +237,7 @@
     (is (= :keski (get-in (kohde :pino) [:asetukset :vali :oletus])))
     (is (= :ei (get-in (kohde :laatikko) [:asetukset :savy :oletus])))
     (is (contains? (get-in (kohde :laatikko) [:asetukset :data-cy]) :oletus))
-    (is (= (sort [:info-laatikko :kenttaryhma :kortti :laatikko :linkki :lomake :muokkausgrid :nappi :osio :pino :ruudukko :sailio :suodatinrivi :tekstikentta :tietolista :tekstirooli :tilaviesti :toimintoryhma :vaaka :perusgrid :tabs :vihje])
+    (is (= (sort [:info-laatikko :kenttaryhma :kortti :laatikko :linkki :livi-pudotusvalikko :numerokentta :lomake :muokkausgrid :nappi :osio :pino :ruudukko :sailio :suodatinrivi :tekstikentta :tietolista :tekstirooli :tilaviesti :toimintoryhma :vaaka :perusgrid :tabs :vihje])
            (sort (keep #(when (get % :designTuki) (get % :id)) (get k :komponentit)))))
     (is (= [:ei :neutraali] (get-in (kohde :laatikko) [:asetukset :savy :arvot])))
     (is (= [:minimi :pieni :keski :suuri] (get-in k [:sanastot :vali :arvot])))
@@ -247,7 +278,7 @@
     (is (= (count rekisteri/komponentit) (count (get k :komponentit))))
     (is (= rekisterin-idt katalogin-idt))
     (testing "vain design-tuki komponentit saavat design-asetukset"
-      (is (= #{:info-laatikko :kenttaryhma :kortti :laatikko :linkki :lomake :muokkausgrid :nappi :osio :pino :ruudukko :sailio :suodatinrivi :tekstikentta :tietolista :tekstirooli :tilaviesti :toimintoryhma :vaaka :perusgrid :tabs :vihje}
+      (is (= #{:info-laatikko :kenttaryhma :kortti :laatikko :linkki :livi-pudotusvalikko :numerokentta :lomake :muokkausgrid :nappi :osio :pino :ruudukko :sailio :suodatinrivi :tekstikentta :tietolista :tekstirooli :tilaviesti :toimintoryhma :vaaka :perusgrid :tabs :vihje}
              (set (keep #(when (get % :designTuki) (get % :id)) (get k :komponentit))))))))
 
 (deftest katalogi-kuvaa-rajaukset-ja-tuotantoasetukset-ilman-ei-viety-luokkaa
@@ -842,7 +873,7 @@
       (doseq [komponentti (filter :design-sopimus rekisteri/komponentit)
               :let [design (get-in komponentti [:design-sopimus :asetukset])
                     poissuljetut (set (map first (ds/poissuljetut-asetukset komponentti)))]]
-        (is (every? #(contains? (:asetukset komponentti) %) (keys design)))
+        (is (every? #(contains? (rekisteri/simulaattori-asetukset komponentti) %) (keys design)))
         (is (empty? (set/intersection poissuljetut (set (keys design))))
           (str (:id komponentti) " sisältää design-tuetun ja poissuljetun asetuksen"))))
     (testing "poissuljetut asetukset ovat aina perusteltuja rekisterin tyypin perusteella"

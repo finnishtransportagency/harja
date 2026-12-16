@@ -144,10 +144,17 @@
   tyypin EDN-merkkijonoksi. Design ei saa laajentaa rekisterin tyyppiä."
   [{:keys [tyyppi pakollinen? oletus] :as kuvaus} sanasto-id design avain]
   (let [rajaus (:tyyppi design)]
+    (when (and (:vaihtoehdot design) (not= :muu tyyppi))
+      (throw (ex-info "Vaihtoehdot sallitaan vain rajaamattomalle tyypille" {:avain avain :tyyppi tyyppi})))
     (when (and rajaus (not (contains? #{:hiccup :muu} tyyppi)))
       (throw (ex-info "Design-tyyppirajaus sallitaan vain hiccup- ja muille asetuksille"
                {:avain avain :tyyppi tyyppi})))
     (cond-> (cond
+              (:vaihtoehdot design)
+              {:tyyppi :yksi-naista
+               :vaihtoehdot (mapv (fn [vaihtoehto]
+                                    (katalogimaarays (:kuvaus vaihtoehto) nil vaihtoehto avain))
+                              (:vaihtoehdot design))}
               (some? sanasto-id)
               {:tyyppi :sanasto
                :sanasto sanasto-id
@@ -165,7 +172,7 @@
               (cond-> {:tyyppi :olio
                        :avaimet (into (sorted-map)
                                   (for [[avain-kentta kentan-design] (:avaimet design)
-                                        :let [kentan-kuvaus (get-in kuvaus [:avaimet avain-kentta])]]
+                                        :let [kentan-kuvaus (or (get-in kuvaus [:avaimet avain-kentta]) (:kuvaus kentan-design))]]
                                     [avain-kentta
                                      (katalogimaarays kentan-kuvaus (:sanasto kentan-kuvaus)
                                        kentan-design avain-kentta)]))}
@@ -192,10 +199,13 @@
             {:sallitutVanhemmat (viedyt-vanhemmat komponentti viedyt)
              :asetukset
              (into (sorted-map)
-               (for [avain (keys (:asetukset design-sopimus))]
-                 [avain (katalogimaarays (get-in komponentti [:asetukset avain])
+               (for [[avain rajaus] (:asetukset design-sopimus)]
+                 [avain (katalogimaarays (if (:simulaattori-asetus? rajaus)
+                                           (get-in komponentti [:simulaattori-asetukset avain])
+                                           (or (get-in komponentti [:asetukset avain])
+                                             (get-in komponentti [:simulaattori-asetukset avain])))
                           (get-in komponentti [:sanastot avain])
-                          (get-in design-sopimus [:asetukset avain])
+                          rajaus
                           avain)]))}
             {:sallitutVanhemmat []
              :asetukset {}}))))))
@@ -457,7 +467,8 @@
 (defn- asetuksen-kuvaus
   "Muodostaa yhteisen validoinnin kuvauksen katalogin design-rajauksesta."
   [maaritys]
-  (cond-> {:tyyppi (get yhteinen-tyyppi (:tyyppi maaritys))}
+  (cond-> {:tyyppi (if (= :yksi-naista (:tyyppi maaritys)) :yksi-naista (get yhteinen-tyyppi (:tyyppi maaritys)))}
+    (= :yksi-naista (:tyyppi maaritys)) (assoc :vaihtoehdot (mapv asetuksen-kuvaus (:vaihtoehdot maaritys)))
     (and (#{:sanasto :avain} (:tyyppi maaritys)) (:arvot maaritys))
     (assoc :arvot (set (:arvot maaritys)))
     (= :vektori (:tyyppi maaritys)) (assoc :alkio (asetuksen-kuvaus (:alkio maaritys)))
@@ -491,6 +502,12 @@
   "Null-arvot vektorin alkioissa ja olion kentissä. Ylätason null on jo rakenteellinen virhe."
   [maaritys polku arvo]
   (cond
+    (= :yksi-naista (:tyyppi maaritys))
+    (when-let [vaihtoehto (first (filter #(or (and (= :olio (:tyyppi %)) (map? arvo))
+                                            (and (= :vektori (:tyyppi %)) (vector? arvo)))
+                                   (:vaihtoehdot maaritys)))]
+      (sisaltyvat-nullit vaihtoehto polku arvo))
+
     (and (= :vektori (:tyyppi maaritys)) (sequential? arvo))
     (mapcat (fn [indeksi alkio] (arvon-nullit (:alkio maaritys) (conj polku indeksi) alkio))
       (range) arvo)

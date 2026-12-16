@@ -14,6 +14,7 @@
   - `:ei-tyhja?`: merkkijono ei saa olla tyhjä tai pelkkää tyhjää.
   - `:avaimet`: `:map`-tyypin sisäiset asetukset samassa muodossa. Muut avaimet hylätään.
   - `:alkio`: `:vektori`-tyypin jokaisen alkion kuvaus.
+  - `:vaihtoehdot`: `:yksi-naista`-tyypin vaihtoehtoiset kuvaukset, joista yksi vastaa arvoa.
 
   Valinnainen asetus, jonka arvo on nil, vastaa annettua mutta puuttuvaa asetusta, kun tyyppi on
   `:merkkijono`, `:funktio`, `:hiccup`, `:map`, `:vektori`, `:atomi` tai `:muu`. Enum-, boolean- ja
@@ -73,6 +74,13 @@
     (cond
       (and (nil? arvo) (contains? nil-sallivat-tyypit tyyppi)) []
       (and ohita-arvo? (ohita-arvo? arvo)) []
+      (= :yksi-naista tyyppi)
+      (if-let [vaihtoehto (first (filter (fn [vaihtoehto]
+                                           (when-let [pred (get tyyppitarkistukset (:tyyppi vaihtoehto))]
+                                             (pred arvo)))
+                                   (:vaihtoehdot kuvaus)))]
+        (arvon-virheet nimi polku vaihtoehto arvo konteksti)
+        [(virhe :vaara-tyyppi polku (str nimi ": asetus " teksti " ei vastaa sallittuja vaihtoehtoja"))])
       (and tarkista (not (tarkista arvo)))
       [(virhe :vaara-tyyppi polku (str nimi ": asetus " teksti " on väärän tyyppinen; odotettiin " tyyppi))]
       (and (set? sallitut) (not (contains? sallitut arvo)))
