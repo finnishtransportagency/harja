@@ -79,6 +79,19 @@
     (is (= "ui-laatikko ui-savy-ei ui-sisennys-pieni ui-vali-suuri ui-leveys-taysi ui-reuna-ei"
            (:class attribuutit)))))
 
+(deftest laatikko-tukee-sivukohtaista-sisennysta-ja-nollausta
+  (let [hiccup (ui/laatikko {:sisennys :keski
+                             :ylasisennys :suuri
+                             :oikeasisennys :ei}
+                 [:span "Sisältö"])
+        luokat (:class (attribuutit hiccup))]
+    (is (str/includes? luokat "ui-sisennys-keski"))
+    (is (str/includes? luokat "ui-ylasisennys-suuri"))
+    (is (str/includes? luokat "ui-oikeasisennys-ei"))
+    (is (not (str/includes? luokat "ui-alasisennys")))
+    (is (thrown? #?(:clj AssertionError :cljs js/Error)
+          (ui/laatikko {:vasensisennys :massiivinen})))))
+
 (deftest laatikko-hylkaa-tuntemattomat-nimetyt-arvot
   (doseq [asetukset [{:savy :mainos}
                      {:reuna :mainos}

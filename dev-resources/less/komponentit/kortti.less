@@ -16,7 +16,10 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: @ui-vali-keski;
-  padding: var(--ui-sisennys) var(--ui-sisennys) 0;
+  padding-top: var(--ui-ylasisennys, var(--ui-sisennys, 0));
+  padding-right: var(--ui-oikeasisennys, var(--ui-sisennys, 0));
+  padding-bottom: 0;
+  padding-left: var(--ui-vasensisennys, var(--ui-sisennys, 0));
 }
 
 .ui-kortti-otsake-sisalto {
@@ -78,7 +81,10 @@
 
 .ui-kortti-sisalto,
 .ui-kortti-alatunniste {
-  padding: var(--ui-sisennys);
+  padding-top: var(--ui-ylasisennys, var(--ui-sisennys, 0));
+  padding-right: var(--ui-oikeasisennys, var(--ui-sisennys, 0));
+  padding-bottom: var(--ui-alasisennys, var(--ui-sisennys, 0));
+  padding-left: var(--ui-vasensisennys, var(--ui-sisennys, 0));
 }
 
 .ui-kortti-sisalto {

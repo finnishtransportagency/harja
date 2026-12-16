@@ -127,8 +127,10 @@
     ;; :nappivariantti on nimetty poikkeus (D6): sen oletus ei ole rekisterissä.
     (when-not (= :nappivariantti sanasto-id)
       (is (= oletus (:oletus asetuksen-maaritys)))
-      (is (= (str "ui-" (name sanasto-id) "-" (name oletus))
-             (sanasto/luokka sanasto-id))))))
+      (if (nil? oletus)
+        (is (nil? (sanasto/luokka sanasto-id)))
+        (is (= (str "ui-" (name sanasto-id) "-" (name oletus))
+               (sanasto/luokka sanasto-id)))))))
 
 (deftest sanastoviitteisten-asetusten-kuvaukset-eivat-vanhene
   (doseq [{:keys [id sanastot asetukset]} rekisteri/komponentit

@@ -54,8 +54,13 @@
     [:article {:id id
                :class (apurit/luokat "ui-kortti"
                         (sanasto/luokat {:savy :savy :reuna :reuna
-                                         :sisennys :sisennys :vali :vali}
-                          asetukset)
+                                         :sisennys :sisennys
+                                         :ylasisennys :ylasisennys
+                                         :oikeasisennys :oikeasisennys
+                                         :alasisennys :alasisennys
+                                         :vasensisennys :vasensisennys
+                                         :vali :vali}
+                          (assoc asetukset :sisennys sisennys))
                         (when avattava? "ui-kortti-avattava")
                         (when avattava? (if auki? "ui-kortti-auki" "ui-kortti-kiinni"))
                         (when merkki-otsikon-jalkeen? "ui-kortti-merkki-otsikon-jalkeen")

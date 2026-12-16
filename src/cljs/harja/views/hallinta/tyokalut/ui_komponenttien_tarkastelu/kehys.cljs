@@ -133,7 +133,7 @@
     [kentat/tee-kentta
      {:tyyppi :radio-group
       :vaihtoehdot (vec arvot)
-      :vaihtoehto-nayta name
+      :vaihtoehto-nayta #(or (some-> % name) "ei asetettu")
       :nayta-rivina? true
       :vayla-tyyli? true}
      valinta-atomi]]])
@@ -156,12 +156,12 @@
           (doall
             (for [{:keys [asetus arvot oletus]} ohjaimet
                   :let [valitsin-id (str "ui-variaatio-" (name id) "-" (name asetus))
-                        nimi (str (name asetus) " (oletus " (name oletus) ")")]]
+                        nimi (str (name asetus) " (oletus " (or (some-> oletus name) "ei asetettu") ")")]]
               ^{:key asetus}
               [variaation-valitsin
                {:id valitsin-id
                 :nimi nimi
-                :arvot arvot}
+                :arvot (if (nil? oletus) (into [nil] arvot) arvot)}
                (r/cursor valinnat [asetus])]))
           [napit/nappi "Palauta oletus"
            #(reset! valinnat oletukset)
