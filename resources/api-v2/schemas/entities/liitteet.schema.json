@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "array",
+  "maxItems": 100,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["liite"],
+    "properties": {
+      "liite": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["nimi", "tyyppi", "sisalto"],
+        "properties": {
+          "nimi": { "type": "string" },
+          "tyyppi": { "type": "string" },
+          "kuvaus": { "type": "string" },
+          "sisalto": { "type": "string" }
+        }
+      }
+    }
+  }
+}
