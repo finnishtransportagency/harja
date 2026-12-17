@@ -13,8 +13,7 @@
     "source-map": "~0.6.1"
   },
   "scripts": {
-    "build-css-lessc": "lessc dev-resources/less/application.less resources/public/css/application.css && lessc dev-resources/less/laadunseuranta/laadunseuranta.less resources/public/css/laadunseuranta.css",
-    "build-css": "npm run build-css-lessc",
-    "less": "nodemon --watch dev-resources/less -e less --exec \"npm run build-css-lessc\""
+    "build-css": "lessc dev-resources/less/application.less resources/public/css/application.css && lessc dev-resources/less/laadunseuranta/laadunseuranta.less resources/public/css/laadunseuranta.css",
+    "less": "nodemon --watch dev-resources/less -e less --exec \"npm run build-css\""
   }
 }
