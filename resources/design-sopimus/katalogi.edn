@@ -131,6 +131,21 @@
     }
     {
       :asetukset {
+        :alasisennys {
+          :arvot [
+            :ei
+            :minimi
+            :pieni
+            :keskipieni
+            :keski
+            :suuri
+            :erittain-suuri
+            :valtava
+          ]
+          :oletus nil
+          :sanasto :alasisennys
+          :tyyppi :sanasto
+        }
         :auki? {
           :oletus nil
           :pakollinenKun :avattava?
@@ -191,6 +206,21 @@
           ]
           :tyyppi :avain
         }
+        :oikeasisennys {
+          :arvot [
+            :ei
+            :minimi
+            :pieni
+            :keskipieni
+            :keski
+            :suuri
+            :erittain-suuri
+            :valtava
+          ]
+          :oletus nil
+          :sanasto :oikeasisennys
+          :tyyppi :sanasto
+        }
         :otsikko {
           :oletus nil
           :pakollinenKun :avattava?
@@ -236,10 +266,14 @@
         }
         :sisennys {
           :arvot [
+            :ei
             :minimi
             :pieni
+            :keskipieni
             :keski
             :suuri
+            :erittain-suuri
+            :valtava
           ]
           :oletus :keski
           :sanasto :sisennys
@@ -261,6 +295,36 @@
           ]
           :oletus :keski
           :sanasto :vali
+          :tyyppi :sanasto
+        }
+        :vasensisennys {
+          :arvot [
+            :ei
+            :minimi
+            :pieni
+            :keskipieni
+            :keski
+            :suuri
+            :erittain-suuri
+            :valtava
+          ]
+          :oletus nil
+          :sanasto :vasensisennys
+          :tyyppi :sanasto
+        }
+        :ylasisennys {
+          :arvot [
+            :ei
+            :minimi
+            :pieni
+            :keskipieni
+            :keski
+            :suuri
+            :erittain-suuri
+            :valtava
+          ]
+          :oletus nil
+          :sanasto :ylasisennys
           :tyyppi :sanasto
         }
       }
@@ -287,10 +351,14 @@
         :vaaka
       ]
       :sanastot {
+        :alasisennys :alasisennys
+        :oikeasisennys :oikeasisennys
         :reuna :reuna
         :savy :savy
         :sisennys :sisennys
         :vali :vali
+        :vasensisennys :vasensisennys
+        :ylasisennys :ylasisennys
       }
       :slotit [
         :alatunniste
@@ -301,10 +369,40 @@
     }
     {
       :asetukset {
+        :alasisennys {
+          :arvot [
+            :ei
+            :minimi
+            :pieni
+            :keskipieni
+            :keski
+            :suuri
+            :erittain-suuri
+            :valtava
+          ]
+          :oletus nil
+          :sanasto :alasisennys
+          :tyyppi :sanasto
+        }
         :data-cy {
           :kuvio "^[a-z][a-z0-9-]{0,63}$"
           :oletus nil
           :tyyppi :merkkijono
+        }
+        :oikeasisennys {
+          :arvot [
+            :ei
+            :minimi
+            :pieni
+            :keskipieni
+            :keski
+            :suuri
+            :erittain-suuri
+            :valtava
+          ]
+          :oletus nil
+          :sanasto :oikeasisennys
+          :tyyppi :sanasto
         }
         :savy {
           :arvot [
@@ -317,10 +415,14 @@
         }
         :sisennys {
           :arvot [
+            :ei
             :minimi
             :pieni
+            :keskipieni
             :keski
             :suuri
+            :erittain-suuri
+            :valtava
           ]
           :oletus :keski
           :sanasto :sisennys
@@ -338,6 +440,36 @@
           ]
           :oletus :keski
           :sanasto :vali
+          :tyyppi :sanasto
+        }
+        :vasensisennys {
+          :arvot [
+            :ei
+            :minimi
+            :pieni
+            :keskipieni
+            :keski
+            :suuri
+            :erittain-suuri
+            :valtava
+          ]
+          :oletus nil
+          :sanasto :vasensisennys
+          :tyyppi :sanasto
+        }
+        :ylasisennys {
+          :arvot [
+            :ei
+            :minimi
+            :pieni
+            :keskipieni
+            :keski
+            :suuri
+            :erittain-suuri
+            :valtava
+          ]
+          :oletus nil
+          :sanasto :ylasisennys
           :tyyppi :sanasto
         }
       }
@@ -363,11 +495,15 @@
         :vaaka
       ]
       :sanastot {
+        :alasisennys :alasisennys
         :leveys :leveys
+        :oikeasisennys :oikeasisennys
         :reuna :reuna
         :savy :savy
         :sisennys :sisennys
         :vali :vali
+        :vasensisennys :vasensisennys
+        :ylasisennys :ylasisennys
       }
       :slotit [
         :lapset
@@ -1717,6 +1853,33 @@
     }
   ]
   :sanastot {
+    :alasisennys {
+      :arvot [
+        :ei
+        :minimi
+        :pieni
+        :keskipieni
+        :keski
+        :suuri
+        :erittain-suuri
+        :valtava
+      ]
+      :oletus nil
+      :omistaja :jaettu
+      :sidonnat {
+        :erittain-suuri :vali-erittain-suuri
+        :keski :vali-keski
+        :keskipieni :vali-keskipieni
+        :minimi :vali-minimi
+        :pieni :vali-pieni
+        :suuri :vali-suuri
+        :valtava :vali-valtava
+      }
+      :sidonnatPuuttuvat [
+        :ei
+      ]
+      :tuntemattomatTokenit []
+    }
     :ikoni {
       :arvot [
         :huomio
@@ -1788,6 +1951,33 @@
         :reunaton
         :toissijainen
         :varoitus
+      ]
+      :tuntemattomatTokenit []
+    }
+    :oikeasisennys {
+      :arvot [
+        :ei
+        :minimi
+        :pieni
+        :keskipieni
+        :keski
+        :suuri
+        :erittain-suuri
+        :valtava
+      ]
+      :oletus nil
+      :omistaja :jaettu
+      :sidonnat {
+        :erittain-suuri :vali-erittain-suuri
+        :keski :vali-keski
+        :keskipieni :vali-keskipieni
+        :minimi :vali-minimi
+        :pieni :vali-pieni
+        :suuri :vali-suuri
+        :valtava :vali-valtava
+      }
+      :sidonnatPuuttuvat [
+        :ei
       ]
       :tuntemattomatTokenit []
     }
@@ -1910,20 +2100,29 @@
     }
     :sisennys {
       :arvot [
+        :ei
         :minimi
         :pieni
+        :keskipieni
         :keski
         :suuri
+        :erittain-suuri
+        :valtava
       ]
       :oletus :keski
       :omistaja :jaettu
       :sidonnat {
+        :erittain-suuri :vali-erittain-suuri
         :keski :vali-keski
+        :keskipieni :vali-keskipieni
         :minimi :vali-minimi
         :pieni :vali-pieni
         :suuri :vali-suuri
+        :valtava :vali-valtava
       }
-      :sidonnatPuuttuvat []
+      :sidonnatPuuttuvat [
+        :ei
+      ]
       :tuntemattomatTokenit []
     }
     :tekstintasaus {
@@ -2010,6 +2209,60 @@
         :valtava :vali-valtava
       }
       :sidonnatPuuttuvat []
+      :tuntemattomatTokenit []
+    }
+    :vasensisennys {
+      :arvot [
+        :ei
+        :minimi
+        :pieni
+        :keskipieni
+        :keski
+        :suuri
+        :erittain-suuri
+        :valtava
+      ]
+      :oletus nil
+      :omistaja :jaettu
+      :sidonnat {
+        :erittain-suuri :vali-erittain-suuri
+        :keski :vali-keski
+        :keskipieni :vali-keskipieni
+        :minimi :vali-minimi
+        :pieni :vali-pieni
+        :suuri :vali-suuri
+        :valtava :vali-valtava
+      }
+      :sidonnatPuuttuvat [
+        :ei
+      ]
+      :tuntemattomatTokenit []
+    }
+    :ylasisennys {
+      :arvot [
+        :ei
+        :minimi
+        :pieni
+        :keskipieni
+        :keski
+        :suuri
+        :erittain-suuri
+        :valtava
+      ]
+      :oletus nil
+      :omistaja :jaettu
+      :sidonnat {
+        :erittain-suuri :vali-erittain-suuri
+        :keski :vali-keski
+        :keskipieni :vali-keskipieni
+        :minimi :vali-minimi
+        :pieni :vali-pieni
+        :suuri :vali-suuri
+        :valtava :vali-valtava
+      }
+      :sidonnatPuuttuvat [
+        :ei
+      ]
       :tuntemattomatTokenit []
     }
   }

@@ -1,65 +1,27 @@
 @import (reference) "muuttujat";
 
-.ui-vali-minimi {
-  --ui-vali: @ui-vali-minimi;
-}
-
-.ui-vali-pieni {
-  --ui-vali: @ui-vali-pieni;
-}
-
-.ui-vali-keskipieni {
-  --ui-vali: @ui-vali-keskipieni;
-}
-
-.ui-vali-keski {
-  --ui-vali: @ui-vali-keski;
-}
-
-.ui-vali-suuri {
-  --ui-vali: @ui-vali-suuri;
-}
-
-.ui-vali-erittain-suuri {
-  --ui-vali: @ui-vali-erittain-suuri;
-}
-
-.ui-vali-valtava {
-  --ui-vali: @ui-vali-valtava;
-}
-
-.ui-sisennys-ei {
-  --ui-sisennys: 0;
-}
-
-.ui-sisennys-minimi { --ui-sisennys: @ui-vali-minimi; }
-.ui-sisennys-pieni { --ui-sisennys: @ui-vali-pieni; }
-.ui-sisennys-keski { --ui-sisennys: @ui-vali-keski; }
-.ui-sisennys-suuri { --ui-sisennys: @ui-vali-suuri; }
-
+.ui-sisennys-ei { --ui-sisennys: 0; }
 .ui-ylasisennys-ei { --ui-ylasisennys: 0; }
-.ui-ylasisennys-minimi { --ui-ylasisennys: @ui-vali-minimi; }
-.ui-ylasisennys-pieni { --ui-ylasisennys: @ui-vali-pieni; }
-.ui-ylasisennys-keski { --ui-ylasisennys: @ui-vali-keski; }
-.ui-ylasisennys-suuri { --ui-ylasisennys: @ui-vali-suuri; }
-
 .ui-oikeasisennys-ei { --ui-oikeasisennys: 0; }
-.ui-oikeasisennys-minimi { --ui-oikeasisennys: @ui-vali-minimi; }
-.ui-oikeasisennys-pieni { --ui-oikeasisennys: @ui-vali-pieni; }
-.ui-oikeasisennys-keski { --ui-oikeasisennys: @ui-vali-keski; }
-.ui-oikeasisennys-suuri { --ui-oikeasisennys: @ui-vali-suuri; }
-
 .ui-alasisennys-ei { --ui-alasisennys: 0; }
-.ui-alasisennys-minimi { --ui-alasisennys: @ui-vali-minimi; }
-.ui-alasisennys-pieni { --ui-alasisennys: @ui-vali-pieni; }
-.ui-alasisennys-keski { --ui-alasisennys: @ui-vali-keski; }
-.ui-alasisennys-suuri { --ui-alasisennys: @ui-vali-suuri; }
-
 .ui-vasensisennys-ei { --ui-vasensisennys: 0; }
-.ui-vasensisennys-minimi { --ui-vasensisennys: @ui-vali-minimi; }
-.ui-vasensisennys-pieni { --ui-vasensisennys: @ui-vali-pieni; }
-.ui-vasensisennys-keski { --ui-vasensisennys: @ui-vali-keski; }
-.ui-vasensisennys-suuri { --ui-vasensisennys: @ui-vali-suuri; }
+
+.luo-vali-ja-sisennysluokat(@nimi; @arvo) {
+  .ui-vali-@{nimi} { --ui-vali: @arvo; }
+  .ui-sisennys-@{nimi} { --ui-sisennys: @arvo; }
+  .ui-ylasisennys-@{nimi} { --ui-ylasisennys: @arvo; }
+  .ui-oikeasisennys-@{nimi} { --ui-oikeasisennys: @arvo; }
+  .ui-alasisennys-@{nimi} { --ui-alasisennys: @arvo; }
+  .ui-vasensisennys-@{nimi} { --ui-vasensisennys: @arvo; }
+}
+
+.luo-vali-ja-sisennysluokat(minimi; @ui-vali-minimi);
+.luo-vali-ja-sisennysluokat(pieni; @ui-vali-pieni);
+.luo-vali-ja-sisennysluokat(keskipieni; @ui-vali-keskipieni);
+.luo-vali-ja-sisennysluokat(keski; @ui-vali-keski);
+.luo-vali-ja-sisennysluokat(suuri; @ui-vali-suuri);
+.luo-vali-ja-sisennysluokat(erittain-suuri; @ui-vali-erittain-suuri);
+.luo-vali-ja-sisennysluokat(valtava; @ui-vali-valtava);
 
 .ui-savy-ei {
   --ui-pinta: transparent;

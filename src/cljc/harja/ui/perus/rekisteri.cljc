@@ -702,7 +702,7 @@
                :leveys :leveys}
     :asetukset {:savy {:tyyppi :keyword :pakollinen? false :kuvaus "Laatikon pintasävy."}
                 :reuna {:tyyppi :keyword :pakollinen? false :kuvaus "Laatikon reunasävy."}
-                :sisennys {:tyyppi :keyword :pakollinen? false :kuvaus "Laatikon sisäreuna: :ei, :minimi, :pieni, :keski tai :suuri."}
+                :sisennys {:tyyppi :keyword :pakollinen? false :kuvaus "Laatikon sisäreuna sisennyssanaston mukaan."}
                 :ylasisennys {:tyyppi :keyword :pakollinen? false :kuvaus "Laatikon yläreunan sisennys; ohittaa yleisen sisennyksen."}
                 :oikeasisennys {:tyyppi :keyword :pakollinen? false :kuvaus "Laatikon oikean reunan sisennys; ohittaa yleisen sisennyksen."}
                 :alasisennys {:tyyppi :keyword :pakollinen? false :kuvaus "Laatikon alareunan sisennys; ohittaa yleisen sisennyksen."}
@@ -791,7 +791,7 @@
                                    :muoto {:tyyppi :keyword :sanasto :merkki-muoto :pakollinen? false :kuvaus "Merkin muoto."}}}
                 :merkki-sijainti {:tyyppi :keyword :arvot #{:oikealle :otsikon-jalkeen} :pakollinen? false :oletus :oikealle :kuvaus "Merkin sijainti: otsakkeen oikea reuna tai heti otsikon jälkeen."}
                 :alatunniste {:tyyppi :hiccup :pakollinen? false :oletus nil :kuvaus "Kortin alatunniste, esimerkiksi toiminnot."}
-                :sisennys {:tyyppi :keyword :pakollinen? false :kuvaus "Kortin sisäreuna: :ei, :minimi, :pieni, :keski tai :suuri."}
+                :sisennys {:tyyppi :keyword :pakollinen? false :kuvaus "Kortin sisäreuna sisennyssanaston mukaan."}
                 :ylasisennys {:tyyppi :keyword :pakollinen? false :kuvaus "Kortin yläreunan sisennys; ohittaa yleisen sisennyksen."}
                 :oikeasisennys {:tyyppi :keyword :pakollinen? false :kuvaus "Kortin oikean reunan sisennys; ohittaa yleisen sisennyksen."}
                 :alasisennys {:tyyppi :keyword :pakollinen? false :kuvaus "Kortin alareunan sisennys; ohittaa yleisen sisennyksen."}

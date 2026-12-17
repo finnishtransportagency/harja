@@ -63,7 +63,7 @@
   (is (= "ui-tekstivari-perus" (sanasto/luokka :tekstivari))))
 
 (deftest sisennys-sanastot-kattavat-nollauksen-ja-sivut
-  (let [asteikko #{:minimi :pieni :keski :suuri}]
+  (let [asteikko #{:minimi :pieni :keskipieni :keski :suuri :erittain-suuri :valtava}]
     (is (= (conj asteikko :ei) (get-in sanasto/sanastot [:sisennys :arvot])))
     (doseq [[sanasto-id kanava] [[:sisennys "--ui-sisennys"]
                                  [:ylasisennys "--ui-ylasisennys"]
@@ -72,7 +72,7 @@
                                  [:vasensisennys "--ui-vasensisennys"]]]
       (testing (str sanasto-id)
         (is (= (conj asteikko :ei) (get-in sanasto/sanastot [sanasto-id :arvot])))
-        (is (= [:ei :minimi :pieni :keski :suuri]
+        (is (= [:ei :minimi :pieni :keskipieni :keski :suuri :erittain-suuri :valtava]
                (get-in sanasto/sanastot [sanasto-id :jarjestys])))
         (is (= #{kanava} (get-in sanasto/sanastot [sanasto-id :kanavat])))
         (is (= :jaettu (get-in sanasto/sanastot [sanasto-id :omistaja])))))

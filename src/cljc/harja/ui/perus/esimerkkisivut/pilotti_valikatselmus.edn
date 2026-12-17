@@ -10,7 +10,7 @@
                     :data-cy "pilotti-valikatselmus-sailio"}
         :lapset [{:komponentti :ruudukko
                   :asetukset {:jako :7-5
-                              :vali :suuri
+                              :vali :erittain-suuri
                               :data-cy "pilotti-valikatselmus-palstat"}
                   :lapset [{:komponentti :pino
                             :asetukset {:vali :suuri
@@ -244,113 +244,113 @@
                                      {:komponentti :pino
                                       :asetukset {:vali :keski
                                                   :data-cy "pilotti-valikatselmus-yhteenvetokortit"}
-                                                :lapset [{:komponentti :kortti
-                                                          :asetukset {:data-cy "pilotti-valikatselmus-yhteenveto-tavoitehinta"
-                                                                      :otsikko "Hoitovuoden lopun tavoite- ja kattohinta"
-                                                                      :otsikkotaso 3}
+                                      :lapset [{:komponentti :kortti
+                                                :asetukset {:data-cy "pilotti-valikatselmus-yhteenveto-tavoitehinta"
+                                                            :otsikko "Hoitovuoden lopun tavoite- ja kattohinta"
+                                                            :otsikkotaso 3}
+                                                :lapset [{:komponentti :tietolista
+                                                          :asetukset {:data-cy "pilotti-valikatselmus-tavoitehinta-yhteenveto-rivit"
+                                                                      :otsikkoleveys :suuri
+                                                                      :arvojen-tasaus :loppu
+                                                                      :tiivis? true
+                                                                      :viivat? false
+                                                                      :rivit [{:otsikko "Hoitovuoden alun indeksikorjattu tavoitehinta"
+                                                                               :arvo "0,00"
+                                                                               :korostettu? true}
+                                                                              {:otsikko "Tavoitehinnan muutokset"
+                                                                               :arvo "0,00"}
+                                                                              {:otsikko "Arvonvähennysten tavoitehintamuutokset"
+                                                                               :arvo "0,00"
+                                                                               :sisennys :pieni}
+                                                                              {:otsikko "Hoitovuoden lopun indeksikorjaus"
+                                                                               :arvo "0,00"}
+                                                                              {:otsikko "Hoitovuoden lopun tavoitehinta"
+                                                                               :arvo "0,00"}
+                                                                              {:otsikko "Hoitovuoden lopun kattohinta"
+                                                                               :arvo "0,00"}]}}]}
+                                               {:komponentti :kortti
+                                                :asetukset {:data-cy "pilotti-valikatselmus-yhteenveto-kustannukset"
+                                                            :otsikko "Tavoitehintaan kuuluvat toteutuneet kustannukset"
+                                                            :otsikkotaso 3}
+                                                :lapset [{:komponentti :tietolista
+                                                          :asetukset {:data-cy "pilotti-valikatselmus-kustannusyhteenveto-rivit"
+                                                                      :otsikkoleveys :suuri
+                                                                      :arvojen-tasaus :loppu
+                                                                      :tiivis? true
+                                                                      :viivat? false
+                                                                      :rivit [{:otsikko "Hankintakustannukset"
+                                                                               :arvo "0,00"}
+                                                                              {:otsikko "Erillishankinnat"
+                                                                               :arvo "0,00"}
+                                                                              {:otsikko "Johto- ja hallintokorvaus"
+                                                                               :arvo "0,00"}
+                                                                              {:otsikko "Hoidonjohtopalkkio"
+                                                                               :arvo "0,00"}
+                                                                              {:otsikko "Arvonvähennykset"
+                                                                               :arvo "0,00"}
+                                                                              {:otsikko "Toteutuma yhteensä"
+                                                                               :arvo "0,00"
+                                                                               :korostettu? true}]}}
+                                                         {:komponentti :kortti
+                                                          :asetukset {:data-cy "pilotti-valikatselmus-tavoitehinnan-alitus-yhteenveto"
+                                                                      :otsikko "Tavoitehinnan alitus"
+                                                                      :otsikkotaso 4
+                                                                      :sisennys :pieni
+                                                                      :vali :pieni
+                                                                      :reuna :onnistui
+                                                                      :merkki {:teksti "0,00"
+                                                                               :savy :ei}}
                                                           :lapset [{:komponentti :tietolista
-                                                                    :asetukset {:data-cy "pilotti-valikatselmus-tavoitehinta-yhteenveto-rivit"
+                                                                    :asetukset {:data-cy "pilotti-valikatselmus-tavoitehinnan-alitus-rivit"
                                                                                 :otsikkoleveys :suuri
                                                                                 :arvojen-tasaus :loppu
                                                                                 :tiivis? true
                                                                                 :viivat? false
-                                                                                :rivit [{:otsikko "Hoitovuoden alun indeksikorjattu tavoitehinta"
-                                                                                         :arvo "0,00"
-                                                                                         :korostettu? true}
-                                                                                        {:otsikko "Tavoitehinnan muutokset"
-                                                                                         :arvo "0,00"}
-                                                                                        {:otsikko "Arvonvähennysten tavoitehintamuutokset"
+                                                                                :rivit [{:otsikko "Tavoitepalkkio"
                                                                                          :arvo "0,00"
                                                                                          :sisennys :pieni}
-                                                                                        {:otsikko "Hoitovuoden lopun indeksikorjaus"
-                                                                                         :arvo "0,00"}
-                                                                                        {:otsikko "Hoitovuoden lopun tavoitehinta"
-                                                                                         :arvo "0,00"}
-                                                                                        {:otsikko "Hoitovuoden lopun kattohinta"
-                                                                                         :arvo "0,00"}]}}]}
-                                                         {:komponentti :kortti
-                                                          :asetukset {:data-cy "pilotti-valikatselmus-yhteenveto-kustannukset"
-                                                                      :otsikko "Tavoitehintaan kuuluvat toteutuneet kustannukset"
-                                                                      :otsikkotaso 3}
-                                                          :lapset [{:komponentti :tietolista
-                                                                    :asetukset {:data-cy "pilotti-valikatselmus-kustannusyhteenveto-rivit"
-                                                                                :otsikkoleveys :suuri
-                                                                                :arvojen-tasaus :loppu
-                                                                                :tiivis? true
-                                                                                :viivat? false
-                                                                                :rivit [{:otsikko "Hankintakustannukset"
-                                                                                         :arvo "0,00"}
-                                                                                        {:otsikko "Erillishankinnat"
-                                                                                         :arvo "0,00"}
-                                                                                        {:otsikko "Johto- ja hallintokorvaus"
-                                                                                         :arvo "0,00"}
-                                                                                        {:otsikko "Hoidonjohtopalkkio"
-                                                                                         :arvo "0,00"}
-                                                                                        {:otsikko "Arvonvähennykset"
-                                                                                         :arvo "0,00"}
-                                                                                        {:otsikko "Toteutuma yhteensä"
+                                                                                        {:otsikko "Siirto seuraavan vuoden hankintakustannuksiin"
                                                                                          :arvo "0,00"
-                                                                                         :korostettu? true}]}}
-                                                                   {:komponentti :kortti
-                                                                    :asetukset {:data-cy "pilotti-valikatselmus-tavoitehinnan-alitus-yhteenveto"
-                                                                                :otsikko "Tavoitehinnan alitus"
-                                                                                :otsikkotaso 4
-                                                                                :sisennys :pieni
-                                                                                :vali :pieni
-                                                                                :reuna :onnistui
-                                                                                :merkki {:teksti "0,00"
-                                                                                         :savy :ei}}
-                                                                    :lapset [{:komponentti :tietolista
-                                                                              :asetukset {:data-cy "pilotti-valikatselmus-tavoitehinnan-alitus-rivit"
-                                                                                          :otsikkoleveys :suuri
-                                                                                          :arvojen-tasaus :loppu
-                                                                                          :tiivis? true
-                                                                                          :viivat? false
-                                                                                          :rivit [{:otsikko "Tavoitepalkkio"
-                                                                                                   :arvo "0,00"
-                                                                                                   :sisennys :pieni}
-                                                                                                  {:otsikko "Siirto seuraavan vuoden hankintakustannuksiin"
-                                                                                                   :arvo "0,00"
-                                                                                                   :sisennys :pieni}]}}]}]}
-                                                         {:komponentti :kortti
-                                                          :asetukset {:data-cy "pilotti-valikatselmus-yhteenveto-bonukset"
-                                                                      :otsikko "Bonukset"
-                                                                      :otsikkotaso 3}
-                                                          :lapset [{:komponentti :tietolista
-                                                                    :asetukset {:data-cy "pilotti-valikatselmus-bonukset-rivit"
-                                                                                :otsikkoleveys :suuri
-                                                                                :arvojen-tasaus :loppu
-                                                                                :tiivis? true
-                                                                                :viivat? false
-                                                                                :rivit [{:otsikko "Lupausbonus"
-                                                                                         :arvo "0,00"}
-                                                                                        {:otsikko "Bonus tienkäyttäjien hyvästä palvelusta ja urakoitsijan innovatiivisuudesta"
-                                                                                         :arvo "0,00"}
-                                                                                        {:otsikko "Muut bonukset"
-                                                                                         :arvo "0,00"}]}}]}
-                                                         {:komponentti :kortti
-                                                          :asetukset {:data-cy "pilotti-valikatselmus-yhteenveto-sanktiot"
-                                                                      :otsikko "Sanktiot"
-                                                                      :otsikkotaso 3}
-                                                          :lapset [{:komponentti :tietolista
-                                                                    :asetukset {:data-cy "pilotti-valikatselmus-sanktiot-rivit"
-                                                                                :otsikkoleveys :suuri
-                                                                                :arvojen-tasaus :loppu
-                                                                                :tiivis? true
-                                                                                :viivat? false
-                                                                                :rivit [{:otsikko "Lupaussanktio"
-                                                                                         :arvo "0,00"}
-                                                                                        {:otsikko "Muut sanktiot"
-                                                                                         :arvo "0,00"}]}}]}
-                                                         {:komponentti :kortti
-                                                          :asetukset {:data-cy "pilotti-valikatselmus-yhteenveto-hoidonjohtopalkkio"
-                                                                      :otsikko "Hoidonjohtopalkkion muutos"
-                                                                      :otsikkotaso 3}
-                                                          :lapset [{:komponentti :tietolista
-                                                                    :asetukset {:data-cy "pilotti-valikatselmus-hoidonjohtopalkkio-rivit"
-                                                                                :otsikkoleveys :suuri
-                                                                                :arvojen-tasaus :loppu
-                                                                                :tiivis? true
-                                                                                :viivat? false
-                                                                                :rivit [{:otsikko "Hoidonjohtopalkkion muutos"
-                                                                                         :arvo "0,00"}]}}]}]}]}]}]}]}]}
+                                                                                         :sisennys :pieni}]}}]}]}
+                                               {:komponentti :kortti
+                                                :asetukset {:data-cy "pilotti-valikatselmus-yhteenveto-bonukset"
+                                                            :otsikko "Bonukset"
+                                                            :otsikkotaso 3}
+                                                :lapset [{:komponentti :tietolista
+                                                          :asetukset {:data-cy "pilotti-valikatselmus-bonukset-rivit"
+                                                                      :otsikkoleveys :suuri
+                                                                      :arvojen-tasaus :loppu
+                                                                      :tiivis? true
+                                                                      :viivat? false
+                                                                      :rivit [{:otsikko "Lupausbonus"
+                                                                               :arvo "0,00"}
+                                                                              {:otsikko "Bonus tienkäyttäjien hyvästä palvelusta ja urakoitsijan innovatiivisuudesta"
+                                                                               :arvo "0,00"}
+                                                                              {:otsikko "Muut bonukset"
+                                                                               :arvo "0,00"}]}}]}
+                                               {:komponentti :kortti
+                                                :asetukset {:data-cy "pilotti-valikatselmus-yhteenveto-sanktiot"
+                                                            :otsikko "Sanktiot"
+                                                            :otsikkotaso 3}
+                                                :lapset [{:komponentti :tietolista
+                                                          :asetukset {:data-cy "pilotti-valikatselmus-sanktiot-rivit"
+                                                                      :otsikkoleveys :suuri
+                                                                      :arvojen-tasaus :loppu
+                                                                      :tiivis? true
+                                                                      :viivat? false
+                                                                      :rivit [{:otsikko "Lupaussanktio"
+                                                                               :arvo "0,00"}
+                                                                              {:otsikko "Muut sanktiot"
+                                                                               :arvo "0,00"}]}}]}
+                                               {:komponentti :kortti
+                                                :asetukset {:data-cy "pilotti-valikatselmus-yhteenveto-hoidonjohtopalkkio"
+                                                            :otsikko "Hoidonjohtopalkkion muutos"
+                                                            :otsikkotaso 3}
+                                                :lapset [{:komponentti :tietolista
+                                                          :asetukset {:data-cy "pilotti-valikatselmus-hoidonjohtopalkkio-rivit"
+                                                                      :otsikkoleveys :suuri
+                                                                      :arvojen-tasaus :loppu
+                                                                      :tiivis? true
+                                                                      :viivat? false
+                                                                      :rivit [{:otsikko "Hoidonjohtopalkkion muutos"
+                                                                               :arvo "0,00"}]}}]}]}]}]}]}]}

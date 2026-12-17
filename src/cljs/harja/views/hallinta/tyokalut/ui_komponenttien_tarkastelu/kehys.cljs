@@ -168,7 +168,7 @@
            {:variantti :toissijainen
             :data-cy (str (ankkuri komponentti) "-variaatiot-palauta")}]]
          [ui/pino {:data-cy (str (ankkuri komponentti) "-variaatio-esimerkki")}
-          [renderoi @valinnat]]]))))
+          [renderoi (into {} (remove (comp nil? val)) @valinnat)]]]))))
 
 (defn asetukset-lista
   [asetukset]

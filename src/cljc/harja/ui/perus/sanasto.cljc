@@ -15,19 +15,20 @@
   [{:keys [jarjestys] :as sanasto}]
   (assoc sanasto :arvot (set jarjestys)))
 
-(def ^:private sisennys-jarjestys [:ei :minimi :pieni :keski :suuri])
-(def ^:private sisennys-sidonnat {:minimi :vali-minimi :pieni :vali-pieni
-                                  :keski :vali-keski :suuri :vali-suuri})
+(def ^:private vali-jarjestys [:minimi :pieni :keskipieni :keski :suuri :erittain-suuri :valtava])
+(def ^:private vali-sidonnat {:minimi :vali-minimi :pieni :vali-pieni :keskipieni :vali-keskipieni
+                              :keski :vali-keski :suuri :vali-suuri
+                              :erittain-suuri :vali-erittain-suuri :valtava :vali-valtava})
 
 (defn- sisennys-sanasto
   [kanava oletus]
   (asteikko
-    {:kuvaus "Komponentin sisäreunan askel (0/4/8/16/24 px)."
+    {:kuvaus "Komponentin sisäreunan askel (0/4/8/12/16/24/32/48 px)."
      :omistaja :jaettu
      :less "sanasto.less"
      :kanavat #{kanava}
-     :jarjestys sisennys-jarjestys
-     :sidonnat sisennys-sidonnat
+     :jarjestys (into [:ei] vali-jarjestys)
+     :sidonnat vali-sidonnat
      :oletus oletus}))
 
 (def sanastot
@@ -36,10 +37,8 @@
             :omistaja :jaettu
             :less "sanasto.less"
             :kanavat #{"--ui-vali"}
-            :jarjestys [:minimi :pieni :keskipieni :keski :suuri :erittain-suuri :valtava]
-            :sidonnat {:minimi :vali-minimi :pieni :vali-pieni :keskipieni :vali-keskipieni
-                       :keski :vali-keski :suuri :vali-suuri
-                       :erittain-suuri :vali-erittain-suuri :valtava :vali-valtava}
+            :jarjestys vali-jarjestys
+            :sidonnat vali-sidonnat
             :oletus :keski})
    :sisennys (sisennys-sanasto "--ui-sisennys" :keski)
    :ylasisennys (sisennys-sanasto "--ui-ylasisennys" nil)
