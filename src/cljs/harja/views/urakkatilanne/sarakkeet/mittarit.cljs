@@ -31,8 +31,12 @@
             " (" (fmt/prosentti (/ (* 100.0 toteutuneet) eraantyneet)) ")")))
 
 (defn valitavoitteet-sarake [rivi]
-  (valitavoite-teksti
-    (urakkatilanne/valitavoite-yhteenveto [rivi])))
+  (let [yhteenveto (urakkatilanne/valitavoite-yhteenveto [rivi])
+        tila (urakkatilanne/valitavoitteiden-tila yhteenveto)
+        teksti (valitavoite-teksti yhteenveto)]
+    (if tila
+      [yleiset/tila-indikaattori (name tila) {:fmt-fn (constantly teksti)}]
+      teksti)))
 
 (defn valitavoitteet-yhteenveto [urakat]
   (valitavoite-teksti

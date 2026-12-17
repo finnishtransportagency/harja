@@ -18,6 +18,22 @@
               {:valitavoitteet_toteutuneet nil
                :valitavoitteet_eraantyneet nil}])))))
 
+(deftest valitavoitteiden-tila-maaraytyy-maaraan-mennessa-valmistuneista
+  (testing "Tilaluokka määräytyy tarkkojen osuuksien mukaan"
+    (doseq [[toteutuneet eraantyneet tila] [[4 4 :valmis]
+                                            [999 1000 :kesken]
+                                            [3 4 :kesken]
+                                            [749 1000 :hylatty]
+                                            [2 4 :hylatty]
+                                            [0 4 :hylatty]]]
+      (is (= tila (urakkatilanne/valitavoitteiden-tila
+                    {:toteutuneet toteutuneet :eraantyneet eraantyneet})))))
+  (testing "Puuttuvista tiedoista tai erääntymättömistä tavoitteista ei päätellä tilaa"
+    (doseq [yhteenveto [{:toteutuneet nil :eraantyneet 4}
+                        {:toteutuneet 0 :eraantyneet nil}
+                        {:toteutuneet 0 :eraantyneet 0}]]
+      (is (nil? (urakkatilanne/valitavoitteiden-tila yhteenveto))))))
+
 (deftest peitto-yhteenveto-summautuu-pituuksista
   (testing "Pituudet painottavat prosenttia"
     (is (= {:lasketut 2

@@ -18,6 +18,13 @@
    :eraantyneet
    (summaa-maarat urakat :valitavoitteet_eraantyneet)})
 
+(defn valitavoitteiden-tila [{:keys [toteutuneet eraantyneet]}]
+  (cond
+    (or (nil? toteutuneet) (nil? eraantyneet) (zero? eraantyneet)) nil
+    (= toteutuneet eraantyneet) :valmis
+    (>= (* 4 toteutuneet) (* 3 eraantyneet)) :kesken
+    :else :hylatty))
+
 (defn tyhjia-jaksoja-yhteenveto [urakat]
   {:tyhjia-jaksoja
    (or (summaa-maarat urakat :tieturvallisuuspeitto_tyhjia_jaksoja) 0)})
