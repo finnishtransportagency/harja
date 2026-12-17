@@ -172,7 +172,12 @@
 
 (defn- asetus? [x]
   (and (map? x) (keyword? (get x :tyyppi))
-    (or (not (contains? x :arvot)) (tunnuslista? (get x :arvot)))
+    (or (not (contains? x :arvot))
+      (let [arvot (get x :arvot)]
+        (if (= :numero (get x :tyyppi))
+          (and (vector? arvot) (every? number? arvot)
+            (= (count arvot) (count (set (map #(if (zero? %) 0.0 (double %)) arvot)))))
+          (tunnuslista? arvot))))
     (or (not (contains? x :sanasto)) (keyword? (get x :sanasto)))
     (or (not (contains? x :oletus)) (nil? (get x :oletus))
       (keyword? (get x :oletus)) (string? (get x :oletus))

@@ -45,6 +45,22 @@
     (is (= "tuntematon-arvo" (get-in raportti [:havainnot 0 :koodi])))
     (is (= "/puu/0/asetukset/vali" (get-in raportti [:havainnot 0 :polku])))))
 
+(deftest vertailukatalogi-hyvaksyy-numeeriset-asetusarvot
+  (let [vastaus (cli/suorita ["ero" "-"] (constantly kelvollinen))]
+    (is (= 0 (:koodi vastaus)) (:tuloste vastaus))
+    (is (= "puuttuu" (:vertailupohja (json/parse-string (:tuloste vastaus) true))))))
+
+(deftest vertailukatalogi-hylkaa-virheelliset-numeeriset-arvolistat
+  (let [katalogi (edn/read-string (get (vienti/edn-tuotokset) vienti/katalogi-polku))]
+    (doseq [arvot [[1 :a] [1 1.0] [1 nil] "virhe"]]
+      (let [vanha (assoc-in katalogi [:komponentit pino-indeksi :asetukset :testinumero]
+                    {:tyyppi :numero :arvot arvot})
+            tiedosto (valiaikainen-tiedosto (vienti/edn-teksti vanha))]
+        (try
+          (is (= 2 (:koodi (cli/suorita ["ero" "-" (.getPath tiedosto)] (constantly kelvollinen))))
+            (pr-str arvot))
+          (finally (.delete tiedosto)))))))
+
 (deftest vertailukatalogi-hyvaksyy-skalaariset-oletukset
   (let [katalogi (edn/read-string (get (vienti/edn-tuotokset) vienti/katalogi-polku))
         vanha (assoc-in katalogi [:komponentit pino-indeksi :asetukset :testinumero]

@@ -665,6 +665,8 @@
   (if-not (map? asetukset)
     [(virhe :vaara-tyyppi polku "asetukset pitää olla map" "Anna asetukset EDN-mappina.")]
     (let [sallitut (:asetukset katalogin-komponentti)
+          ;; Perusgridin rivit sisältävät sarakkeiden mukaan vaihtuvia kenttiä ja varattuja
+          ;; avaimia; yleinen asetusten validointi ei yksin kata niiden rakennetta ja varoituksia.
           perusgrid? (= :perusgrid (:id katalogin-komponentti))
           kuvaukset (into {} (for [[avain maaritys] sallitut]
                                [avain (asetuksen-kuvaus maaritys)]))

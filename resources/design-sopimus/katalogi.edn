@@ -818,10 +818,7 @@
         :sivu
         :vaaka
       ]
-      :slotit [
-        :rivit
-        :sarakkeet
-      ]
+      :slotit []
       :suositus :kaytossa
     }
     {
@@ -1193,10 +1190,7 @@
         :sivu
         :vaaka
       ]
-      :slotit [
-        :rivit
-        :sarakkeet
-      ]
+      :slotit []
       :suositus :kaytossa
     }
     {
@@ -1555,9 +1549,7 @@
         :tyyli :tekstityyli
         :vari :tekstivari
       }
-      :slotit [
-        :teksti
-      ]
+      :slotit []
       :suositus :uuteen-ui
     }
     {
@@ -1664,9 +1656,7 @@
         :arvojen-tasaus :tekstintasaus
         :otsikkoleveys :tietolista-otsikkoleveys
       }
-      :slotit [
-        :rivit
-      ]
+      :slotit []
       :suositus :uuteen-ui
     }
     {
@@ -1701,9 +1691,7 @@
         :sivu
         :vaaka
       ]
-      :slotit [
-        :viesti
-      ]
+      :slotit []
       :suositus :uuteen-ui
     }
     {
@@ -1845,9 +1833,7 @@
         :pino
         :sivu
       ]
-      :slotit [
-        :teksti
-      ]
+      :slotit []
       :suositus :kaytossa
     }
   ]

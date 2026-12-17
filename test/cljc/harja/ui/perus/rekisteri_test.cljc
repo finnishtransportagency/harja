@@ -8,6 +8,12 @@
 (deftest rekisteri-on-ehja
   (is (empty? (rekisteri/virheet))))
 
+(deftest design-asetukset-eivat-ole-komponentin-slotit
+  (doseq [{:keys [id slotit design-sopimus]} rekisteri/komponentit
+          :when design-sopimus]
+    (is (empty? (clojure.set/intersection slotit (set (keys (:asetukset design-sopimus)))))
+      (str id " sisältää saman avaimen sloteissa ja design-asetuksissa"))))
+
 (deftest virheet-tunnistaa-rikkinaisen-rekisterin
   (let [ok (first rekisteri/komponentit)]
     (testing "tupla-id"

@@ -631,7 +631,7 @@
     :rooli :sisalto
     :suositus :uuteen-ui
     :korvaa ["Sivukohtainen kappale-markup"]
-    :slotit #{:teksti}
+    :slotit #{}
     :tilat #{:normaali}
     :sallitut-vanhemmat #{:sivu :sailio :pino :vaaka :lomake :osio :ruudukko :kortti :panel :laatikko}
     :bootstrap-tila :ei-riippuvuutta
@@ -865,7 +865,7 @@
     :rooli :palaute
     :suositus :uuteen-ui
     :korvaa []
-    :slotit #{:viesti}
+    :slotit #{}
     :tilat #{:lataus :onnistui :virhe}
     :sallitut-vanhemmat #{:lomake :sivu :pino :vaaka :osio :ruudukko}
     :bootstrap-tila :ei-riippuvuutta
@@ -967,7 +967,7 @@
     :rooli :taulukko
     :suositus :kaytossa
     :korvaa []
-    :slotit #{:sarakkeet :rivit}
+    :slotit #{}
     :tilat #{:normaali :tyhja :vetolaatikko :ryhmaotsikko :sivutettu :yhteenveto}
     :sallitut-vanhemmat #{:sivu :pino :vaaka :osio :ruudukko :panel :kortti :laatikko}
     :bootstrap-tila :riippuvainen
@@ -1001,7 +1001,7 @@
     :rooli :taulukko
     :suositus :kaytossa
     :korvaa []
-    :slotit #{:sarakkeet :rivit}
+    :slotit #{}
     :tilat #{:normaali :tyhja :muokkaus}
     :sallitut-vanhemmat #{:sivu :pino :vaaka :osio :ruudukko :panel :kortti :laatikko}
     :bootstrap-tila :riippuvainen
@@ -1216,7 +1216,7 @@
     :rooli :palaute
     :suositus :kaytossa
     :korvaa []
-    :slotit #{:teksti}
+    :slotit #{}
     :tilat #{:normaali}
     :sallitut-vanhemmat #{:pino :sivu :osio :kortti :laatikko}
     :bootstrap-tila :ei-riippuvuutta
@@ -1314,7 +1314,7 @@
     :rooli :sisalto
     :suositus :uuteen-ui
     :korvaa ["yleiset/tietoja" "yleiset/kaksi-palstaa-otsikkoja-ja-arvoja"]
-    :slotit #{:rivit}
+    :slotit #{}
     :tilat #{:normaali :tyhja}
     :sallitut-vanhemmat #{:sivu :sailio :pino :vaaka :osio :ruudukko :kortti :panel :laatikko}
     :bootstrap-tila :ei-riippuvuutta
