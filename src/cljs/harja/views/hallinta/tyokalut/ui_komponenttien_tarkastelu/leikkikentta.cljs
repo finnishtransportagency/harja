@@ -1,16 +1,23 @@
 (ns harja.views.hallinta.tyokalut.ui-komponenttien-tarkastelu.leikkikentta
   "Layout-leikkikenttä: valitaan asettelukomponentti ja sen asetukset, ja esikatselu sekä
   kopioitava hiccup-koodi päivittyvät samasta tilasta."
-  (:require [clojure.string :as str]
-            [reagent.core :as r]
-            [harja.ui.perus :as ui]))
+  (:require [reagent.core :as r]
+            [clojure.walk :as walk]
+            [cljs.pprint :as pprint]
+            [clojure.string :as str]
+
+            [harja.ui.perus :as ui]
+            [harja.ui.perus.sanasto :as sanasto]
+            [harja.ui.perus.rekisteri :as rekisteri]))
 
 (def ^:private asettelukomponentit [:pino :vaaka :ruudukko])
 (def ^:private rakennekomponentit [:sailio :osio])
 (def ^:private rakenteet (into asettelukomponentit rakennekomponentit))
-(def ^:private valit [:pieni :keski :suuri])
-(def ^:private tasaukset [:alku :keskelle :loppu :valiin])
-(def ^:private palstamaarat [1 2 3 4 5 6])
+
+;; Hae vaihtoehdot suoraan komponenteilta, jotta esim. :minimi ei jää pois valikosta
+(def ^:private valit (sanasto/jarjestetyt-arvot (:vali sanasto/sanastot)))
+(def ^:private tasaukset (sanasto/jarjestetyt-arvot (:paatasaus sanasto/sanastot)))
+(def ^:private palstamaara (get-in (rekisteri/hae :ruudukko) [:asetukset :palstoja]))
 
 (def ^:private kayttotarkoitukset
   [{:id :sivun-runko
@@ -49,9 +56,9 @@
 (def ^:private oletukset
   {:kayttotarkoitus :lomakeosio
    :rakenne :pino
-   :vali :keski
-   :tasaus :alku
-   :palstoja 2})
+   :vali (get-in sanasto/sanastot [:vali :oletus])
+   :tasaus (get-in sanasto/sanastot [:paatasaus :oletus])
+   :palstoja (:oletus palstamaara)})
 
 (defn- lapset []
   (for [i (range 1 4)]
@@ -71,30 +78,18 @@
    :ruudukko {:kayta-kun "Jaat sisällön tasaisiin palstoihin"
               :ala-kayta-kun "Sisältö on vain yksi rivi tai pino"}})
 
-(defn- esikatselu-hiccup
-  "Esikatselu renderöidään samasta tilasta kuin kopioitava koodi. `tunnus` erottaa
-  id-arvot, kun sama komponentti näytetään useaan kertaan."
-  [{:keys [rakenne vali tasaus palstoja]} tunnus]
-  (case rakenne
-    :sailio (into [ui/sailio {}] (lapset))
-    :osio (into [ui/osio {:id (str tunnus "-osio")
-                          :otsikko "Osion otsikko"
-                          :vali vali}]
-            (lapset))
-    :pino (into [ui/pino {:vali vali}] (lapset))
-    :vaaka (into [ui/vaaka {:vali vali :tasaus tasaus}] (lapset))
-    :ruudukko (into [ui/ruudukko {:palstoja palstoja :vali vali}] (lapset))))
+(def ^:private komponentit
+  {:sailio ui/sailio :osio ui/osio :pino ui/pino :vaaka ui/vaaka :ruudukko ui/ruudukko
+   :laatikko ui/laatikko :kortti ui/kortti})
 
-(defn- koodi-teksti
-  "Hiccup-kutsu, jonka käyttäjä voi kopioida. Lapset on jätetty näyttämättä lyhyyden vuoksi."
-  [{:keys [rakenne vali tasaus palstoja]}]
-  (let [asetukset (case rakenne
-                    :sailio ""
-                    :osio (str " {:id \"osio\" :otsikko \"Otsikko\" :vali :" (name vali) "}")
-                    :pino (str " {:vali :" (name vali) "}")
-                    :vaaka (str " {:vali :" (name vali) " :tasaus :" (name tasaus) "}")
-                    :ruudukko (str " {:palstoja " palstoja " :vali :" (name vali) "}"))]
-    (str "[ui/" (name rakenne) asetukset " ...lapset]")))
+(def ^:private komponenttien-nimet
+  (into {} (map (fn [[id f]] [f (symbol "ui" (name id))])) komponentit))
+
+(defn- koodi-teksti [hiccup]
+  ;; Näytä sama Hiccup, jolla esikatselu on tehty
+  ;; Vaihda funktiot koodissa käytettyihin nimiin, esim. ui/sailio
+  (let [koodi (walk/postwalk-replace komponenttien-nimet hiccup)]
+    (str/trim (with-out-str (pprint/pprint koodi)))))
 
 (defn- kayttotarkoitus [id]
   (some #(when (= id (:id %)) %) kayttotarkoitukset))
@@ -102,7 +97,7 @@
 (defn- rakenne-asetukset
   [rakenne {:keys [vali tasaus palstoja]} tunnus]
   (case rakenne
-    :sailio {:leveys :suuri :sisareuna :keski :keskita? true}
+    :sailio {:leveys :suuri :sisareuna vali :keskita? true}
     :osio {:id (str tunnus "-osio") :otsikko "Osion otsikko" :vali vali}
     :pino {:vali vali}
     :vaaka {:vali vali :tasaus tasaus}
@@ -111,12 +106,7 @@
 (defn- suositus-hiccup
   [polku tila tunnus lehtikomponentti]
   (let [[rakenne & loput] polku
-        komponentti (case rakenne
-                      :sailio ui/sailio
-                      :osio ui/osio
-                      :pino ui/pino
-                      :vaaka ui/vaaka
-                      :ruudukko ui/ruudukko)
+        komponentti (get komponentit rakenne)
         sisalto (if (seq loput)
                   [(suositus-hiccup loput tila tunnus lehtikomponentti)]
                   (case lehtikomponentti
@@ -132,39 +122,12 @@
                               [ui/kortti {:id (str tunnus "-kortti-" i)
                                           :otsikko (str "Kortti " i)}
                                [ui/laatikko {:savy :neutraali :reuna :neutraali :sisennys :pieni :vali :pieni}
-                               (str "Kortin " i " sisältö")]])
+                                (str "Kortin " i " sisältö")]])
                     (lapset)))]
     (into [komponentti (rakenne-asetukset rakenne tila tunnus)] sisalto)))
 
-(defn- suositus-koodi
-  [polku tila sisennys lehtikomponentti]
-  (let [[rakenne & loput] polku
-        asetukset (rakenne-asetukset rakenne tila "suositus")
-        sisennys-teksti (apply str (repeat sisennys "  "))
-        lapsi (if (seq loput)
-                (str "\n" (suositus-koodi loput tila (inc sisennys) lehtikomponentti))
-                (case lehtikomponentti
-                  :osio (str "\n"
-                             (apply str (repeat (inc sisennys) "  "))
-                             "[ui/osio {:id \"osio-1\" :otsikko \"Osio 1\"}\n"
-                             (apply str (repeat (+ 2 sisennys) "  "))
-                             " ...sisalto]\n"
-                             (apply str (repeat (inc sisennys) "  "))
-                             "[ui/osio {:id \"osio-2\" :otsikko \"Osio 2\"}\n"
-                             (apply str (repeat (+ 2 sisennys) "  "))
-                             " ...sisalto]")
-                  :kortti (str "\n"
-                               (apply str (repeat (inc sisennys) "  "))
-                               "[ui/kortti {:id \"kortti-1\" :otsikko \"Kortti 1\"}\n"
-                               (apply str (repeat (+ 2 sisennys) "  "))
-                               " ...sisalto]\n"
-                               (apply str (repeat (inc sisennys) "  "))
-                               "...muut-kortit")
-                  (str "\n" (apply str (repeat (inc sisennys) "  ")) "...lapset")))]
-    (str sisennys-teksti
-         "[ui/" (name rakenne) " " (pr-str asetukset)
-         lapsi
-         "\n" sisennys-teksti "]")))
+(defn- esikatselu-hiccup [{:keys [rakenne] :as tila} tunnus]
+  (suositus-hiccup [rakenne] tila tunnus nil))
 
 (defn- valitsin
   "Poikkeus: raaka select, koska lomakekomponentit eivät tue tässä tarvittavaa kontrollia ilman päätöstä."
@@ -186,7 +149,7 @@
              :nimi "Mitä rakennat?"
              :arvo (name (:kayttotarkoitus @asetukset))
              :vaihtoehdot (map (fn [{:keys [id nimi]}] [(name id) nimi])
-                               kayttotarkoitukset)}
+                            kayttotarkoitukset)}
    #(swap! asetukset assoc :kayttotarkoitus (keyword %))])
 
 (defn- ohjaimet [asetukset]
@@ -195,7 +158,8 @@
      [valitsin {:id "ui-leikkikentta-rakenne" :nimi "Rakenne" :arvo (name rakenne)
                 :vaihtoehdot (map name rakenteet)}
       #(swap! asetukset assoc :rakenne (keyword %))]
-     [valitsin {:id "ui-leikkikentta-vali" :nimi "Väli" :arvo (name vali)
+     [valitsin {:id "ui-leikkikentta-vali" :nimi (if (= rakenne :sailio) "Sisäreuna" "Väli")
+                :arvo (name vali)
                 :vaihtoehdot (map name valit)}
       #(swap! asetukset assoc :vali (keyword %))]
      (when (= rakenne :vaaka)
@@ -204,7 +168,7 @@
         #(swap! asetukset assoc :tasaus (keyword %))])
      (when (= rakenne :ruudukko)
        [valitsin {:id "ui-leikkikentta-palstoja" :nimi "Palstoja (ruudukko)" :arvo palstoja
-                  :vaihtoehdot palstamaarat}
+                  :vaihtoehdot (sort (:arvot palstamaara))}
         #(swap! asetukset assoc :palstoja (js/parseInt % 10))])]))
 
 (defn- vertailu
@@ -229,11 +193,12 @@
             [ui/tekstirooli {:teksti (str "Älä käytä kun: " (:ala-kayta-kun ohje))}]
             [ui/pino {}
              (esikatselu-hiccup (assoc oletukset :rakenne rakenne)
-                                (str "vertailu-" (name rakenne)))]]))]])])
+               (str "vertailu-" (name rakenne)))]]))]])])
 
 (defn- suositus [tila]
   (let [{:keys [polku nimi perustelu lehtikomponentti]}
-        (kayttotarkoitus (:kayttotarkoitus tila))]
+        (kayttotarkoitus (:kayttotarkoitus tila))
+        esimerkki (suositus-hiccup polku tila "suositus" lehtikomponentti)]
     [ui/kortti {:id "ui-leikkikentta-suositus"
                 :data-cy "ui-komponenttien-tarkastelu-leikkikentta-suositus"
                 :otsikko "Suositus"
@@ -242,15 +207,15 @@
       {:teksti (str "Rakenne: "
                  (str/join " → " (map name (cond-> polku
                                              lehtikomponentti (conj lehtikomponentti)))))}]
-     [ui/pino {}
-      (suositus-hiccup polku tila "suositus" lehtikomponentti)]
-     [ui/koodi {:teksti (suositus-koodi polku tila 0 lehtikomponentti)}]]))
+     [ui/pino {} esimerkki]
+     [ui/koodi {:teksti (koodi-teksti esimerkki)}]]))
 
 (defn sivu
   "Layout-leikkikentän näkymä. Tila on paikallinen, joten se ei vuoda muihin tarkastelusivun näkymiin."
   []
   (r/with-let [asetukset (r/atom oletukset)]
-    (let [tila @asetukset]
+    (let [tila @asetukset
+          esimerkki (esikatselu-hiccup tila "leikkikentta")]
       [ui/pino {:vali :suuri
                 :data-cy "ui-komponenttien-tarkastelu-leikkikentta"}
        [ui/osio {:id "ui-leikkikentta-ohje"
@@ -266,7 +231,7 @@
                  :otsikkotaso 3}
         [ohjaimet asetukset]
         [ui/pino {:data-cy "ui-komponenttien-tarkastelu-leikkikentta-esikatselu"}
-         (esikatselu-hiccup tila "leikkikentta")]
-        [ui/koodi {:teksti (koodi-teksti tila)
+         esimerkki]
+        [ui/koodi {:teksti (koodi-teksti esimerkki)
                    :data-cy "ui-komponenttien-tarkastelu-leikkikentta-koodi"}]]
        [vertailu]])))
