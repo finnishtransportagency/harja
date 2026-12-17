@@ -284,7 +284,7 @@
 
     "UI-komponenttien tarkastelu"
     :ui-komponenttien-tarkastelu
-    (when true
+    (when (roolit/jvh? @istunto/kayttaja)
       ^{:key "ui-komponenttien-tarkastelu"}
       [ui-komponenttien-tarkastelu-nakyma/ui-komponenttien-tarkastelu])
 
