@@ -182,7 +182,7 @@ tarkastusten_uusin_muutos AS (
             * 1000000)::BIGINT AS tarkastusten_muutos
     FROM tarkastusjoukko t
 ),
--- Sama tiivistemuoto kuin tieturvallisuuspeiton_tarkastustiiviste (V1_1316): rivikohtaiset
+-- Sama tiivistemuoto kuin tieturvallisuuspeiton_tarkastustiiviste-funktiossa: rivikohtaiset
 -- SHA-256-tiivisteet järjestettynä id:n mukaan, tyhjä joukko tiivistyy tyhjästä merkkijonosta.
 tarkastusjoukon_tiiviste AS (
     SELECT encode(sha256(convert_to(COALESCE(
