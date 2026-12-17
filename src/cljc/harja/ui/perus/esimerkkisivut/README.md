@@ -11,7 +11,8 @@ Tuotantonäkymän Hiccup-muoto ja komponenttijärjestelmän yleiskuva ovat
 - Yksi tiedosto per esimerkki, nimi snake_case (`listaussivu.edn`). Esimerkit
   näytetään tiedostonimen mukaisessa järjestyksessä.
 - Muoto: `{:id :listaussivu :nimi "Näytettävä nimi" :kuvaus "Mitä esimerkki näyttää" :puu [...]}`.
-  `:puu` on sama deklaratiivinen rakenne kuin simulaattorin EDN-lähde.
+  Pilottisivuilla on lisäksi valinnainen `:pilottisivu`-metadata. `:puu` on sama
+  deklaratiivinen rakenne kuin simulaattorin EDN-lähde.
 - Tiedostot luetaan käännösaikaan makrolla (`lataa-esimerkkisivut`), jotta JVM-testit
   ja selainbundle käyttävät samaa dataa. EDN-muutos ei siksi laukaise Figwheel-reloadia:
   kosketa `esimerkkisivut.cljc`-tiedostoa tai käännä uudelleen.
@@ -19,7 +20,7 @@ Tuotantonäkymän Hiccup-muoto ja komponenttijärjestelmän yleiskuva ovat
 
 ## Esimerkkisivu design-dokumenttina
 
-Esimerkin `:puu` kääritään design-dokumentiksi muodossa `{:formaattiversio "1.0.0" :puu [...]}`. Esimerkin `:id`, `:nimi` ja `:kuvaus` eivät kuulu dokumenttikääreeseen. Pelkkä renderer-tuki ei takaa design-tukea: validoi dokumentti erikseen ja selvitä mahdolliset koneelliset virheet. Katalogin `:eiTyhja true` tarkoittaa, ettei merkkijono saa olla tyhjä tai pelkkää tyhjää. Perusgridin sopimuksessa `:kielletytArvot` luettelee kielletyt sarakenimet, ja `:rivit`-vektorin `:yksilollinenAvain` nimeää kentän, jonka annettujen arvojen tulee olla yksilöllisiä. Validaattori tarkistaa nämä rajaukset perusgridille.
+Validoi esimerkkisivu sellaisenaan komennolla `lein design validoi --esimerkki <sivu.edn>`. Komento käärii esimerkin `:puu`-arvon design-dokumentiksi käyttäen katalogin formaattiversiota; esimerkin `:id`, `:nimi` ja `:kuvaus` eivät kuulu dokumenttikääreeseen. Tavallinen validointi ei lisää puuttuvaa formaattiversiota. Pelkkä renderer-tuki ei takaa design-tukea: selvitä mahdolliset koneelliset validointivirheet. Katalogin `:eiTyhja true` tarkoittaa, ettei merkkijono saa olla tyhjä tai pelkkää tyhjää. Perusgridin sopimuksessa `:kielletytArvot` luettelee kielletyt sarakenimet, ja `:rivit`-vektorin `:yksilollinenAvain` nimeää kentän, jonka annettujen arvojen tulee olla yksilöllisiä. Validaattori tarkistaa nämä rajaukset perusgridille.
 
 ## Simulaattorin dataraja
 

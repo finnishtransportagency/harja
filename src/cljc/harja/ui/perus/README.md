@@ -132,7 +132,7 @@ korjausohjeet menevät stderriin.
 
 | Komento | Tarkoitus | stdout | Poistumiskoodi |
 |---|---|---|---|
-| `lein design validoi <polku.edn\|->` | Validoi design-dokumentin | JSON: `virheet` (OK ja löydökset myös stderriin) | 0 kelvollinen, 1 löydös, 2 käyttövirhe |
+| `lein design validoi [--esimerkki] <polku.edn\|->` | Validoi design-dokumentin tai `--esimerkki`-lipulla esimerkkisivun | JSON: `virheet` (OK ja löydökset myös stderriin) | 0 kelvollinen, 1 löydös, 2 käyttövirhe |
 | `lein design ero <polku.edn\|-> [vanha.edn]` | Sopimuseron JSON | JSON | 0 ok, 1 löydös, 2 käyttövirhe |
 | `lein design katalogi [polku]` | Vie nykyinen katalogi | EDN (ilman polkua) | 0 ok, 1 virhe, 2 käyttövirhe |
 | `lein design generoi` | Kirjoita generoidut tuotokset | tyhjä | 0 ok, 1 virhe |

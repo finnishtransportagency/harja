@@ -36,6 +36,12 @@
   (is (= 2 (:koodi (aja ["validoi"] (constantly kelvollinen)))))
   (is (= 2 (:koodi (aja ["validoi" "a.json" "b.json"] (constantly kelvollinen))))))
 
+(deftest validoi-esimerkkisivun-erillisella-lipulla
+  (let [sivu (pr-str {:id :testi :nimi "Testi" :kuvaus "Esimerkki" :puu []})
+        {:keys [koodi stdout]} (aja ["validoi" "--esimerkki" "-"] (constantly sivu))]
+    (is (= 0 koodi))
+    (is (= [] (:virheet (json/parse-string stdout true))))))
+
 (deftest validoi-virheellisen-dokumentin-on-loydos
   (let [{:keys [koodi stdout stderr]} (aja ["validoi" "-"] (constantly virheellinen))
         raportti (json/parse-string stdout true)]

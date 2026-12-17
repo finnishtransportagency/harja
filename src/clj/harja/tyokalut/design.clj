@@ -2,7 +2,7 @@
   "Design-työkalujen yhtenäinen sisäänkäynti: `lein design <alikomento>`.
 
   Alikomennot:
-    validoi <dokumentti.edn|->           validoi design-dokumentin
+    validoi [--esimerkki] <polku.edn|-> validoi design-dokumentin tai esimerkkisivun
     ero <dokumentti.edn|-> [vanha.edn]   vertaa dokumenttia katalogiin (JSON stdoutiin)
     katalogi [polku]                     vie katalogin EDN:nä stdoutiin tai polkuun
     generoi [--tarkista]                 kirjoita generoidut tuotokset tai tarkista ne
@@ -22,7 +22,7 @@
 
 (def ^:private kayttoohje
   (str "Käyttö: lein design <alikomento>\n"
-    "  validoi <dokumentti.edn|->\n"
+    "  validoi [--esimerkki] <polku.edn|->\n"
     "  ero <dokumentti.edn|-> [vanha-katalogi.edn]\n"
     "  katalogi [polku]\n"
     "  generoi [--tarkista]\n"
@@ -71,7 +71,8 @@
   [argumentit stdin]
   (let [[alikomento & parametrit] argumentit]
     (case alikomento
-      "validoi" (if (= 1 (count parametrit))
+      "validoi" (if (or (= 1 (count parametrit))
+                      (and (= 2 (count parametrit)) (= "--esimerkki" (first parametrit))))
                   (let [{:keys [koodi virheet varoitukset tuloste]} (validoi/suorita parametrit stdin)]
                     (tulos koodi
                       (when (not= 2 koodi) (str (json/generate-string {:virheet virheet :varoitukset (or varoitukset [])}) "\n"))

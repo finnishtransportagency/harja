@@ -13,6 +13,26 @@
     (spit polku sisalto)
     polku))
 
+(deftest esimerkkisivu-validoidaan-vain-erillisella-lipulla
+  (let [sivu {:id :testi :nimi "Testi" :kuvaus "Esimerkki" :puu []}
+        aja (fn [argumentit sisalto] (cli/suorita argumentit (constantly (pr-str sisalto))))
+        normaali (aja ["-"] sivu)]
+    (is (= 0 (:koodi (aja ["--esimerkki" "-"] sivu))))
+    (is (= 0 (:koodi (aja ["--esimerkki" "-"]
+                       (assoc sivu :pilottisivu {:tyyppi :lomake :lahde "polku" :less "polku"})))))
+    (is (= 2 (:koodi (aja ["--esimerkki" "-"] (assoc sivu :ylimaarainen true)))))
+    (is (= 2 (:koodi (aja ["--esimerkki" "-"] (assoc sivu :formaattiversio "1.0.0")))))
+    (is (= 1 (:koodi normaali)))
+    (is (= :tuntematon-formaattiversio (:koodi (first (:virheet normaali)))))
+    (is (re-find #"--esimerkki" (:tuloste normaali)))
+    (is (re-find #"--esimerkki" (:tuloste (aja ["-"] (dissoc sivu :kuvaus)))))
+    (is (not (re-find #"--esimerkki" (:tuloste (aja ["-"] {:puu []})))))
+    (is (= 1 (:koodi (aja ["--esimerkki" "-"] (assoc sivu :puu [{:komponentti :tuntematon}])))))
+    (let [duplikaatti (cli/suorita ["--esimerkki" "-"]
+                        (constantly "{:id :x :nimi \"X\" :kuvaus \"X\" :puu [] :puu []}"))]
+      (is (= 1 (:koodi duplikaatti)))
+      (is (= :duplikaattiavain (:koodi (first (:virheet duplikaatti))))))))
+
 (deftest validointi-kutsuu-samaa-validaattoria
   (let [polku (valiaikainen-tiedosto kelvollinen)
         vastaus (cli/suorita [(.getPath polku)] (constantly nil))]
