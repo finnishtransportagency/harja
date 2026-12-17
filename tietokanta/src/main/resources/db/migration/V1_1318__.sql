@@ -17,9 +17,7 @@ CREATE TABLE tieturvallisuuden_tarkastuspeitto
     laskennan_tila                 TEXT      NOT NULL,
     laskentaversio                 INTEGER   NOT NULL,
     verkko_luotu                   TIMESTAMP,
-    tarkastusten_muutos            BIGINT,
-    tarkastusten_tiiviste          TEXT
-        CHECK (tarkastusten_tiiviste IS NULL OR tarkastusten_tiiviste ~ '^[0-9a-f]{64}$'),
+    tarkastusten_aikasumma         NUMERIC,
     luotu                          TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     luoja                          INTEGER   NOT NULL REFERENCES kayttaja (id),
     muokattu                       TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -37,7 +35,7 @@ CREATE TABLE tieturvallisuuden_tarkastuspeitto
     CHECK (puutteellisia_tarkastuksia >= 0),
     CHECK (api_tarkastuksia + ui_tarkastuksia <= tarkastuksia),
     CHECK (puutteellisia_tarkastuksia <= tarkastuksia),
-    CHECK (tarkastusten_muutos IS NULL OR tarkastusten_muutos >= 0),
+    CHECK (tarkastusten_aikasumma IS NULL OR tarkastusten_aikasumma >= 0),
     CHECK (tarkka_pituus <= vaadittu_pituus),
     CHECK (toleroitu_pituus <= vaadittu_pituus),
     CHECK (tarkka_pituus <= toleroitu_pituus),
@@ -54,8 +52,8 @@ CREATE INDEX IF NOT EXISTS tieturvallisuusverkko_geometria_idx
 COMMENT ON TABLE tieturvallisuuden_tarkastuspeitto IS
     'Versioitu, ajastetusti laskettu tieturvallisuustarkastusten verkkopeitto urakkaa ja 14 vuorokauden jaksoa kohti.';
 
-COMMENT ON COLUMN tieturvallisuuden_tarkastuspeitto.tarkastusten_muutos IS
-    'Jakson tarkastusdatan uusin luonti- tai muokkausaika aikakauden alusta laskettuina mikrosekunteina. Mahdollistaa JDBC-paluukulun säilyttävän vanhentumistarkistuksen.';
+COMMENT ON COLUMN tieturvallisuuden_tarkastuspeitto.tarkastusten_aikasumma IS
+    'Laskennassa käytetyn aktiivisen tarkastusjoukon luonti- tai muokkausaikojen summa mikrosekunteina aikakauden alusta. Yhdessä sarakkeen tarkastuksia kanssa muodostaa vanhentumistarkistuksen sormenjäljen: jakso lasketaan uudelleen, kun tarkastusten lukumäärä tai aikasumma muuttuu. NULL tarkoittaa tuntematonta, jolloin jakso lasketaan uudelleen.';
 
 -- Ajastettavat tieturvallisuuspeiton tehtävät
 ALTER TYPE ajastettu_tehtava
@@ -110,33 +108,28 @@ ALTER TABLE jarjestelman_asetukset
 COMMENT ON COLUMN jarjestelman_asetukset.tieturvallisuuspeiton_yoajon_alku IS
     'Yöajo käsittelee jaksot, jotka tulevat laskentakelpoisiksi aikaisintaan tästä ajankohdasta.';
 
-COMMENT ON COLUMN tieturvallisuuden_tarkastuspeitto.tarkastusten_tiiviste IS
-    'Laskennassa käytetyn aktiivisen tarkastusjoukon SHA-256-tiiviste. NULL tarkoittaa ennen käyttöönottoa laskettua tulosta.';
-
-CREATE FUNCTION tieturvallisuuspeiton_tarkastustiiviste(
+-- Tarkastusjoukon sormenjälki vanhentumistarkistusta varten. Tarkastusjoukon säännöt (tyyppi,
+-- lähde, poistettu, 24 h ikkuna ja hoitokauden ensimmäisen jakson poikkeus) on pidettävä
+-- synkassa laske-urakan-jakso-kyselyn tarkastusjoukko-CTE:n kanssa.
+-- Sovelluksen kaikki tarkastuksen päivitykset asettavat muokattu-ajan, joten lisäys, poisto,
+-- muutos ja aika-siirto muuttavat lukumäärää tai aikasummaa.
+CREATE FUNCTION tieturvallisuuspeiton_tarkastussormenjalki(
     urakka_id INTEGER, jakso_alku TIMESTAMP, jakso_loppu TIMESTAMP
-) RETURNS TEXT
+) RETURNS TABLE (lukumaara INTEGER, aikasumma NUMERIC)
 LANGUAGE SQL STABLE AS $$
-    SELECT encode(sha256(convert_to(COALESCE(string_agg(
-        r.tiiviste, '' ORDER BY r.id, r.tiiviste), ''), 'UTF8')), 'hex')
-    FROM (
-        SELECT t.id, encode(sha256(convert_to(jsonb_build_array(
-            t.id, t.aika, t.luotu, t.muokattu, t.lahde,
-            encode(ST_AsEWKB(t.sijainti), 'hex'),
-            encode(ST_AsEWKB(t.alkuperainen_sijainti), 'hex')
-        )::TEXT, 'UTF8')), 'hex') AS tiiviste
-        FROM tarkastus t
-        WHERE t.urakka = urakka_id
-          AND t.tyyppi = 'tieturvallisuus'::tarkastustyyppi
-          AND t.poistettu IS NOT TRUE
-          AND t.lahde IN ('harja-api', 'harja-ui')
-          AND t.aika >= CASE
-              WHEN jakso_alku = make_timestamp(EXTRACT(YEAR FROM jakso_alku)::INTEGER, 10, 1, 0, 0, 0)
-                  THEN jakso_alku
-              ELSE jakso_alku + INTERVAL '24 hours'
-          END
-          AND t.aika < jakso_loppu + INTERVAL '24 hours'
-    ) r
+    SELECT COUNT(*)::INTEGER,
+           COALESCE(SUM((EXTRACT(EPOCH FROM COALESCE(t.muokattu, t.luotu)) * 1000000)::BIGINT), 0)
+    FROM tarkastus t
+    WHERE t.urakka = urakka_id
+      AND t.tyyppi = 'tieturvallisuus'::tarkastustyyppi
+      AND t.poistettu IS NOT TRUE
+      AND t.lahde IN ('harja-api', 'harja-ui')
+      AND t.aika >= CASE
+          WHEN jakso_alku = make_timestamp(EXTRACT(YEAR FROM jakso_alku)::INTEGER, 10, 1, 0, 0, 0)
+              THEN jakso_alku
+          ELSE jakso_alku + INTERVAL '24 hours'
+      END
+      AND t.aika < jakso_loppu + INTERVAL '24 hours'
 $$;
 
 -- Tieturvallisuuspeiton voimassa oleva tulos päivitetään ON CONFLICT DO UPDATE -lauseella.
@@ -170,7 +163,7 @@ BEGIN
         tarkka_pois_suljettu_pituus, toleroitu_pois_suljettu_pituus,
         tarkastuksia, api_tarkastuksia, ui_tarkastuksia,
         puutteellisia_tarkastuksia, laskennan_tila,
-        laskentaversio, verkko_luotu, tarkastusten_muutos, tarkastusten_tiiviste,
+        laskentaversio, verkko_luotu, tarkastusten_aikasumma,
         luotu, luoja, muokattu, muokkaaja
     )
     VALUES (
@@ -179,7 +172,7 @@ BEGIN
         OLD.tarkka_pois_suljettu_pituus, OLD.toleroitu_pois_suljettu_pituus,
         OLD.tarkastuksia, OLD.api_tarkastuksia, OLD.ui_tarkastuksia,
         OLD.puutteellisia_tarkastuksia, OLD.laskennan_tila,
-        OLD.laskentaversio, OLD.verkko_luotu, OLD.tarkastusten_muutos, OLD.tarkastusten_tiiviste,
+        OLD.laskentaversio, OLD.verkko_luotu, OLD.tarkastusten_aikasumma,
         OLD.luotu, OLD.luoja, OLD.muokattu, OLD.muokkaaja
     );
     RETURN NEW;
@@ -202,6 +195,5 @@ CREATE TRIGGER tieturvallisuuden_tarkastuspeitto_historioi
        OR OLD.puutteellisia_tarkastuksia IS DISTINCT FROM NEW.puutteellisia_tarkastuksia
        OR OLD.laskennan_tila IS DISTINCT FROM NEW.laskennan_tila
        OR OLD.verkko_luotu IS DISTINCT FROM NEW.verkko_luotu
-       OR OLD.tarkastusten_muutos IS DISTINCT FROM NEW.tarkastusten_muutos
-       OR OLD.tarkastusten_tiiviste IS DISTINCT FROM NEW.tarkastusten_tiiviste)
+       OR OLD.tarkastusten_aikasumma IS DISTINCT FROM NEW.tarkastusten_aikasumma)
 EXECUTE PROCEDURE tieturvallisuuden_tarkastuspeitto_historioi();

@@ -643,7 +643,7 @@
 
 (deftest tieturvallisuuspeiton-peittokartta-hyvaksyy-long-urakka-idn
   ;; HTTP-kutsussa urakka-id tulee Longina, jolloin JDBC lähettää sen bigint-tyyppisenä.
-  ;; Tarkastustiiviste-funktio hyväksyy vain integer-arvon, joten kyselyn pitää muuntaa se.
+  ;; Kyselyn pitää toimia bigint-arvolla ilman integer-muunnosta.
   (let [urakka-id (hae-kajaanin-maanteiden-hoitourakan-2025-2030-id)
         kayttaja-id (:id +kayttaja-jvh+)]
     (try
@@ -759,7 +759,7 @@
                       :kattamaton_verkko_pituus 0M
                       :pois_suljettu_verkko_pituus 0M
                       :geometrioiden_srid 3067
-                      :tarkastusten_muutos nil}])]
+                      :tarkastusten_aikasumma 0M}])]
       (let [vastaus (kojelauta/hae-tieturvallisuuspeiton-karttatiedot
                       (:db jarjestelma)
                       +kayttaja-jvh+
@@ -811,7 +811,7 @@
    :kattamaton_verkko_pituus 0M
    :pois_suljettu_verkko_pituus 0M
    :geometrioiden_srid 3067
-   :tarkastusten_muutos nil})
+   :tarkastusten_aikasumma 0M})
 
 (defn- verkko-aika
   "Palauttaa verkon tuontiajan, jonka sekunnin murto-osa on annettu nanosekunteina."

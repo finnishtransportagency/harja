@@ -42,47 +42,16 @@ WHERE u.tyyppi = 'teiden-hoito'
       OR EXISTS (
           SELECT 1
           FROM tieturvallisuuden_tarkastuspeitto tp
-          CROSS JOIN LATERAL (
-              -- Sama tarkastusjoukko ja tiivistemuoto kuin laske-urakan-jakso (tarkastusjoukko-CTE).
-              -- Aikarajat tulevat tallennetulta riviltä tp, jotta tiiviste vastaa tallennettua jaksoa.
-              WITH tarkastusjoukko AS (
-                  SELECT
-                      t.id,
-                      t.aika,
-                      t.luotu,
-                      t.muokattu,
-                      t.lahde,
-                      t.sijainti,
-                      t.alkuperainen_sijainti
-                  FROM tarkastus t
-                  WHERE t.urakka = tp.urakka
-                    AND t.tyyppi = 'tieturvallisuus'::tarkastustyyppi
-                    AND t.poistettu IS NOT TRUE
-                    AND t.lahde IN ('harja-api', 'harja-ui')
-                    AND t.aika >= CASE
-                        WHEN tp.jakso_alku =
-                             make_timestamp(EXTRACT(YEAR FROM tp.jakso_alku)::INTEGER, 10, 1, 0, 0, 0)
-                            THEN tp.jakso_alku
-                        ELSE tp.jakso_alku + INTERVAL '24 hours'
-                    END
-                    AND t.aika < tp.jakso_loppu + INTERVAL '24 hours'
-              )
-              SELECT encode(sha256(convert_to(COALESCE(
-                  string_agg(r.tiiviste, '' ORDER BY r.id, r.tiiviste), ''), 'UTF8')), 'hex') AS tiiviste
-              FROM (
-                  SELECT t.id, encode(sha256(convert_to(jsonb_build_array(
-                      t.id, t.aika, t.luotu, t.muokattu, t.lahde,
-                      encode(ST_AsEWKB(t.sijainti), 'hex'),
-                      encode(ST_AsEWKB(t.alkuperainen_sijainti), 'hex')
-                  )::TEXT, 'UTF8')), 'hex') AS tiiviste
-                  FROM tarkastusjoukko t
-              ) r
-          ) tt
+          -- Sama tarkastusjoukko kuin laske-urakan-jakso (tarkastusjoukko-CTE).
+          -- Aikarajat tulevat tallennetulta riviltä tp, jotta sormenjälki vastaa tallennettua jaksoa.
+          CROSS JOIN LATERAL tieturvallisuuspeiton_tarkastussormenjalki(
+              tp.urakka, tp.jakso_alku, tp.jakso_loppu) sormenjalki
           WHERE tp.urakka = u.id
             AND tp.jakso_alku = make_timestamp(hoitovuosi.vuosi, 10, 1, 0, 0, 0)
                                     + jakso.numero * INTERVAL '14 days'
             AND tp.laskentaversio = :laskentaversio
-            AND tp.tarkastusten_tiiviste IS DISTINCT FROM tt.tiiviste
+            AND (tp.tarkastuksia IS DISTINCT FROM sormenjalki.lukumaara
+                 OR tp.tarkastusten_aikasumma IS DISTINCT FROM sormenjalki.aikasumma)
       )
   )
 ORDER BY u.id, "jakso-alku";
@@ -143,7 +112,7 @@ pois_suljettu_verkko AS (
       AND ST_Intersects(tv.geometria, u.alue)
 ),
 -- Kanoninen tarkastusjoukko: tyyppi, lähde, poistettu-suodatus ja 24 h tarkastusikkuna.
--- Kaikki tarkastusjoukon käyttäjät (tarkastukset, uusin muutos ja tiiviste) lukevat tästä CTE:stä.
+-- Kaikki tarkastusjoukon käyttäjät (tarkastukset ja aikasumma) lukevat tästä CTE:stä.
 -- Jakson valmistumisen 24 h viive (hae-laskettavat-jaksot) on eri sääntö eikä kuulu tähän.
 tarkastusjoukko AS MATERIALIZED (
     SELECT
@@ -177,24 +146,12 @@ tarkastukset AS (
         t.alkuperainen_sijainti IS NULL AS alkuperainen_puuttuu
     FROM tarkastusjoukko t
 ),
-tarkastusten_uusin_muutos AS (
-    SELECT (EXTRACT(EPOCH FROM MAX(COALESCE(t.muokattu, t.luotu)))
-            * 1000000)::BIGINT AS tarkastusten_muutos
+-- Sama sormenjälki kuin tieturvallisuuspeiton_tarkastussormenjalki-funktiossa:
+-- lukumäärä on tarkastuksia-sarake ja aikasumma tallennetaan vanhentumistarkistusta varten.
+tarkastusten_aikasumma AS (
+    SELECT COALESCE(SUM((EXTRACT(EPOCH FROM COALESCE(t.muokattu, t.luotu))
+                         * 1000000)::BIGINT), 0) AS aikasumma
     FROM tarkastusjoukko t
-),
--- Sama tiivistemuoto kuin tieturvallisuuspeiton_tarkastustiiviste-funktiossa: rivikohtaiset
--- SHA-256-tiivisteet järjestettynä id:n mukaan, tyhjä joukko tiivistyy tyhjästä merkkijonosta.
-tarkastusjoukon_tiiviste AS (
-    SELECT encode(sha256(convert_to(COALESCE(
-        string_agg(r.tiiviste, '' ORDER BY r.id, r.tiiviste), ''), 'UTF8')), 'hex') AS tiiviste
-    FROM (
-        SELECT t.id, encode(sha256(convert_to(jsonb_build_array(
-            t.id, t.aika, t.luotu, t.muokattu, t.lahde,
-            encode(ST_AsEWKB(t.sijainti), 'hex'),
-            encode(ST_AsEWKB(t.alkuperainen_sijainti), 'hex')
-        )::TEXT, 'UTF8')), 'hex') AS tiiviste
-        FROM tarkastusjoukko t
-    ) r
 ),
 tarkastusreitit AS (
     SELECT
@@ -300,14 +257,12 @@ laskenta AS (
         ST_SetSRID(ST_SimplifyPreserveTopology(g.pois_suljettu_verkko, 1), 3067)
         END AS pois_suljettu_verkko_geometria,
         3067 AS geometrioiden_srid,
-        tm.tarkastusten_muutos,
-        tt.tiiviste AS tarkastusten_tiiviste,
+        tas.aikasumma AS tarkastusten_aikasumma,
         v.luotu AS verkko_luotu
     FROM urakka_verkko v
     CROSS JOIN pois_suljettu_verkko p
     CROSS JOIN puskurit r
-    CROSS JOIN tarkastusten_uusin_muutos tm
-    CROSS JOIN tarkastusjoukon_tiiviste tt
+    CROSS JOIN tarkastusten_aikasumma tas
     CROSS JOIN geometriat g
 )
 SELECT
@@ -330,8 +285,7 @@ SELECT
     kattamaton_verkko_geometria,
     pois_suljettu_verkko_geometria,
     geometrioiden_srid,
-    tarkastusten_muutos,
-    tarkastusten_tiiviste,
+    tarkastusten_aikasumma,
     verkko_luotu,
     CASE
     WHEN vaadittu_pituus = 0 THEN 'ei-vaadittua-verkkoa'
@@ -438,7 +392,7 @@ INSERT INTO tieturvallisuuden_tarkastuspeitto (
     tarkka_pois_suljettu_pituus, toleroitu_pois_suljettu_pituus,
     tarkastuksia, api_tarkastuksia, ui_tarkastuksia,
     puutteellisia_tarkastuksia, laskennan_tila,
-    laskentaversio, verkko_luotu, tarkastusten_muutos, tarkastusten_tiiviste, luoja, muokkaaja
+    laskentaversio, verkko_luotu, tarkastusten_aikasumma, luoja, muokkaaja
 )
 VALUES (
     :urakka_id, :jakso_alku, :jakso_loppu,
@@ -446,7 +400,7 @@ VALUES (
     :tarkka_pois_suljettu_pituus, :toleroitu_pois_suljettu_pituus,
     :tarkastuksia, :api_tarkastuksia, :ui_tarkastuksia,
     :puutteellisia_tarkastuksia, :laskennan_tila,
-    :laskentaversio, :verkko_luotu, :tarkastusten_muutos, :tarkastusten_tiiviste, :luoja, :luoja
+    :laskentaversio, :verkko_luotu, :tarkastusten_aikasumma, :luoja, :luoja
 )
 ON CONFLICT (urakka, jakso_alku, laskentaversio) DO UPDATE
 SET jakso_loppu = EXCLUDED.jakso_loppu,
@@ -461,7 +415,6 @@ SET jakso_loppu = EXCLUDED.jakso_loppu,
     puutteellisia_tarkastuksia = EXCLUDED.puutteellisia_tarkastuksia,
     laskennan_tila = EXCLUDED.laskennan_tila,
     verkko_luotu = EXCLUDED.verkko_luotu,
-    tarkastusten_muutos = EXCLUDED.tarkastusten_muutos,
-    tarkastusten_tiiviste = EXCLUDED.tarkastusten_tiiviste,
+    tarkastusten_aikasumma = EXCLUDED.tarkastusten_aikasumma,
     muokattu = CURRENT_TIMESTAMP,
     muokkaaja = EXCLUDED.muokkaaja;

@@ -234,10 +234,9 @@
         (u (str "UPDATE tarkastus SET muokattu = NOW() WHERE id = " (second idt)))
         (is (= 1 (tieturvallisuuspeitto/laske-laskettavat-jaksot db laskenta-aika yoajon-rajaus)))
         (jdbc/execute! yhteys ["UPDATE tarkastus SET sijainti = ST_GeomFromText('LINESTRING(0 0, 30 0)'), muokattu = CURRENT_TIMESTAMP WHERE id = ?" (first idt)]))
-      (is (true? (ffirst (q (str "SELECT (EXTRACT(EPOCH FROM t.muokattu) * 1000000)::bigint < p.tarkastusten_muutos
-                                  FROM tarkastus t JOIN tieturvallisuuden_tarkastuspeitto p ON p.urakka = t.urakka
-                                  WHERE t.id = " (first idt) " AND p.jakso_alku = '2023-10-01'
-                                  ORDER BY p.laskentaversio DESC LIMIT 1")))))
+      ;; Muutoksen muokattu-aika on vanhempi kuin toisen tarkastuksen, joten pelkkä uusin muokkausaika ei sitä löytäisi.
+      (is (true? (ffirst (q (str "SELECT (SELECT muokattu FROM tarkastus WHERE id = " (first idt) ")
+                                       < (SELECT muokattu FROM tarkastus WHERE id = " (second idt) ")")))))
       (is (= 1 (tieturvallisuuspeitto/laske-laskettavat-jaksot db laskenta-aika yoajon-rajaus)))
       (is (zero? (tieturvallisuuspeitto/laske-laskettavat-jaksot db laskenta-aika yoajon-rajaus)))
       (finally
@@ -341,7 +340,7 @@
                :api_tarkastuksia 0
                :ui_tarkastuksia 0
                :puutteellisia_tarkastuksia 0
-               :tarkastusten_tiiviste (apply str (repeat 64 "0"))
+               :tarkastusten_aikasumma 0M
                :laskennan_tila "ei-vaadittua-verkkoa"}]
     (with-redefs [q/hae-laskettavat-jaksot (fn [_db _parametrit] jaksot)
                   q/laske-urakan-jakso (fn [_db _parametrit] [tulos])
@@ -360,11 +359,11 @@
               :laskettavia-jaljella 1}
              @edistyminen)))))
 
-(deftest laskentatulos-validoi-tiivisteen-ennen-tallennusta
+(deftest laskentatulos-validoi-aikasumman-ennen-tallennusta
   (let [db (:db jarjestelma)
         jakso {:urakka-id 1 :jakso-alku #inst "2023-10-01T00:00:00.000-00:00"
                :jakso-loppu #inst "2023-10-15T00:00:00.000-00:00"}
-        tiiviste (apply str (repeat 64 "a"))
+        aikasumma 1696500000000000M
         tulos {:vaadittu_pituus 0 :tarkka_pituus 0 :toleroitu_pituus 0
                :tarkka_pois_suljettu_pituus 0 :toleroitu_pois_suljettu_pituus 0
                :tarkastuksia 0 :api_tarkastuksia 0 :ui_tarkastuksia 0
@@ -375,17 +374,17 @@
     (with-redefs [q/hae-laskettavat-jaksot (fn [& _] [jakso])
                   q/laske-urakan-jakso (fn [& _] [@palautettava])
                   q/tallenna-urakan-jakso! (fn [_ tiedot] (swap! tallennetut conj tiedot))]
-      (doseq [virheellinen [nil {:arvo tiiviste}]]
-        (reset! palautettava (assoc tulos :tarkastusten_tiiviste virheellinen))
+      (doseq [virheellinen [nil -1M "1"]]
+        (reset! palautettava (assoc tulos :tarkastusten_aikasumma virheellinen))
         (try
           (suorita)
-          (is false "Virheellistä tiivistettä ei saa tallentaa")
+          (is false "Virheellistä aikasummaa ei saa tallentaa")
           (catch clojure.lang.ExceptionInfo e
-            (is (= :tarkastusten_tiiviste (:kentta (ex-data (.getCause e)))))))
+            (is (= :tarkastusten_aikasumma (:kentta (ex-data (.getCause e)))))))
         (is (empty? @tallennetut)))
-      (reset! palautettava (assoc tulos :tarkastusten_tiiviste tiiviste))
+      (reset! palautettava (assoc tulos :tarkastusten_aikasumma aikasumma))
       (is (= 1 (suorita)))
-      (is (= tiiviste (:tarkastusten_tiiviste (first @tallennetut))))
+      (is (= aikasumma (:tarkastusten_aikasumma (first @tallennetut))))
       (is (= (:urakka-id jakso) (:urakka_id (first @tallennetut)))))))
 
 (deftest virhe-osoittaa-epaonnistuneen-urakka-jakson
@@ -596,9 +595,9 @@
     (try
       (q/tallenna-urakan-jakso! db tulos)
       (is (= [1] (laskentaversiot)))
-      ;; Virheellinen tiiviste rikkoo tarkistuksen: rivi ei saa jäädä kantaan eikä historiaan tule riviä.
+      ;; Virheellinen aikasumma rikkoo tarkistuksen: rivi ei saa jäädä kantaan eikä historiaan tule riviä.
       (is (thrown? Exception
-            (q/tallenna-urakan-jakso! db (assoc tulos :tarkastusten_tiiviste "virheellinen"))))
+            (q/tallenna-urakan-jakso! db (assoc tulos :tarkastusten_aikasumma -1M))))
       (is (= [1] (laskentaversiot)))
       (is (empty? (historia-tarkastusmaarat urakka-id "2023-10-01")))
       (finally
@@ -706,7 +705,7 @@
   (doseq [id tarkastus-idt]
     (u (str "DELETE FROM tarkastus WHERE id = " id))))
 
-(deftest poistettu-tarkastus-ei-muuta-tarkastusten-uusinta-muutosaikaa
+(deftest poistettu-tarkastus-ei-kuulu-tarkastusten-aikasummaan
   (let [db (:db jarjestelma)
         urakka-id (hae-raahen-maanteiden-hoitourakan-2023-2028-id)
         luoja (hae-kayttajan-id-kayttajanimella "Integraatio")
@@ -723,9 +722,9 @@
                                                  :jakso_alku jakso-alku
                                                  :jakso_loppu jakso-loppu
                                                  :karttageometriat false})))
-        muutos-kysely (fn [id]
-                        (ffirst (q (str "SELECT (EXTRACT(EPOCH FROM muokattu) * 1000000)::BIGINT
-                                         FROM tarkastus WHERE id = " id))))]
+        aikaleima-kysely (fn [id]
+                           (ffirst (q (str "SELECT (EXTRACT(EPOCH FROM muokattu) * 1000000)::BIGINT
+                                            FROM tarkastus WHERE id = " id))))]
     (try
       (u (str "INSERT INTO tarkastus
                  (id, urakka, aika, tyyppi, lahde, sijainti, poistettu,
@@ -740,13 +739,13 @@
                        ST_GeomFromText('LINESTRING(0 0, 20 0)'), TRUE, FALSE, FALSE, " luoja ",
                        '2023-10-03', '2023-10-20 10:00:00')"))
       (let [tulos (laske)]
-        ;; Poistettu tarkastus, jonka muokattu-aika on uudempi, ei saa siirtää uusinta muutosaikaa.
-        (is (= (muutos-kysely elossa-id) (:tarkastusten_muutos tulos)))
-        (is (not= (muutos-kysely poistettu-id) (:tarkastusten_muutos tulos))))
+        ;; Aikasummaan lasketaan vain aktiivinen tarkastus; poistettu tarkastus ei muuta sormenjälkeä.
+        (is (= 1 (:tarkastuksia tulos)))
+        (is (= (bigdec (aikaleima-kysely elossa-id)) (:tarkastusten_aikasumma tulos))))
       (finally
         (siivoa-testirivit! db urakka-id tarkastus-idt snapshot)))))
 
-(deftest tarkastusten-tiiviste-pysyy-funktion-tuloksena
+(deftest tarkastusten-sormenjalki-pysyy-funktion-tuloksena
   (let [db (:db jarjestelma)
         urakka-id (hae-raahen-maanteiden-hoitourakan-2023-2028-id)
         luoja (hae-kayttajan-id-kayttajanimella "Integraatio")
@@ -760,16 +759,21 @@
         elossa-id (varaa-tarkastus-id)
         poistettu-id (varaa-tarkastus-id)
         tarkastus-idt [elossa-id poistettu-id]
-        tiiviste-funktiolla (fn [alku loppu]
-                              (:tiiviste (first (jdbc/query db
-                                                  ["SELECT tieturvallisuuspeiton_tarkastustiiviste(?, ?, ?) AS tiiviste"
-                                                   urakka-id alku loppu]))))
-        laske-tiiviste (fn [alku loppu]
-                         (:tarkastusten_tiiviste
-                          (first (q/laske-urakan-jakso db {:urakka_id urakka-id
-                                                           :jakso_alku alku
-                                                           :jakso_loppu loppu
-                                                           :karttageometriat false}))))]
+        aikaleima-kysely (fn [id]
+                           (ffirst (q (str "SELECT (EXTRACT(EPOCH FROM muokattu) * 1000000)::BIGINT
+                                            FROM tarkastus WHERE id = " id))))
+        sormenjalki-funktiolla (fn [alku loppu]
+                                 (first (jdbc/query db
+                                          ["SELECT lukumaara, aikasumma
+                                            FROM tieturvallisuuspeiton_tarkastussormenjalki(?, ?, ?)"
+                                           urakka-id alku loppu])))
+        laske-sormenjalki (fn [alku loppu]
+                            (let [tulos (first (q/laske-urakan-jakso db {:urakka_id urakka-id
+                                                                         :jakso_alku alku
+                                                                         :jakso_loppu loppu
+                                                                         :karttageometriat false}))]
+                              {:lukumaara (:tarkastuksia tulos)
+                               :aikasumma (:tarkastusten_aikasumma tulos)}))]
     (try
       (u (str "INSERT INTO tarkastus
                  (id, urakka, aika, tyyppi, lahde, sijainti, poistettu,
@@ -783,15 +787,17 @@
                VALUES (" poistettu-id ", " urakka-id ", TIMESTAMP '" poistettu-aika "', 'tieturvallisuus', 'harja-ui',
                        ST_GeomFromText('LINESTRING(0 0, 20 0)'), TRUE, FALSE, FALSE, " luoja ",
                        '2023-10-03', '2023-10-20 10:00:00')"))
-      ;; Tiiviste on sama kuin funktion tulos sekä täytetyllä että tyhjällä jaksolla.
-      (is (= (tiiviste-funktiolla jakso-alku jakso-loppu) (laske-tiiviste jakso-alku jakso-loppu)))
-      (is (= (tiiviste-funktiolla tyhja-jakso-alku tyhja-jakso-loppu)
-             (laske-tiiviste tyhja-jakso-alku tyhja-jakso-loppu)))
-      (is (re-matches #"[0-9a-f]{64}" (laske-tiiviste jakso-alku jakso-loppu)))
+      ;; Sormenjälki on sama kuin funktion tulos sekä täytetyllä että tyhjällä jaksolla.
+      (is (= (sormenjalki-funktiolla jakso-alku jakso-loppu) (laske-sormenjalki jakso-alku jakso-loppu)))
+      (is (= {:lukumaara 1 :aikasumma (bigdec (aikaleima-kysely elossa-id))}
+             (laske-sormenjalki jakso-alku jakso-loppu)))
+      (is (= (sormenjalki-funktiolla tyhja-jakso-alku tyhja-jakso-loppu)
+             (laske-sormenjalki tyhja-jakso-alku tyhja-jakso-loppu)))
+      (is (= {:lukumaara 0 :aikasumma 0M} (laske-sormenjalki tyhja-jakso-alku tyhja-jakso-loppu)))
       (finally
         (siivoa-testirivit! db urakka-id tarkastus-idt snapshot)))))
 
-(deftest hae-laskettavat-jaksot-tiiviste-vastaa-laske-urakan-jaksoa
+(deftest hae-laskettavat-jaksot-sormenjalki-vastaa-laske-urakan-jaksoa
   (let [db (:db jarjestelma)
         urakka-id (hae-raahen-maanteiden-hoitourakan-2023-2028-id)
         luoja (hae-kayttajan-id-kayttajanimella "Integraatio")
@@ -823,21 +829,21 @@
                                    :hoitokauden_alkuvuosi nil
                                    :peittolaskennan_alkuvuosi peitto-domain/+peittolaskennan-alkuvuosi+
                                    :peittolaskennan_kayttoonottopaiva peitto-domain/+peittolaskennan-kayttoonottopaiva+}))))
-        tallenna-tiiviste! (fn []
-                             (let [tulos (first (q/laske-urakan-jakso
-                                                  db {:urakka_id urakka-id
-                                                      :jakso_alku jakso-alku
-                                                      :jakso_loppu jakso-loppu
-                                                      :karttageometriat false}))]
-                               ;; Tallennus osuu ON CONFLICT -haaraan, jos rivi on jo olemassa.
-                               ;; Snapshot palauttaa sen siivouksessa.
-                               (q/tallenna-urakan-jakso!
-                                 db (merge tulos
-                                      {:laskentaversio laskentaversio
-                                       :jakso_alku jakso-alku
-                                       :jakso_loppu jakso-loppu
-                                       :urakka_id urakka-id
-                                       :luoja luoja}))))]
+        tallenna-sormenjalki! (fn []
+                                (let [tulos (first (q/laske-urakan-jakso
+                                                     db {:urakka_id urakka-id
+                                                         :jakso_alku jakso-alku
+                                                         :jakso_loppu jakso-loppu
+                                                         :karttageometriat false}))]
+                                  ;; Tallennus osuu ON CONFLICT -haaraan, jos rivi on jo olemassa.
+                                  ;; Snapshot palauttaa sen siivouksessa.
+                                  (q/tallenna-urakan-jakso!
+                                    db (merge tulos
+                                         {:laskentaversio laskentaversio
+                                          :jakso_alku jakso-alku
+                                          :jakso_loppu jakso-loppu
+                                          :urakka_id urakka-id
+                                          :luoja luoja}))))]
     (try
       (u (str "INSERT INTO tarkastus
                  (id, urakka, aika, tyyppi, lahde, sijainti, alkuperainen_sijainti,
@@ -852,8 +858,8 @@
                VALUES (" ui-id ", " urakka-id ", TIMESTAMP '" ui-aika "', 'tieturvallisuus', 'harja-ui',
                        ST_GeomFromText('LINESTRING(0 0, 20 0)'), NULL,
                        TRUE, FALSE, FALSE, " luoja ", '2023-10-03')"))
-      (tallenna-tiiviste!)
-      ;; Tallennettu tiiviste vastaa nykyistä tarkastusjoukkoa, joten jaksoa ei lasketa uudelleen.
+      (tallenna-sormenjalki!)
+      ;; Tallennettu sormenjälki vastaa nykyistä tarkastusjoukkoa, joten jaksoa ei lasketa uudelleen.
       (is (not (contains? (laskettavat) jakso-alku)))
       ;; Uusi aktiivinen harja-ui-tarkastus muuttaa tarkastusjoukkoa, joten jakso palautuu laskettavaksi.
       (swap! tarkastus-idt conj lisa-id)
@@ -862,6 +868,16 @@
                   laadunalitus, nayta_urakoitsijalle, luoja, luotu)
                VALUES (" lisa-id ", " urakka-id ", TIMESTAMP '" lisa-aika "', 'tieturvallisuus', 'harja-ui',
                        ST_GeomFromText('LINESTRING(0 0, 30 0)'), FALSE, FALSE, FALSE, " luoja ", '2023-10-06')"))
+      (is (contains? (laskettavat) jakso-alku))
+      (tallenna-sormenjalki!)
+      (is (not (contains? (laskettavat) jakso-alku)))
+      ;; Muokkaus ilman lukumäärän muutosta havaitaan, vaikka uusi muokattu-aika olisi
+      ;; vanhempi kuin jakson uusin aikaleima (pitkän transaktion NOW() voi olla vanha).
+      (u (str "UPDATE tarkastus SET muokattu = '2023-10-09' WHERE id = " api-id))
+      (is (contains? (laskettavat) jakso-alku))
+      (tallenna-sormenjalki!)
+      (is (not (contains? (laskettavat) jakso-alku)))
+      (u (str "UPDATE tarkastus SET muokattu = '2023-10-08' WHERE id = " api-id))
       (is (contains? (laskettavat) jakso-alku))
       (finally
         (siivoa-testirivit! db urakka-id @tarkastus-idt snapshot)))))

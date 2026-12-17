@@ -216,7 +216,7 @@
 
 (defn hae-tieturvallisuuspeiton-ajotiedot
   "Laskettavien jaksojen määrä sisältyy vastaukseen vain, kun `:laskettavat?` on tosi,
-   koska sen laskenta tarkistaa kaikkien tallennettujen jaksojen tarkastustiivisteet."
+   koska sen laskenta tarkistaa kaikkien tallennettujen jaksojen tarkastusten sormenjäljet."
   [db kayttaja tiedot]
   (oikeudet/vaadi-kirjoitusoikeus oikeudet/hallinta-toteumatyokalu kayttaja)
   (when-not (s/valid? ::ajotietojen-kysely tiedot)

@@ -78,7 +78,7 @@
 (s/def ::ui_tarkastuksia nat-int?)
 (s/def ::puutteellisia_tarkastuksia nat-int?)
 (s/def ::laskennan_tila ::laskennan-tila)
-(s/def ::tarkastusten_muutos (s/nilable int?))
+(s/def ::tarkastusten_aikasumma (s/and number? (complement neg?)))
 (s/def ::verkko_luotu (s/nilable inst?))
 (s/def ::geometrioiden_srid ::srid)
 (s/def ::peittokartta-laskenta
@@ -89,7 +89,7 @@
                    ::puutteellisia_tarkastuksia ::laskennan_tila
                    ::tarkastusreitit_pituus ::kattamaton_verkko_pituus
                    ::pois_suljettu_verkko_pituus ::geometrioiden_srid
-                   ::tarkastusten_muutos ::verkko_luotu]))
+                   ::tarkastusten_aikasumma ::verkko_luotu]))
 (s/def ::erittelyrivi
   (s/keys :req-un [::urakka-id ::evk-id ::urakka-nimi ::evk-nimi
                    ::jakso-alku ::jakso-loppu ::vaadittu-pituus
