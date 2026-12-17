@@ -1,0 +1,1400 @@
+openapi: 3.1.0
+info:
+  title: Harja API
+  version: 1.0.69
+  description: |
+    Harjan API dokumentaatio
+tags:
+  - name: Ilmoitukset
+    description: Tieliikenneilmoitusten haku ja käsittely.
+  - name: Tieluvat
+    description: Tielupien haku ja kirjaus.
+  - name: Seuranta
+    description: Reaaliaikaisten tapahtumien kirjaus.
+  - name: Urakat
+    description: Urakoiden tietojen haku ja hallinta.
+  - name: Päivystäjätiedot
+    description: Päivystäjien tietojen haku ja hallinta.
+  - name: Urakat/toteumat
+    description: Urakoiden toteumien haku ja kirjaus.
+  - name: Urakat/ylläpitokohteet
+    description: Urakoiden ylläpitokohteiden haku ja hallinta.
+  - name: Urakat/tarkastukset
+    description: Urakoiden tarkastusten haku ja kirjaus.
+  - name: Taitorakennerekisteri
+    description: Taitorakennerekisterin käyttämät endpointit.
+paths:
+  /urakat/{id}/ilmoitukset:
+    get:
+      tags: [Ilmoitukset]
+      summary: Hae urakan ilmoituksia
+      description: Palauttaa urakan ilmoituksia. Kutsu voi odottaa uusia ilmoituksia.
+      parameters:
+        - $ref: '#/components/parameters/UrakkaId'
+        - $ref: '#/components/parameters/MuuttunutJalkeen'
+        - $ref: '#/components/parameters/OdotaUusia'
+        - $ref: '#/components/parameters/SuljeVastauksenJalkeen'
+      responses:
+        '200':
+          $ref: '#/components/responses/Ilmoitukset'
+        '400':
+          $ref: '#/components/responses/VirheellinenPyynto'
+  /ilmoitukset/{ytunnus}/{alkuaika}:
+    get:
+      tags: [Ilmoitukset]
+      summary: Hae organisaation ilmoitukset alkaen aikaleimasta
+      parameters:
+        - $ref: '#/components/parameters/Ytunnus'
+        - $ref: '#/components/parameters/Alkuaika'
+      responses:
+        '200':
+          $ref: '#/components/responses/Ilmoitukset'
+        '400':
+          $ref: '#/components/responses/VirheellinenPyynto'
+  /ilmoitukset/{ytunnus}/{alkuaika}/{loppuaika}:
+    get:
+      tags: [Ilmoitukset]
+      summary: Hae organisaation ilmoitukset aikaväliltä
+      parameters:
+        - $ref: '#/components/parameters/Ytunnus'
+        - $ref: '#/components/parameters/Alkuaika'
+        - $ref: '#/components/parameters/Loppuaika'
+      responses:
+        '200':
+          $ref: '#/components/responses/Ilmoitukset'
+        '400':
+          $ref: '#/components/responses/VirheellinenPyynto'
+        '500':
+          $ref: '#/components/responses/Palvelinvirhe'
+  /urakat/{id}/ilmoitukset/haku/{alkuaika}:
+    get:
+      tags: [Ilmoitukset]
+      summary: Hae urakan ilmoitukset alkaen aikaleimasta
+      parameters:
+        - $ref: '#/components/parameters/UrakkaId'
+        - $ref: '#/components/parameters/Alkuaika'
+      responses:
+        '200':
+          $ref: '#/components/responses/Ilmoitukset'
+        '400':
+          $ref: '#/components/responses/VirheellinenPyynto'
+  /urakat/{id}/ilmoitukset/haku/{alkuaika}/{loppuaika}:
+    get:
+      tags: [Ilmoitukset]
+      summary: Hae urakan ilmoitukset aikaväliltä
+      parameters:
+        - $ref: '#/components/parameters/UrakkaId'
+        - $ref: '#/components/parameters/Alkuaika'
+        - $ref: '#/components/parameters/Loppuaika'
+      responses:
+        '200':
+          $ref: '#/components/responses/Ilmoitukset'
+        '400':
+          $ref: '#/components/responses/VirheellinenPyynto'
+  /ilmoitukset/{id}:
+    put:
+      tags: [Ilmoitukset]
+      summary: Kirjaa ilmoitustoimenpide
+      parameters:
+        - $ref: '#/components/parameters/IlmoitusId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: './schemas/ilmoitustoimenpiteen-kirjaaminen-request.schema.json'
+      responses:
+        '200':
+          $ref: '#/components/responses/KirjausVastaus'
+        '400':
+          $ref: '#/components/responses/VirheellinenPyynto'
+        '500':
+          $ref: '#/components/responses/Palvelinvirhe'
+  /urakat/{id}/laatupoikkeama:
+    post:
+      tags: [Urakat]
+      summary: Kirjaa laatupoikkeama urakalle
+      description: Kirjaa laadunalituksen urakalle sijainti-, kuvaus-, kommentti- ja liitetietoineen.
+      parameters:
+        - $ref: '#/components/parameters/UrakkaId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: './schemas/laatupoikkeaman-kirjaus-request.schema.json'
+      responses:
+        '200':
+          $ref: '#/components/responses/KirjausVastaus'
+        '400':
+          $ref: '#/components/responses/VirheellinenPyynto'
+        '500':
+          $ref: '#/components/responses/Palvelinvirhe'
+  /urakat/{id}/liite:
+    post:
+      tags: [Urakat]
+      summary: Vastaanota liite urakalle
+      description: Liittää tiedoston urakan raportoitavaan tietokokonaisuuteen.
+      parameters:
+        - $ref: '#/components/parameters/UrakkaId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: './schemas/liitteen-lahetys-request.schema.json'
+      responses:
+        '200':
+          $ref: '#/components/responses/KirjausVastaus'
+        '400':
+          $ref: '#/components/responses/VirheellinenPyynto'
+        '500':
+          $ref: '#/components/responses/Palvelinvirhe'
+    delete:
+      tags: [Urakat]
+      summary: Poista liite urakalta
+      description: Merkitsee urakan liitteen poistetuksi ulkoisen tunnisteen perusteella.
+      parameters:
+        - $ref: '#/components/parameters/UrakkaId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: './schemas/liitteen-poisto-request.schema.json'
+      responses:
+        '200':
+          $ref: '#/components/responses/KirjausVastaus'
+        '400':
+          $ref: '#/components/responses/VirheellinenPyynto'
+        '500':
+          $ref: '#/components/responses/Palvelinvirhe'
+  /urakat/{id}/talvihoitoreitti:
+    post:
+      tags: [Urakat]
+      summary: Lisää talvihoitoreitti urakalle
+      description: Lisää urakalle talvihoitoreitin, sen kalustotiedot ja tieosoitteet.
+      parameters:
+        - $ref: '#/components/parameters/UrakkaId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: './schemas/talvihoitoreitin-kirjaus-request.schema.json'
+      responses:
+        '200':
+          $ref: '#/components/responses/KirjausVastaus'
+        '400':
+          $ref: '#/components/responses/VirheellinenPyynto'
+        '500':
+          $ref: '#/components/responses/Palvelinvirhe'
+    put:
+      tags: [Urakat]
+      summary: Päivitä talvihoitoreitti
+      description: Päivittää urakan talvihoitoreitin ulkoisen tunnisteen perusteella.
+      parameters:
+        - $ref: '#/components/parameters/UrakkaId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: './schemas/talvihoitoreitin-paivitys-request.schema.json'
+      responses:
+        '200':
+          $ref: '#/components/responses/KirjausVastaus'
+        '400':
+          $ref: '#/components/responses/VirheellinenPyynto'
+        '500':
+          $ref: '#/components/responses/Palvelinvirhe'
+    delete:
+      tags: [Urakat]
+      summary: Poista talvihoitoreittejä
+      description: Poistaa talvihoitoreitit ulkoisten tunnisteiden perusteella.
+      parameters:
+        - $ref: '#/components/parameters/UrakkaId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: './schemas/talvihoitoreitin-poisto-request.schema.json'
+      responses:
+        '200':
+          $ref: '#/components/responses/KirjausVastaus'
+        '400':
+          $ref: '#/components/responses/VirheellinenPyynto'
+        '500':
+          $ref: '#/components/responses/Palvelinvirhe'
+  /seuranta/tyokone:
+    post:
+      tags: [Seuranta]
+      summary: Kirjaa työkoneen seurantatietoja
+      description: Kirjaa työkoneen pistegeometrialla ilmoitetut seurantahavainnot.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: './schemas/tyokoneenseurannan-kirjaus-request.schema.json'
+      responses:
+        '200':
+          $ref: '#/components/responses/KirjausVastaus'
+        '400':
+          $ref: '#/components/responses/VirheellinenPyynto'
+        '500':
+          $ref: '#/components/responses/Palvelinvirhe'
+  /seuranta/tyokone/reitti:
+    post:
+      tags: [Seuranta]
+      summary: Kirjaa työkoneen seurantatietoja viivageometrialla
+      description: Kirjaa työkoneen viivageometrialla ilmoitetut seurantahavainnot.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: './schemas/tyokoneenseurannan-kirjaus-viivageometrialla-request.schema.json'
+      responses:
+        '200':
+          $ref: '#/components/responses/KirjausVastaus'
+        '400':
+          $ref: '#/components/responses/VirheellinenPyynto'
+        '500':
+          $ref: '#/components/responses/Palvelinvirhe'
+  /tieluvat:
+    post:
+      tags: [Tieluvat]
+      summary: Kirjaa tielupa
+      description: Kirjaa uuden tieluvan ja sen sijaintitiedot Harjaan.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: './schemas/tieluvan-kirjaus-request.schema.json'
+      responses:
+        '200':
+          $ref: '#/components/responses/KirjausVastaus'
+        '400':
+          $ref: '#/components/responses/VirheellinenPyynto'
+        '500':
+          $ref: '#/components/responses/Palvelinvirhe'
+  /urakat/{id}/paikkaus:
+    post:
+      tags: [Urakat]
+      summary: Kirjaa paikkaus urakalle
+      description: Kirjaa uuden paikkauskohteen ja siihen liittyvän paikkauksen tai päivittää aiemmin kirjatun paikkauksen.
+      parameters:
+        - $ref: '#/components/parameters/UrakkaId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: './schemas/paikkausten-kirjaus-request.schema.json'
+      responses:
+        '200':
+          $ref: '#/components/responses/KirjausVastaus'
+        '400':
+          $ref: '#/components/responses/VirheellinenPyynto'
+        '500':
+          $ref: '#/components/responses/Palvelinvirhe'
+    delete:
+      tags: [Urakat]
+      summary: Poista paikkaustietoja urakalta
+      description: Poistaa paikkauskohteita, paikkauksia ja paikkauskustannuksia annettujen tunnisteiden perusteella.
+      parameters:
+        - $ref: '#/components/parameters/UrakkaId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: './schemas/paikkausten-poisto-request.schema.json'
+      responses:
+        '200':
+          $ref: '#/components/responses/KirjausVastaus'
+        '400':
+          $ref: '#/components/responses/VirheellinenPyynto'
+        '500':
+          $ref: '#/components/responses/Palvelinvirhe'
+  /urakat/{id}/reikapaikkaus:
+    post:
+      tags: [Urakat]
+      summary: Kirjaa reikäpaikkaus urakalle
+      description: Kirjaa uuden reikäpaikkauksen.
+      parameters:
+        - $ref: '#/components/parameters/UrakkaId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: './schemas/reikapaikkausten-kirjaus-request.schema.json'
+      responses:
+        '200':
+          $ref: '#/components/responses/KirjausVastaus'
+        '400':
+          $ref: '#/components/responses/VirheellinenPyynto'
+        '500':
+          $ref: '#/components/responses/Palvelinvirhe'
+    put:
+      tags: [Urakat]
+      summary: Päivitä reikäpaikkaus urakalla
+      description: Päivittää aiemmin lähetetyn reikäpaikkauksen.
+      parameters:
+        - $ref: '#/components/parameters/UrakkaId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: './schemas/reikapaikkausten-paivitys-request.schema.json'
+      responses:
+        '200':
+          $ref: '#/components/responses/KirjausVastaus'
+        '400':
+          $ref: '#/components/responses/VirheellinenPyynto'
+        '500':
+          $ref: '#/components/responses/Palvelinvirhe'
+    delete:
+      tags: [Urakat]
+      summary: Poista reikäpaikkauksia urakalta
+      description: Poistaa reikäpaikkauksia annettujen tunnisteiden perusteella.
+      parameters:
+        - $ref: '#/components/parameters/UrakkaId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: './schemas/reikapaikkausten-poisto-request.schema.json'
+      responses:
+        '200':
+          $ref: '#/components/responses/KirjausVastaus'
+        '400':
+          $ref: '#/components/responses/VirheellinenPyynto'
+        '500':
+          $ref: '#/components/responses/Palvelinvirhe'
+  /urakat/{id}/paikkaus/kustannus:
+    post:
+      tags: [Urakat]
+      summary: Kirjaa paikkauskustannus urakalle
+      description: Kirjaa uuden paikkauskustannuksen tai päivittää aiemmin kirjatun kustannuksen.
+      parameters:
+        - $ref: '#/components/parameters/UrakkaId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: './schemas/paikkauskustannusten-kirjaus-request.schema.json'
+      responses:
+        '200':
+          $ref: '#/components/responses/KirjausVastaus'
+        '400':
+          $ref: '#/components/responses/VirheellinenPyynto'
+        '500':
+          $ref: '#/components/responses/Palvelinvirhe'
+  /urakat/{id}/toteumat/piste:
+    post:
+      tags: [Urakat/toteumat]
+      summary: Kirjaa pistetoteumia urakalle
+      description: Kirjaa yhden tai useamman pistetoteuman urakalle.
+      parameters:
+        - $ref: '#/components/parameters/UrakkaId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: './schemas/pistetoteuman-kirjaus-request.schema.json'
+      responses:
+        '200':
+          $ref: '#/components/responses/KirjausVastaus'
+        '400':
+          $ref: '#/components/responses/VirheellinenPyynto'
+        '500':
+          $ref: '#/components/responses/Palvelinvirhe'
+    delete:
+      tags: [Urakat/toteumat]
+      summary: Poista pistetoteumia urakalta
+      description: Poistaa pistetoteumat niiden ulkoisten tunnisteiden perusteella.
+      parameters:
+        - $ref: '#/components/parameters/UrakkaId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: './schemas/pistetoteuman-poisto-request.schema.json'
+      responses:
+        '200':
+          $ref: '#/components/responses/KirjausVastaus'
+        '400':
+          $ref: '#/components/responses/VirheellinenPyynto'
+        '500':
+          $ref: '#/components/responses/Palvelinvirhe'
+  /urakat/{id}/toteumat/reitti:
+    post:
+      tags: [Urakat/toteumat]
+      summary: Kirjaa reittitoteumia urakalle
+      description: Kirjaa yhden tai useamman reittitoteuman ja niiden reittipisteet urakalle.
+      parameters:
+        - $ref: '#/components/parameters/UrakkaId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: './schemas/reittitoteuman-kirjaus-request.schema.json'
+      responses:
+        '200':
+          $ref: '#/components/responses/KirjausVastaus'
+        '400':
+          $ref: '#/components/responses/VirheellinenPyynto'
+        '500':
+          $ref: '#/components/responses/Palvelinvirhe'
+    delete:
+      tags: [Urakat/toteumat]
+      summary: Poista reittitoteumia urakalta
+      description: Poistaa reittitoteumat niiden ulkoisten tunnisteiden perusteella.
+      parameters:
+        - $ref: '#/components/parameters/UrakkaId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: './schemas/pistetoteuman-poisto-request.schema.json'
+      responses:
+        '200':
+          $ref: '#/components/responses/KirjausVastaus'
+        '400':
+          $ref: '#/components/responses/VirheellinenPyynto'
+        '500':
+          $ref: '#/components/responses/Palvelinvirhe'
+  /urakat/{id}/toteumat/tiemerkinta:
+    post:
+      tags: [Urakat/toteumat]
+      summary: Kirjaa tiemerkintätoteumia urakalle
+      description: Kirjaa yhden tai useamman tiemerkintätoteuman urakalle.
+      parameters:
+        - $ref: '#/components/parameters/UrakkaId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: './schemas/urakan-tiemerkintatoteuman-kirjaus-request.schema.json'
+      responses:
+        '200':
+          $ref: '#/components/responses/KirjausVastaus'
+        '400':
+          $ref: '#/components/responses/VirheellinenPyynto'
+        '500':
+          $ref: '#/components/responses/Palvelinvirhe'
+    delete:
+      tags: [Urakat/toteumat]
+      summary: Poista tiemerkintätoteumia urakalta
+      description: Poistaa tiemerkintätoteumat niiden ulkoisten tunnisteiden perusteella.
+      parameters:
+        - $ref: '#/components/parameters/UrakkaId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: './schemas/pistetoteuman-poisto-request.schema.json'
+      responses:
+        '200':
+          $ref: '#/components/responses/KirjausVastaus'
+        '400':
+          $ref: '#/components/responses/VirheellinenPyynto'
+        '500':
+          $ref: '#/components/responses/Palvelinvirhe'
+  /urakat/{id}/yllapitokohteet:
+    get:
+      tags: [Urakat/ylläpitokohteet]
+      summary: Hae urakan ylläpitokohteet
+      description: Palauttaa urakan ylläpitokohteet.
+      parameters:
+        - $ref: '#/components/parameters/UrakkaId'
+        - name: geometriat
+          in: query
+          required: false
+          description: Palautetaanko kohteiden geometriat.
+          schema:
+            type: boolean
+      responses:
+        '200':
+          $ref: '#/components/responses/UrakanYllapitokohteet'
+        '400':
+          $ref: '#/components/responses/VirheellinenPyynto'
+        '500':
+          $ref: '#/components/responses/Palvelinvirhe'
+  /urakat/{id}/yllapitokohteet/{kohde-id}/aikataulu-paallystys:
+    post:
+      tags: [Urakat/ylläpitokohteet]
+      summary: Kirjaa ylläpitokohteen päällystysaikataulu
+      description: Kirjaa ylläpitokohteen päällystysaikataulun.
+      parameters:
+        - $ref: '#/components/parameters/UrakkaId'
+        - $ref: '#/components/parameters/YllapitokohdeId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: './schemas/paallystyksen-aikataulun-kirjaus-request.schema.json'
+      responses:
+        '200':
+          $ref: '#/components/responses/KirjausVastaus'
+        '400':
+          $ref: '#/components/responses/VirheellinenPyynto'
+        '500':
+          $ref: '#/components/responses/Palvelinvirhe'
+  /urakat/{id}/yllapitokohteet/{kohde-id}/aikataulu-tiemerkinta:
+    post:
+      tags: [Urakat/ylläpitokohteet]
+      summary: Kirjaa ylläpitokohteen tiemerkintäaikataulu
+      description: Kirjaa ylläpitokohteen tiemerkintäaikataulun.
+      parameters:
+        - $ref: '#/components/parameters/UrakkaId'
+        - $ref: '#/components/parameters/YllapitokohdeId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: './schemas/tiemerkinnan-aikataulun-kirjaus-request.schema.json'
+      responses:
+        '200':
+          $ref: '#/components/responses/KirjausVastaus'
+        '400':
+          $ref: '#/components/responses/VirheellinenPyynto'
+        '500':
+          $ref: '#/components/responses/Palvelinvirhe'
+  /urakat/{id}/yllapitokohteet/{kohde-id}/tietyomaa:
+    post:
+      tags: [Urakat/ylläpitokohteet]
+      summary: Kirjaa ylläpitokohteen tietyömaa
+      description: Kirjaa tai päivittää ylläpitokohteen tietyömaan.
+      parameters:
+        - $ref: '#/components/parameters/UrakkaId'
+        - $ref: '#/components/parameters/YllapitokohdeId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: './schemas/tietyomaan-kirjaus-request.schema.json'
+      responses:
+        '200':
+          $ref: '#/components/responses/KirjausVastaus'
+        '400':
+          $ref: '#/components/responses/VirheellinenPyynto'
+        '500':
+          $ref: '#/components/responses/Palvelinvirhe'
+    delete:
+      tags: [Urakat/ylläpitokohteet]
+      summary: Poista ylläpitokohteen tietyömaa
+      description: Poistaa ylläpitokohteen tietyömaan.
+      parameters:
+        - $ref: '#/components/parameters/UrakkaId'
+        - $ref: '#/components/parameters/YllapitokohdeId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: './schemas/tietyomaan-poisto-request.schema.json'
+      responses:
+        '200':
+          $ref: '#/components/responses/KirjausVastaus'
+        '400':
+          $ref: '#/components/responses/VirheellinenPyynto'
+        '500':
+          $ref: '#/components/responses/Palvelinvirhe'
+  /urakat/{id}/yllapitokohteet/{kohde-id}/maaramuutokset:
+    post:
+      tags: [Urakat/ylläpitokohteet]
+      summary: Kirjaa ylläpitokohteen määrämuutokset
+      description: Kirjaa ylläpitokohteen määrämuutokset.
+      parameters:
+        - $ref: '#/components/parameters/UrakkaId'
+        - $ref: '#/components/parameters/YllapitokohdeId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: './schemas/urakan-yllapitokohteen-maaramuutosten-kirjaus-request.schema.json'
+      responses:
+        '200':
+          $ref: '#/components/responses/KirjausVastaus'
+        '400':
+          $ref: '#/components/responses/VirheellinenPyynto'
+        '500':
+          $ref: '#/components/responses/Palvelinvirhe'
+  /urakat/{id}/yllapitokohteet/{kohde-id}/tarkastus:
+    post:
+      tags: [Urakat/ylläpitokohteet]
+      summary: Kirjaa ylläpitokohteen tarkastuksia
+      description: Kirjaa ylläpitokohteen tarkastuksia.
+      parameters:
+        - $ref: '#/components/parameters/UrakkaId'
+        - $ref: '#/components/parameters/YllapitokohdeId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: './schemas/yllapitokohteen-tarkastuksen-kirjaus-request.schema.json'
+      responses:
+        '200':
+          $ref: '#/components/responses/KirjausVastaus'
+        '400':
+          $ref: '#/components/responses/VirheellinenPyynto'
+        '500':
+          $ref: '#/components/responses/Palvelinvirhe'
+    delete:
+      tags: [Urakat/ylläpitokohteet]
+      summary: Poista ylläpitokohteen tarkastuksia
+      description: Poistaa ylläpitokohteen tarkastuksia niiden ulkoisten tunnisteiden perusteella.
+      parameters:
+        - $ref: '#/components/parameters/UrakkaId'
+        - $ref: '#/components/parameters/YllapitokohdeId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: './schemas/tarkastuksen-poisto-request.schema.json'
+      responses:
+        '200':
+          $ref: '#/components/responses/KirjausVastaus'
+        '400':
+          $ref: '#/components/responses/VirheellinenPyynto'
+        '500':
+          $ref: '#/components/responses/Palvelinvirhe'
+  /urakat/{id}/yllapitokohteet/{kohde-id}/tiemerkintatoteuma:
+    post:
+      tags: [Urakat/ylläpitokohteet]
+      summary: Kirjaa ylläpitokohteen tiemerkintätoteumia
+      description: Kirjaa yhden tai useamman ylläpitokohteelle kohdistetun tiemerkintätoteuman.
+      parameters:
+        - $ref: '#/components/parameters/UrakkaId'
+        - $ref: '#/components/parameters/YllapitokohdeId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: './schemas/urakan-yllapitokohteen-tiemerkintatoteuman-kirjaus-request.schema.json'
+      responses:
+        '200':
+          $ref: '#/components/responses/KirjausVastaus'
+        '400':
+          $ref: '#/components/responses/VirheellinenPyynto'
+        '500':
+          $ref: '#/components/responses/Palvelinvirhe'
+    delete:
+      tags: [Urakat/ylläpitokohteet]
+      summary: Poista ylläpitokohteen tiemerkintätoteumia
+      description: Poistaa ylläpitokohteen tiemerkintätoteumat niiden ulkoisten tunnisteiden perusteella.
+      parameters:
+        - $ref: '#/components/parameters/UrakkaId'
+        - $ref: '#/components/parameters/YllapitokohdeId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: './schemas/pistetoteuman-poisto-request.schema.json'
+      responses:
+        '200':
+          $ref: '#/components/responses/KirjausVastaus'
+        '400':
+          $ref: '#/components/responses/VirheellinenPyynto'
+        '500':
+          $ref: '#/components/responses/Palvelinvirhe'
+  /urakat/{id}/tarkastus/siltatarkastus:
+    post:
+      tags: [Urakat/tarkastukset]
+      summary: Kirjaa siltatarkastuksen
+      description: Kirjaa urakan siltatarkastuksen.
+      parameters:
+        - $ref: '#/components/parameters/UrakkaId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: './schemas/siltatarkastuksen-kirjaus-request.schema.json'
+      responses:
+        '200':
+          $ref: '#/components/responses/KirjausVastaus'
+        '400':
+          $ref: '#/components/responses/VirheellinenPyynto'
+        '500':
+          $ref: '#/components/responses/Palvelinvirhe'
+    delete:
+      tags: [Urakat/tarkastukset]
+      summary: Poista siltatarkastuksia
+      description: Poistaa siltatarkastuksia niiden ulkoisten tunnisteiden perusteella.
+      parameters:
+        - $ref: '#/components/parameters/UrakkaId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: './schemas/tarkastuksen-poisto-request.schema.json'
+      responses:
+        '200':
+          $ref: '#/components/responses/KirjausVastaus'
+        '400':
+          $ref: '#/components/responses/VirheellinenPyynto'
+        '500':
+          $ref: '#/components/responses/Palvelinvirhe'
+  /urakat/{id}/tarkastus/tiestotarkastus:
+    post:
+      tags: [Urakat/tarkastukset]
+      summary: Kirjaa tiestötarkastuksia
+      description: Kirjaa urakan tiestötarkastuksia.
+      parameters:
+        - $ref: '#/components/parameters/UrakkaId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: './schemas/tiestotarkastuksen-kirjaus-request.schema.json'
+      responses:
+        '200':
+          $ref: '#/components/responses/KirjausVastaus'
+        '400':
+          $ref: '#/components/responses/VirheellinenPyynto'
+        '500':
+          $ref: '#/components/responses/Palvelinvirhe'
+    delete:
+      tags: [Urakat/tarkastukset]
+      summary: Poista tiestötarkastuksia
+      description: Poistaa tiestötarkastuksia niiden ulkoisten tunnisteiden perusteella.
+      parameters:
+        - $ref: '#/components/parameters/UrakkaId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: './schemas/tarkastuksen-poisto-request.schema.json'
+      responses:
+        '200':
+          $ref: '#/components/responses/KirjausVastaus'
+        '400':
+          $ref: '#/components/responses/VirheellinenPyynto'
+        '500':
+          $ref: '#/components/responses/Palvelinvirhe'
+  /urakat/{id}/tarkastus/talvihoitotarkastus:
+    post:
+      tags: [Urakat/tarkastukset]
+      summary: Kirjaa talvihoitotarkastuksia
+      description: Kirjaa urakan talvihoitotarkastuksia.
+      parameters:
+        - $ref: '#/components/parameters/UrakkaId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: './schemas/talvihoitotarkastuksen-kirjaus-request.schema.json'
+      responses:
+        '200':
+          $ref: '#/components/responses/KirjausVastaus'
+        '400':
+          $ref: '#/components/responses/VirheellinenPyynto'
+        '500':
+          $ref: '#/components/responses/Palvelinvirhe'
+    delete:
+      tags: [Urakat/tarkastukset]
+      summary: Poista talvihoitotarkastuksia
+      description: Poistaa talvihoitotarkastuksia niiden ulkoisten tunnisteiden perusteella.
+      parameters:
+        - $ref: '#/components/parameters/UrakkaId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: './schemas/tarkastuksen-poisto-request.schema.json'
+      responses:
+        '200':
+          $ref: '#/components/responses/KirjausVastaus'
+        '400':
+          $ref: '#/components/responses/VirheellinenPyynto'
+        '500':
+          $ref: '#/components/responses/Palvelinvirhe'
+  /urakat/{id}/tarkastus/tieturvallisuustarkastus:
+    post:
+      tags: [Urakat/tarkastukset]
+      summary: Kirjaa tieturvallisuustarkastuksia
+      description: Kirjaa urakan tieturvallisuustarkastuksia.
+      parameters:
+        - $ref: '#/components/parameters/UrakkaId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: './schemas/tiestotarkastuksen-kirjaus-request.schema.json'
+      responses:
+        '200':
+          $ref: '#/components/responses/KirjausVastaus'
+        '400':
+          $ref: '#/components/responses/VirheellinenPyynto'
+        '500':
+          $ref: '#/components/responses/Palvelinvirhe'
+    delete:
+      tags: [Urakat/tarkastukset]
+      summary: Poista tieturvallisuustarkastuksia
+      description: Poistaa tieturvallisuustarkastuksia niiden ulkoisten tunnisteiden perusteella.
+      parameters:
+        - $ref: '#/components/parameters/UrakkaId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: './schemas/tarkastuksen-poisto-request.schema.json'
+      responses:
+        '200':
+          $ref: '#/components/responses/KirjausVastaus'
+        '400':
+          $ref: '#/components/responses/VirheellinenPyynto'
+        '500':
+          $ref: '#/components/responses/Palvelinvirhe'
+  /urakat/{id}/tarkastus/soratietarkastus:
+    post:
+      tags: [Urakat/tarkastukset]
+      summary: Kirjaa soratietarkastuksia
+      description: Kirjaa urakan soratietarkastuksia.
+      parameters:
+        - $ref: '#/components/parameters/UrakkaId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: './schemas/soratietarkastuksen-kirjaus-request.schema.json'
+      responses:
+        '200':
+          $ref: '#/components/responses/KirjausVastaus'
+        '400':
+          $ref: '#/components/responses/VirheellinenPyynto'
+        '500':
+          $ref: '#/components/responses/Palvelinvirhe'
+    delete:
+      tags: [Urakat/tarkastukset]
+      summary: Poista soratietarkastuksia
+      description: Poistaa soratietarkastuksia niiden ulkoisten tunnisteiden perusteella.
+      parameters:
+        - $ref: '#/components/parameters/UrakkaId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: './schemas/tarkastuksen-poisto-request.schema.json'
+      responses:
+        '200':
+          $ref: '#/components/responses/KirjausVastaus'
+        '400':
+          $ref: '#/components/responses/VirheellinenPyynto'
+        '500':
+          $ref: '#/components/responses/Palvelinvirhe'
+  /urakat/{id}/paivystajatiedot:
+    get:
+      tags: [Päivystäjätiedot]
+      summary: Hae urakan päivystäjätiedot
+      description: Hakee urakan päivystykset. Ilman aikaväliä haku palauttaa voimassa olevat ja tulevat päivystykset.
+      parameters:
+        - $ref: '#/components/parameters/UrakkaId'
+        - name: alkaen
+          in: query
+          required: false
+          description: Päivystykset alkaen tästä päivämäärästä. Jos annettu, myös `paattyen` on annettava.
+          schema:
+            type: string
+            format: date
+        - name: paattyen
+          in: query
+          required: false
+          description: Päivystykset tähän päivämäärään asti. Jos annettu, myös `alkaen` on annettava.
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          $ref: '#/components/responses/Paivystajatiedot'
+        '400':
+          $ref: '#/components/responses/VirheellinenPyynto'
+        '500':
+          $ref: '#/components/responses/Palvelinvirhe'
+    post:
+      tags: [Päivystäjätiedot]
+      summary: Kirjaa urakan päivystäjätiedot
+      description: Lähettää koko urakan päivystäjätiedot ja päivittää olemassa olevat tiedot ulkoisen tunnisteen perusteella.
+      parameters:
+        - $ref: '#/components/parameters/UrakkaId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: './schemas/paivystajatietojen-kirjaus-request.schema.json'
+      responses:
+        '200':
+          $ref: '#/components/responses/KirjausVastaus'
+        '400':
+          $ref: '#/components/responses/VirheellinenPyynto'
+        '500':
+          $ref: '#/components/responses/Palvelinvirhe'
+    delete:
+      tags: [Päivystäjätiedot]
+      summary: Poista urakan päivystyksiä
+      description: Poistaa päivystykset niiden ulkoisten tunnisteiden perusteella.
+      parameters:
+        - $ref: '#/components/parameters/UrakkaId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: './schemas/paivystyksen-poisto-request.schema.json'
+      responses:
+        '200':
+          $ref: '#/components/responses/KirjausVastaus'
+        '400':
+          $ref: '#/components/responses/VirheellinenPyynto'
+        '500':
+          $ref: '#/components/responses/Palvelinvirhe'
+  /paivystajatiedot/haku/sijainnilla:
+    get:
+      tags: [Päivystäjätiedot]
+      summary: Hae päivystäjätiedot sijainnin perusteella
+      description: Hakee aktiivisten urakoiden päivystäjätiedot Suomessa annetun koordinaatin ja urakkatyypin perusteella.
+      parameters:
+        - name: x
+          in: query
+          required: true
+          description: Sijainnin X-koordinaatti.
+          schema:
+            type: number
+        - name: y
+          in: query
+          required: true
+          description: Sijainnin Y-koordinaatti.
+          schema:
+            type: number
+        - name: urakkatyyppi
+          in: query
+          required: true
+          description: Urakan tyyppi.
+          schema:
+            type: string
+            enum: [hoito, paallystys, paikkaus, tiemerkinta, valaistus, siltakorjaus, tekniset-laitteet]
+        - name: alkaen
+          in: query
+          required: false
+          description: Päivystykset alkaen tästä päivämäärästä.
+          schema:
+            type: string
+            format: date
+        - name: paattyen
+          in: query
+          required: false
+          description: Päivystykset tähän päivämäärään asti.
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          $ref: '#/components/responses/Paivystajatiedot'
+        '400':
+          $ref: '#/components/responses/VirheellinenPyynto'
+        '500':
+          $ref: '#/components/responses/Palvelinvirhe'
+  /taitorakennerekisteri/siltatarkastukset/{alkuaika}/{loppuaika}:
+    get:
+      tags: [Taitorakennerekisteri]
+      summary: Hae siltatarkastukset aikaväliltä
+      description: Hakee Taitorakennerekisterin siltatarkastukset annetulta aikaväliltä.
+      parameters:
+        - $ref: '#/components/parameters/Alkuaika'
+        - $ref: '#/components/parameters/Loppuaika'
+      responses:
+        '200':
+          $ref: '#/components/responses/TaitorakennerekisterinSiltatarkastukset'
+        '400':
+          $ref: '#/components/responses/VirheellinenPyynto'
+        '500':
+          $ref: '#/components/responses/Palvelinvirhe'
+  /taitorakennerekisteri/siltatarkastukset/{silta-oid}:
+    get:
+      tags: [Taitorakennerekisteri]
+      summary: Hae sillan siltatarkastukset
+      description: Hakee sillan siltatarkastukset Taitorakennerekisterin silta-oid-tunnisteen perusteella.
+      parameters:
+        - $ref: '#/components/parameters/SiltaOid'
+      responses:
+        '200':
+          $ref: '#/components/responses/TaitorakennerekisterinSiltatarkastukset'
+        '400':
+          $ref: '#/components/responses/VirheellinenPyynto'
+        '500':
+          $ref: '#/components/responses/Palvelinvirhe'
+  /urakat/{id}/raportit/materiaali/{alkupvm}/{loppupvm}:
+    get:
+      tags: [Urakat]
+      summary: Hae urakan materiaaliraportti
+      description: Hakee urakan materiaaliraportin enintään vuoden mittaiselta aikaväliltä. Tiedot voivat olla välimuistin vuoksi vuorokauden vanhoja.
+      parameters:
+        - $ref: '#/components/parameters/UrakkaId'
+        - $ref: '#/components/parameters/Alkupvm'
+        - $ref: '#/components/parameters/Loppupvm'
+      responses:
+        '200':
+          $ref: '#/components/responses/UrakanMateriaaliraportti'
+        '400':
+          $ref: '#/components/responses/VirheellinenPyynto'
+        '500':
+          $ref: '#/components/responses/Palvelinvirhe'
+  /urakat/{id}/turvallisuuspoikkeama:
+    post:
+      tags: [Urakat]
+      summary: Kirjaa turvallisuuspoikkeamat urakalle
+      description: Kirjaa urakan turvallisuuspoikkeamat. Samalla turvallisuuspoikkeaman tunnisteella lähetetty uusi kutsu päivittää aiemmin kirjatun poikkeaman.
+      parameters:
+        - $ref: '#/components/parameters/UrakkaId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: './schemas/turvallisuuspoikkeamien-kirjaus-request.schema.json'
+      responses:
+        '200':
+          $ref: '#/components/responses/KirjausVastaus'
+        '400':
+          $ref: '#/components/responses/VirheellinenPyynto'
+        '500':
+          $ref: '#/components/responses/Palvelinvirhe'
+  /urakat/{id}/tyomaapaivakirja:
+    post:
+      tags: [Urakat]
+      summary: Kirjaa työmaapäiväkirja
+      description: Kirjaa uuden työmaapäiväkirjan. Query-parametrilla `api_version=2` voi valita v2-request-sopimuksen; ilman parametria reitti valitsee version runtime-ympäristön ajankohdan perusteella.
+      parameters:
+        - $ref: '#/components/parameters/UrakkaId'
+        - name: api_version
+          in: query
+          required: false
+          schema:
+            type: integer
+            enum: [2]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: './schemas/tyomaapaivakirja-kirjaus-v2-request.schema.json'
+      responses:
+        '200':
+          $ref: '#/components/responses/TyomaapaivakirjanKirjausVastaus'
+        '400':
+          $ref: '#/components/responses/VirheellinenPyynto'
+        '500':
+          $ref: '#/components/responses/Palvelinvirhe'
+    put:
+      tags: [Urakat]
+      summary: Päivitä työmaapäiväkirja
+      description: Päivittää työmaapäiväkirjan v2-sopimuksella. Reitti edellyttää query-parametria `api_version=2`; ilman sitä runtime palauttaa 403-virheen.
+      parameters:
+        - $ref: '#/components/parameters/UrakkaId'
+        - name: api_version
+          in: query
+          required: true
+          schema:
+            type: integer
+            enum: [2]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: './schemas/tyomaapaivakirja-paivitys-v2-request.schema.json'
+      responses:
+        '200':
+          $ref: '#/components/responses/TyomaapaivakirjanKirjausVastaus'
+        '400':
+          $ref: '#/components/responses/VirheellinenPyynto'
+        '403':
+          $ref: '#/components/responses/VirheellinenPyynto'
+        '500':
+          $ref: '#/components/responses/Palvelinvirhe'
+  /urakat/{id}/tyomaapaivakirja/{tid}:
+    put:
+      tags: [Urakat]
+      summary: Päivitä työmaapäiväkirja tunnisteella
+      description: Deprekoitu työmaapäiväkirjan päivitysreitti. Käytä nykyistä PUT-reittiä ja query-parametria `api_version=2`.
+      deprecated: true
+      parameters:
+        - $ref: '#/components/parameters/UrakkaId'
+        - name: tid
+          in: path
+          required: true
+          description: Päivitettävän työmaapäiväkirjan tunniste.
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: './schemas/tyomaapaivakirja-paivitys-request.schema.json'
+      responses:
+        '200':
+          $ref: '#/components/responses/TyomaapaivakirjanKirjausVastaus'
+        '400':
+          $ref: '#/components/responses/VirheellinenPyynto'
+        '500':
+          $ref: '#/components/responses/Palvelinvirhe'
+  /urakat/{id}/tyotunnit:
+    post:
+      tags: [Urakat]
+      summary: Kirjaa urakan työtunnit
+      description: Kirjaa urakan työtunnit vuosikolmanneksittain.
+      parameters:
+        - $ref: '#/components/parameters/UrakkaId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: './schemas/urakan-tyotuntien-kirjaus-request.schema.json'
+      responses:
+        '200':
+          $ref: '#/components/responses/KirjausVastaus'
+        '400':
+          $ref: '#/components/responses/VirheellinenPyynto'
+        '500':
+          $ref: '#/components/responses/Palvelinvirhe'
+  /urakat/yhteystiedot/{urakkanro}:
+    get:
+      tags: [Urakat]
+      summary: Hae urakan yhteystiedot
+      description: Hakee urakan yhteystiedot urakkanumerolla.
+      parameters:
+        - name: urakkanro
+          in: path
+          required: true
+          description: Urakan numero.
+          schema:
+            type: string
+      responses:
+        '200':
+          $ref: '#/components/responses/UrakanYhteystiedot'
+        '400':
+          $ref: '#/components/responses/VirheellinenPyynto'
+        '500':
+          $ref: '#/components/responses/Palvelinvirhe'
+  /urakat/haku/:
+    get:
+      tags: [Urakat]
+      summary: Hae käyttäjän urakat
+      description: Palauttaa järjestelmäkäyttäjälle näkyvät urakat. Hakua voi rajata urakkatyypillä.
+      parameters:
+        - name: urakkatyyppi
+          in: query
+          required: false
+          description: Rajaa hakua urakkatyypin perusteella.
+          schema:
+            $ref: './schemas/entities/urakkatyyppi.schema.json'
+      responses:
+        '200':
+          $ref: '#/components/responses/UrakoidenHaku'
+        '400':
+          $ref: '#/components/responses/VirheellinenPyynto'
+        '500':
+          $ref: '#/components/responses/Palvelinvirhe'
+  /urakat/haku/sijainnilla:
+    get:
+      tags: [Urakat]
+      summary: Hae urakat sijainnilla
+      description: Palauttaa käyttäjän oikeuksien mukaiset urakat annetun sijainnin ja valinnaisen urakkatyypin perusteella.
+      parameters:
+        - name: x
+          in: query
+          required: true
+          description: Sijainnin X-koordinaatti.
+          schema:
+            type: number
+        - name: y
+          in: query
+          required: true
+          description: Sijainnin Y-koordinaatti.
+          schema:
+            type: number
+        - name: urakkatyyppi
+          in: query
+          required: false
+          description: Rajaa hakua urakkatyypin perusteella.
+          schema:
+            $ref: './schemas/entities/urakkatyyppi.schema.json'
+        - name: palauta-lahin-hoitourakka
+          in: query
+          required: false
+          description: Palautetaanko lähin hoitourakka, jos annetulla sijainnilla ei ole osumia. Oletusarvo on true.
+          schema:
+            type: string
+            enum: ["true", "false"]
+      responses:
+        '200':
+          $ref: '#/components/responses/UrakoidenHaku'
+        '400':
+          $ref: '#/components/responses/VirheellinenPyynto'
+        '500':
+          $ref: '#/components/responses/Palvelinvirhe'
+  /urakat/haku/{ytunnus}:
+    get:
+      tags: [Urakat]
+      summary: Hae urakat Y-tunnuksella
+      description: Palauttaa organisaation Y-tunnukseen liittyvien urakoiden otsikkotiedot.
+      parameters:
+        - $ref: '#/components/parameters/Ytunnus'
+      responses:
+        '200':
+          $ref: '#/components/responses/UrakoidenHaku'
+        '400':
+          $ref: '#/components/responses/VirheellinenPyynto'
+        '500':
+          $ref: '#/components/responses/Palvelinvirhe'
+  /urakat/{id}:
+    get:
+      tags: [Urakat]
+      summary: Hae urakan tiedot
+      description: Palauttaa urakan tiedot sopimuksineen, materiaaleineen ja toteumien kirjaamiseen käytettävine tehtävineen.
+      parameters:
+        - $ref: '#/components/parameters/UrakkaId'
+      responses:
+        '200':
+          $ref: '#/components/responses/UrakanHaku'
+        '400':
+          $ref: '#/components/responses/VirheellinenPyynto'
+        '500':
+          $ref: '#/components/responses/Palvelinvirhe'
+components:
+  parameters:
+    UrakkaId:
+      $ref: './parameters/urakka-id.yaml'
+    Alkupvm:
+      $ref: './parameters/alkupvm.yaml'
+    Loppupvm:
+      $ref: './parameters/loppupvm.yaml'
+    YllapitokohdeId:
+      $ref: './parameters/yllapitokohde-id.yaml'
+    IlmoitusId:
+      $ref: './parameters/ilmoitus-id.yaml'
+    Ytunnus:
+      $ref: './parameters/ytunnus.yaml'
+    Alkuaika:
+      $ref: './parameters/alkuaika.yaml'
+    Loppuaika:
+      $ref: './parameters/loppuaika.yaml'
+    SiltaOid:
+      $ref: './parameters/silta-oid.yaml'
+    MuuttunutJalkeen:
+      $ref: './parameters/muuttunut-jalkeen.yaml'
+    OdotaUusia:
+      $ref: './parameters/odota-uusia.yaml'
+    SuljeVastauksenJalkeen:
+      $ref: './parameters/sulje-vastauksen-jalkeen.yaml'
+  responses:
+    Ilmoitukset:
+      description: |
+        Ilmoitusten hakuvastaus. [ilmoitusten-haku-response.schema.json](/api-v2/schemas/ilmoitusten-haku-response.schema.json)
+      content:
+        application/json:
+          schema:
+            $ref: './schemas/ilmoitusten-haku-response.schema.json'
+    UrakanYllapitokohteet:
+      description: Urakan ylläpitokohteiden hakuvastaus.
+      content:
+        application/json:
+          schema:
+            $ref: './schemas/urakan-yllapitokohteet-response.schema.json'
+    UrakanMateriaaliraportti:
+      description: Urakan materiaaliraportin hakuvastaus.
+      content:
+        application/json:
+          schema:
+            $ref: './schemas/raportti-materiaaliraportti-response.schema.json'
+    KirjausVastaus:
+      description: Ilmoitustoimenpide kirjattiin.
+      content:
+        application/json:
+          schema:
+            $ref: './schemas/kirjaus-response.schema.json'
+    VirheellinenPyynto:
+      description: Pyyntö oli virheellinen tai urakkaa ei löytynyt.
+      content:
+        application/json:
+          schema:
+            $ref: './schemas/virhe-response.schema.json'
+    Palvelinvirhe:
+      description: Palvelimella tapahtui virhe.
+      content:
+        application/json:
+          schema:
+            $ref: './schemas/virhe-response.schema.json'
+    Paivystajatiedot:
+      description: |
+        Päivystäjätietojen hakuvastaus. [paivystajatietojen-haku-response.schema.json](/api-v2/schemas/paivystajatietojen-haku-response.schema.json)
+      content:
+        application/json:
+          schema:
+            $ref: './schemas/paivystajatietojen-haku-response.schema.json'
+    TaitorakennerekisterinSiltatarkastukset:
+      description: Taitorakennerekisterin siltatarkastusten hakuvastaus.
+      content:
+        application/json:
+          schema:
+            $ref: './schemas/trex-siltatarkastukset-haku-response.schema.json'
+    TyomaapaivakirjanKirjausVastaus:
+      description: Työmaapäiväkirja kirjattiin tai päivitettiin.
+      content:
+        application/json:
+          schema:
+            $ref: './schemas/tyomaapaivakirja-kirjaus-response.schema.json'
+    UrakanHaku:
+      description: Yksittäisen urakan hakuvastaus.
+      content:
+        application/json:
+          schema:
+            $ref: './schemas/urakan-haku-response.schema.json'
+    UrakoidenHaku:
+      description: Urakoiden hakuvastaus.
+      content:
+        application/json:
+          schema:
+            $ref: './schemas/urakoiden-haku-response.schema.json'
+    UrakanYhteystiedot:
+      description: Urakan yhteystietojen hakuvastaus.
+      content:
+        application/json:
+          schema:
+            $ref: './schemas/urakan-yhteystietojen-haku-response.schema.json'
