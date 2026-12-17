@@ -8,6 +8,12 @@
 (deftest rekisteri-on-ehja
   (is (empty? (rekisteri/virheet))))
 
+(deftest design-asetukset-eivat-ole-komponentin-slotit
+  (doseq [{:keys [id slotit design-sopimus]} rekisteri/komponentit
+          :when design-sopimus]
+    (is (empty? (clojure.set/intersection slotit (set (keys (:asetukset design-sopimus)))))
+      (str id " sisältää saman avaimen sloteissa ja design-asetuksissa"))))
+
 (deftest virheet-tunnistaa-rikkinaisen-rekisterin
   (let [ok (first rekisteri/komponentit)]
     (testing "tupla-id"
@@ -20,7 +26,7 @@
       (is (seq (rekisteri/virheet rekisteri/ryhmat [(dissoc ok :kuvaus)]))))))
 
 (deftest virheet-tunnistaa-rakenteelliset-puutteet
-  (let [ok (first rekisteri/komponentit)
+  (let [ok (dissoc (first rekisteri/komponentit) :design-sopimus)
         virheet (fn [komponentti]
                   (rekisteri/virheet rekisteri/ryhmat (cons komponentti (rest rekisteri/komponentit))))]
     (testing "puuttuva rooli"
@@ -127,8 +133,10 @@
     ;; :nappivariantti on nimetty poikkeus (D6): sen oletus ei ole rekisterissä.
     (when-not (= :nappivariantti sanasto-id)
       (is (= oletus (:oletus asetuksen-maaritys)))
-      (is (= (str "ui-" (name sanasto-id) "-" (name oletus))
-             (sanasto/luokka sanasto-id))))))
+      (if (nil? oletus)
+        (is (nil? (sanasto/luokka sanasto-id)))
+        (is (= (str "ui-" (name sanasto-id) "-" (name oletus))
+               (sanasto/luokka sanasto-id)))))))
 
 (deftest sanastoviitteisten-asetusten-kuvaukset-eivat-vanhene
   (doseq [{:keys [id sanastot asetukset]} rekisteri/komponentit
@@ -145,11 +153,11 @@
 
 (deftest rekisterissa-ei-ole-sanastoa-kopioivia-inline-arvoja-ilman-viitetta
   (is (empty? (puuttuvat-sanastoviitteet rekisteri/komponentit)))
-  (is (= [[:testi :vali #{:vali :sisennys}]]
+  (is (= [[:testi :vali #{:vali}]]
          (vec (puuttuvat-sanastoviitteet
                 [{:id :testi
                   :sanastot {}
-                  :asetukset {:vali {:arvot #{:minimi :pieni :keski :suuri}}}}])))))
+                  :asetukset {:vali {:arvot #{:minimi :pieni :keskipieni :keski :suuri :erittain-suuri :valtava}}}}])))))
 
 (deftest sanastoviitteet-osoittavat-olemassaoleviin-sanastoihin
   (let [viitatut (set (for [{:keys [sanastot]} rekisteri/komponentit
@@ -363,6 +371,27 @@
 
 (defn- design-virheet [komponentit]
   (#'rekisteri/design-sopimuksen-virheet komponentit))
+
+(deftest vapaa-avainsana-sallitaan-vain-simulaattorin-tila-avaimelle
+  (let [perus {:id :a :asetukset {:tila-avain {:tyyppi :keyword}
+                                  :tyyli {:tyyppi :keyword}}
+               :simulaattori-asetukset {:tila-avain {:tyyppi :keyword}}
+               :sallitut-vanhemmat #{:sivu}
+               :design-sopimus {:asetukset {:tila-avain {:simulaattori-asetus? true}}}}]
+    (is (empty? (design-virheet [perus])))
+    (is (seq (design-virheet [(assoc-in perus [:design-sopimus :asetukset :tila-avain] {})])))
+    (is (seq (design-virheet [(assoc-in perus [:design-sopimus :asetukset :tyyli] {})])))))
+
+(deftest design-vaihtoehdot-eivat-salli-funktioita
+  (let [sallittu? #(rekisteri/design-sopimuksen-asetus-sallittu? {:tyyppi :muu} nil %)]
+    (is (sallittu? {:vaihtoehdot [{:kuvaus {:tyyppi :merkkijono}}
+                                  {:kuvaus {:tyyppi :keyword}}]}))
+    (is (not (sallittu? {:vaihtoehdot [{:kuvaus {:tyyppi :funktio}}]})))
+    (is (not (sallittu? {:vaihtoehdot [{:kuvaus {:tyyppi :muu}
+                                        :vaihtoehdot [{:kuvaus {:tyyppi :funktio}}]}]})))
+    (is (not (rekisteri/design-sopimuksen-asetus-sallittu?
+               {:tyyppi :vektori} nil
+               {:alkio {:kuvaus {:tyyppi :muu} :vaihtoehdot [{:kuvaus {:tyyppi :funktio}}]}})))))
 
 (deftest design-viety-lapsi-saa-vanhemmakseen-viedyn-komponentin
   (let [juuri {:id :a :asetukset {} :sallitut-vanhemmat #{:sivu} :design-sopimus {:asetukset {}}}

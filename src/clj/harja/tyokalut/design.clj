@@ -2,9 +2,9 @@
   "Design-työkalujen yhtenäinen sisäänkäynti: `lein design <alikomento>`.
 
   Alikomennot:
-    validoi <dokumentti.json|->          validoi design-dokumentin (entinen design-dokumentti)
-    ero <dokumentti.json|-> [vanha.json] vertaa dokumenttia katalogiin (JSON stdoutiin)
-    katalogi [polku]                     vie katalogin JSONina stdoutiin tai polkuun
+    validoi [--esimerkki] <polku.edn|-> validoi design-dokumentin tai esimerkkisivun
+    ero <dokumentti.edn|-> [vanha.edn]   vertaa dokumenttia katalogiin (JSON stdoutiin)
+    katalogi [polku]                     vie katalogin EDN:nä stdoutiin tai polkuun
     generoi [--tarkista]                 kirjoita generoidut tuotokset tai tarkista ne
     komponentit [:id x] [:ryhma y]       komponenttirekisteri EDN:nä stdoutiin
 
@@ -22,8 +22,8 @@
 
 (def ^:private kayttoohje
   (str "Käyttö: lein design <alikomento>\n"
-    "  validoi <dokumentti.json|->\n"
-    "  ero <dokumentti.json|-> [vanha-katalogi.json]\n"
+    "  validoi [--esimerkki] <polku.edn|->\n"
+    "  ero <dokumentti.edn|-> [vanha-katalogi.edn]\n"
     "  katalogi [polku]\n"
     "  generoi [--tarkista]\n"
     "  komponentit [:id x] [:ryhma y]\n"
@@ -51,7 +51,7 @@
     (tulos koodi nil tuloste)))
 
 (defn- sopimus-tulos
-  "Katalogin JSON palautetaan stdoutiin, muut viestit stderriin."
+  "Katalogin EDN palautetaan stdoutiin, muut viestit stderriin."
   [{:keys [koodi viesti json?]}]
   (if json?
     (tulos koodi viesti nil)
@@ -71,10 +71,11 @@
   [argumentit stdin]
   (let [[alikomento & parametrit] argumentit]
     (case alikomento
-      "validoi" (if (= 1 (count parametrit))
-                  (let [{:keys [koodi virheet tuloste]} (validoi/suorita parametrit stdin)]
+      "validoi" (if (or (= 1 (count parametrit))
+                      (and (= 2 (count parametrit)) (= "--esimerkki" (first parametrit))))
+                  (let [{:keys [koodi virheet varoitukset tuloste]} (validoi/suorita parametrit stdin)]
                     (tulos koodi
-                      (when (not= 2 koodi) (str (json/generate-string {:virheet virheet}) "\n"))
+                      (when (not= 2 koodi) (str (json/generate-string {:virheet virheet :varoitukset (or varoitukset [])}) "\n"))
                       tuloste))
                   (kayttovirhe "validoi vaatii tasan yhden polun (tai -)."))
 

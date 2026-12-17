@@ -12,8 +12,11 @@
   - `:pakollinen-kun`: toisen asetuksen avain. Asetus on pakollinen, kun sen arvo on tosi.
   - `:arvot` tai `:sanasto`: sallittujen arvojen joukko, suoraan tai sanaston kautta.
   - `:ei-tyhja?`: merkkijono ei saa olla tyhjä tai pelkkää tyhjää.
+  - `:kuvio`: merkkijonon on vastattava annettua säännöllistä lauseketta.
+  - `:kokonaisluku?`, `:minimi` ja `:maksimi`: luvun kokonaisluku- ja suuruusrajaukset.
   - `:avaimet`: `:map`-tyypin sisäiset asetukset samassa muodossa. Muut avaimet hylätään.
   - `:alkio`: `:vektori`-tyypin jokaisen alkion kuvaus.
+  - `:vaihtoehdot`: `:yksi-naista`-tyypin vaihtoehtoiset kuvaukset, joista yksi vastaa arvoa.
 
   Valinnainen asetus, jonka arvo on nil, vastaa annettua mutta puuttuvaa asetusta, kun tyyppi on
   `:merkkijono`, `:funktio`, `:hiccup`, `:map`, `:vektori`, `:atomi` tai `:muu`. Enum-, boolean- ja
@@ -73,10 +76,32 @@
     (cond
       (and (nil? arvo) (contains? nil-sallivat-tyypit tyyppi)) []
       (and ohita-arvo? (ohita-arvo? arvo)) []
+      (= :yksi-naista tyyppi)
+      (let [tulokset (mapv (fn [vaihtoehto]
+                             [vaihtoehto (arvon-virheet nimi polku vaihtoehto arvo konteksti)])
+                       (:vaihtoehdot kuvaus))]
+        (if (some (comp empty? second) tulokset)
+          []
+          (or (some (fn [[vaihtoehto virheet]]
+                      (when-let [pred (get tyyppitarkistukset (:tyyppi vaihtoehto))]
+                        (when (pred arvo) virheet)))
+                tulokset)
+            [(virhe :vaara-tyyppi polku (str nimi ": asetus " teksti " ei vastaa sallittuja vaihtoehtoja"))])))
       (and tarkista (not (tarkista arvo)))
       [(virhe :vaara-tyyppi polku (str nimi ": asetus " teksti " on väärän tyyppinen; odotettiin " tyyppi))]
-      (and (set? sallitut) (not (contains? sallitut arvo)))
+      (and (:kokonaisluku? kuvaus)
+        (not (and (number? arvo) (== arvo #?(:clj (Math/floor (double arvo)) :cljs (js/Math.floor arvo))))))
+      [(virhe :vaara-tyyppi polku (str nimi ": asetus " teksti " vaatii kokonaisluvun"))]
+      (and (number? arvo) (contains? kuvaus :minimi) (< arvo (:minimi kuvaus)))
+      [(virhe :tuntematon-arvo polku (str nimi ": asetus " teksti " on pienempi kuin sallittu minimi " (:minimi kuvaus)))]
+      (and (number? arvo) (contains? kuvaus :maksimi) (> arvo (:maksimi kuvaus)))
+      [(virhe :tuntematon-arvo polku (str nimi ": asetus " teksti " on suurempi kuin sallittu maksimi " (:maksimi kuvaus)))]
+      (and (set? sallitut)
+        (not (or (contains? sallitut arvo)
+               (and (number? arvo) (some #(and (number? %) (== % arvo)) sallitut)))))
       [(virhe :tuntematon-arvo polku (str nimi ": asetus " teksti " sisältää tuntemattoman arvon " (pr-str arvo)))]
+      (and (:kuvio kuvaus) (string? arvo) (not (re-matches (re-pattern (:kuvio kuvaus)) arvo)))
+      [(virhe :virheellinen-kuvio polku (str nimi ": asetus " teksti " ei vastaa kuviota " (:kuvio kuvaus)))]
       (and ei-tyhja? (string? arvo) (str/blank? arvo))
       [(virhe :tyhja polku (str nimi ": asetus " teksti " ei saa olla tyhjä"))]
       (and avaimet (map? arvo))
@@ -130,14 +155,17 @@
                       (arvon-virheet nimi avaimen-polku kuvaus arvo konteksti))))
           (jarjesta kartta))
         (keep (fn [[avain kuvaus]]
-                (when-not (and ohita-pakollinen? (ohita-pakollinen? avain kuvaus))
+                (when-not (or (and ohita-pakollinen? (ohita-pakollinen? avain kuvaus))
+                            (and (contains? kartta avain)
+                              (:ohita-annettu-pakollinen? konteksti)
+                              ((:ohita-annettu-pakollinen? konteksti) (get kartta avain))))
                   (puuttuvan-virhe nimi polku avain kuvaus kartta)))
           (jarjesta kuvaukset))))))
 
 (defn asetusvirheet-polulla
   "Asetuskartan virheet koneellisessa muodossa `{:koodi keyword :polku [segmentti ...] :viesti s}`.
   Tyhjä vektori, jos kartta on kelvollinen. Koodi on yksi: `:vaara-tyyppi`, `:tuntematon-arvo`,
-  `:tyhja`, `:puuttuu`, `:suojattu` tai `:tuntematon-asetus`.
+  `:tyhja`, `:puuttuu`, `:suojattu`, `:virheellinen-kuvio` tai `:tuntematon-asetus`.
 
   `kuvaukset` on rekisterin `:asetukset`-muotoinen kartta ja `nimi` virheviestin etuliite. Valinnainen
   `konteksti` mukauttaa tarkistusta, kun asetukset eivät tule suoraan komponentin kutsujalta:
@@ -145,7 +173,9 @@
   - `:ohita-tyypit`: asetustyypit, joiden arvon tyyppiä ei tarkisteta.
   - `:ohita-pakollinen?`: `(fn [avain kuvaus])`, joka palauttaa tosi, kun puuttuvaa ylimmän tason
     asetusta ei vaadita.
-  - `:ohita-arvo?`: `(fn [arvo])`, joka palauttaa tosi, kun arvon tarkistus tehdään muualla."
+  - `:ohita-arvo?`: `(fn [arvo])`, joka palauttaa tosi, kun arvon tarkistus tehdään muualla.
+  - `:ohita-annettu-pakollinen?`: `(fn [arvo])`, joka palauttaa tosi, kun annetun arvon
+    pakollisuustarkistus tehdään muualla, myös sisäkkäisissä asetuksissa."
   ([nimi kuvaukset asetukset]
    (asetusvirheet-polulla nimi kuvaukset asetukset nil))
   ([nimi kuvaukset asetukset konteksti]

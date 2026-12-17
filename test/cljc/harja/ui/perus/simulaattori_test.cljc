@@ -71,7 +71,7 @@
     (doseq [avain [:id :arvo :vaihda-fn]]
       (is (= [(str "livi-pudotusvalikko: suojattu asetus " avain " ei ole sallittu")]
              (simulaattori/virheet (livi-asetuksilla {avain "x"})))
-          (str "avain " avain)))))
+        (str "avain " avain)))))
 
 (deftest funktio-hylataan-asetuksessa
   (is (= ["livi-pudotusvalikko: asetus :otsikko on funktio, ei sallittu"]
@@ -120,22 +120,22 @@
          (mapv :id simulaattori/sivutilat)))
   (doseq [tila simulaattori/sivutilat]
     (is (= tila (simulaattori/sivutila (:id tila)))
-        (str "tila " (:id tila) " löytyy sopimuksesta"))))
+      (str "tila " (:id tila) " löytyy sopimuksesta"))))
 
 (deftest sivutilan-esitys-kayttaa-tilaviestin-aria-sopimusta
   (doseq [tila (remove (comp #{:normaali} :id) simulaattori/sivutilat)]
     (let [{:keys [tilaviesti rooli]} tila]
       (is (some? (:viesti tilaviesti))
-          (str (:id tila) " sisältää käyttäjälle näkyvän viestin"))
+        (str (:id tila) " sisältää käyttäjälle näkyvän viestin"))
       (is (= rooli (get perus/tilaviestin-roolit (:tila tilaviesti)))
-          (str (:id tila) " käyttää tilaviestin roolia")))))
+        (str (:id tila) " käyttää tilaviestin roolia")))))
 
 (deftest virheellinen-rakenne-antaa-virheen-eika-kaadu
   (testing "asetukset ei ole map"
     (doseq [asetukset ["x" [1 2] 5]]
       (is (= [":lomake: asetukset ei ole map"]
              (simulaattori/virheet [{:komponentti :lomake :asetukset asetukset}]))
-          (pr-str asetukset))))
+        (pr-str asetukset))))
   (testing "lapset ei ole lista"
     (is (= [":lomake: lapset ei ole lista"]
            (simulaattori/virheet [{:komponentti :lomake :lapset "abc"}]))))
@@ -169,14 +169,14 @@
             :lapset [{:komponentti :osio
                       :asetukset {:data-cy "layout-osio"}
                       :lapset [{:komponentti :pino
-                               :lapset [{:komponentti :tietoja}]}
-                              {:komponentti :ruudukko
-                               :lapset [{:komponentti :pino
-                                         :lapset [{:komponentti :nappi}]}
-                                        {:komponentti :vaaka
-                                         :lapset [{:komponentti :nappi}
-                                                  {:komponentti :linkki}]}
-                                        {:komponentti :tilaviesti}]}]}]}])))
+                                :lapset [{:komponentti :tietoja}]}
+                               {:komponentti :ruudukko
+                                :lapset [{:komponentti :pino
+                                          :lapset [{:komponentti :nappi}]}
+                                         {:komponentti :vaaka
+                                          :lapset [{:komponentti :nappi}
+                                                   {:komponentti :linkki}]}
+                                         {:komponentti :tilaviesti}]}]}]}])))
   (testing "suodatin kuuluu suodatinriviin, ei suoraan sivulle"
     (is (seq (simulaattori/virheet [{:komponentti :suodatin}])))
     (is (simulaattori/kelvollinen?
@@ -395,9 +395,9 @@
          (simulaattori/virheet
            [{:komponentti :tietolista
              :asetukset {:rivit [{:otsikko "Rivi"
-                                 :arvo "Arvo"
-                                 :sisennys :massive
-                                 :korostettu? "kyllä"}]}}]))))
+                                  :arvo "Arvo"
+                                  :sisennys :massive
+                                  :korostettu? "kyllä"}]}}]))))
 
 (deftest kenttaryhma-sallii-yhden-rekisteroidyn-kenttakomponentin
   (doseq [kentta [:tekstikentta
@@ -412,7 +412,7 @@
                       :asetukset {:otsikko "Kenttä"
                                   :data-cy (str "kenttaryhma-" (name kentta))}
                       :lapset [{:komponentti kentta}]}]}])
-        (name kentta))))
+      (name kentta))))
 
 (deftest paatoskortin-lapsiketju-on-kelpollinen
   (is (simulaattori/kelvollinen?
@@ -430,7 +430,7 @@
 
 (deftest kenttaryhma-vaatii-tasmalleen-yhden-kenttakomponentin
   (doseq [lapset [[] [{:komponentti :tekstikentta}
-                     {:komponentti :numerokentta}]]]
+                      {:komponentti :numerokentta}]]]
     (is (= ["kenttaryhma: vaatii täsmälleen yhden kenttäkomponentin"]
            (simulaattori/virheet
              [{:komponentti :lomake
@@ -479,16 +479,16 @@
           [{:komponentti :perusgrid
             :asetukset {:sarakkeet [{:nimi :tiedot :tyyppi :vetolaatikon-tila}]
                         :vetolaatikko {:tyyppi :muokkausgrid
-                                      :rivit-avain :tarjoushinnat
-                                      :sarakkeet [{:otsikko "Hoitokausi"
-                                                   :nimi :hoitokausi
-                                                   :leveys 4
-                                                   :tyyppi :numero
-                                                   :muokattava? false}
-                                                  {:otsikko "Tarjoushinta"
-                                                   :nimi :tarjous-tavoitehinta
-                                                   :leveys 4
-                                                   :tyyppi :euro}]}
+                                       :rivit-avain :tarjoushinnat
+                                       :sarakkeet [{:otsikko "Hoitokausi"
+                                                    :nimi :hoitokausi
+                                                    :leveys 4
+                                                    :tyyppi :numero
+                                                    :muokattava? false}
+                                                   {:otsikko "Tarjoushinta"
+                                                    :nimi :tarjous-tavoitehinta
+                                                    :leveys 4
+                                                    :tyyppi :euro}]}
                         :rivit [{:id 1
                                  :tarjoushinnat [{:id 1
                                                   :hoitokausi 2023
@@ -543,6 +543,21 @@
            [{:komponentti :perusgrid
              :asetukset {:sarakkeet [{:nimi :nimi}]
                          :sivuta 0
+                         :rivit []}}]))))
+
+(deftest sivutus-hyvaksyy-kokonaislukuarvon-desimaalimuodossa
+  (is (empty? (simulaattori/virheet
+                [{:komponentti :perusgrid
+                  :asetukset {:sarakkeet [{:nimi :nimi}]
+                              :sivuta 4.0
+                              :rivit []}}]))))
+
+(deftest sivutus-hylataan-aarettomana
+  (is (= ["perusgrid: :sivuta pitää olla positiivinen kokonaisluku"]
+         (simulaattori/virheet
+           [{:komponentti :perusgrid
+             :asetukset {:sarakkeet [{:nimi :nimi}]
+                         :sivuta #?(:clj Double/POSITIVE_INFINITY :cljs js/Infinity)
                          :rivit []}}]))))
 
 (deftest funktio-solutyyppina-hylataan-kerran

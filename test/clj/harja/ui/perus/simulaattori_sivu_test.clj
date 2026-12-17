@@ -30,7 +30,7 @@
 (def ^:private data-cy-ankkurit
   ["ui-simulaattori" "ui-simulaattori-tyopoyta" "ui-simulaattori-lahde" "ui-simulaattori-syote"
    "ui-simulaattori-palauta" "ui-simulaattori-validointi" "ui-simulaattori-validointi-tila"
-   "ui-simulaattori-virheet" "ui-simulaattori-formaatti-edn" "ui-simulaattori-formaatti-json" "ui-simulaattori-esikatselu" "ui-simulaattori-esikatselu-virhe"
+   "ui-simulaattori-virheet" "ui-simulaattori-esikatselu" "ui-simulaattori-esikatselu-virhe"
    "ui-simulaattori-sivutila" "ui-simulaattori-koko-levea" "ui-simulaattori-tila"])
 
 (defn- simulaattori-lahde [] (slurp simulaattori-tiedosto))
@@ -86,8 +86,8 @@
     (is (empty? (esiintymat lahde #"role \"alert\""))
         "alert-rooli tulee shared tilaviestistä")
     (is (str/includes? lahde "[ui/laatikko") "validoinnin wrapper on shared laatikko")
-    (is (str/includes? lahde "(sopimus/kelvollinen? puu)")
-        "puu renderöidään vain kelvolliselle puulle")))
+    (is (str/includes? lahde "(design-sopimus/tarkista teksti)")
+      "renderöitävä puu saadaan design-validoinnista")))
 
 (defn- rakenne
   "Palauttaa puun hiccup-rakenteen muodossa [teksti [lapset...]]."

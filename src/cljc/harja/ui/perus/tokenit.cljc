@@ -1,5 +1,5 @@
 (ns harja.ui.perus.tokenit
-  "Kanoninen tokenilähde: kuusi primitiiviä (neljä väliä ja kaksi väriä) ja niihin viittaavat
+  "Kanoninen tokenilähde: primitiivit (seitsemän väliä ja kaksi väriä) ja niihin viittaavat
   semanttiset tokenit. Arvot ovat merkkijonoja, jotta tuotokset eivät riipu lokaalista.
   LESS-tuotos generoidaan `lein design generoi` -komennolla; tämä nimiavaruus ei tunne
   sanastoa, rekisteriä eikä generaattoria."
@@ -13,8 +13,11 @@
   "Tunnus -> {:tyyppi :mitta|:vari, :arvo merkkijono, :yksikko (vain mitalla), :less vanha LESS-nimi}."
   {:mitta-4 {:tyyppi :mitta :arvo "0.25" :yksikko :rem :less "valistys-4"}
    :mitta-8 {:tyyppi :mitta :arvo "0.5" :yksikko :rem :less "valistys-8"}
+   :mitta-12 {:tyyppi :mitta :arvo "0.75" :yksikko :rem :less "valistys-12"}
    :mitta-16 {:tyyppi :mitta :arvo "1" :yksikko :rem :less "valistys-16"}
    :mitta-24 {:tyyppi :mitta :arvo "1.5" :yksikko :rem :less "valistys-24"}
+   :mitta-32 {:tyyppi :mitta :arvo "2" :yksikko :rem :less "valistys-32"}
+   :mitta-48 {:tyyppi :mitta :arvo "3" :yksikko :rem :less "valistys-48"}
    :harmaa-25 {:tyyppi :vari :arvo "#191919" :less "gray25"}
    :harmaa-240 {:tyyppi :vari :arvo "#F0F0F0" :less "gray240"}})
 
@@ -22,8 +25,11 @@
   "Tunnus -> {:tyyppi, :viittaus primitiivin tai toisen semanttisen tokenin tunnus}."
   {:vali-minimi {:tyyppi :mitta :viittaus :mitta-4}
    :vali-pieni {:tyyppi :mitta :viittaus :mitta-8}
+   :vali-keskipieni {:tyyppi :mitta :viittaus :mitta-12}
    :vali-keski {:tyyppi :mitta :viittaus :mitta-16}
    :vali-suuri {:tyyppi :mitta :viittaus :mitta-24}
+   :vali-erittain-suuri {:tyyppi :mitta :viittaus :mitta-32}
+   :vali-valtava {:tyyppi :mitta :viittaus :mitta-48}
    :savy-neutraali-tausta {:tyyppi :vari :viittaus :harmaa-240}
    :savy-neutraali-teksti {:tyyppi :vari :viittaus :harmaa-25}})
 

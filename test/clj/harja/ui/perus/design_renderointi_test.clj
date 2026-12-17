@@ -22,9 +22,9 @@
     set))
 
 (defn- design-tuetut-katalogissa []
-  (->> (get (ds/katalogi) "komponentit")
-    (filter #(true? (get % "designTuki")))
-    (map (comp keyword #(get % "id")))
+  (->> (:komponentit (ds/katalogi))
+    (filter :designTuki)
+    (map :id)
     set))
 
 (deftest design-tuetut-ovat-renderoitavia
@@ -41,19 +41,26 @@
     "katalogin designTuki poikkeaa rekisterin :design-sopimus-merkinnöistä"))
 
 (deftest tekstikentta-toimii-pinon-lapsena-design-polussa
-  (let [tulos (ds/tarkista "{\"formaattiversio\":\"1.0.0\",\"puu\":[{\"komponentti\":\"pino\",\"lapset\":[{\"komponentti\":\"tekstikentta\",\"asetukset\":{\"placeholder\":\"Kirjoita\",\"disabled?\":true}}]}]}")]
+  (let [puu [{:komponentti :pino :lapset [{:komponentti :tekstikentta
+                                           :asetukset {:placeholder "Kirjoita" :disabled? true}}]}]
+        tulos (ds/tarkista (pr-str {:formaattiversio "1.0.0" :puu puu}))]
+    (is (= puu (:puu tulos)))
     (is (empty? (:virheet tulos)) (pr-str (:virheet tulos)))
     (is (= {:komponentti :tekstikentta
             :asetukset {:placeholder "Kirjoita" :disabled? true}}
            (get-in tulos [:puu 0 :lapset 0])))))
 
 (deftest kenttaryhma-ja-tekstikentta-toimivat-lomakkeessa
-  (let [tulos (ds/tarkista "{\"formaattiversio\":\"1.0.0\",\"puu\":[{\"komponentti\":\"lomake\",\"asetukset\":{\"data-cy\":\"lomake\"},\"lapset\":[{\"komponentti\":\"kenttaryhma\",\"asetukset\":{\"data-cy\":\"nimi\",\"otsikko\":\"Nimi\",\"pakollinen?\":true},\"lapset\":[{\"komponentti\":\"tekstikentta\",\"asetukset\":{\"placeholder\":\"Kirjoita nimi\"}}]}]}]}")]
+  (let [puu [{:komponentti :lomake :asetukset {:data-cy "lomake"}
+              :lapset [{:komponentti :kenttaryhma
+                        :asetukset {:data-cy "nimi" :otsikko "Nimi" :pakollinen? true}
+                        :lapset [{:komponentti :tekstikentta :asetukset {:placeholder "Kirjoita nimi"}}]}]}]
+        tulos (ds/tarkista (pr-str {:formaattiversio "1.0.0" :puu puu}))]
     (is (empty? (:virheet tulos)) (pr-str (:virheet tulos)))
     (is (= "Kirjoita nimi"
            (get-in tulos [:puu 0 :lapset 0 :lapset 0 :asetukset :placeholder])))))
 
-(deftest muokkausgrid-hylkaa-paallekkaiset-rivitunnisteet
+(deftest muokkausgrid-varoittaa-paallekkaisista-rivitunnisteista
   (let [puu [{:komponentti :muokkausgrid
               :asetukset {:sarakkeet [{:nimi :selite :otsikko "Selite" :tyyppi :string}]
                           :rivit [{:id 1 :selite "Arvo 1"} {:id 1 :selite "Arvo 2"}]}}]
@@ -61,11 +68,11 @@
     (is (some #(= [0 "asetukset" "rivit" 1 "id"] (:polku %)) virheet)
       (pr-str virheet))
     (is (empty? (simulaattori/koneelliset-virheet (assoc-in puu [0 :asetukset :rivit 1 :id] 2))))
-    (let [tulos (ds/tarkista "{\"formaattiversio\":\"1.0.0\",\"puu\":[{\"komponentti\":\"muokkausgrid\",\"asetukset\":{\"sarakkeet\":[{\"nimi\":\"selite\",\"otsikko\":\"Selite\",\"tyyppi\":\"string\"}],\"rivit\":[{\"id\":1,\"selite\":\"Arvo 1\"},{\"id\":1,\"selite\":\"Arvo 2\"}]}}]}")]
-      (is (some #(and (= :simulaattori-saanto (:koodi %))
-                   (= "/puu/0/asetukset/rivit/1/id" (:polku %)))
-            (:virheet tulos))
-        (pr-str (:virheet tulos))))))
+    (let [tulos (ds/tarkista (pr-str {:formaattiversio "1.0.0" :puu puu}))]
+      (is (empty? (:virheet tulos)) (pr-str (:virheet tulos)))
+      (is (some #(= "/puu/0/asetukset/rivit/1/id" (:polku %))
+            (:varoitukset tulos))
+        (pr-str (:varoitukset tulos))))))
 
 (deftest muokkausgrid-hylkaa-ristiriitaiset-sarakkeet
   (let [puu [{:komponentti :muokkausgrid
@@ -76,11 +83,11 @@
     (is (some #(= [0 "asetukset" "sarakkeet" 1 "nimi"] (:polku %)) virheet)
       (pr-str virheet))
     (is (empty? (simulaattori/koneelliset-virheet (assoc-in puu [0 :asetukset :sarakkeet 1 :nimi] :maara))))
-    (let [tulos (ds/tarkista "{\"formaattiversio\":\"1.0.0\",\"puu\":[{\"komponentti\":\"muokkausgrid\",\"asetukset\":{\"sarakkeet\":[{\"nimi\":\"selite\",\"otsikko\":\"Teksti\",\"tyyppi\":\"string\"},{\"nimi\":\"selite\",\"otsikko\":\"Numero\",\"tyyppi\":\"numero\"}],\"rivit\":[{\"id\":1,\"selite\":\"teksti\"}]}}]}")]
+    (let [tulos (ds/tarkista (pr-str {:formaattiversio "1.0.0" :puu puu}))]
       (is (some #(= "/puu/0/asetukset/sarakkeet/1/nimi" (:polku %)) (:virheet tulos))
         (pr-str (:virheet tulos))))))
 
-(deftest muokkausgrid-hylkaa-tunnistesarakkeen-vaaran-tyypin
+(deftest muokkausgrid-varoittaa-tunnistesarakkeen-vaarasta-tyypista
   (let [puu [{:komponentti :muokkausgrid
               :asetukset {:sarakkeet [{:nimi :id :otsikko "Teksti" :tyyppi :string}]
                           :rivit [{:id 1}]}}]
@@ -88,11 +95,14 @@
     (is (some #(= [0 "asetukset" "sarakkeet" 0 "tyyppi"] (:polku %)) virheet)
       (pr-str virheet))
     (is (empty? (simulaattori/koneelliset-virheet (assoc-in puu [0 :asetukset :sarakkeet 0 :tyyppi] :numero))))
-    (let [tulos (ds/tarkista "{\"formaattiversio\":\"1.0.0\",\"puu\":[{\"komponentti\":\"muokkausgrid\",\"asetukset\":{\"sarakkeet\":[{\"nimi\":\"id\",\"otsikko\":\"Teksti\",\"tyyppi\":\"string\"}],\"rivit\":[{\"id\":1}]}}]}")]
-      (is (some #(= "/puu/0/asetukset/sarakkeet/0/tyyppi" (:polku %)) (:virheet tulos))
-        (pr-str (:virheet tulos))))))
+    (let [tulos (ds/tarkista (pr-str {:formaattiversio "1.0.0" :puu puu}))]
+      (is (empty? (:virheet tulos)) (pr-str (:virheet tulos)))
+      (is (some #(= "/puu/0/asetukset/sarakkeet/0/tyyppi" (:polku %)) (:varoitukset tulos))
+        (pr-str (:varoitukset tulos))))))
 
 (deftest kenttaryhma-hylkaa-puuttuvan-lapsikentan
-  (let [tulos (ds/tarkista "{\"formaattiversio\":\"1.0.0\",\"puu\":[{\"komponentti\":\"lomake\",\"asetukset\":{\"data-cy\":\"lomake\"},\"lapset\":[{\"komponentti\":\"kenttaryhma\",\"asetukset\":{\"data-cy\":\"nimi\",\"otsikko\":\"Nimi\"}}]}]}")]
+  (let [puu [{:komponentti :lomake :asetukset {:data-cy "lomake"}
+              :lapset [{:komponentti :kenttaryhma :asetukset {:data-cy "nimi" :otsikko "Nimi"}}]}]
+        tulos (ds/tarkista (pr-str {:formaattiversio "1.0.0" :puu puu}))]
     (is (some #(= :simulaattori-saanto (:koodi %)) (:virheet tulos))
       (pr-str (:virheet tulos)))))

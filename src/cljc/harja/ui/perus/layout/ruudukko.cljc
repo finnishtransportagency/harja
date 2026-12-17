@@ -10,9 +10,9 @@
     :as asetukset} & lapset]
   (asetusvalidointi/varmista! :ruudukko asetukset)
   (into [:div {:class (apurit/luokat "ui-ruudukko"
-                         (str "ui-ruudukko-palstoja-" palstoja)
-                         (sanasto/luokat {:jako :ruudukko-jako} asetukset)
-                         (sanasto/luokka :vali vali)
-                         luokka)
+                        (str "ui-ruudukko-palstoja-" (int palstoja))
+                        (sanasto/luokat {:jako :ruudukko-jako} asetukset)
+                        (sanasto/luokka :vali vali)
+                        luokka)
                :data-cy data-cy}]
     lapset))

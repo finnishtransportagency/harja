@@ -8,7 +8,8 @@
 (def ^:private asettelukomponentit [:pino :vaaka :ruudukko])
 (def ^:private rakennekomponentit [:sailio :osio])
 (def ^:private rakenteet (into asettelukomponentit rakennekomponentit))
-(def ^:private valit [:pieni :keski :suuri])
+(def ^:private valit [:minimi :pieni :keskipieni :keski :suuri :erittain-suuri :valtava])
+(def ^:private sisennykset [:ei :minimi :pieni :keski :suuri])
 (def ^:private tasaukset [:alku :keskelle :loppu :valiin])
 (def ^:private palstamaarat [1 2 3 4 5 6])
 
@@ -50,13 +51,14 @@
   {:kayttotarkoitus :lomakeosio
    :rakenne :pino
    :vali :keski
+   :sisennys :pieni
    :tasaus :alku
    :palstoja 2})
 
-(defn- lapset []
+(defn- lapset [sisennys]
   (for [i (range 1 4)]
     ^{:key i}
-    [ui/laatikko {:savy :neutraali :reuna :neutraali :sisennys :pieni :vali :pieni}
+    [ui/laatikko {:savy :neutraali :reuna :neutraali :sisennys sisennys :vali :pieni}
      (str "Lapsi " i)]))
 
 (def ^:private vertailun-ohjeet
@@ -74,20 +76,20 @@
 (defn- esikatselu-hiccup
   "Esikatselu renderöidään samasta tilasta kuin kopioitava koodi. `tunnus` erottaa
   id-arvot, kun sama komponentti näytetään useaan kertaan."
-  [{:keys [rakenne vali tasaus palstoja]} tunnus]
+  [{:keys [rakenne vali sisennys tasaus palstoja]} tunnus]
   (case rakenne
-    :sailio (into [ui/sailio {}] (lapset))
+    :sailio (into [ui/sailio {}] (lapset sisennys))
     :osio (into [ui/osio {:id (str tunnus "-osio")
                           :otsikko "Osion otsikko"
                           :vali vali}]
-            (lapset))
-    :pino (into [ui/pino {:vali vali}] (lapset))
-    :vaaka (into [ui/vaaka {:vali vali :tasaus tasaus}] (lapset))
-    :ruudukko (into [ui/ruudukko {:palstoja palstoja :vali vali}] (lapset))))
+            (lapset sisennys))
+    :pino (into [ui/pino {:vali vali}] (lapset sisennys))
+    :vaaka (into [ui/vaaka {:vali vali :tasaus tasaus}] (lapset sisennys))
+    :ruudukko (into [ui/ruudukko {:palstoja palstoja :vali vali}] (lapset sisennys))))
 
 (defn- koodi-teksti
   "Hiccup-kutsu, jonka käyttäjä voi kopioida. Lapset on jätetty näyttämättä lyhyyden vuoksi."
-  [{:keys [rakenne vali tasaus palstoja]}]
+  [{:keys [rakenne vali sisennys tasaus palstoja]}]
   (let [asetukset (case rakenne
                     :sailio ""
                     :osio (str " {:id \"osio\" :otsikko \"Otsikko\" :vali :" (name vali) "}")
@@ -198,6 +200,9 @@
      [valitsin {:id "ui-leikkikentta-vali" :nimi "Väli" :arvo (name vali)
                 :vaihtoehdot (map name valit)}
       #(swap! asetukset assoc :vali (keyword %))]
+     [valitsin {:id "ui-leikkikentta-sisennys" :nimi "Sisennys" :arvo (name (:sisennys @asetukset))
+                :vaihtoehdot (map name sisennykset)}
+      #(swap! asetukset assoc :sisennys (keyword %))]
      (when (= rakenne :vaaka)
        [valitsin {:id "ui-leikkikentta-tasaus" :nimi "Tasaus (vaaka)" :arvo (name tasaus)
                   :vaihtoehdot (map name tasaukset)}
@@ -256,8 +261,9 @@
        [ui/osio {:id "ui-leikkikentta-ohje"
                  :otsikko "Valitse asettelu ennen rakennetta"
                  :otsikkotaso 3}
-        [ui/tekstirooli {:teksti "1. Asettelu: pino, vaaka tai ruudukko"}]
-        [ui/tekstirooli {:teksti "2. Rakenne: sailio tai osio vain, jos sisällölle tarvitaan rajaus tai otsikollinen semantiikka"}]]
+        [ui/tekstirooli {:teksti "1. Asettelu: pino, vaaka tai ruudukko; väli ohjaa vain lasten väliä."}]
+        [ui/tekstirooli {:teksti "2. Sisennys ohjaa sisäreunaa erikseen, ja :ei asettaa sen nollaan."}]
+        [ui/tekstirooli {:teksti "3. Rakenne: säiliö tai osio vain, jos sisällölle tarvitaan rajaus tai otsikollinen semantiikka."}]]
        [ui/vaaka {:vali :pieni :rivita? true :ristitasaus :loppu}
         [kayttotarkoitus-valitsin asetukset]]
        [suositus tila]
