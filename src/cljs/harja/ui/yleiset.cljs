@@ -334,11 +334,14 @@ joita kutsutaan kun niiden näppäimiä paineetaan."
                  [lista-item {:li-luokka-fn (when li-luokka-fn (r/partial li-luokka-fn)) :itemit-komponentteja? itemit-komponentteja? :format-fn format-fn :valitse-fn valitse-fn
                               :vaihtoehto vaihtoehto :disabled-vaihtoehdot disabled-vaihtoehdot :valittu-arvo valittu-arvo :vayla-tyyli? vayla-tyyli? :auki? auki?}])))])))))
 
+(defn- pudotusvalikon-oletus-id []
+  (str (gensym "livi-pudotusvalikko")))
+
 (defn livi-pudotusvalikko
   "Vaihtoehdot annetaan yleensä vectorina, mutta voi olla myös map.
    format-fn:n avulla muodostetaan valitusta arvosta näytettävä teksti."
-  [{:keys [auki-fn! kiinni-fn! elementin-id]} _]
-  (let [generoitu-id (str (gensym "livi-pudotusvalikko")) ;; fallback, ei sido elementin-id:tä
+  [{:keys [auki-fn! kiinni-fn!]} _]
+  (let [generoitu-id (pudotusvalikon-oletus-id)
         auki? (atom false)
         term (atom "")
         valikko-ref (atom false)
@@ -411,7 +414,7 @@ joita kutsutaan kun niiden näppäimiä paineetaan."
               ryhmitellyt-itemit (when ryhmittely
                                    (group-by ryhmittely vaihtoehdot))
               ryhmissa? (not (nil? ryhmitellyt-itemit))
-              nappi-id (or elementin-id generoitu-id (str "btn-hoitokausivalinta" "-" (hash vaihtoehdot) (hash naytettava-arvo) (hash title)))
+              nappi-id (or elementin-id generoitu-id)
               ryhmitellyt-vaihtoehdot (atom [])
               ryhmittely-fn (fn []
                               (when ryhmittely
@@ -445,9 +448,10 @@ joita kutsutaan kun niiden näppäimiä paineetaan."
             {:id nappi-id
              :class (str (when disabled "disabled ") (when-not vayla-tyyli? "nappi-alasveto "))
              :type "button"
-             :disabled (if disabled "disabled" "")
+             :disabled (boolean disabled)
              :title title
-             :aria-label (when aria-label aria-label)
+             :aria-label aria-label
+             :aria-expanded @auki?
              :aria-describedby aria-describedby
              :aria-invalid aria-invalid
              :aria-required aria-required
@@ -482,11 +486,12 @@ joita kutsutaan kun niiden näppäimiä paineetaan."
                              :pitka-teksti? pitka-teksti?})]])))))
 
 (defn pudotusvalikko [otsikko optiot valinnat]
-  [:div {:class (or (:wrap-luokka optiot) "label-ja-alasveto")}
-   (if (:vayla-tyyli? optiot)
-     [:label.alasvedon-otsikko otsikko]
-     [:label.alasvedon-otsikko otsikko])
-   [livi-pudotusvalikko optiot valinnat]])
+  ;; Otsikon ja avauspainikkeen yhteys säilyy myös legacy näkymissä, jotka eivät anna id:tä
+  (r/with-let [oletus-id (pudotusvalikon-oletus-id)]
+    (let [id (or (:elementin-id optiot) oletus-id)]
+      [:div {:class (or (:wrap-luokka optiot) "label-ja-alasveto")}
+       [:label.alasvedon-otsikko {:for id} otsikko]
+       [livi-pudotusvalikko (assoc optiot :elementin-id id) valinnat]])))
 
 (defn alasveto-toiminnolla
   [_ _]
