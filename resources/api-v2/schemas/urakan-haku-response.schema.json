@@ -1,0 +1,90 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["urakka"],
+  "properties": {
+    "urakka": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["tiedot", "sopimukset", "materiaalit", "tehtavat"],
+      "properties": {
+        "tiedot": { "$ref": "./entities/urakka-otsikko.schema.json" },
+        "sopimukset": {
+          "type": "array",
+          "maxItems": 100,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["sopimus"],
+            "properties": {
+              "sopimus": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["id", "nimi"],
+                "properties": {
+                  "id": { "type": "integer" },
+                  "nimi": { "type": "string" },
+                  "alkupvm": { "type": "string", "format": "date-time" },
+                  "loppupvm": { "type": "string", "format": "date-time" },
+                  "paasopimusId": { "type": "integer" }
+                }
+              }
+            }
+          }
+        },
+        "materiaalit": {
+          "type": "array",
+          "maxItems": 100,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["materiaali"],
+            "properties": {
+              "materiaali": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["nimi", "yksikko"],
+                "properties": {
+                  "nimi": { "type": "string" },
+                  "yksikko": { "type": "string" }
+                }
+              }
+            }
+          }
+        },
+        "tehtavat": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kokonaishintaiset", "yksikkohintaiset"],
+          "properties": {
+            "kokonaishintaiset": { "$ref": "#/$defs/tehtavat" },
+            "yksikkohintaiset": { "$ref": "#/$defs/tehtavat" }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "tehtavat": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["tehtava"],
+        "properties": {
+          "tehtava": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id"],
+            "properties": {
+              "id": { "type": "integer" },
+              "selite": { "type": "string" },
+              "yksikko": { "type": "string" }
+            }
+          }
+        }
+      }
+    }
+  }
+}
