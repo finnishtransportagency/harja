@@ -1,76 +1,38 @@
 # Cypress 16 pilot — progress log
 
-Single source of truth for **execution state, run results, findings, and history**. The [plan](plan-cypress-16-migration.md) holds scope and rules; this file holds what actually happened.
+Execution state and material results only. Scope and rules belong in the [plan](plan-cypress-16-migration.md); commands and setup guidance belong in the [runbook](references/pilot-runbook.md).
 
-## How to use (read first)
+## Logging rules
 
-- **Resuming work:** read only `Current state`, then open findings (`Status: open`). Read older entries only when needed.
-- **Update when:** after every run, every root-caused problem, every user decision, and before ending a session.
-- **Current state:** overwrite in place. Keep it at most 8 lines.
-- **Run log, Findings, History:** append only. Never delete or rewrite old entries; change a finding's `Status` instead and reference the replacing finding.
-- **Be brief:** one row per run; 2–4 lines per finding. Quote only the decisive error line, never full stack traces or raw output. No credentials, personal data, or user-specific paths.
-- **Tags** for findings (one or more):
-  - `harja` — Harja code, data, or environment specific.
-  - `cypress` — Cypress version, API, or configuration specific.
-  - `e2e-general` — framework-independent lesson; must also hold for a rewrite to Playwright or another tool.
-- **Phase numbers** follow the plan's phases 1–5; `0` means planning, before any execution.
-- **Finding statuses:** `open`, `resolved`, `accepted` (known limitation), `superseded by F-NNN`, `hypothesis` (unproven).
+- Update `Current state` in place, at most six lines. Do not append routine session summaries.
+- Add one row per pilot run and one brief finding per significant compatibility/performance problem. Keep run results; consolidate setup notes instead of logging each command, PATH issue, scanner refresh, or documentation correction.
+- Record only decisions that change scope, acceptance, or implementation. Link to reference details rather than repeating them.
+- Keep finding IDs stable. Use `open`, `resolved`, `accepted`, or `hypothesis`; tag framework-independent lessons `e2e-general`. No credentials or raw logs.
 
 ## Current state
 
-- Phase: 1 (10.2.0 baseline) — not started.
-- Branch / checkpoint: not created.
-- Last action: 2026-11-20 run protocol simplified to a quick feasibility check.
-- Next step: ask the user to confirm Harja REPL/dev build is running, then do the four 10.2.0 baseline runs; log them as R-001… (see [runbook](references/pilot-runbook.md)).
-- Blockers: none known.
+- Phase 1 baseline: not started; no recorded pilot runs or migration implementation.
+- Source checkpoint: `kokeile-cypress-v16` / `91d169f7f353e5850a94b7f63af6592557a7cbd2`.
+- Runtime: Node/npm verified; user confirmed Chrome works via `npx cypress run --browser chrome` on 2026-12-17.
+- Next: fresh Harja/dev-build and database/fixture/reset confirmation, confirm hang bound, obtain execution approval, then R-001.
+- Chrome is not a blocker. Previous setup confirmations are not current permission to run tests or modify the database.
 
 ## Run log
 
-Result = passed/failed/skipped counts. Duration = Cypress-reported total. Notes: hang stop, reset requested, finding IDs.
+One row per run: Cypress-reported pass/fail/skip counts and duration; note hang stops, reset requests, and finding IDs.
 
 | ID | Date | Phase | Cypress | Spec(s) | Result | Duration | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 
-## Findings
+## Material findings
 
-Template:
+| ID | Status / tags | Finding and action |
+| --- | --- | --- |
+| F-003 | hypothesis · cypress, e2e-general | User reports severe slowdown after 10.2.0; proxy overload from the unoptimized ClojureScript build is unproven. Evaluate 16.x native Chrome networking; do not claim a root cause yet. |
+| F-004 | accepted · harja, e2e-general | Cost planning depends on accumulated browser/database state. Approved file-scoped `testIsolation: false`; no suite-wide independence claim. |
+| F-005 | open · harja, cypress, e2e-general | Invoked database helpers use removed `cy.exec()`. Migrate to named tasks using the [current contract](references/api-migration.md#pilot-task-contract). |
 
-```
-### F-NNN Short title
-Date: YYYY-MM-DD · Phase: N · Tags: ... · Status: ...
-Observation: what happened, with the decisive error line or evidence (run ID).
-Cause / action: root cause if known, change made (file), or why it is accepted.
-```
+## Decisions
 
-### F-001 Non-interactive tool shell lacks NVM Node
-Date: 2026-11-16 · Phase: 0 · Tags: harja, e2e-general · Status: resolved
-Observation: scanner failed with `node: command not found` (exit 127).
-Cause / action: `.bashrc` returns before NVM init in non-interactive shells. Initialize NVM explicitly in each tool command (runbook has the command).
-
-### F-002 No Docker access on host; database via host psql
-Date: 2026-11-19 · Phase: 0 · Tags: harja · Status: accepted
-Observation: no `/usr/local/bin/docker`, user not in `docker` group; `terminaaliKomento` falls back to host `psql -h localhost -U harja harja`.
-Cause / action: pilot keeps the host-`psql` route explicitly; `CYPRESS_tietokantaKontti` stays unset.
-
-### F-003 Historical slowdown after 10.2.0
-Date: 2026-11-16 · Phase: 0 · Tags: cypress, e2e-general · Status: hypothesis
-Observation: user reports all tests very slow / timing out on versions after 10.2.0 (12+ tested); `testIsolation` ruled out by the user.
-Cause / action: suspected Cypress HTTP proxy overload from the many requests of the unoptimized ClojureScript dev build. Relevant to any tool that proxies traffic. Pilot tests it with 16.x native Chrome networking.
-
-### F-004 Cost-planning spec depends on accumulated browser state
-Date: 2026-11-16 · Phase: 0 · Tags: harja, e2e-general · Status: accepted
-Observation: `s1_mhu_kustannussuunnitelma.cy.js` opens the page once in `before`; later suites rely on that page and database state.
-Cause / action: temporary enclosing suite with `testIsolation: false`. Any rewrite (Cypress or other tool) must either keep a shared page per file or make tests independent.
-
-### F-005 Tests run database setup/cleanup via shell
-Date: 2026-11-16 · Phase: 0 · Tags: harja, cypress, e2e-general · Status: open
-Observation: `alustaKanta` and `siivoaSanktiotKannasta` use removed `cy.exec()`; sanctions helper reads removed `Cypress.env`.
-Cause / action: replace with named Node-side database tasks (see [API contract](references/api-migration.md)). The same Node-side helpers can be reused by another framework's fixtures.
-
-## History
-
-One line per session or decision: `YYYY-MM-DD — what was done or decided (finding/run IDs)`.
-
-- 2026-11-16 — Pilot scope agreed: three specs, 55 cases, direct jump 10.2.0 → 16.x, cost-planning isolation exception (F-004). Scanner: 119 findings (F-001).
-- 2026-11-19 — Host runtime confirmed (Node 24.22.1, npm 11.19.1, Chrome); `harjadb` via host `psql` (F-002); hang-observation bound defined; rescan 125 findings.
-- 2026-11-20 — Run protocol simplified to a quick feasibility check (four runs per version, user judges). Progress log introduced.
+- Local pilot: three complete specs, direct 10.2.0 → 16.x; four runs per version, user judges usability. Full local-suite acceptance precedes Docker/CI work.
+- 2026-12-17 — Chrome availability accepted from the user's manual Cypress run. Documentation/setup history condensed; current scanner/source evidence remains in the references. No additional execution authorized.

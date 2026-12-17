@@ -1,6 +1,6 @@
 # Harja integration map
 
-Repository observations collected 2026-11-16. Paths are relative to the repository root; re-read actual files before implementation. This is a navigation map, not a full static audit or a claim that the tests run successfully.
+Pilot source observations revalidated 2026-12-17 at `91d169f7f3`; container/CI notes remain the earlier snapshot. Paths are relative to the repository root; re-read files before implementation. This is a navigation map, not a full runtime audit.
 
 ## Local pilot surfaces
 
@@ -14,28 +14,28 @@ Repository observations collected 2026-11-16. Paths are relative to the reposito
 | `cypress/support/commands.js` | Table/dropdown custom commands; `terminaaliKomento` uses removed execution API and `tulos.code`; database writes elsewhere in file | Replace pilot helpers' shell-prefix dependency with purpose-specific tasks; inspect invoked custom commands. Uncalled legacy functions can remain for phase 4. |
 | `cypress/support/kustannussuunnitelmaFns.js` | Many database setup/cleanup executions | Imported by navigation and cost-planning tests; the selected navigation spec also modifies the database. |
 | `cypress/support/apurit.js` | Shared navigation helpers and database executions | Pilot calls `avaaHarjaTimeoutilla`; its separate sanctions-cleanup functions are not invoked by these three specs. |
-| `cypress/support/sanktiotJaBonuksetFns.js` | `Cypress.env('tietokantaKontti')`, validated container naming, non-default base-URL port guard, sanctions/bonus cleanup and navigation | Environment producer/consumer migration must preserve target safety. |
+| `cypress/support/sanktiotJaBonuksetFns.js` | Sanctions cleanup chooses `kohde` or fallback `perustelu`, deletes attachment links before quality deviations, and uses `terminaaliKomento` | The old `Cypress.env` reader/container guard was removed upstream. Preserve current cleanup semantics, not obsolete routing. |
 | `cypress/support/taulukkoFns.js`, `cypress/support/index.d.ts` | Shared table helpers and custom command declarations | Inspect affected query chains/types rather than rewriting all helpers. |
 | `kaynnista_cypress.sh` | Installs npm dependencies if absent, explicitly installs binary, opens Cypress | User's local workflow; do not execute as a shortcut during documentation work. |
 | `start-cypress-in-docker.sh` | Starts a Docker container using mutable `latest`, mounts checkout, calls global Cypress with Chrome | User-only execution; different binary source from local `npx`. |
 
 ## Pilot selection implications
 
-There are 34 E2E spec files. The user selected these three complete files on 2026-11-16:
+The selected complete files are listed below. Current declaration counts are maintained only in the [plan's scope table](../plan-cypress-16-migration.md#agreed-pilot-three-complete-specs):
 
-- `cypress/e2e/s3_nakymien_avaus.cy.js`: 15 active cases, broad navigation and `beforeEach` visits. It imports cost-planning helpers and calls `alustaKanta` for `Rovaniemen MHU testiurakka (1. hoitovuosi)`. Fixed waits, forced interactions, and commented-out coverage remain pre-existing findings, not authorization for broad cleanup.
-- `cypress/e2e/s1_mhu_kustannussuunnitelma.cy.js`: 22 active cases, the primary heavy-table/save/reload workload. `alustaKanta` targets `KOPIO POP MHU Suomussalmi 2024-2029`. Existing suites share browser/database state; an enclosing-suite `testIsolation: false` exception is explicitly approved for this file, not global configuration.
-- `cypress/e2e/s2_sanktiot.cy.js`: 18 active cases (17 before the 2026-11-17 `MHU26 laskettava sanktio` addition), side-panel/date/validation/create/read/edit coverage and invoked `Cypress.env('tietokantaKontti')` inside `siivoaSanktiotKannasta`. This is a function-time read, not a module-scope read. Contracts include Kajaani MHU25, Sodankylä MHU26, Suomussalmi MHU24, and Oulu MHU19; these fixtures are part of the seeded test data confirmed on 2026-11-19; if a run fails on missing contract data or dates, record a finding and ask the user.
+- `cypress/e2e/s3_nakymien_avaus.cy.js`: broad navigation and `beforeEach` visits. It imports cost-planning helpers and calls `alustaKanta` for `Rovaniemen MHU testiurakka (1. hoitovuosi)`. Fixed waits, forced interactions, and commented-out coverage remain pre-existing findings, not authorization for broad cleanup.
+- `cypress/e2e/s1_mhu_kustannussuunnitelma.cy.js`: primary heavy-table/save/reload workload. `alustaKanta` targets `KOPIO POP MHU Suomussalmi 2024-2029`. Existing suites share browser/database state; an enclosing-suite `testIsolation: false` exception is approved for this file, not global configuration.
+- `cypress/e2e/s2_sanktiot.cy.js`: side-panel/date/validation/create/read/edit and attachment upload/persistence coverage. Contracts include Kajaani MHU25, Sodankylä MHU26, Suomussalmi MHU24, and Oulu MHU19. Freshly confirm seeded data and attachment-storage prerequisites before running.
 
-The 55 declarations were counted from source, not executed. The historical regression affected all tests according to the user; no unique slow reproducer was identified. Bonuses and other cost-planning variants are deferred.
+Source declaration counts are not executed results. The historical regression affected all tests according to the user; no unique slow reproducer was identified. Bonuses and other cost-planning variants are deferred.
 
 The import closure is `e2e.js → commands.js + taulukkoFns.js`; navigation/cost planning also import `kustannussuunnitelmaFns.js → apurit.js + transit-js`; sanctions import `sanktiotJaBonuksetFns.js + apurit.js`. All six JavaScript support files load, but not every exported function runs. Prioritize evaluated import-time code and invoked operations; migrating every helper body is not a pilot prerequisite.
 
-The invoked database work is `alustaKanta` (15 `cy.exec` calls) and sanctions cleanup (two calls), plus legacy `terminaaliKomento` discovery. Move these pilot call paths to named tasks. Retain a deferred inventory for uncalled bonus cleanup, POT commands, and separate `apurit.js` cleanup; static findings there do not demonstrate pilot failure.
+The invoked database work is `alustaKanta` and sanctions cleanup, plus legacy `terminaaliKomento` discovery. The [task contract](api-migration.md#pilot-task-contract) owns the current SQL-step inventory and result model. Retain a deferred inventory for uncalled bonus cleanup, POT commands, and separate `apurit.js` cleanup; static findings there do not demonstrate pilot failure.
 
-Local Cypress runs on the host. Observed on 2026-11-19: `/usr/local/bin/docker` does not exist on the host and the user is not in the `docker` group, so `terminaaliKomento`'s `docker ps` probe fails and every current helper runs host `psql -h localhost -U harja harja` against `harjadb`'s published port 5432 (passwordless). No Docker call or `sudo` is involved. Tasks use that host-`psql` route by default and keep the existing `tietokantaKontti` `docker exec` route unchanged for worktrees, selected explicitly on the Node side. No Docker probing or fallback between routes.
+Local Cypress runs on the host. `/usr/local/bin/docker` was absent on 2026-12-17, so both existing helpers' shared probe selects host `psql`. No connection/database identity is verified by that observation. Freshly confirm the intended `localhost:5432` endpoint before baseline; migrated tasks use it explicitly without probing/fallback. `tietokantaKontti` is no longer supported by current source; do not silently treat an alternate-target input as effective.
 
-The initial scanner attempt failed because the non-interactive tool shell did not initialize NVM. Node 24.22.1 was already installed; using that binary completed the selected scan (12 files, 119 heuristic findings, target major 16, exit 0). The 2026-11-19 rescan reported 125 findings for majors 10 and 16. See the runbook for per-rule counts. No Cypress runtime result exists.
+The scanner was refreshed with NVM on 2026-12-17; the [runbook](pilot-runbook.md#command-shapes) owns current counts. The source/package checkpoint and upstream changes are recorded in the [plan](../plan-cypress-16-migration.md#source-and-package-checkpoint). No Cypress runtime result exists.
 
 ## Container and CI surfaces
 

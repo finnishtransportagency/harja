@@ -1,13 +1,13 @@
 # Configuration, runtime, and offline preparation
 
-Snapshot: 2026-11-16. Sources: S1, S3, S4, S7 in [source register](README.md#source-register). Commands are future execution instructions, not actions performed while preparing this package.
+Web snapshot: 2026-11-16; host evidence refreshed 2026-12-17. Sources: S1, S3, S4, S7 in [source register](README.md#source-register). Installation/Cypress commands are future instructions, not actions performed during the documentation review.
 
 ## Runtime requirements
 
-- Cypress 16 npm/binary installation: Node 22.x, 24.x, or 26+; npm at least 10.1. Harja declares Node `^24.22.1` and npm `^11.18.0`; the user confirmed host Node 24.22.1 and npm 11.19.1 on 2026-11-19.
+- Cypress 16 npm/binary installation: Node 22.x, 24.x, or 26+; npm at least 10.1. Harja declares Node `^24.22.1` and npm `^11.18.0`; host Node 24.22.1 and npm 11.19.1 were verified with NVM on 2026-12-17.
 - Supported Linux families include Debian 12+ and Ubuntu 22.04+ on x64; arm64 minimums are Debian 13 / Ubuntu 24.04. Cypress 15+ requires glibc at least 2.31.
 - Harja's Cypress Dockerfile already uses Node 26 / Debian 13. System-library/browser verification is still required; an apparently compatible base is not proof of a working image.
-- Use installed Chrome explicitly. Cypress documents the latest three major browser versions as supported. Compare against 10.2.0 on the same Chrome where feasible; record compatibility limitations instead of assuming historical Cypress supports a current browser.
+- Use installed Chrome explicitly. The user confirmed it works with `npx cypress run --browser chrome` on 2026-12-17; no separate executable-path check is required. Record its version from pilot run output. Cypress documents the latest three major browser versions as supported. Compare against 10.2.0 on the same Chrome where feasible; record compatibility limitations instead of assuming historical Cypress supports a current browser.
 - Do not upgrade Node, Chrome, application dependencies, and Cypress indiscriminately together. Record unavoidable differences separately.
 
 ## Configuration migration checklist
@@ -20,7 +20,7 @@ Snapshot: 2026-11-16. Sources: S1, S3, S4, S7 in [source register](README.md#sou
 | Node events | Register named tasks through the existing `cypress/plugins/index.js` path. Return modified `config` when changing resolved configuration; retain existing plugin behavior. |
 | Spec selection | Default pattern remains `cypress/e2e/**/*.cy.{js,jsx,ts,tsx}`. Use explicit `--spec` for the pilot, not `.only` or silent exclusions. |
 | Existing timeout | Harja sets `e2e.pageLoadTimeout: 180000`; retain it initially and observe whether page loads approach it. Do not increase it to pass. |
-| Test isolation | Keep `true` for navigation/sanctions. The user approved one temporary enclosing-suite `false` exception containing all 22 cost-planning cases and their existing hook scopes/order. No global exception or mass independence refactor during the pilot. |
+| Test isolation | Keep `true` for navigation/sanctions. The user approved one temporary enclosing-suite `false` exception containing all cost-planning cases and their existing hook scopes/order. No global exception or mass independence refactor during the pilot. |
 | Artifacts | JUnit path `cypress/test-results/results-[hash].xml`; screenshots and videos under existing folders. `video` is false by default in 16; pass `video=false,videoCompression=false` explicitly in every run of both versions. |
 | Task timeout | Write `taskTimeout: 60000` (the default) explicitly in `e2e` config for visibility. |
 | Browser/network | CLI `--browser chrome`; native network/default modern visibility/memory management initially unchanged. |

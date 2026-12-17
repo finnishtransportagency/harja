@@ -1,16 +1,16 @@
 # Pilot execution and diagnosis
 
-Snapshot: 2026-11-16; run protocol simplified on 2026-11-20. Sources: S5–S8 in [source register](README.md#source-register), plus observed repository facts in the [integration map](harja-integration-map.md).
+Reference snapshot: 2026-11-16; run protocol simplified on 2026-11-20; source/runtime/scanner evidence refreshed on 2026-12-17. Sources: S5–S8 in [source register](README.md#source-register), plus observed repository facts in the [integration map](harja-integration-map.md).
 
 ## Stop gates
 
-Before any execution phase, ask the user to confirm Harja and required services are running. Database target, test data, and reset procedure were confirmed on 2026-11-19. Never start a REPL, application, or container. The pilot runs Cypress/Chrome on the host against the developer-started `harjadb` container through host `psql` on `localhost:5432`. If host setup is missing, stop and request it; do not substitute a Cypress container.
+Before any execution phase, freshly confirm Harja/dev build, services, database target, write permission, fixtures, and reset procedure. Historical 2026-11-19 confirmations are not current readiness evidence. On 2026-12-17 the user authorized static checks only and did not confirm Harja readiness. Never start a REPL, application, or container. The intended pilot route is host Cypress/Chrome and host `psql` against the developer-started database on `localhost:5432`. If setup is missing, stop and request it; do not substitute a Cypress container.
 
 The three specs are agreed. This is a quick feasibility check, not a benchmark: no fixed speed threshold and no measurement protocol; the user judges from the observed runs. The [hang-observation bound](#hang-observation-bound) below stops stalled runs consistently in both versions. Every run uses `--browser chrome` and `video=false,videoCompression=false`, against the normal local development build (unoptimized ClojureScript), because the suspected proxy bottleneck depends on request volume.
 
-Observed on 2026-11-19: `/usr/local/bin/docker` does not exist on the host and the user is not in the `docker` group, so `terminaaliKomento`'s `docker ps` probe fails and every current helper runs host `psql -h localhost -U harja harja` against `harjadb`'s published port 5432 (passwordless). No Docker call or `sudo` is involved. Baseline runs therefore route setup and sanctions cleanup to the same database; keep `CYPRESS_tietokantaKontti` unset. If the route changes (e.g. `/usr/local/bin/docker` appears), stop and re-confirm before running.
+On 2026-12-17 `/usr/local/bin/docker` was absent and `psql` was on PATH. Both current helpers call the same `terminaaliKomento` discovery function, so the baseline's expected route is host `psql -h localhost -U harja harja`. No database connection/identity check was performed. Confirm the effective port and endpoint, and keep `CYPRESS_tietokantaKontti` unset: current source no longer reads it. If the probe route or endpoint differs, stop before writes; migrated tasks must use the same explicitly confirmed host route without probing.
 
-The required fixture contract covers both cost-planning targets (the copied Suomussalmi contract and the Rovaniemi test contract) plus the Kajaani MHU25, Sodankylä MHU26, Suomussalmi MHU24, and Oulu MHU19 sanctions fixtures. These are part of the seeded test data the user confirmed on 2026-11-19. `alustaKanta` deletes/soft-deletes substantial contract data; it is not a harmless readiness check.
+The required fixture contract covers both cost-planning targets (the copied Suomussalmi contract and the Rovaniemi test contract) plus Kajaani MHU25, Sodankylä MHU26, Suomussalmi MHU24, Oulu MHU19, and working attachment-upload storage for the added sanctions attachment test. Freshly confirm these fixtures. `alustaKanta` deletes/soft-deletes substantial contract data; it is not a harmless readiness check. The historically agreed database is shared development data, not a disposable isolated test database.
 
 Reset procedure (confirmed 2026-11-19): the user runs `tietokanta/devdb_alusta.sh` (migrations and test data in maintenance mode; requires `sudo` on this host, so never run by the agent) and, when needed, restarts or `dev-restart`s the REPL; see `tietokanta/README.md`.
 
@@ -24,12 +24,12 @@ Never assume a timed-out database mutation rolled back.
 
 ## Hang-observation bound
 
-Defined on 2026-11-19. Apply identically to 10.2.0 and 16.x; do not change it between versions or mid-series. The configured reporter is JUnit with console output, so run mode prints no per-test progress; wall-clock per spec is therefore the observable signal.
+Defined on 2026-11-19; reconfirm continued acceptance before execution. Apply identically to 10.2.0 and 16.x; do not change it between versions or mid-series. The configured reporter is JUnit with console output, so run mode prints no per-test progress; wall-clock per spec is the observable signal.
 
 | Situation | Bound | Rationale |
 | --- | --- | --- |
 | Launch to first spec | No `Running:` header within **5 min** of the command start | Covers binary verification, browser start, and spec bundling with a wide margin. |
-| Run mode, each spec | Spec not finished within **20 min** of its `Running:` header (combined runs apply this per spec, no separate total) | The longest legitimate single wait is `pageLoadTimeout` 180 s; the longest explicit command timeout in the pilot paths is 40 s. A progressing run fails on its own timeouts well before 20 min per spec; slower-but-progressing runs still complete and count as evidence. |
+| Run mode, each spec | Spec not finished within **20 min** of its `Running:` header (combined runs apply this per spec, no separate total) | Observation limit, not a derived maximum: many individually valid waits may accumulate. A stop at this bound is not by itself proof of deadlock; record whether progress was visible. |
 | Teardown | Process not exited within **3 min** after the `(Run Finished)` table | Separates post-run hangs from test execution. |
 
 When a bound is exceeded: look at the last terminal output, the spec, elapsed time, and browser/process state; then stop only the specific started Cypress process by PID. Record the run in the [progress log](../progress-log.md) as **stopped at bound** (failed), with the last output line and elapsed time, and ask the user for a reset before the next run.
@@ -39,8 +39,8 @@ If a 10.2.0 baseline spec legitimately completes but uses more than half of its 
 ## Baseline and target sequence
 
 1. Record current user changes and the 10.2.0 checkpoint in the progress log `Current state`, without reverting unrelated work. Confirm CLI/binary/runtime/browser versions and record them in its history.
-2. With 10.2.0 unchanged, run each selected file alone, then all three in one run (four runs). Expect 22, 18, and 15 cases individually and 55 combined. Read the complete error of every failure; record it as described in [Run record](#run-record). If the baseline cannot complete, diagnose it or request a compatible setup before target migration.
-3. Review relevant 11–16 configuration changes and the import/invocation inventory. After implementation approval, migrate only necessary pilot paths directly to pinned 16.x. Add one enclosing `{ testIsolation: false }` suite around all existing cost-planning suites; preserve their original hooks/order and all 22 cases. Navigation and sanctions retain `true`. No intermediate-major installs or mass independence refactor.
+2. With 10.2.0 unchanged, run each selected file alone, then all three in one run (four runs). Expected declarations are maintained only in the [plan's scope table](../plan-cypress-16-migration.md#agreed-pilot-three-complete-specs); verify executed counts against it. Read the complete error of every failure and record it as described in [Run record](#run-record). If the baseline cannot complete, diagnose it or request a compatible setup before target migration.
+3. Review relevant 11–16 configuration changes and the import/invocation inventory. After implementation approval, migrate only necessary pilot paths directly to pinned 16.x. Add one enclosing `{ testIsolation: false }` suite around all existing cost-planning suites; preserve their original hooks/order and all active cases. Navigation and sanctions retain `true`. No intermediate-major installs or mass independence refactor.
 4. Verify the target binary and repeat the **same four runs**. Diagnose reproduced failures with one hypothesis/change at a time and rerun the affected spec; finish with the four runs on the final candidate.
 5. Present the observed results; the user decides go/no-go/inconclusive and checks `cypress open` manually. Only after go, migrate and accept the remaining suite locally. **Only after full local-suite acceptance**, perform Docker/CI integration, user-run image checks, and rollout.
 
@@ -67,25 +67,28 @@ npx --no-install cypress info
 npx --no-install cypress verify
 ```
 
-Skill scanner: scan the three selected specs, support, and configuration against both majors. The selected import closure includes all six JavaScript support files; `cypress/support/index.d.ts` is also included in this input. Both majors were scanned in JSON form on 2026-11-19:
+Skill scanner: scan the selected specs, support, and configuration against both majors. The selected import closure includes all six JavaScript support files; `cypress/support/index.d.ts` is also included. Both commands below were rerun with NVM on 2026-12-17:
 
 ```sh
 node .github/skills/fixing-cypress-flaky-tests/scripts/scan-cypress.mjs cypress/e2e/s3_nakymien_avaus.cy.js cypress/e2e/s1_mhu_kustannussuunnitelma.cy.js cypress/e2e/s2_sanktiot.cy.js cypress/support cypress.config.js cypress/plugins/index.js --json --cypress-major 10
 node .github/skills/fixing-cypress-flaky-tests/scripts/scan-cypress.mjs cypress/e2e/s3_nakymien_avaus.cy.js cypress/e2e/s1_mhu_kustannussuunnitelma.cy.js cypress/e2e/s2_sanktiot.cy.js cypress/support cypress.config.js cypress/plugins/index.js --json --cypress-major 16
 ```
 
-Recorded on 2026-11-19 with Node 24.22.1 / npm 11.19.1 (NVM initialized in the same shell): both commands completed with exit 0, scanning 12 files and reporting **125 findings** each. Default rule set, no `--strict`, no suppressions, no source changes by the pilot.
+Recorded on 2026-12-17 at source checkpoint `91d169f7f3`, Node 24.22.1 / npm 11.19.1 (NVM initialized in the same shell): both commands completed with exit 0, scanning 12 files and reporting **131 findings** each. Default rule set, no `--strict`, no added suppressions, no source changes by the pilot.
 
-| Rule | Major 10 | Major 16 | 2026-11-16 (major 16) |
-| --- | --- | --- | --- |
-| CY001 fixed wait | 17 warn | 17 warn | 17 |
-| CY004 forced action | 20 warn | 20 warn | 19 |
-| CY005 chain after action | 53 warn + 1 info | 53 warn + 1 info | 50 |
-| CY007 removed/changed API | 31 warn | **31 error** | 31 |
-| CY010 cleanup in after-hook | 3 info | 3 info | 2 |
-| **Total** | 125 | 125 | 119 |
+| Rule | Major 10 | Major 16 |
+| --- | --- | --- |
+| CY001 fixed wait | 17 warn | 17 warn |
+| CY004 forced action | 21 warn | 21 warn |
+| CY005 chain after action | 55 warn + 1 info | 55 warn + 1 info |
+| CY007 removed/changed API | 32 warn | **32 error** |
+| CY008 conditional on DOM | 1 warn | 1 warn |
+| CY010 cleanup in after-hook | 4 info | 4 info |
+| **Total** | 131 | 131 |
 
-The only difference between majors is CY007 severity: 30 `cy.exec()` and 1 `Cypress.env()` findings become errors for 16. The increase from 119 to 125 comes from a source change, not the scanner: `cypress/e2e/s2_sanktiot.cy.js` gained the `MHU26 laskettava sanktio` suite with one test (17 → 18) in a develop merge on 2026-11-17. Findings per file (major 16): `s2_sanktiot.cy.js` 55, `kustannussuunnitelmaFns.js` 20, `apurit.js` 15, `commands.js` 15, `s1_mhu_kustannussuunnitelma.cy.js` 11, `sanktiotJaBonuksetFns.js` 5, `s3_nakymien_avaus.cy.js` 4. Rescan if pilot sources change again before baseline.
+Only CY007 severity differs: all its findings are now `cy.exec()` calls; the old `Cypress.env()` call is gone. Findings per file (major 16): `s2_sanktiot.cy.js` 60, `kustannussuunnitelmaFns.js` 21, `apurit.js` 15, `commands.js` 15, `s1_mhu_kustannussuunnitelma.cy.js` 11, `sanktiotJaBonuksetFns.js` 5, `s3_nakymien_avaus.cy.js` 4. Earlier counts in the append-only progress history are historical snapshots, not the current inventory. Rescan if sources change before baseline.
+
+Node/npm were freshly verified. On 2026-12-17 the user manually confirmed Chrome works with `npx cypress run --browser chrome` in their terminal. No executable-path investigation is needed; record the browser version from the actual pilot run output. This browser check is not a recorded pilot baseline or confirmation of Harja readiness.
 
 These are before-migration heuristic counts, not confirmed defects or before/after improvement. `--cypress-major 16` simulates target API grading; Cypress remains pinned to 10.2.0. The scanner's “Installed major is 16” finding text reflects that override, not an installed Cypress 16 binary. Exit 0 means the scan completed under its default `--fail-on never`, not that no findings exist.
 
@@ -114,7 +117,7 @@ Record each run as one row in the [progress log](../progress-log.md) run log: Cy
 
 | Gate | Pass condition |
 | --- | --- |
-| Workload | On 16.x each complete file passes alone and all 55 cases pass in the combined run, without retries, new skips, dropped assertions, or timeout increases. Keep all failures in the report. |
+| Workload | On 16.x each complete file passes alone and the full workload in the plan's scope table passes in the combined run, without retries, new skips, dropped assertions, or timeout increases. Keep all failures in the report. |
 | Speed/usability | The user judges from the observed runs whether 16.x is clearly usable and worthwhile; no run stops at the [hang-observation bound](#hang-observation-bound). |
 | Scope | Disclose the cost-planning-only isolation exception and the `keystrokeDelay` 10 → 0 default change. No full-suite, open-mode, or default-isolation claim follows from this pilot. |
 
