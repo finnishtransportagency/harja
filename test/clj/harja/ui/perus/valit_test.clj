@@ -82,7 +82,7 @@
   (doseq [vali valit
           :let [valitsin (str ".ui-vali-" (name vali))]]
     (is (some #(= (str "@ui-vali-" (name vali))
-                (get (:ilmoitukset %) "--ui-vali"))
+                 (get (:ilmoitukset %) "--ui-vali"))
           (saannot-valitsimelle valitsin))
       (str valitsin " ei aseta --ui-vali-custom-propertya"))))
 
@@ -107,45 +107,45 @@
 
 (deftest leveys-sanasto-maarittaa-sallitut-leveydet
   (doseq [[leveys arvo] [[:pieni "8rem"]
-                          [:keski "12.5rem"]
-                          [:sisalto "fit-content"]
-                          [:suuri "20rem"]
-                          [:taysi "100%"]]
+                         [:keski "12.5rem"]
+                         [:sisalto "fit-content"]
+                         [:suuri "20rem"]
+                         [:taysi "100%"]]
           :let [saanto (first (saannot-valitsimelle
                                 (str ".ui-leveys-" (name leveys))))]]
     (is (= arvo (get (:ilmoitukset saanto) "--ui-leveys")))))
 
 (deftest tekstityyli-ja-kortin-reuna-ovat-nimettyja-sanastoarvoja
   (is (= "1rem" (get (:ilmoitukset (first (saannot-valitsimelle ".ui-tekstityyli-alaotsikko")))
-                   "--ui-teksti-koko")))
+                  "--ui-teksti-koko")))
   (is (= "@green-dark"
-         (get (:ilmoitukset (first (saannot-valitsimelle ".ui-reuna-onnistui")))
-           "--ui-reuna-vari"))))
+        (get (:ilmoitukset (first (saannot-valitsimelle ".ui-reuna-onnistui")))
+          "--ui-reuna-vari"))))
 
 (deftest laatikon-reuna-on-nimetty-sanastoarvo
   (is (= "transparent"
-         (get (:ilmoitukset (first (saannot-valitsimelle ".ui-laatikko.ui-reuna-ei")))
-           "--ui-reuna-vari")))
+        (get (:ilmoitukset (first (saannot-valitsimelle ".ui-laatikko.ui-reuna-ei")))
+          "--ui-reuna-vari")))
   (is (= "transparent"
-         (get (:ilmoitukset (first (saannot-valitsimelle ".ui-laatikko.ui-reuna-neutraali")))
-           "--ui-reuna-vari")))
+        (get (:ilmoitukset (first (saannot-valitsimelle ".ui-laatikko.ui-reuna-neutraali")))
+          "--ui-reuna-vari")))
   (is (= "@red-dark"
-         (get (:ilmoitukset (first (saannot-valitsimelle ".ui-reuna-virhe")))
-           "--ui-reuna-vari"))))
+        (get (:ilmoitukset (first (saannot-valitsimelle ".ui-reuna-virhe")))
+          "--ui-reuna-vari"))))
 
 (deftest merkki-muoto-maarittaa-badge-mitat
   (let [saanto (comp :ilmoitukset
-                #(first (saannot-valitsimelle %)))]
+                 #(first (saannot-valitsimelle %)))]
     (is (= "0.375rem 0.75rem"
-           (get (saanto ".ui-merkki-muoto-tunniste") "--ui-merkki-sisareuna")))
+          (get (saanto ".ui-merkki-muoto-tunniste") "--ui-merkki-sisareuna")))
     (is (= "@ui-reunasade-pieni"
-           (get (saanto ".ui-merkki-muoto-tunniste") "--ui-merkki-reunasade")))
+          (get (saanto ".ui-merkki-muoto-tunniste") "--ui-merkki-reunasade")))
     (is (= "0.75rem"
-           (get (saanto ".ui-merkki-muoto-tunniste") "--ui-merkki-tekstikoko")))
+          (get (saanto ".ui-merkki-muoto-tunniste") "--ui-merkki-tekstikoko")))
     (is (= "400"
-           (get (saanto ".ui-merkki-muoto-tunniste") "--ui-merkki-paino")))
+          (get (saanto ".ui-merkki-muoto-tunniste") "--ui-merkki-paino")))
     (is (= "1"
-           (get (saanto ".ui-merkki-muoto-tunniste") "--ui-merkki-rivikorkeus")))))
+          (get (saanto ".ui-merkki-muoto-tunniste") "--ui-merkki-rivikorkeus")))))
 
 (deftest otsikoton-suodatin-kohdistaa-kontrollin-syoteriville
   (let [saanto (first (saannot-valitsimelle ".ui-suodatin-ilman-otsikkoa > *"))]
@@ -165,11 +165,11 @@
 
 (deftest kortti-ja-kentat-kayttavat-sanastoarvoja
   (is (some #(and (= "var(--ui-pinta)" (get (:ilmoitukset %) "background"))
-                (= "var(--ui-pinta-teksti)" (get (:ilmoitukset %) "color")))
+               (= "var(--ui-pinta-teksti)" (get (:ilmoitukset %) "color")))
         (saannot-valitsimelle ".ui-kortti")))
   (doseq [valitsin [".ui-suodatin" ".ui-kenttaryhma"]]
     (is (some #(and (= "var(--ui-leveys)" (get (:ilmoitukset %) "width"))
-                  (= "100%" (get (:ilmoitukset %) "max-width")))
+                 (= "100%" (get (:ilmoitukset %) "max-width")))
           (saannot-valitsimelle valitsin)))))
 
 (deftest kortin-otsikon-ja-kuvauksen-vali-kuuluu-vanhemmalle
@@ -183,6 +183,11 @@
 (deftest kortti-ei-rajota-ulkoista-sisaltoa
   (is (some #(= "visible" (get (:ilmoitukset %) "overflow"))
         (saannot-valitsimelle ".ui-kortti"))))
+
+(deftest suljetun-kortin-sisalto-ei-vie-tilaa
+  (is (some #(= "none" (get (:ilmoitukset %) "display"))
+        (saannot-valitsimelle ".ui-kortti-sisalto[hidden]"))
+    "Pelkkä hidden-attribuutti ei piilota flex-säiliötä."))
 
 (deftest tietolistan-solut-venyvat-yhteisen-rivin-korkuisiksi
   (is (some #(= "stretch" (get (:ilmoitukset %) "align-self"))
