@@ -35,6 +35,16 @@
   (is (seq (koodit (dokumentti "[{:komponentti :pino :lapset [{:komponentti :nappi :asetukset {:teksti \"Tallenna\" :ikoni :tuntematon}}]}]"))))
   (is (seq (koodit (dokumentti "[{:komponentti :pino :lapset [{:komponentti :nappi :asetukset {:teksti \"Tallenna\" :ikoni [:span \"ikoni\"]}}]}]")))))
 
+(deftest dokumentin-formaattiversio-voi-olla-katalogia-vanhempi
+  (let [katalogi (assoc (ds/katalogi) :formaattiversio "1.1.0")
+        tarkista #(ds/tarkista katalogi (pr-str {:formaattiversio % :puu []}))]
+    (doseq [versio ["1.0.0" "1.0.9" "1.1.0" "01.001.000"]]
+      (is (empty? (:virheet (tarkista versio))) (str versio)))
+    (doseq [versio ["1.1.1" "1.2.0" "1.10.0" "1.999999999999999999999.0" "2.0.0" "1.0" "1.x.0" "abc" nil]]
+      (let [virhe (first (:virheet (tarkista versio)))]
+        (is (= :tuntematon-formaattiversio (:koodi virhe)) (str versio))
+        (is (str/includes? (:korjaus virhe) "1.1.0"))))))
+
 (deftest perusgridin-anatomia-viittaa-katalogin-tokeneihin-ja-sarakeasetuksiin
   (let [katalogi (ds/katalogi)
         grid (some #(when (= :perusgrid (:id %)) %) (:komponentit katalogi))

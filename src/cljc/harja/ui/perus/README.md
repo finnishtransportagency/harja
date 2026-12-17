@@ -79,7 +79,7 @@ käyttää yli 160 tiedostoa ja joka ei muutu tässä.
 Design-dokumentti ja generoitu katalogi ovat EDN-muodossa. CLI ja Sivusimulaattori käyttävät samaa dokumenttivalidaattoria.
 
 - **Design-sopimus**: design-dokumentin säännöt ja katalogi.
-- **Design-dokumentti**: designerin tai agentin tuottama EDN-dokumentti, `:formaattiversio` "1.0.0".
+- **Design-dokumentti**: designerin tai agentin tuottama EDN-dokumentti. `:formaattiversio` on muotoa `major.minor.patch`; major-version on oltava sama ja dokumentin version korkeintaan katalogin versio. Nykyinen katalogiversio on "1.0.0".
 - **Katalogi**: generoitu `katalogi.edn`, jonka voi viedä komennolla `lein design katalogi`.
 - **Rekisteri**: komponenttien kanoninen data (`harja.ui.perus.rekisteri`).
 - **Asetusvalidointi**: komponentin ajonaikainen asetusten tarkistus rekisterin datasta.

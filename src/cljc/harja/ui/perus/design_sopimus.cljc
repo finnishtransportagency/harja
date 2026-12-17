@@ -904,6 +904,27 @@
       (seq duplikaatit) {:virheet (viimeistele (duplikaattivirheet duplikaatit))}
       :else {:arvo arvo :virheet []})))
 
+(defn- version-osat [versio]
+  (when (string? versio)
+    (when-let [[_ major minor patch] (re-matches #"([0-9]+)\.([0-9]+)\.([0-9]+)" versio)]
+      (mapv #(let [osa (str/replace % #"^0+" "")]
+               (if (empty? osa) "0" osa))
+        [major minor patch]))))
+
+(defn formaattiversio-yhteensopiva?
+  "Hyväksyy saman major-version, jos syötteen versio ei ole katalogia uudempi."
+  [versio katalogiversio]
+  (boolean
+    (when-let [osat (version-osat versio)]
+      (when-let [katalogin-osat (version-osat katalogiversio)]
+        (and (= (first osat) (first katalogin-osat))
+          (not (pos? (or (first (remove zero?
+                                  (map (fn [a b]
+                                         (let [pituus (compare (count a) (count b))]
+                                           (if (zero? pituus) (compare a b) pituus)))
+                                    (rest osat) (rest katalogin-osat))))
+                       0))))))))
+
 (defn tarkista
   "Validoi EDN-dokumenttitekstin. Juuren avaimet ovat avainsanoja; vanha JSON
   hylätään :vaara-formaatti-koodilla. Palauttaa kelvolliselle dokumentille :puu ja
@@ -921,9 +942,10 @@
        :else
        (let [katalogi (or annettu-katalogi (katalogi))]
          (cond
-           (not= (:formaattiversio katalogi) (:formaattiversio arvo))
+           (not (formaattiversio-yhteensopiva? (:formaattiversio arvo) (:formaattiversio katalogi)))
            {:virheet (viimeistele [(virhe :tuntematon-formaattiversio [:formaattiversio]
-                                     "Formaattiversio ei ole tuettu." "Käytä versiota 1.0.0.")])}
+                                     "Formaattiversio ei ole tuettu."
+                                     (str "Käytä katalogin versiota " (:formaattiversio katalogi) " tai sitä vanhempaa saman major-version versiota."))])}
            (or (seq duplikaatit) (> (solmumaara (:puu arvo)) (:solmut rajat)))
            {:virheet (viimeistele (concat (duplikaattivirheet duplikaatit)
                                     (when (> (solmumaara (:puu arvo)) (:solmut rajat))

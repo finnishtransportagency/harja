@@ -4,9 +4,14 @@
 
 Start from the generated EDN catalog `resources/design-sopimus/katalogi.edn` and the ticket's brief.
 The catalog contains only design-supported components and their design settings,
-vocabularies and tokens. Production metadata is in the registry, not in the catalog. Write the
-document with the catalog's `formaattiversio` value. The document's `sisaltotunniste` is an
-optional hint computed from the catalog contents and is not included in the catalog file.
+vocabularies and tokens. Production metadata is in the registry, not in the catalog.
+
+Kirjoita dokumenttiin katalogin `formaattiversio`. Myös vanhempi dokumentin tai
+vertailukatalogin versio hyväksytään, kun major-versio on sama ja versio on muotoa
+`major.minor.patch` numeerisin osin.
+
+The document's `sisaltotunniste` is an optional hint computed from the catalog contents
+and is not included in the catalog file.
 The current identifier is available in the `lein design ero` report field
 `sisaltotunniste.nykyinen`. The old `julkaisuversio` is an optional informative
 field, not a validation gate.

@@ -45,6 +45,21 @@
     (is (= "tuntematon-arvo" (get-in raportti [:havainnot 0 :koodi])))
     (is (= "/puu/0/asetukset/vali" (get-in raportti [:havainnot 0 :polku])))))
 
+(deftest vertailukatalogin-formaattiversion-yhteensopivuus
+  (let [tuotokset (vienti/edn-tuotokset)
+        alkuperainen (edn/read-string (get tuotokset vienti/katalogi-polku))
+        nykyinen (assoc alkuperainen :formaattiversio "1.1.0")
+        tuotokset (assoc tuotokset vienti/katalogi-polku (vienti/edn-teksti nykyinen))]
+    (with-redefs [vienti/edn-tuotokset (constantly tuotokset)
+                  ds/katalogi (constantly nykyinen)]
+      (doseq [[versio hyvaksytty?] [["1.0.0" true] ["1.1.0" true] ["1.2.0" false]
+                                    ["2.0.0" false] ["1.0" false] [nil false]]]
+        (let [tiedosto (valiaikainen-tiedosto (vienti/edn-teksti (assoc alkuperainen :formaattiversio versio)))]
+          (try
+            (let [vastaus (cli/suorita ["ero" "-" (.getPath tiedosto)] (constantly kelvollinen))]
+              (is (= hyvaksytty? (not= 2 (:koodi vastaus))) (str versio " " (:tuloste vastaus))))
+            (finally (.delete tiedosto))))))))
+
 (deftest vertailukatalogi-hyvaksyy-numeeriset-asetusarvot
   (let [vastaus (cli/suorita ["ero" "-"] (constantly kelvollinen))]
     (is (= 0 (:koodi vastaus)) (:tuloste vastaus))

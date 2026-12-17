@@ -193,7 +193,7 @@
         (every? #(or (keyword? %) (and (map? %) (every? keyword? (vals %))))
           (vals (get x :sidonnat)))))))
 
-(defn- turvallinen-katalogi [teksti]
+(defn- turvallinen-katalogi [teksti katalogiversio]
   (let [k (try (lue-edn teksti)
             (catch Exception e
               (throw (ex-info "Vertailukatalogi ei ole kelvollista EDN:ää."
@@ -210,8 +210,7 @@
       (throw (ex-info "Täysi tuotantometadataa sisältävä katalogi ei ole vertailukelpoinen; käytä kavennettua design-katalogia."
                {:koodi :vaara-formaatti})))
     (when-not (and (map? k)
-                (= (get (into {} (ds/katalogi)) :formaattiversio) (get k :formaattiversio))
-                (string? (get k :formaattiversio))
+                (ds/formaattiversio-yhteensopiva? (:formaattiversio k) katalogiversio)
                 (map? (get k :tokenit)) (map? (get k :sanastot))
                 (vector? komponentit)
                 (every? #(and (map? %) (keyword? (get % :id))
@@ -240,9 +239,10 @@
   (let [[_ polku vanha-polku] argumentit
         teksti (validoi/lue-syote polku stdin)
         virheet (:virheet (ds/tarkista teksti))
-        nykyinen (turvallinen-katalogi (get (vienti/edn-tuotokset) vienti/katalogi-polku))
+        nykyinen (turvallinen-katalogi (get (vienti/edn-tuotokset) vienti/katalogi-polku)
+                   (:formaattiversio (ds/katalogi)))
         vanha (when (and vanha-polku (.isFile (io/file vanha-polku)))
-                (turvallinen-katalogi (validoi/lue-tiedosto vanha-polku)))
+                (turvallinen-katalogi (validoi/lue-tiedosto vanha-polku) (:formaattiversio nykyinen)))
         este? (some #{:liian-iso :liian-syva :json-syntaksi :edn-syntaksi :syntaksi :vaara-formaatti
                       :duplikaattiavain :liian-monta-solmua :tuntematon-formaattiversio} (map :koodi virheet))
         dokumentti (when-not este? (try (lue-edn teksti) (catch Exception _ nil)))
