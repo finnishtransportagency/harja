@@ -1,3 +1,37 @@
+const kelvollinenEdn = '{:formaattiversio "1.0.0" :puu [{:komponentti :pino :lapset [{:komponentti :nappi :asetukset {:teksti "Tallenna"}}]}]}';
+const virheellinenEdn = '{:formaattiversio "1.0.0" :puu [{:komponentti :pino :lapset [{:komponentti :ei-tuettu}]}]}';
+
+function kirjoitaEdn(edn) {
+  cy.get('[data-cy=ui-simulaattori-syote]')
+    .clear()
+    .type(edn, { parseSpecialCharSequences: false });
+}
+
+function korvaaEdnKerralla(edn) {
+  cy.get('[data-cy=ui-simulaattori-syote]').then(($syote) => {
+    const syote = $syote[0];
+    const ikkuna = syote.ownerDocument.defaultView;
+    const arvonAsetin = Object.getOwnPropertyDescriptor(ikkuna.HTMLTextAreaElement.prototype, 'value').set;
+    arvonAsetin.call(syote, edn);
+    syote.dispatchEvent(new ikkuna.Event('input', { bubbles: true }));
+  });
+}
+
+function gridinEdn(rivimaara, sivukoko = 1, teksti = 'Rivi') {
+  const rivit = Array.from({ length: rivimaara }, (_, indeksi) =>
+    `{:id ${indeksi + 1} :nimi "${teksti} ${indeksi + 1}"}`).join(' ');
+  return `{:formaattiversio "1.0.0" :puu [{:komponentti :perusgrid :asetukset {:sivuta ${sivukoko} :sarakkeet [{:nimi :nimi :otsikko "Nimi"}] :rivit [${rivit}]}}]}`;
+}
+
+function tarkistaKelvollinenEsikatselu() {
+  cy.get('[data-cy=ui-simulaattori-validointi-tila]')
+    .should('contain', 'Lähde on rakenteellisesti kelvollinen')
+    .and('contain', 'Validointi ei takaa tuotantokäyttäytymistä');
+  cy.get('[data-cy=ui-simulaattori-esikatselu-virhe]').should('not.exist');
+  cy.get('[data-cy=ui-simulaattori-esikatselu]')
+    .contains('button', 'Tallenna').should('be.visible');
+}
+
 function valitseEsimerkkisivu(nimi) {
   cy.get('[data-cy=ui-komponenttien-tarkastelu-esimerkkiluettelo]')
     .contains('button', nimi)
@@ -40,6 +74,22 @@ function avaaTarkastelu(nakyma) {
 }
 
 describe('UI-komponenttien sanastot', () => {
+  it('näyttää kortin ja laatikon, kun sivusisennyksiä ei ole asetettu', () => {
+    avaaTarkastelu('kortti');
+    cy.get('[data-cy=ui-komponenttien-tarkastelu-kortti-variaatio]')
+      .should('contain', 'Valitse sävy')
+      .find('header').should('have.css', 'padding-bottom', '0px');
+    cy.get('[data-cy=ui-variaatio-kortti-alasisennys]').contains('label', /^suuri$/).click();
+    cy.get('[data-cy=ui-komponenttien-tarkastelu-kortti-variaatio]')
+      .find('header').should('have.css', 'padding-bottom', '24px');
+    cy.get('[data-cy=ui-variaatio-kortti-alasisennys]').contains('label', /^ei asetettu$/).click();
+    cy.get('[data-cy=ui-komponenttien-tarkastelu-kortti-variaatio]')
+      .find('header').should('have.css', 'padding-bottom', '0px');
+    cy.get('[data-cy=ui-komponenttien-tarkastelu-laatikko-valinta]').click();
+    cy.get('[data-cy=ui-komponenttien-tarkastelu-laatikko-variaatio]')
+      .should('be.visible');
+  });
+
   it('ryhmittelee sanastot omistajan ja käyttötarkoituksen mukaan myös haussa', () => {
     avaaTarkastelu('sanastot');
 
@@ -76,10 +126,10 @@ describe('UI-komponenttien sivusimulaattori', () => {
   beforeEach(() => {
     verkkovirheet.length = 0;
     avaaTarkastelu('simulaattori');
-    
+
     // Seurataan virheitä vasta tarkastelusivun avaamisen jälkeen
     cy.window().then((win) => cy.stub(win.console, 'error').as('konsolivirhe'));
-    
+
     cy.intercept('/_/*', (pyynto) => {
       pyynto.on('response', (vastaus) => {
         if (vastaus.statusCode >= 400) {
@@ -96,66 +146,162 @@ describe('UI-komponenttien sivusimulaattori', () => {
     });
   });
 
-  it('säilyttää oletuslomakkeen ja alkuperäisen lähteen vaihdettaessa EDN:stä JSONiin ja takaisin', () => {
-      
-    const syote = '[data-cy=ui-simulaattori-syote]';
-    const lomake = '[data-cy=ui-simulaattori-lomake-perus]';
-    
-    cy.get(lomake).should('contain', 'Valitse urakkatyyppi');
-    
-    cy.get(syote).invoke('val').then((alkuperainenEdn) => {
-      // Tarkista editorin sisältö, sillä pelkkä JSON-napin klikkaus ei takaa muunnosta
-      cy.get('[data-cy=ui-simulaattori-formaatti-json]').click();
-      cy.get('[data-cy=ui-simulaattori-formaatti-json]').should('have.attr', 'aria-pressed', 'true');
-      
-      cy.get(syote).invoke('val').should((json) => {
-        expect(JSON.parse(json).puu[0].asetukset.otsikko).to.equal('Valitse urakkatyyppi');
-      });
-      cy.get('[data-cy=ui-simulaattori-validointi-tila]').should('be.visible');
-      cy.get(lomake).should('contain', 'Valitse urakkatyyppi');
-      
-      painaJaTarkistaValinta('[data-cy=ui-simulaattori-lomake-tyyppi]', 'Päällyste', true);
+  it('validoi kelvollisen lähteen, hylkää virheellisen ja renderöi korjatun lähteen', () => {
+    kirjoitaEdn(kelvollinenEdn);
+    tarkistaKelvollinenEsikatselu();
+    cy.get('[data-cy=ui-simulaattori-lahde]').contains('label', 'EDN-lähde').should('be.visible');
+    cy.get('[data-cy=ui-simulaattori-formaatti-json]').should('not.exist');
+    cy.get('[data-cy=ui-simulaattori-puu]').should('contain', 'pino').and('contain', 'nappi');
 
-      cy.get('[data-cy=ui-simulaattori-formaatti-edn]').click();
-      cy.get('[data-cy=ui-simulaattori-formaatti-edn]').should('have.attr', 'aria-pressed', 'true');
-      
-      cy.get(syote).should('have.value', alkuperainenEdn);
-      cy.get(lomake).should('contain', 'Valitse urakkatyyppi');
-      
-      // Paluu EDN-muotoon ei saa nollata valittua urakkatyyppiä
-      cy.get('[data-cy=ui-simulaattori-lomake-tyyppi] button').should('contain', 'Päällyste');
-    });
+    kirjoitaEdn(virheellinenEdn);
+    cy.get('[data-cy=ui-simulaattori-validointi]')
+      .should('contain', 'Validointi epäonnistui')
+      .and('contain', 'tuntematon-komponentti /puu/0/lapset/0/komponentti');
+    cy.get('[data-cy=ui-simulaattori-esikatselu-virhe]')
+      .should('contain', 'Esikatselua ei renderöidä');
+    cy.get('[data-cy=ui-simulaattori-esikatselu]').contains('button', 'Tallenna').should('not.exist');
+    cy.get('[data-cy=ui-simulaattori-puu]').should('not.exist');
+
+    kirjoitaEdn('{:formaattiversio "1.0.0" :puu [');
+    cy.get('[data-cy=ui-simulaattori-validointi]').should('contain', 'syntaksi');
+    cy.get('[data-cy=ui-simulaattori-esikatselu-virhe]').should('be.visible');
+
+    kirjoitaEdn(kelvollinenEdn);
+    tarkistaKelvollinenEsikatselu();
+    cy.get('[data-cy=ui-simulaattori-nappi]').click();
+    cy.get('[data-cy=ui-simulaattori-tila]')
+      .should('contain', 'Muutokset ovat päivittyneet esikatseluun');
   });
 
-  it('säilyttää EDN-lähteen, kun JSON ei tue kaikkia komponentteja', () => {
-      
-    valitseEsimerkkisivu('Pilotti: välikatselmus');
-    const syote = '[data-cy=ui-simulaattori-syote]';
-    
-    cy.get(syote).invoke('val').then((edn) => {
-      cy.get('[data-cy=ui-simulaattori-formaatti-json]').click();
-      cy.get('[data-cy=ui-simulaattori-formaatti-edn]').should('have.attr', 'aria-pressed', 'true');
-      cy.get(syote).should('have.value', edn);
-      cy.contains('[role=alert]', 'Lähde säilyi ennallaan').should('be.visible');
-    });
-    
-    // Tarkista myös, että kortin sisältö oikeasti katoaa näkyvistä
-    cy.get('[data-cy=pilotti-valikatselmus-tavoitehinnan-muutokset-avauspainike]')
-      .click().should('have.attr', 'aria-expanded', 'false')
-      .invoke('attr', 'aria-controls').then((id) => cy.get(`#${id}`).should('not.be.visible'));
+  it('näyttää virheen puuttuvasta liitetuesta myös esimerkin palautuksen jälkeen', () => {
+    valitseEsimerkkisivu('Pilotti: kulujen kirjaus');
+    cy.get('[data-cy=ui-simulaattori-syote]')
+      .invoke('val').should('contain', ':formaattiversio').and('contain', ':liitteet');
+    cy.get('[data-cy=ui-simulaattori-validointi]')
+      .should('contain', 'tuntematon-komponentti').and('contain', ':liitteet');
+    cy.get('[data-cy=ui-simulaattori-esikatselu-virhe]').should('be.visible');
+
+    kirjoitaEdn(kelvollinenEdn);
+    tarkistaKelvollinenEsikatselu();
+    cy.get('[data-cy=ui-simulaattori-palauta]').click();
+    cy.get('[data-cy=ui-simulaattori-syote]').invoke('val').should('contain', ':liitteet');
+    cy.get('[data-cy=ui-simulaattori-validointi]')
+      .should('contain', 'tuntematon-komponentti').and('contain', ':liitteet');
+    cy.get('[data-cy=ui-simulaattori-esikatselu-virhe]').should('be.visible');
   });
 
-  it('vaihtaa leveyttä ja käyttää listan suodattimia', () => {
-    valitseEsimerkkisivu('Listaussivu: suodattimet ja taulukko');
-    
-    cy.get('[data-cy=ui-simulaattori-lahde]').should('be.visible');
+  it('renderöi simulaattorin kortin sivukohtaisella alasisennyksellä', () => {
+    cy.get('[data-cy=ui-simulaattori-syote]').clear().type(
+      '{:formaattiversio "1.0.0" :puu [{:komponentti :pino :asetukset {:data-cy "test-pino"} :lapset [{:komponentti :kortti :asetukset {:data-cy "test-kortti" :otsikko "Testikortti" :alasisennys :suuri}}]}]}',
+      { parseSpecialCharSequences: false },
+    );
+    cy.get('[data-cy=ui-simulaattori-validointi-tila]')
+      .should('contain', 'Lähde on rakenteellisesti kelvollinen');
+    cy.get('[data-cy="test-kortti"]')
+      .find('header')
+      .should('have.css', 'padding-bottom', '24px');
+  });
+
+  it('näyttää riskit vain numerokentän ja sivutetun gridin esikatselussa', () => {
+    kirjoitaEdn('{:formaattiversio "1.0.0" :puu [{:komponentti :pino :lapset [{:komponentti :numerokentta :asetukset {:desimaalien-maara 2}}]}]}');
+    cy.get('[data-cy=ui-simulaattori-varoitukset]')
+      .should('contain', 'Numerokentän näytetty arvo voi poiketa syötetystä arvosta')
+      .and('not.contain', 'Sivutetun gridin');
+
+    kirjoitaEdn('{:formaattiversio "1.0.0" :puu [{:komponentti :perusgrid :asetukset {:sivuta 1 :sarakkeet [{:nimi :nimi :otsikko "Nimi"}] :rivit [{:id 1 :nimi "Rivi"}]}}]}');
+    cy.get('[data-cy=ui-simulaattori-varoitukset]')
+      .should('contain', 'Sivutetun gridin muuttuva data voi aiheuttaa virheen tuotantokäytössä')
+      .and('not.contain', 'Numerokentän');
+
+    kirjoitaEdn(kelvollinenEdn);
+    tarkistaKelvollinenEsikatselu();
+    cy.get('[data-cy=ui-simulaattori-varoitukset]').should('not.exist');
+  });
+
+  it('näyttää gridin otsikko- ja yhteenvetorivit esimerkeissä', () => {
+    valitseEsimerkkisivu('Pilotti: lupaukset');
+    cy.get('[data-cy=ui-simulaattori-esikatselu]')
+      .should('contain', 'Liukkaudentorjunta')
+      .and('contain', 'Talvisuunnitelma')
+      .and('contain', 'Hionta käynnistyy tavoiteajassa');
+
+    valitseEsimerkkisivu('Pilotti: urakoiden tilanne');
+    cy.get('[data-cy=ui-simulaattori-esikatselu]').should('contain', 'Rovaniemen MHU');
+    cy.get('[data-cy=ui-simulaattori-perusgrid] [data-cy=perusgrid-sivutus]')
+      .first().contains('Seuraava').click();
+    cy.get('[data-cy=ui-simulaattori-esikatselu]')
+      .should('contain', 'Kuopion MHU')
+      .and('contain', 'Yhteensä');
+    cy.get('[data-cy=ui-simulaattori-validointi-tila]')
+      .should('contain', 'Lähde on rakenteellisesti kelvollinen');
+  });
+
+  it('näyttää sivutetun gridin, kun sen data ja sivukoko muuttuvat', () => {
+    let alkuperainenGrid;
+    korvaaEdnKerralla(gridinEdn(40));
+    cy.get('[data-cy=ui-simulaattori-perusgrid]').contains('Rivi 1').should('be.visible');
+    cy.get('[data-cy=ui-simulaattori-perusgrid]').then(($grid) => {
+      alkuperainenGrid = $grid[0];
+    });
+    cy.get('[data-cy=ui-simulaattori-perusgrid] [data-cy=perusgrid-sivutus]')
+      .first().contains('20').click();
+    cy.get('[data-cy=ui-simulaattori-perusgrid]').contains('Rivi 39').should('be.visible');
+
+    korvaaEdnKerralla(gridinEdn(30));
+    cy.get('[data-cy=ui-simulaattori-perusgrid]').should(($grid) => {
+      expect($grid[0]).to.equal(alkuperainenGrid);
+    }).contains('Rivi 1').should('be.visible');
+    cy.get('[data-cy=ui-simulaattori-perusgrid] [data-cy=perusgrid-sivutus]')
+      .first().contains('2').click();
+    cy.get('[data-cy=ui-simulaattori-perusgrid]').contains('Rivi 3').should('be.visible');
+
+    korvaaEdnKerralla(gridinEdn(30, 1, 'Muokattu'));
+    cy.get('[data-cy=ui-simulaattori-perusgrid]').contains('Muokattu 3').should('be.visible');
+    korvaaEdnKerralla(gridinEdn(30, 2, 'Muokattu'));
+    cy.get('[data-cy=ui-simulaattori-perusgrid]').contains('Muokattu 1').should('be.visible');
+    korvaaEdnKerralla(gridinEdn(0, 2));
+    cy.get('[data-cy=ui-simulaattori-perusgrid]').contains('Ei rivejä.').should('be.visible');
+    korvaaEdnKerralla(gridinEdn(1, 2));
+    cy.get('[data-cy=ui-simulaattori-perusgrid]').contains('Rivi 1').should('be.visible');
+  });
+
+  it('säilyttää esikatselun koko leveässä tilassa ja palatessa', () => {
+    kirjoitaEdn(kelvollinenEdn);
+    tarkistaKelvollinenEsikatselu();
     cy.get('[data-cy=ui-simulaattori-koko-levea]').click();
-    cy.get('[data-cy=ui-komponenttien-tarkastelu-esimerkkiluettelo]').should('not.exist');
+    cy.get('[data-cy=ui-simulaattori-koko-levea]').should('have.attr', 'aria-pressed', 'true');
+    cy.get('body').should(($sivu) => {
+      expect($sivu.find('[data-cy=ui-komponenttien-tarkastelu-esimerkkiluettelo]:visible')).to.have.length(0);
+    });
     cy.get('[data-cy=ui-simulaattori-lahde]').should('not.exist');
+    tarkistaKelvollinenEsikatselu();
     cy.get('[data-cy=ui-simulaattori-koko-levea]').click();
+    cy.get('[data-cy=ui-simulaattori-koko-levea]').should('have.attr', 'aria-pressed', 'false');
     cy.get('[data-cy=ui-komponenttien-tarkastelu-esimerkkiluettelo]').should('be.visible');
-    cy.get('[data-cy=ui-simulaattori-lahde]').should('be.visible');
-    
+    cy.get('[data-cy=ui-simulaattori-syote]').should('have.value', kelvollinenEdn);
+    tarkistaKelvollinenEsikatselu();
+  });
+
+  it('vaihtaa sivutilaa kelvollisessa esikatselussa ja palaa normaaliin', () => {
+    kirjoitaEdn(kelvollinenEdn);
+    tarkistaKelvollinenEsikatselu();
+    [
+      ['Lataus', 'lataus', 'Ladataan sivua'],
+      ['Tyhjä', 'tyhja', 'Sivulla ei ole tuloksia'],
+      ['Virhe', 'virhe', 'Sivun lataus epäonnistui'],
+      ['Ei oikeutta', 'ei-oikeutta', 'Ei käyttöoikeutta'],
+    ].forEach(([nimi, id, viesti]) => {
+      cy.get('[data-cy=ui-simulaattori-sivutila]').contains('label', nimi).click();
+      cy.get('[data-cy=ui-simulaattori-sivutila-' + id + ']').should('contain', viesti);
+      cy.get('[data-cy=ui-simulaattori-esikatselu]').contains('button', 'Tallenna').should('not.exist');
+    });
+    cy.get('[data-cy=ui-simulaattori-sivutila]').contains('label', 'Normaali').click();
+    tarkistaKelvollinenEsikatselu();
+  });
+
+  it('käyttää listan suodattimia ja lajittelee taulukon', () => {
+    valitseEsimerkkisivu('Listaussivu: suodattimet ja taulukko');
+
     tarkistaAnkkurit([
       'ui-simulaattori-pino',
       'ui-simulaattori-suodatinrivi',
@@ -164,18 +310,18 @@ describe('UI-komponenttien sivusimulaattori', () => {
       'ui-simulaattori-nappi',
       'ui-simulaattori-perusgrid',
     ]);
-    
+
     cy.get('[data-cy=ui-simulaattori-nappi]').click();
     cy.get('[data-cy=ui-simulaattori-tila]')
       .should('contain', 'Muutokset ovat päivittyneet esikatseluun');
-    
+
     painaJaTarkistaValinta('[data-cy=ui-simulaattori-livi-pudotusvalikko]', 'Raportit', true);
-    
+
     cy.get('[data-cy=ui-simulaattori-hoitokausi]').within(() => {
       cy.get('button').click();
       cy.get('li a').first().click();
     });
-    
+
     cy.get('[data-cy=ui-simulaattori-perusgrid]')
       .find('th')
       .contains('Nimi')
@@ -210,100 +356,62 @@ describe('UI-komponenttien sivusimulaattori', () => {
       'ui-simulaattori-nappi-valinta-toinen',
       'ui-simulaattori-info-laatikko',
     ]);
-    
+
     cy.get('[data-cy=nappi-ensisijainen]').click();
     cy.get('[data-cy=ui-simulaattori-linkki]').contains('a', 'Linkki').click();
     cy.get('[data-cy=ui-simulaattori-linkki]').should('contain', 'Klikkauksia: 1');
     cy.get('[data-cy=ui-simulaattori-tekstikentta]').find('input').type('Testi');
     cy.get('[data-cy=ui-simulaattori-valintaruutu]').find('input').check();
-    
+
     painaJaTarkistaValinta('[data-cy=ui-simulaattori-nappi-valinta-tyyppi]', 'Päällyste', true);
     painaJaTarkistaValinta('[data-cy=ui-simulaattori-nappi-valinta-toinen]', 'B', true);
   });
 
   it('muokkaa kenttiä ja vaihtaa välilehteä', () => {
-    valitseEsimerkkisivu('Renderöijien kattavuus');
-    tarkistaAnkkurit([
-      'renderoijien-kattavuus-lomake',
-      'renderoijien-kattavuus-nimi',
-      'ui-simulaattori-suodatin',
-      'ui-simulaattori-numerokentta',
-      'ui-simulaattori-sahkopostikentta',
-      'ui-simulaattori-puhelinkentta',
-      'ui-simulaattori-raksiboksi',
-      'ui-simulaattori-radiokentta',
-      'ui-simulaattori-checkbox-ryhma',
-      'ui-simulaattori-radio-group',
-      'renderoijien-kattavuus-valinta',
-      'ui-simulaattori-checkbox-pudotusvalikko',
-      'ui-simulaattori-ajax-loader',
-      'ui-simulaattori-vihje',
-      'ui-simulaattori-tooltip',
-      'ui-simulaattori-tila-indikaattori',
-      'ui-simulaattori-tietoja',
-      'ui-simulaattori-kaksi-palstaa-otsikkoja-ja-arvoja',
-      'ui-simulaattori-taulukkotietonakyma',
-      'ui-simulaattori-muokkausgrid',
-      'ui-simulaattori-tabs',
-      'ui-simulaattori-dropdown-panel',
-      'ui-simulaattori-panel',
-    ]);
-    
-    cy.get('[data-cy=renderoijien-kattavuus-nimi]').find('input').type('Harja');
-    cy.get('[data-cy=ui-simulaattori-suodatin]').find('input').type('urakka');
-    
-    // Esimerkissä on kaksi numerokenttää, joten valitaan laskun määrän kenttä
-    cy.get('[data-cy=renderoijien-kattavuus-maara]').find('input').type('12.5');
-    cy.get('[data-cy=ui-simulaattori-sahkopostikentta]').find('input').type('user-1@example.invalid');
-    cy.get('[data-cy=ui-simulaattori-puhelinkentta]').find('input').type('0401234567');
-    cy.get('[data-cy=ui-simulaattori-raksiboksi]').find('input').check();
-    cy.get('[data-cy=ui-simulaattori-radiokentta]').find('input').last().check();
-    cy.get('[data-cy=ui-simulaattori-checkbox-ryhma]').find('input').last().check();
-    cy.get('[data-cy=ui-simulaattori-radio-group]').contains('label', 'Raportti').click();
-    
-    painaJaTarkistaValinta('[data-cy=renderoijien-kattavuus-valinta]', 'Toinen');
-    
-    cy.get('[data-cy=ui-simulaattori-checkbox-pudotusvalikko]').within(() => {
-      cy.get('button').click();
-      cy.contains('label', 'Urakka B').click();
-      cy.get('input').last().should('be.checked');
-    });
-    
-    cy.get('[data-cy=ui-simulaattori-tooltip-kohde]').trigger('mouseover');
+    // Renderöijien kattavuus -esimerkissä on myös komponentteja, joita EDN-editori ei tue
+    korvaaEdnKerralla(`{:formaattiversio "1.0.0"
+      :puu [{:komponentti :lomake :asetukset {:data-cy "test-lomake"}
+             :lapset [{:komponentti :kenttaryhma :asetukset {:otsikko "Nimi" :data-cy "test-nimi"}
+                       :lapset [{:komponentti :tekstikentta}]}
+                      {:komponentti :kenttaryhma :asetukset {:otsikko "Määrä" :data-cy "test-maara"}
+                       :lapset [{:komponentti :numerokentta}]}]}
+            {:komponentti :muokkausgrid
+             :asetukset {:voi-muokata? true
+                         :sarakkeet [{:otsikko "Nimi" :nimi :nimi :tyyppi :string}]
+                         :rivit [{:id 1 :nimi "Sorastus"}]}}
+            {:komponentti :tabs
+             :asetukset {:valilehdet [{:otsikko "Perustiedot" :teksti "Perustietojen sisältö"}
+                                      {:otsikko "Historia" :teksti "Historian sisältö"}]}}]}`);
+    cy.get('[data-cy=test-nimi]').find('input').type('Harja');
+    cy.get('[data-cy=ui-simulaattori-numerokentta]').find('input').type('12');
     cy.get('[data-cy=ui-simulaattori-muokkausgrid]')
       .find('input')
       .first()
       .should('have.value', 'Sorastus')
       .clear()
       .type('Hiekoitus');
-    
+
     cy.get('[data-cy=ui-simulaattori-tabs]').contains('a', 'Historia').click();
     cy.get('[data-cy=ui-simulaattori-tabs]').should('contain', 'Historian sisältö');
-    cy.get('[data-cy=ui-simulaattori-dropdown-panel]').find('h3').click();
   });
 
   it('vaihtaa tilaviestistä tyhjään välilehtilistaan', () => {
-      
     valitseEsimerkkisivu('Tilaviestit ja toiminnot');
     cy.get('[data-cy=ui-simulaattori-esikatselu]').find('[role=alert]').should('exist');
-    
+
     tarkistaAnkkurit([
       'ui-simulaattori-pino',
       'ui-simulaattori-tilaviesti',
       'ui-simulaattori-toimintoryhma',
       'ui-simulaattori-nappi',
     ]);
-    
+
     cy.get('[data-cy=ui-simulaattori-nappi]').click();
     cy.get('[data-cy=ui-simulaattori-tila]')
       .should('contain', 'Muutokset ovat päivittyneet esikatseluun');
 
-    cy.get('[data-cy=ui-simulaattori-syote]')
-      .clear()
-      .type('[{:komponentti :tabs :asetukset {:valilehdet []}}]', {
-        parseSpecialCharSequences: false,
-      });
-    
+    kirjoitaEdn('{:formaattiversio "1.0.0" :puu [{:komponentti :tabs :asetukset {:valilehdet []}}]}');
+
     cy.get('[data-cy=ui-simulaattori-tabs]').should('contain', 'Ei välilehtiä.');
     cy.get('[data-cy=ui-simulaattori-esikatselu]').find('[role=alert]').should('not.exist');
   });

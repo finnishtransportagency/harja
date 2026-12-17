@@ -1,15 +1,16 @@
 (ns harja.tyokalut.design-test
   (:require [cheshire.core :as json]
+            [clojure.edn :as edn]
             [clojure.test :refer [deftest is testing]]
             [harja.tyokalut.design :as design]
             [harja.tyokalut.design.generoi :as generoi]
             [harja.tyokalut.design.katalogi :as katalogi]))
 
 (def ^:private kelvollinen
-  "{\"formaattiversio\":\"1.0.0\",\"julkaisuversio\":\"0.2.0\",\"puu\":[]}")
+  "{:formaattiversio \"1.0.0\" :julkaisuversio \"0.2.0\" :puu []}")
 
 (def ^:private virheellinen
-  "{\"formaattiversio\":\"9\",\"puu\":[]}")
+  "{:formaattiversio \"9\" :puu []}")
 
 (defn- aja [argumentit stdin]
   (design/suorita argumentit stdin))
@@ -35,6 +36,12 @@
   (is (= 2 (:koodi (aja ["validoi"] (constantly kelvollinen)))))
   (is (= 2 (:koodi (aja ["validoi" "a.json" "b.json"] (constantly kelvollinen))))))
 
+(deftest validoi-esimerkkisivun-erillisella-lipulla
+  (let [sivu (pr-str {:id :testi :nimi "Testi" :kuvaus "Esimerkki" :puu []})
+        {:keys [koodi stdout]} (aja ["validoi" "--esimerkki" "-"] (constantly sivu))]
+    (is (= 0 koodi))
+    (is (= [] (:virheet (json/parse-string stdout true))))))
+
 (deftest validoi-virheellisen-dokumentin-on-loydos
   (let [{:keys [koodi stdout stderr]} (aja ["validoi" "-"] (constantly virheellinen))
         raportti (json/parse-string stdout true)]
@@ -48,6 +55,24 @@
     (is (= 0 koodi))
     (is (= [] (:virheet raportti)))
     (is (re-find #"OK" stderr))))
+
+(deftest validoi-palauttaa-varoitukset-myos-jsonissa
+  (let [teksti (pr-str {:formaattiversio "1.0.0"
+                        :puu [{:komponentti :perusgrid
+                               :asetukset {:sarakkeet [{:nimi :nimi :otsikko "Nimi"}]
+                                           :rivit [{:id 1 :nimi "A"} {:id 1 :nimi "B"}]}}]})
+        {:keys [koodi stdout stderr]} (aja ["validoi" "-"] (constantly teksti))
+        raportti (json/parse-string stdout true)]
+    (is (= 0 koodi))
+    (is (= "toistuva-tunniste" (get-in raportti [:varoitukset 0 :koodi])))
+    (is (re-find #"toistuva-tunniste" stderr))))
+
+(deftest validoi-hylkaa-json-dokumentin
+  (let [json-dokumentti "{\"formaattiversio\":\"1.0.0\",\"puu\":[]}"
+        {:keys [koodi stdout]} (aja ["validoi" "-"] (constantly json-dokumentti))
+        raportti (json/parse-string stdout true)]
+    (is (= 1 koodi))
+    (is (some #(= "vaara-formaatti" (:koodi %)) (:virheet raportti)))))
 
 (deftest ero-kirjoittaa-stdoutiin-jsonia
   (let [{:keys [koodi stdout stderr]} (aja ["ero" "-"] (constantly virheellinen))]
@@ -84,11 +109,11 @@
 (deftest generoi-tuntemattomalla-lipulla-on-kayttovirhe
   (is (= 2 (:koodi (aja ["generoi" "--outo"] (constantly nil))))))
 
-(deftest katalogi-kirjoittaa-stdoutiin-katalogin-jsonin
+(deftest katalogi-kirjoittaa-stdoutiin-katalogin-ednna
   (let [{:keys [koodi stdout stderr]} (aja ["katalogi"] (constantly nil))]
     (is (= 0 koodi))
     (is (= (slurp katalogi/katalogi-polku) stdout))
-    (is (map? (json/parse-string stdout)))
+    (is (map? (edn/read-string stdout)))
     (is (= "" stderr))))
 
 (deftest katalogi-liikaa-argumentteja-on-kayttovirhe

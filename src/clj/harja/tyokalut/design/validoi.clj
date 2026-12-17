@@ -1,6 +1,6 @@
 (ns harja.tyokalut.design.validoi
-  "Validoi design-dokumentin JSON-tekstiä ilman tiedostojen muuttamista.
-  Käyttö: lein design validoi <polku.json|->  (ks. harja.tyokalut.design)."
+  "Validoi design-dokumentin EDN-tekstiä ilman tiedostojen muuttamista.
+  Käyttö: lein design validoi [--esimerkki] <polku.edn|->  (ks. harja.tyokalut.design)."
   (:require [clojure.java.io :as io]
             [clojure.string :as str]
             [harja.ui.perus.design-sopimus :as ds])
@@ -51,26 +51,63 @@
 (defn- tulosta-virheet [virheet]
   (str/join "\n" (map rivi virheet)))
 
+(def ^:private esimerkin-pakolliset-avaimet #{:id :nimi :kuvaus :puu})
+(def ^:private esimerkin-avaimet (conj esimerkin-pakolliset-avaimet :pilottisivu))
+
+(defn- esimerkkisivu? [arvo]
+  (and (map? arvo)
+    (every? #(contains? arvo %) esimerkin-pakolliset-avaimet)
+    (every? esimerkin-avaimet (keys arvo))))
+
+(defn- mahdollinen-esimerkkisivu? [arvo]
+  (and (map? arvo) (contains? arvo :puu)
+    (some #(contains? arvo %) [:id :nimi :kuvaus])
+    (every? esimerkin-avaimet (keys arvo))))
+
 (defn suorita
-  "Tarkistaa JSON-syötteen ja palauttaa :koodi, :tuloste ja tarvittaessa :virheet
+  "Tarkistaa EDN-syötteen ja palauttaa :koodi, :tuloste, :virheet ja :varoitukset
   `stdin` on funktio, joka palauttaa InputStreamin tai stringin"
   [argumentit stdin]
-  (if (not= 1 (count argumentit))
-    {:koodi 2 :tuloste "Käyttö: lein design validoi <polku.json|->"}
-    (try
-      (let [teksti (lue-syote (first argumentit) stdin)
-            {:keys [virheet]} (ds/tarkista teksti)]
-        (if (seq virheet)
-          {:koodi 1 :virheet virheet :tuloste (tulosta-virheet virheet)}
-          {:koodi 0 :virheet [] :tuloste "OK: design-dokumentti on kelvollinen."}))
-      (catch clojure.lang.ExceptionInfo e
-        (let [{:keys [koodi polku]} (ex-data e)
-              v (virhe (or koodi :tiedosto) (or polku "") (ex-message e)
-                  (if (= :liian-suuri koodi)
-                    "Pienennä dokumenttia."
-                    "Tarkista tiedostopolku ja käyttöoikeudet."))]
-          {:koodi (if (= :liian-suuri koodi) 1 2) :virheet [v] :tuloste (rivi v)}))
-      (catch Exception e
-        (let [v (virhe :tiedosto "" (or (ex-message e) "Syötettä ei voitu lukea.")
-                  "Tarkista syöte ja tiedostopolku.")]
-          {:koodi 2 :virheet [v] :tuloste (rivi v)})))))
+  (let [esimerkki? (and (= 2 (count argumentit)) (= "--esimerkki" (first argumentit)))]
+    (cond
+      (not (or (= 1 (count argumentit)) esimerkki?))
+      {:koodi 2
+       :tuloste "Käyttö: lein design validoi [--esimerkki] <polku.edn|->"}
+
+      :else
+      (try
+        (let [teksti (lue-syote (if esimerkki? (second argumentit) (first argumentit)) stdin)
+              luettu (ds/lue-edn teksti)
+              sivu (:arvo luettu)
+              vaaran-muotoinen? (and esimerkki? (empty? (:virheet luettu)) (not (esimerkkisivu? sivu)))
+              dokumentti (if (and esimerkki? (esimerkkisivu? sivu))
+                           (pr-str {:formaattiversio (:formaattiversio (ds/katalogi)) :puu (:puu sivu)})
+                           teksti)
+              {:keys [virheet varoitukset]} (if (and esimerkki? (seq (:virheet luettu)))
+                                              luettu
+                                              (ds/tarkista dokumentti))
+              vihje (when (and (not esimerkki?) (mahdollinen-esimerkkisivu? sivu))
+                      "Onko tämä esimerkkisivu? Käytä --esimerkki.")
+              varoitusteksti (when (seq varoitukset)
+                               (str "Varoitukset:\n" (tulosta-virheet varoitukset)))]
+          (if vaaran-muotoinen?
+            {:koodi 2 :tuloste "Esimerkkisivulla on oltava :id, :nimi, :kuvaus ja :puu; valinnainen avain on :pilottisivu."}
+            {:koodi (if (seq virheet) 1 0)
+             :virheet virheet
+             :varoitukset varoitukset
+             :tuloste (str/join "\n" (remove nil?
+                                       [(if (seq virheet)
+                                          (tulosta-virheet virheet)
+                                          "OK: design-dokumentti on kelvollinen.")
+                                        vihje varoitusteksti]))}))
+        (catch clojure.lang.ExceptionInfo e
+          (let [{:keys [koodi polku]} (ex-data e)
+                v (virhe (or koodi :tiedosto) (or polku "") (ex-message e)
+                    (if (= :liian-suuri koodi)
+                      "Pienennä dokumenttia."
+                      "Tarkista tiedostopolku ja käyttöoikeudet."))]
+            {:koodi (if (= :liian-suuri koodi) 1 2) :virheet [v] :tuloste (rivi v)}))
+        (catch Exception e
+          (let [v (virhe :tiedosto "" (or (ex-message e) "Syötettä ei voitu lukea.")
+                    "Tarkista syöte ja tiedostopolku.")]
+            {:koodi 2 :virheet [v] :tuloste (rivi v)}))))))

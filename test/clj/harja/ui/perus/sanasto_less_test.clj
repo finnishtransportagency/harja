@@ -48,14 +48,34 @@
   (->> (file-seq (io/file less-juuri))
     (filter #(and (.isFile %) (= nimi (.getName %))))))
 
+(declare kaanna-less css-valitsimien-luokat)
+
 (defn- luokat-tiedostoista [tiedostot]
-  (->> tiedostot
-    (mapcat #(re-seq #"(?m)^\.([\w-]+)" (slurp %)))
-    (map second)
-    set))
+  (into #{}
+    (mapcat (fn [tiedosto]
+              (let [lahde (slurp tiedosto)
+                    lahdeluokat (map second (re-seq #"(?m)^\.([\w-]+)" lahde))]
+                (if (= (.getPath tiedosto) (str less-juuri "/komponentit/sanasto.less"))
+                  (concat lahdeluokat (map first (css-valitsimien-luokat (kaanna-less lahde))))
+                  lahdeluokat))))
+    tiedostot))
+
+(deftest sanastotiedoston-luokat-loytyvat-myos-generoituina
+  (let [tiedosto (io/file less-juuri "komponentit/sanasto.less")
+        alkuperainen-slurp slurp
+        syote (str ".luo(@nimi) { .ui-vali-@{nimi} { --ui-vali: 1px; } } "
+                ".luo(keski); .luo(orpo);\n"
+                ".ui-vali-lahdeorpo {}")]
+    (with-redefs [slurp (fn [kohde & args]
+                          (if (= kohde tiedosto) syote (apply alkuperainen-slurp kohde args)))]
+      (let [luokat (luokat-tiedostoista [tiedosto])]
+        (is (contains? luokat "ui-vali-keski") "mixinillä toteutettu arvo löytyy")
+        (is (contains? luokat "ui-vali-orpo") "mixinillä toteutettu orpo löytyy")
+        (is (contains? luokat "ui-vali-lahdeorpo") "tyhjäkin lähdeluokka löytyy")
+        (is (not (contains? luokat "ui-vali-puuttuva")) "puuttuva arvo ei ilmesty luokkiin")))))
 
 (defn- kaanna-less [syote]
-  (let [{:keys [exit out err]} (shell/sh "node_modules/.bin/lessc" "-" :in syote)]
+  (let [{:keys [exit out err]} (shell/sh "node_modules/.bin/lessc" "--include-path=dev-resources/less/komponentit" "-" :in syote)]
     (when-not (zero? exit)
       (throw (ex-info "LESS-käännös epäonnistui" {:virhe err})))
     out))
@@ -525,6 +545,21 @@
     (is (empty? (tarkista ".g() { .ui-koe-yksi { --ui-koe: 1; @media (min-width: 40rem) { --ui-koe: 2; } } } .g();"))
       "yhden kutsun sisäkkäinen media-toisto on sama lähdesääntö")))
 
+(deftest generoitujen-sanastoluokkien-alkuperat-erottuvat
+  (let [sanastot {:vali {:arvot #{:keski} :less "sanasto.less" :kanavat #{"--ui-vali"}}}
+        lahde "dev-resources/less/komponentit/sanasto.less"
+        alku ".luo(@nimi) { .ui-vali-@{nimi} { --ui-vali: 1px; } } .luo(keski); "
+        tarkista (fn [loppu]
+                   (luokkatormaysvirheet
+                     (luokkien-alkuperat sanastot
+                       (ulkoisten-sanastoluokkien-css sanastot lahde (str alku loppu)))))]
+    (is (empty? (tarkista "")) "yksi generoitu luokka on oma alkuperänsä")
+    (is (seq (tarkista ".ui-vali-keski { --ui-vali: 2px; }"))
+      "erillinen eksplisiittinen sääntö aiheuttaa törmäyksen")
+    (is (seq (tarkista ".luo(keski);")) "toinen mixin-kutsu aiheuttaa törmäyksen")
+    (is (seq (tarkista "@media (min-width: 40rem) { .luo(keski); }"))
+      "eri mediaan päätyvä erillinen kutsu aiheuttaa törmäyksen")))
+
 (deftest vain-cssaan-vaikuttava-extend-luo-tormayksen
   (let [sanastot {:koe {:arvot #{:yksi :toinen} :less "sanasto.less" :kanavat #{"--ui-koe"}}}
         lahde "dev-resources/less/komponentit/sanasto.less"
@@ -728,3 +763,20 @@
           (is false (viesti-puuttuva-luokka sanasto-id arvo less)))
         (doseq [luokka (sort (remove odotetut etuliitteen-luokat))]
           (is false (viesti-orpo-luokka sanasto-id luokka less)))))))
+
+(deftest pariteettivahti-raportoi-generoidut-poikkeamat
+  (let [tiedosto (io/file less-juuri "komponentit/sanasto.less")
+        alkuperainen-slurp slurp
+        ilmoitukset (atom [])
+        syote (str ".luo(@nimi) { .ui-vali-@{nimi} { --ui-vali: 1px; } } "
+                ".luo(keski); .luo(orpo);\n.ui-vali-lahdeorpo {}")]
+    (with-redefs [slurp (fn [kohde & args]
+                          (if (= kohde tiedosto) syote (apply alkuperainen-slurp kohde args)))
+                  sanasto/sanastot {:vali {:arvot #{:keski :puuttuva} :less "sanasto.less"}}
+                  clojure.test/report (fn [{:keys [type message]}]
+                                        (when (= :fail type) (swap! ilmoitukset conj message)))]
+      (sanastojen-arvot-vastaavat-less-luokkia))
+    (is (= #{(viesti-puuttuva-luokka :vali :puuttuva "sanasto.less")
+             (viesti-orpo-luokka :vali "ui-vali-orpo" "sanasto.less")
+             (viesti-orpo-luokka :vali "ui-vali-lahdeorpo" "sanasto.less")}
+           (set @ilmoitukset)))))

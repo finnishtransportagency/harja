@@ -23,7 +23,7 @@
   (conj (esimerkkisivut/ryhmittele)
     {:id :oma-syote
      :nimi "Oma sisältö"
-     :komponentit [{:id :oma-syote :nimi "Muokkaa omaa lähdettä (EDN tai JSON)"}]}))
+     :komponentit [{:id :oma-syote :nimi "Muokkaa omaa lähdettä (EDN)"}]}))
 
 (defn ui-komponenttien-tarkastelu []
   (r/with-let [valittu (r/atom (-> rekisteri/komponentit first :id))
@@ -71,7 +71,7 @@
          simulaattori?
          [kehys/sisalto {:nimi "Sivusimulaattori"
                          :kuvaus (or (:kuvaus (esimerkkisivut/hae @simulaattori/valittu-esimerkki))
-                                   "Muokkaa omaa EDN- tai JSON-lähdettä.")}
+                                   "Muokkaa omaa EDN-lähdettä.")}
           "Työkalut"
           ;; Uuden esimerkin valinta nollaa syötteet ja tallennusviestin
           ^{:key @simulaattori/valittu-esimerkki}

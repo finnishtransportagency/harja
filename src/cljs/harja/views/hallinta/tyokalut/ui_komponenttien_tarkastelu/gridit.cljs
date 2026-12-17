@@ -92,10 +92,10 @@
         (into {} (map (fn [rivi] [(rivintunniste rivi) (piirra rivi)]))
           (remove :rivityyppi rivit))))))
 
-(defn- simulaattorin-rivi [rivi]
+(defn- simulaattorin-rivi [indeksi rivi]
   (case (:rivityyppi rivi)
     :otsikko (grid/otsikko (:teksti rivi)
-               {:id (:id rivi)})
+               {:id (or (:id rivi) (str "simulaattori-otsikko-" indeksi))})
     :yhteenveto (-> rivi
                   (dissoc :rivityyppi)
                   (assoc :yhteenveto true))
@@ -105,18 +105,22 @@
   (let [{:keys [otsikko tyhja tunniste sivuta sarakkeet rivit suodattimet] :as asetukset} (:asetukset solmu)
         naytettavat-rivit (suodatetut-rivit rivit suodattimet tila)]
     [:div {:data-cy "ui-simulaattori-perusgrid"}
+     ;; Sivutettu esikatselu aloittaa alusta, kun datan koko tai sivukoko muuttuu.
+     ^{:key (str sivuta "-" (count naytettavat-rivit))}
      [grid/grid (cond-> {:otsikko otsikko
                          :tyhja (or tyhja "Ei rivejä.")
                          :tunniste (or tunniste :id)
                          :sivuta sivuta}
+                  (:data-cy asetukset)
+                  (assoc :data-cy (:data-cy asetukset))
                   (:vetolaatikko asetukset)
                   (assoc :vetolaatikot (vetolaatikko-rivit asetukset naytettavat-rivit)))
       (mapv simulaattorin-sarake sarakkeet)
-      (mapv simulaattorin-rivi naytettavat-rivit)]]))
+      (mapv simulaattorin-rivi (range) naytettavat-rivit)]]))
 
 (defn- muokkausgridin-sarake [sarake]
   (cond-> (select-keys sarake [:otsikko :nimi :leveys :desimaalien-maara])
-    ;; JSON-tarkistus ja esikatselu käyttävät samaa saraketyyppien listaa
+    ;; EDN-tarkistus ja esikatselu käyttävät samaa saraketyyppien listaa
     (contains? rekisteri/saraketyypit (:tyyppi sarake)) (assoc :tyyppi (:tyyppi sarake))
     (contains? sarake :muokattava?) (assoc :muokattava? (constantly (:muokattava? sarake)))))
 

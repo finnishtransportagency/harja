@@ -1,7 +1,6 @@
 (ns harja.views.hallinta.tyokalut.ui-komponenttien-tarkastelu.simulaattori
   "Rekisteröidyistä shared-komponenteista rakennettu rajattu sivusimulaattori."
   (:require [cljs.pprint :as pprint]
-            [cljs.reader :as reader]
             [clojure.string :as str]
             [reagent.core :as r]
             [harja.ui.kentat :as kentat]
@@ -19,81 +18,25 @@
   (str/trim (with-out-str (pprint/pprint puu))))
 
 (defn- esimerkin-teksti [id]
-  (puu-tekstina (:puu (esimerkkisivut/hae id))))
+  (puu-tekstina {:formaattiversio tokenit/formaattiversio
+                 :puu (:puu (esimerkkisivut/hae (or id oletusesimerkki)))}))
 
 (defonce valittu-esimerkki (r/atom oletusesimerkki))
-(defonce ^:private editori
-  (r/atom {:formaatti :edn :teksti (esimerkin-teksti oletusesimerkki)}))
+(defonce ^:private syote (r/atom (esimerkin-teksti oletusesimerkki)))
 
-;; Käytä samaa komponenttilistaa joka tarkistuksessa, myös kun käyttäjä kirjoittaa kenttään
+;; Samaa katalogia voi käyttää jokaisella näppäinpainalluksella
 (def ^:private katalogi (delay (design-sopimus/katalogi)))
 
-(defn- json-virhe [{:keys [koodi polku viesti korjaus]}]
+(defn- validointiviesti [{:keys [koodi polku viesti korjaus]}]
   (str (name koodi) " " (if (str/blank? polku) "/" polku) ": " viesti
     (when korjaus (str " Korjaus: " korjaus))))
 
-(defn- lue-edn [teksti]
-  (try
-    (let [puu (reader/read-string teksti)]
-      (if (and (sequential? puu) (every? map? puu))
-        (let [virheet (sopimus/virheet puu)]
-          (if (seq virheet) {:virheet virheet} {:puu puu}))
-        {:virheet ["Lähteen pitää olla lista komponenttisolmuja."]}))
-    (catch :default e
-      {:virheet [(str "EDN-lukuvirhe: " (.-message e))]})))
-
-(defn- lue-syote [{:keys [formaatti teksti]}]
-  (cond
-    (str/blank? teksti)
-    {:virheet ["Syöte on tyhjä. Lisää komponenttisolmuja tai palauta esimerkki."]}
-
-    (= :json formaatti)
-    ;; JSON-tarkistus käy samalla läpi komponentit ja niiden asetukset
-    (let [{:keys [virheet puu]} (design-sopimus/tarkista @katalogi teksti)]
-      (if (seq virheet) {:virheet (mapv json-virhe virheet)} {:puu puu}))
-
-    :else (lue-edn teksti)))
+(defn- lue-syote [teksti]
+  (design-sopimus/tarkista @katalogi teksti))
 
 (def ^:private luettu-syote
   ;; Luetaan lähde kerran esikatselua, virhelistaa ja komponenttipuuta varten
-  (r/track #(lue-syote @editori)))
-
-(defn- json-tekstina [puu]
-  (.stringify js/JSON
-    (clj->js {"formaattiversio" tokenit/formaattiversio
-              "puu" (design-sopimus/edn->json puu)})
-    nil 2))
-
-(defn- muunna-lahde [puu formaatti]
-  (let [teksti (if (= :json formaatti)
-                 (json-tekstina puu)
-                 (puu-tekstina puu))
-        lahde {:formaatti formaatti :teksti teksti}]
-    ;; Uudesta tekstistä pitää saada takaisin samat komponentit asetuksineen
-    (when (= puu (:puu (lue-syote lahde)))
-      lahde)))
-
-(defn- vaihda-formaatti! [uusi-formaatti]
-  (let [{:keys [formaatti teksti edellinen]} @editori
-        {:keys [puu]} @luettu-syote]
-    (cond
-      (= uusi-formaatti formaatti)
-      nil
-
-      ;; Jos käyttäjä vaihtoi vain muotoa, palauta alkuperäinen teksti kommentteineen
-      (and edellinen (= puu (:puu edellinen)))
-      (reset! editori {:formaatti uusi-formaatti :teksti (:teksti edellinen)})
-
-      (nil? puu)
-      (swap! editori assoc :huomautus "Korjaa lähteen virheet ennen muunnosta.")
-
-      :else
-      (if-let [muunnettu (muunna-lahde puu uusi-formaatti)]
-        (reset! editori (assoc muunnettu :edellinen {:teksti teksti :puu puu}))
-        (let [esimerkin-nimi (:nimi (esimerkkisivut/hae oletusesimerkki))]
-          (swap! editori assoc :huomautus
-            (str "Muunnos ei onnistu ilman tietojen menetystä. Lähde säilyi ennallaan. "
-              "JSON-muotoa voi kokeilla esimerkillä ”" esimerkin-nimi "”.")))))))
+  (r/track #(lue-syote @syote)))
 
 (defn- puu-solmut
   "Muuntaa komponenttipuun ui/puu-komponentin solmuiksi."
@@ -101,42 +44,31 @@
   (mapv (fn [solmu]
           {:teksti (some-> (:komponentti solmu) name)
            :lapset (puu-solmut (:lapset solmu))})
-        solmut))
+    solmut))
 
 (defn valitse-esimerkki! [id]
   (let [esimerkki-id (when-not (= :oma-syote id) id)]
     (reset! valittu-esimerkki esimerkki-id)
     (when esimerkki-id
-      (reset! editori {:formaatti :edn :teksti (esimerkin-teksti esimerkki-id)}))))
+      (reset! syote (esimerkin-teksti esimerkki-id)))))
 
 (defn- syotekentta
   "Poikkeus: raaka textarea. Shared tekstialue (`kentat/tee-kentta :text`) katkaisee muutokset
   oletuksena 256 merkkiin eikä tue `:data-cy`-asetusta, joten EDN-lähde ei mahdu siihen."
   []
-  (let [{:keys [formaatti teksti huomautus]} @editori]
-    [ui/pino {:vali :pieni}
-     [ui/vaaka {:vali :pieni}
-      (for [kohde [:edn :json]
-            :let [valittu? (= kohde formaatti)]]
-        ^{:key kohde}
-        [napit/nappi (str/upper-case (name kohde)) #(vaihda-formaatti! kohde)
-         {:variantti (if valittu? :ensisijainen :toissijainen)
-          :aria-pressed valittu?
-          :data-cy (str "ui-simulaattori-formaatti-" (name kohde))}])]
-     (when huomautus
-       [ui/tilaviesti {:tila :virhe :viesti huomautus}])
-     [:label {:for "ui-simulaattori-syote"} (if (= :json formaatti) "JSON-lähde" "EDN-lähde")]
-     [:textarea
-      {:id "ui-simulaattori-syote"
-       :data-cy "ui-simulaattori-syote"
-       :rows 12
-       :spell-check false
-       :value teksti
-       :on-change #(reset! editori {:formaatti formaatti :teksti (.. % -target -value)})}]
-     [napit/nappi "Palauta esimerkki"
-      #(valitse-esimerkki! (or @valittu-esimerkki oletusesimerkki))
-      {:variantti :toissijainen
-       :data-cy "ui-simulaattori-palauta"}]]))
+  [ui/pino {:vali :pieni}
+   [:label {:for "ui-simulaattori-syote"} "EDN-lähde"]
+   [:textarea
+    {:id "ui-simulaattori-syote"
+     :data-cy "ui-simulaattori-syote"
+     :rows 12
+     :spell-check false
+     :value @syote
+     :on-change #(reset! syote (.. % -target -value))}]
+   [napit/nappi "Palauta esimerkki"
+    #(reset! syote (esimerkin-teksti @valittu-esimerkki))
+    {:variantti :toissijainen
+     :data-cy "ui-simulaattori-palauta"}]])
 
 (defn lahde
   []
@@ -159,6 +91,9 @@
   ;; Pidä sama lapsi-fn, jotta Reagent säilyttää kenttien fokuksen ja käyttäjän syöttämät arvot
   (r/with-let [lapsi-fn (partial solmun-sisalto tila)]
     (if-let [renderoi (rekisterointi/renderoi (:komponentti solmu))]
+      ;; Nollaa kentän tila, kun sen omat asetukset muuttuvat
+      ;; Perusgrid huolehtii itse siitä, milloin sivutus alkaa alusta
+      ^{:key (when-not (= :perusgrid (:komponentti solmu)) (hash (:asetukset solmu)))}
       [renderoi solmu tila lapsi-fn]
       [ui/tilaviesti {:tila :virhe
                       :viesti (str "Komponenttia ei voi renderöidä: " (:komponentti solmu))}])))
@@ -172,13 +107,13 @@
         (map-indexed
           (fn [i virhe]
             ^{:key i} [ui/tilaviesti {:tila :virhe
-                                      :viesti virhe
+                                      :viesti (validointiviesti virhe)
                                       :data-cy (str "ui-simulaattori-virhe-" i)}])
           virheet)]]
       [ui/laatikko {:savy :onnistui :reuna :onnistui :data-cy "ui-simulaattori-validointi"}
        [ui/pino {:vali :pieni}
         [ui/tilaviesti {:tila :onnistui
-                        :viesti "Lähde on kelvollinen ja voidaan renderöidä."
+                        :viesti "Lähde on rakenteellisesti kelvollinen. Validointi ei takaa tuotantokäyttäytymistä."
                         :data-cy "ui-simulaattori-validointi-tila"}]]])))
 
 (defn- sivutilavalinta [sivutila]
@@ -203,14 +138,31 @@
     :aria-pressed @koko-levea?
     :data-cy "ui-simulaattori-koko-levea"}])
 
+(defn- esikatselun-varoitukset [puu varoitukset]
+  (let [solmut (mapcat #(tree-seq (comp seq :lapset) :lapset %) puu)
+        numero? (some #(= :numerokentta (:komponentti %)) solmut)
+        sivutus? (some #(and (= :perusgrid (:komponentti %))
+                          (some? (get-in % [:asetukset :sivuta]))) solmut)]
+    (when (or numero? sivutus? (seq varoitukset))
+      [ui/laatikko {:savy :varoitus :data-cy "ui-simulaattori-varoitukset"}
+       [ui/pino {:vali :pieni}
+        (when numero?
+          [ui/tekstirooli {:teksti "Numerokentän näytetty arvo voi poiketa syötetystä arvosta."}])
+        (when sivutus?
+          [ui/tekstirooli {:teksti "Sivutetun gridin muuttuva data voi aiheuttaa virheen tuotantokäytössä."}])
+        (for [{:keys [koodi polku] :as varoitus} varoitukset]
+          ^{:key (str (name koodi) polku)}
+          [ui/tekstirooli {:teksti (validointiviesti varoitus)}])]])))
+
 (defn- puu [tila]
-  (let [{:keys [puu]} @luettu-syote]
+  (let [{:keys [puu varoitukset]} @luettu-syote]
     (if puu
       [ui/kortti {:id "ui-simulaattori-esikatselu"
                   :data-cy "ui-simulaattori-esikatselu"
                   :otsikko "Renderöity esikatselu"
                   :kuvaus "Tämä alue on rendererin tuottama käyttöliittymä."
                   :merkki {:teksti "UI"}}
+       [esikatselun-varoitukset puu varoitukset]
        [ui/tekstirooli {:teksti "Tulos" :tyyli :alaotsikko}]
        (let [{:keys [id tilaviesti]} (sopimus/sivutila @(:sivutila tila))]
          (if tilaviesti
@@ -218,12 +170,11 @@
             (assoc tilaviesti
               :data-cy (str "ui-simulaattori-sivutila-" (name id)))]
            (for [[indeksi solmu] (map-indexed vector puu)]
-             ;; Nollaa kentät, kun niiden määrittely muuttuu
-             ;; Pelkkä vaihto EDN:stä JSONiin säilyttää käyttäjän valinnat
-             ^{:key [indeksi (hash solmu)]} [solmun-sisalto tila solmu])))]
+             ^{:key indeksi} [solmun-sisalto tila solmu])))]
       [ui/kortti {:id "ui-simulaattori-esikatselu"
                   :data-cy "ui-simulaattori-esikatselu"
                   :otsikko "Renderöity esikatselu"}
+       [esikatselun-varoitukset puu varoitukset]
        [ui/tilaviesti {:tila :virhe
                        :viesti "Esikatselua ei renderöidä, koska lähde ei ole kelvollinen."
                        :data-cy "ui-simulaattori-esikatselu-virhe"}]])))

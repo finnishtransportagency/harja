@@ -5,15 +5,19 @@
 
 (defn laatikko
   "Yleinen sisältölaatikko, jonka pinta, reuna, sisennys ja leveys ovat nimettyjä arvoja."
-  [{:keys [data-cy luokka] :as asetukset} & sisalto]
+  [{:keys [data-cy luokka reuna] :as asetukset} & sisalto]
   (asetusvalidointi/varmista! :laatikko asetukset)
   (into [:div {:class (apurit/luokat "ui-laatikko"
-                         (sanasto/luokat {:savy :savy
-                                          :sisennys :sisennys
-                                          :vali :vali
-                                          :leveys :leveys
-                                          :reuna :reuna}
-                           asetukset)
-                         luokka)
+                        (sanasto/luokat {:savy :savy
+                                         :sisennys :sisennys
+                                         :ylasisennys :ylasisennys
+                                         :oikeasisennys :oikeasisennys
+                                         :alasisennys :alasisennys
+                                         :vasensisennys :vasensisennys
+                                         :vali :vali
+                                         :leveys :leveys}
+                          asetukset)
+                        (sanasto/luokka :reuna reuna)
+                        luokka)
                :data-cy data-cy}]
     sisalto))

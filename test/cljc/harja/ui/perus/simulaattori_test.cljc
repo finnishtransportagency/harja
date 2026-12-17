@@ -550,6 +550,21 @@
                         :sivuta 0
                         :rivit []}}]))))
 
+(deftest sivutus-hyvaksyy-kokonaislukuarvon-desimaalimuodossa
+  (is (empty? (simulaattori/virheet
+                [{:komponentti :perusgrid
+                  :asetukset {:sarakkeet [{:nimi :nimi}]
+                              :sivuta 4.0
+                              :rivit []}}]))))
+
+(deftest sivutus-hylataan-aarettomana
+  (is (= ["perusgrid: :sivuta pitää olla positiivinen kokonaisluku"]
+         (simulaattori/virheet
+           [{:komponentti :perusgrid
+             :asetukset {:sarakkeet [{:nimi :nimi}]
+                         :sivuta #?(:clj Double/POSITIVE_INFINITY :cljs js/Infinity)
+                         :rivit []}}]))))
+
 (deftest funktio-solutyyppina-hylataan-kerran
   (is (= ["perusgrid: asetus :sarakkeet on funktio, ei sallittu"]
         (simulaattori/virheet

@@ -1,6 +1,6 @@
 (ns harja.ui.perus.simulaattori-sivu-test
   "Simulaattori käyttää yhteisiä komponentteja
-  EDN- ja JSON-editorissa käytetään textarea-elementtiä, koska lähdeteksti voi olla pitkä"
+  EDN-editorissa käytetään textarea-elementtiä, koska lähdeteksti voi olla pitkä"
   (:require [clojure.string :as str]
             [clojure.edn :as edn]
             [clojure.test :refer [deftest is testing]]
@@ -25,7 +25,6 @@
 (def ^:private shared-polut
   ["ui/pino" "ui/vaaka" "ui/kortti" "ui/tilaviesti" "ui/koodi" "ui/puu" "ui/tekstirooli"])
 
-;; EDN- ja JSON-nappien data-cy muodostetaan koodissa, joten Cypress tarkistaa ne selaimessa
 (def ^:private data-cy-ankkurit
   ["ui-simulaattori" "ui-simulaattori-tyopoyta" "ui-simulaattori-lahde" "ui-simulaattori-syote"
    "ui-simulaattori-palauta" "ui-simulaattori-validointi" "ui-simulaattori-validointi-tila"
@@ -82,7 +81,9 @@
         "raakaa role-p-fallbackia ei saa olla")
     (is (empty? (esiintymat lahde #"role \"alert\""))
         "alert-rooli tulee shared tilaviestistä")
-    (is (str/includes? lahde "[ui/laatikko") "validoinnin wrapper on shared laatikko")))
+    (is (str/includes? lahde "[ui/laatikko") "validoinnin wrapper on shared laatikko")
+    (is (str/includes? lahde "(design-sopimus/tarkista @katalogi teksti)")
+      "renderöitävä puu saadaan design-validoinnista")))
 
 (defn- rakenne
   "Palauttaa puun hiccup-rakenteen muodossa [teksti [lapset...]]."

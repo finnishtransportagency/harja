@@ -15,23 +15,36 @@
   [{:keys [jarjestys] :as sanasto}]
   (assoc sanasto :arvot (set jarjestys)))
 
+(def ^:private vali-jarjestys [:minimi :pieni :keskipieni :keski :suuri :erittain-suuri :valtava])
+(def ^:private vali-sidonnat {:minimi :vali-minimi :pieni :vali-pieni :keskipieni :vali-keskipieni
+                              :keski :vali-keski :suuri :vali-suuri
+                              :erittain-suuri :vali-erittain-suuri :valtava :vali-valtava})
+
+(defn- sisennys-sanasto
+  [kanava oletus]
+  (asteikko
+    {:kuvaus "Komponentin sisäreunan askel (0/4/8/12/16/24/32/48 px)."
+     :omistaja :jaettu
+     :less "sanasto.less"
+     :kanavat #{kanava}
+     :jarjestys (into [:ei] vali-jarjestys)
+     :sidonnat vali-sidonnat
+     :oletus oletus}))
+
 (def sanastot
   {:vali (asteikko
-           {:kuvaus "Komponenttien ja ryhmien välin askel (4/8/16/24 px)."
+           {:kuvaus "Komponenttien ja ryhmien välin askel (4/8/12/16/24/32/48 px)."
             :omistaja :jaettu
             :less "sanasto.less"
             :kanavat #{"--ui-vali"}
-            :jarjestys [:minimi :pieni :keski :suuri]
-            :sidonnat {:minimi :vali-minimi :pieni :vali-pieni :keski :vali-keski :suuri :vali-suuri}
+            :jarjestys vali-jarjestys
+            :sidonnat vali-sidonnat
             :oletus :keski})
-  :sisennys (asteikko
-              {:kuvaus "Komponentin sisäreunan askel (4/8/16/24 px)."
-               :omistaja :jaettu
-               :less "sanasto.less"
-               :kanavat #{"--ui-sisennys"}
-               :jarjestys [:minimi :pieni :keski :suuri]
-               :sidonnat {:minimi :vali-minimi :pieni :vali-pieni :keski :vali-keski :suuri :vali-suuri}
-               :oletus :keski})
+   :sisennys (sisennys-sanasto "--ui-sisennys" :keski)
+   :ylasisennys (sisennys-sanasto "--ui-ylasisennys" nil)
+   :oikeasisennys (sisennys-sanasto "--ui-oikeasisennys" nil)
+   :alasisennys (sisennys-sanasto "--ui-alasisennys" nil)
+   :vasensisennys (sisennys-sanasto "--ui-vasensisennys" nil)
    :sailio-leveys (asteikko
                     {:kuvaus "Sailion leveys: pieni, keski, suuri tai täysi."
                      :omistaja :sailio
@@ -161,7 +174,9 @@
                 {:asetus asetus
                  :sanasto sanasto-id
                  :arvot arvot
-                 :oletus (or oletus (first arvot))}))))))
+                 :oletus (if (contains? sanasto :oletus)
+                           oletus
+                           (first arvot))}))))))
 
 (defn- arvo [sanasto annettu-arvo]
   (let [{:keys [arvot oletus] :as maaritys} (get sanastot sanasto)

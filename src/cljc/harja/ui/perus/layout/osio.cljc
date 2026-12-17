@@ -10,7 +10,7 @@
     :as asetukset} & sisalto]
   (asetusvalidointi/varmista! :osio asetukset)
   (let [otsikko-id (str id "-otsikko")
-        otsikkotagi (keyword (str "h" otsikkotaso))]
+        otsikkotagi (keyword (str "h" (int otsikkotaso)))]
     [:section {:id id
                :class (apurit/luokat "ui-osio" (sanasto/luokka :vali vali) luokka)
                :aria-labelledby otsikko-id

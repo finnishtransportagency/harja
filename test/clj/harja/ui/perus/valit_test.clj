@@ -2,6 +2,7 @@
   "Välisääntö: shared-komponentit eivät aseta ulkomarginaaleja, vaan lasten välin omistaa vanhempi
   `gap`illa. Sääntö on kirjattu komponenttijärjestelmän ohjeisiin."
   (:require [clojure.java.io :as io]
+            [clojure.java.shell :as shell]
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
             [harja.ui.perus.sanasto :as sanasto]))
@@ -79,13 +80,28 @@
         (is (contains? ilmoitukset "gap"))))))
 
 (deftest sanasto-asettaa-jaetun-vali-tokenin
-  ;; Hae välit sanastosta, jotta testi tarkistaa myös :minimi-arvon
-  (doseq [vali (get-in sanasto/sanastot [:vali :arvot])
-          :let [valitsin (str ".ui-vali-" (name vali))]]
-    (is (some #(= (str "@ui-vali-" (name vali))
-                 (get (:ilmoitukset %) "--ui-vali"))
-          (saannot-valitsimelle valitsin))
-      (str valitsin " ei aseta --ui-vali-custom-propertya"))))
+  (let [valit (get-in sanasto/sanastot [:vali :arvot])
+        lahde (slurp (io/file less-hakemisto "sanasto.less"))
+        vertailut (apply str (for [vali valit]
+                               (str ".testi-vali-" (name vali) " { --ui-vali: @ui-vali-" (name vali) "; }\n")))
+        {:keys [exit out err]} (shell/sh "node_modules/.bin/lessc"
+                                 "--include-path=dev-resources/less/komponentit" "-"
+                                 :in (str lahde "\n" vertailut))]
+    (is (zero? exit) (str "LESS-käännös epäonnistui: " err))
+    (when (zero? exit)
+      (with-redefs [less-teksti (constantly out)]
+        (doseq [vali valit
+                sanasto ["vali" "sisennys" "ylasisennys" "oikeasisennys" "alasisennys" "vasensisennys"]
+                :let [valitsin (str ".ui-" sanasto "-" (name vali))
+                      kanava (str "--ui-" sanasto)
+                      odotettu (get (:ilmoitukset (first (saannot-valitsimelle (str ".testi-vali-" (name vali))))) "--ui-vali")]]
+          (is (and odotettu
+                (some #(= odotettu (get (:ilmoitukset %) kanava))
+                  (saannot-valitsimelle valitsin)))
+            (str valitsin " ei aseta kanavaa " kanava " tokenin arvoon")))
+        (doseq [sanasto ["sisennys" "ylasisennys" "oikeasisennys" "alasisennys" "vasensisennys"]]
+          (is (= "0" (get (:ilmoitukset (first (saannot-valitsimelle (str ".ui-" sanasto "-ei"))))
+                       (str "--ui-" sanasto)))))))))
 
 (deftest jaettu-vali-maarittaa-layout-komponenttien-gapin
   (doseq [valitsin vali-gap-valitsimet]
@@ -161,10 +177,15 @@
         kortti-otsake (apply merge (map :ilmoitukset (saannot-valitsimelle ".ui-kortti-otsake")))
         kortti-sisalto (apply merge (map :ilmoitukset (saannot-valitsimelle ".ui-kortti-sisalto")))]
     (is (= "var(--ui-vali)" (get laatikko "gap")))
-    (is (= "var(--ui-sisennys)" (get laatikko "padding")))
-    (is (= "var(--ui-sisennys) var(--ui-sisennys) 0" (get kortti-otsake "padding")))
     (is (= "var(--ui-vali)" (get kortti-sisalto "gap")))
-    (is (= "var(--ui-sisennys)" (get kortti-sisalto "padding")))))
+    (doseq [[sivu kanava] [["top" "ylasisennys"] ["right" "oikeasisennys"]
+                           ["bottom" "alasisennys"] ["left" "vasensisennys"]]]
+      (let [ominaisuus (str "padding-" sivu)
+            arvo (str "var(--ui-" kanava ", var(--ui-sisennys, 0))")]
+        (is (= arvo (get laatikko ominaisuus)))
+        (is (= arvo (get kortti-sisalto ominaisuus)))
+        (is (= (if (= sivu "bottom") "var(--ui-alasisennys, 0)" arvo)
+               (get kortti-otsake ominaisuus)))))))
 
 (deftest kortti-ja-kentat-kayttavat-sanastoarvoja
   (is (some #(and (= "var(--ui-pinta)" (get (:ilmoitukset %) "background"))

@@ -1,6 +1,6 @@
 (ns harja.tyokalut.design.generoi
   "Käyttö: lein design generoi [--tarkista] | katalogi [polku]
-  Päivittää JSON-katalogin ja LESS-muuttujat
+  Päivittää EDN-katalogin ja LESS-muuttujat
   Komento kirjoittaa vain puuttuvat tai muuttuneet tiedostot
   --tarkista ilmoittaa samoista tiedostoista koodilla 1 ja jättää ne ennalleen
   Virheellisestä komennosta tulee koodi 2"
@@ -18,7 +18,7 @@
   []
   (when-let [virheet (seq (tokenit/validoi))]
     (throw (ex-info "Tokenidata on virheellinen" {:virheet (vec virheet)})))
-  (merge {less-polku (tokenit/less-tiedosto)} (katalogi/json-tuotokset)))
+  (merge {less-polku (tokenit/less-tiedosto)} (katalogi/edn-tuotokset)))
 
 (defn- tavut ^bytes [^String sisalto]
   (.getBytes sisalto StandardCharsets/UTF_8))

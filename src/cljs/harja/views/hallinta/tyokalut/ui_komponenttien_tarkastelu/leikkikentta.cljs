@@ -16,6 +16,7 @@
 
 ;; Hae vaihtoehdot suoraan komponenteilta, jotta esim. :minimi ei jää pois valikosta
 (def ^:private valit (sanasto/jarjestetyt-arvot (:vali sanasto/sanastot)))
+(def ^:private sisennykset (sanasto/jarjestetyt-arvot (:sisennys sanasto/sanastot)))
 (def ^:private tasaukset (sanasto/jarjestetyt-arvot (:paatasaus sanasto/sanastot)))
 (def ^:private palstamaara (get-in (rekisteri/hae :ruudukko) [:asetukset :palstoja]))
 
@@ -57,13 +58,14 @@
   {:kayttotarkoitus :lomakeosio
    :rakenne :pino
    :vali (get-in sanasto/sanastot [:vali :oletus])
+   :sisennys (get-in sanasto/sanastot [:sisennys :oletus])
    :tasaus (get-in sanasto/sanastot [:paatasaus :oletus])
    :palstoja (:oletus palstamaara)})
 
-(defn- lapset []
+(defn- lapset [sisennys]
   (for [i (range 1 4)]
     ^{:key i}
-    [ui/laatikko {:savy :neutraali :reuna :neutraali :sisennys :pieni :vali :pieni}
+    [ui/laatikko {:savy :neutraali :reuna :neutraali :sisennys sisennys :vali :pieni}
      (str "Lapsi " i)]))
 
 (def ^:private vertailun-ohjeet
@@ -115,15 +117,15 @@
                             [ui/osio {:id (str tunnus "-osio-" i)
                                       :otsikko (str "Osio " i)
                                       :vali (:vali tila)}
-                             [ui/laatikko {:savy :neutraali :reuna :neutraali :sisennys :pieni :vali :pieni}
+                             [ui/laatikko {:savy :neutraali :reuna :neutraali :sisennys (:sisennys tila) :vali :pieni}
                               (str "Osion " i " sisältö")]])
                     :kortti (for [i (range 1 4)]
                               ^{:key i}
                               [ui/kortti {:id (str tunnus "-kortti-" i)
                                           :otsikko (str "Kortti " i)}
-                               [ui/laatikko {:savy :neutraali :reuna :neutraali :sisennys :pieni :vali :pieni}
+                               [ui/laatikko {:savy :neutraali :reuna :neutraali :sisennys (:sisennys tila) :vali :pieni}
                                 (str "Kortin " i " sisältö")]])
-                    (lapset)))]
+                    (lapset (:sisennys tila))))]
     (into [komponentti (rakenne-asetukset rakenne tila tunnus)] sisalto)))
 
 (defn- esikatselu-hiccup [{:keys [rakenne] :as tila} tunnus]
@@ -153,7 +155,7 @@
    #(swap! asetukset assoc :kayttotarkoitus (keyword %))])
 
 (defn- ohjaimet [asetukset]
-  (let [{:keys [rakenne vali tasaus palstoja]} @asetukset]
+  (let [{:keys [rakenne vali sisennys tasaus palstoja]} @asetukset]
     [ui/vaaka {:vali :pieni :rivita? true :ristitasaus :loppu}
      [valitsin {:id "ui-leikkikentta-rakenne" :nimi "Rakenne" :arvo (name rakenne)
                 :vaihtoehdot (map name rakenteet)}
@@ -162,6 +164,9 @@
                 :arvo (name vali)
                 :vaihtoehdot (map name valit)}
       #(swap! asetukset assoc :vali (keyword %))]
+     [valitsin {:id "ui-leikkikentta-sisennys" :nimi "Sisennys" :arvo (name sisennys)
+                :vaihtoehdot (map name sisennykset)}
+      #(swap! asetukset assoc :sisennys (keyword %))]
      (when (= rakenne :vaaka)
        [valitsin {:id "ui-leikkikentta-tasaus" :nimi "Tasaus (vaaka)" :arvo (name tasaus)
                   :vaihtoehdot (map name tasaukset)}
@@ -221,8 +226,9 @@
        [ui/osio {:id "ui-leikkikentta-ohje"
                  :otsikko "Valitse asettelu ennen rakennetta"
                  :otsikkotaso 3}
-        [ui/tekstirooli {:teksti "1. Asettelu: pino, vaaka tai ruudukko"}]
-        [ui/tekstirooli {:teksti "2. Rakenne: sailio tai osio vain, jos sisällölle tarvitaan rajaus tai otsikollinen semantiikka"}]]
+        [ui/tekstirooli {:teksti "1. Asettelu: pino, vaaka tai ruudukko; väli ohjaa vain lasten väliä."}]
+        [ui/tekstirooli {:teksti "2. Sisennys ohjaa sisäreunaa erikseen, ja :ei asettaa sen nollaan."}]
+        [ui/tekstirooli {:teksti "3. Rakenne: säiliö tai osio vain, jos sisällölle tarvitaan rajaus tai otsikollinen semantiikka."}]]
        [ui/vaaka {:vali :pieni :rivita? true :ristitasaus :loppu}
         [kayttotarkoitus-valitsin asetukset]]
        [suositus tila]

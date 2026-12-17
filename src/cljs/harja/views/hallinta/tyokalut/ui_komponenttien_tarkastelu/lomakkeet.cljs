@@ -814,6 +814,7 @@
              (merge {:id (:data-cy asetukset)}
                (select-keys asetukset
                  [:otsikko :otsikkotaso :kuvaus :toiminto :merkki :alatunniste :sisennys :vali :savy
+                  :ylasisennys :oikeasisennys :alasisennys :vasensisennys
                   :reuna :merkki-sijainti :avattava? :data-cy])
                (when (:avattava? asetukset)
                  {:auki? @auki?

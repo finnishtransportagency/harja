@@ -22,6 +22,10 @@
 :where(.ui-laatikko) {
   --ui-vali: initial;
   --ui-sisennys: initial;
+  --ui-ylasisennys: initial;
+  --ui-oikeasisennys: initial;
+  --ui-alasisennys: initial;
+  --ui-vasensisennys: initial;
   --ui-leveys: initial;
   --ui-pinta: initial;
   --ui-pinta-teksti: initial;
@@ -30,9 +34,19 @@
 :where(.ui-kortti) {
   --ui-vali: initial;
   --ui-sisennys: initial;
+  --ui-ylasisennys: initial;
+  --ui-oikeasisennys: initial;
+  --ui-alasisennys: initial;
+  --ui-vasensisennys: initial;
   --ui-pinta: initial;
   --ui-pinta-teksti: initial;
   --ui-reuna-vari: initial;
+}
+:where(.ui-laatikko),
+:where(.ui-kortti) {
+  --ui-ylasisennys: var(--ui-sisennys, 0);
+  --ui-oikeasisennys: var(--ui-sisennys, 0);
+  --ui-vasensisennys: var(--ui-sisennys, 0);
 }
 :where(.ui-merkki) {
   --ui-pinta: initial;
