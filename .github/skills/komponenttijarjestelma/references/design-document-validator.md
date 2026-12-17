@@ -58,6 +58,11 @@ formaattia tai ehdollista värikorostusta:
                     :rivit [{:id 1 :summa 12.5}]}}]}
 ```
 
+Katalogin perusgridin valinnainen `:anatomia` kuvaa otsikkorivin, datarivin ja
+solun sekä viittaa sarakeasetuksiin ja katalogin tokeneihin. Käytä kuvausta
+piirtämisen apuna, kun työkalu ei tunne perusgridiä. Anatomia on rajattu kuvaus,
+ei täydellinen resepti kaikille gridin tiloille; tarkista ulkoasu esikatselusta.
+
 Perusgrid ei tue `:vali`-asetusta; lasten välistyksen määrittää vanhempi,
 esimerkiksi `:pino`. Perusgrid ja livi-pudotusvalikko ovat edelleen riippuvaisia
 Bootstrapista.

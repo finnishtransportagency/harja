@@ -103,6 +103,13 @@
           rajoitteet)
       (pr-str rajoitteet))))
 
+(deftest valinnaisen-anatomian-lisays-ei-ole-rikkova
+  (let [nykyinen (edn/read-string (get (vienti/edn-tuotokset) vienti/katalogi-polku))
+        vanha (update nykyinen :komponentit
+                #(mapv (fn [komponentti] (dissoc komponentti :anatomia)) %))]
+    (is (some :anatomia (:komponentit nykyinen)))
+    (is (not-any? #(= "rikkova" (get % "luokka")) (cli/vertaile vanha nykyinen)))))
+
 (deftest asetuskuvauksen-lisays-ei-ole-rikkova
   (let [vanha (edn/read-string (get (vienti/edn-tuotokset) vienti/katalogi-polku))
         nykyinen (assoc-in vanha [:komponentit pino-indeksi :asetukset :vali :kuvaus] "Käyttöohje")

@@ -986,6 +986,11 @@
     :bootstrap-tila :riippuvainen
     :kuvaus "Taulukkonäkymä rivien ja sarakkeiden esittämiseen. Simulaattori tukee rekisteröidyn vetolaatikon, ryhmäotsikon, sivutuksen ja valmiiksi lasketun yhteenvetorivin. Funktioita, vapaata Hiccupia tai yhteenvetolaskentaa ei hyväksytä EDN-sopimuksessa. Paneelin ja napin luokat ovat vielä Bootstrapin panel- ja btn-xs-luokkia."
     :funktio "harja.ui.grid/grid"
+    :anatomia {:kuvaus "Otsikkorivi ja datarivit muodostuvat samoista sarakkeista samassa järjestyksessä. Leveys on sarakkeiden suhteellinen osuus, kun kaikilla on numeerinen leveys."
+               :sarakeasetukset [:nimi :otsikko :leveys :tyyppi :solu]
+               :osat {:otsikkorivi {:kuvaus "Yksi otsikkosolu kutakin saraketta kohti." :tokenit [:savy-neutraali-tausta]}
+                      :datarivi {:kuvaus "Yksi solu kutakin saraketta kohti; arvo haetaan riviltä sarakkeen nimellä." :tokenit [:savy-neutraali-teksti]}
+                      :solu {:kuvaus "Arvotyypit ovat :string, :numero ja :euro; solutyypit ovat :linkki ja :tila-indikaattori. Oletussisäreuna on pystysuunnassa :vali-pieni ja vaakasuunnassa :vali-keski." :tokenit [:vali-pieni :vali-keski]}}}
     ;; Design-sopimus: datarivit ja sarakkeet. Rivin avaimet, paitsi :id, ovat sarakkeiden :nimi-arvoja.
     ;; Sarakkeella ilman :tyyppi-avainta arvo on merkkijono tai numero. Vetolaatikko jää pois,
     ;; koska sen sisältö tarvitsee erillisen sopimuksen.

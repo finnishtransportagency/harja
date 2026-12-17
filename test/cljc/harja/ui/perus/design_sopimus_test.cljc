@@ -35,6 +35,20 @@
   (is (seq (koodit (dokumentti "[{:komponentti :pino :lapset [{:komponentti :nappi :asetukset {:teksti \"Tallenna\" :ikoni :tuntematon}}]}]"))))
   (is (seq (koodit (dokumentti "[{:komponentti :pino :lapset [{:komponentti :nappi :asetukset {:teksti \"Tallenna\" :ikoni [:span \"ikoni\"]}}]}]")))))
 
+(deftest perusgridin-anatomia-viittaa-katalogin-tokeneihin-ja-sarakeasetuksiin
+  (let [katalogi (ds/katalogi)
+        grid (some #(when (= :perusgrid (:id %)) %) (:komponentit katalogi))
+        anatomia (:anatomia grid)
+        osat (:osat anatomia)
+        sarakeasetukset (get-in grid [:asetukset :sarakkeet :alkio :avaimet])]
+    (is (= #{:otsikkorivi :datarivi :solu} (set (keys osat))))
+    (is (seq (mapcat :tokenit (vals osat))))
+    (doseq [token (mapcat :tokenit (vals osat))]
+      (is (contains? (:tokenit katalogi) token)))
+    (is (seq (:sarakeasetukset anatomia)))
+    (doseq [asetus (:sarakeasetukset anatomia)]
+      (is (contains? sarakeasetukset asetus)))))
+
 (deftest perusgridin-euro-sarakkeen-kuvaus-viedaan-katalogiin
   (let [katalogi (ds/katalogi)
         komponentti (some #(when (= :perusgrid (:id %)) %) (:komponentit katalogi))

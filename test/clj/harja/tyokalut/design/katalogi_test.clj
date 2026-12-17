@@ -28,6 +28,12 @@
     (is (= (slurp katalogi/katalogi-polku) out))
     (is (map? (edn/read-string out)))))
 
+(deftest generoitu-katalogi-sisaltaa-perusgridin-anatomian
+  (let [katalogi (edn/read-string (get (generoi/tuotokset) katalogi/katalogi-polku))
+        grid (some #(when (= :perusgrid (:id %)) %) (:komponentit katalogi))]
+    (is (= #{:otsikkorivi :datarivi :solu} (set (keys (get-in grid [:anatomia :osat])))))
+    (is (not-any? :anatomia (remove #(= :perusgrid (:id %)) (:komponentit katalogi))))))
+
 (deftest generoitu-katalogi-kertoo-perusgridin-euroarvojen-muotoilun-ehdon
   (let [katalogi (edn/read-string (get (generoi/tuotokset) katalogi/katalogi-polku))
         perusgrid (some #(when (= :perusgrid (:id %)) %) (:komponentit katalogi))

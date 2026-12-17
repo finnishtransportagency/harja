@@ -115,7 +115,7 @@
 
 (defn- komponentin-metadata [{:keys [id nimi ryhma luonne rooli suositus korvaa slotit tilat
                                      bootstrap-tila design-sopimus asetukset simulaattori-asetukset
-                                     simulaattori-slotit sallitut-vanhemmat sanastot] :as komponentti}]
+                                     simulaattori-slotit sallitut-vanhemmat sanastot anatomia] :as komponentti}]
   (let [paatos (rekisteri/legacy-paatos komponentti)]
     (cond-> {:id id
              :nimi nimi
@@ -134,6 +134,7 @@
              :simulaattoriAsetukset (edn-kuvaus (or simulaattori-asetukset {}))
              :simulaattoriSlotit (edn-kuvaus (or simulaattori-slotit {}))
              :designTuki (boolean design-sopimus)}
+      anatomia (assoc :anatomia (edn-kuvaus anatomia))
       (not design-sopimus) (assoc :designRajaus :design-sopimus-puuttuu))))
 
 (defn- katalogimaarays

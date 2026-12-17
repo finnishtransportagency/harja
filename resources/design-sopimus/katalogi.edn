@@ -1144,6 +1144,37 @@
       :suositus :kaytossa
     }
     {
+      :anatomia {
+        :kuvaus "Otsikkorivi ja datarivit muodostuvat samoista sarakkeista samassa järjestyksessä. Leveys on sarakkeiden suhteellinen osuus, kun kaikilla on numeerinen leveys."
+        :osat {
+          :datarivi {
+            :kuvaus "Yksi solu kutakin saraketta kohti; arvo haetaan riviltä sarakkeen nimellä."
+            :tokenit [
+              :savy-neutraali-teksti
+            ]
+          }
+          :otsikkorivi {
+            :kuvaus "Yksi otsikkosolu kutakin saraketta kohti."
+            :tokenit [
+              :savy-neutraali-tausta
+            ]
+          }
+          :solu {
+            :kuvaus "Arvotyypit ovat :string, :numero ja :euro; solutyypit ovat :linkki ja :tila-indikaattori. Oletussisäreuna on pystysuunnassa :vali-pieni ja vaakasuunnassa :vali-keski."
+            :tokenit [
+              :vali-pieni
+              :vali-keski
+            ]
+          }
+        }
+        :sarakeasetukset [
+          :nimi
+          :otsikko
+          :leveys
+          :tyyppi
+          :solu
+        ]
+      }
       :asetukset {
         :data-cy {
           :kuvio "^[a-z][a-z0-9-]{0,63}$"
