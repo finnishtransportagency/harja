@@ -10,13 +10,10 @@
   Avattava kortti on kontrolloitu: käyttöpaikka omistaa `:auki?`-tilan ja saa uuden arvon
   `:vaihda-fn`-callbackilta."
   [{:keys [id otsikko otsikkotaso kuvaus toiminto alatunniste data-cy luokka
-           avattava? auki? vaihda-fn reuna sisennys vali merkki-sijainti]
+           avattava? auki? vaihda-fn merkki-sijainti]
     merkki-asetukset :merkki
-    :or {sisennys :keski
-         vali :keski
-         otsikkotaso 3
+    :or {otsikkotaso 3
          avattava? false
-         reuna :ei
          merkki-sijainti :oikealle} :as asetukset} & sisalto]
   (asetusvalidointi/varmista! :kortti asetukset)
   (let [otsikko-id (when otsikko (str id "-otsikko"))

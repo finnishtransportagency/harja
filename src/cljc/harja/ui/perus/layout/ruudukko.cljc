@@ -6,7 +6,7 @@
 (defn ruudukko
   "Responsiivinen 1–6-palstainen grid, joka tukee nimettyjä epäsymmetrisiä jakoja."
   [{:keys [data-cy luokka palstoja vali]
-    :or {palstoja 2 vali :keski}
+    :or {palstoja 2}
     :as asetukset} & lapset]
   (asetusvalidointi/varmista! :ruudukko asetukset)
   (into [:div {:class (apurit/luokat "ui-ruudukko"

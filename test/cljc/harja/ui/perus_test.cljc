@@ -244,8 +244,9 @@
             2)))))
 
 (deftest osio-ei-renderoi-tyhjaa-sisalto-wrapperia
-  (let [hiccup (ui/osio {:id "urakkakatsaus"
-                         :otsikko "Urakan yhteenveto"})]
+  (doseq [lapset [[] [nil] [false nil]]
+          :let [hiccup (apply ui/osio {:id "urakkakatsaus"
+                                       :otsikko "Urakan yhteenveto"} lapset)]]
     (is (nil? (loyda hiccup :div
                 #(= "ui-osio-sisalto" (:class %)))))))
 

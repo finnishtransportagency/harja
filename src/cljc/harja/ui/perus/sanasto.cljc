@@ -84,7 +84,7 @@
                              "--ui-merkki-paino" "--ui-merkki-rivikorkeus"}
                   :arvot #{:pilleri :tunniste}
                   :oletus :pilleri}
-   ;; Nappivariantit kääntyvät nykyisiksi nappi-luokiksi: (luokat "nappi" :nappivariantti :myonteinen).
+   ;; Vanhat napit käyttävät CSS-luokkia kuten nappi-ensisijainen ilman ui-etuliitettä
    :nappivariantti {:kuvaus "Napin väri ja tyyli. Legacy-silta, jota ei ole vielä portattu."
                     :omistaja :legacy
                     :less "napit.less"
@@ -173,7 +173,8 @@
     arvo))
 
 (defn luokka
-  "Palauttaa sanaston CSS-luokan tai nil, kun arvoton sanasto on määritelty oletuksettomaksi."
+  "Palauttaa CSS-luokan tai nil, jos sekä arvo että oletusarvo puuttuvat
+  Esim. (luokka :vali) hakee oletusvälin sanastosta, joten sitä ei tarvitse toistaa joka komponentissa"
   ([sanasto]
    (luokka sanasto nil))
   ([sanasto annettu-arvo]
@@ -192,4 +193,4 @@
 (defn nappi-luokka
   "Palauttaa napin variantin CSS-luokan."
   [variantti]
-  (str "nappi-" (name (arvo :nappivariantti variantti))))
+  (luokka :nappivariantti variantti))
