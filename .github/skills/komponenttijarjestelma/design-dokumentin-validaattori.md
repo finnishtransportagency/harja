@@ -2,86 +2,60 @@
 
 ## Aineisto
 
-Aloita katalogista `resources/json/design-sopimus/katalogi.json` ja tiketin briefistä.
-Katalogi kertoo käytettävät komponentit, asetukset, nimetyt arvot ja sallitut vanhemmat.
-Kirjoita dokumentti katalogin `formaattiversio`-arvolla. `sisaltotunniste` on
-valinnainen vihje katalogin sisällöstä; vanha `julkaisuversio` on valinnainen
-informatiivinen kenttä, ei validointiportti.
-
+Aloita [generoidusta katalogista](../../../resources/json/design-sopimus/katalogi.json).
+Komento `lein design katalogi` tulostaa nykyisen katalogin suoraan lähdekoodista.
+Päivitä projektin generoitu katalogi komennolla `lein design generoi`. Älä muokkaa sitä käsin.
 
 ## Dokumentti
 
-Kirjoita UTF-8-koodattu JSON-tiedosto, jossa ovat `formaattiversio` ja `puu`.
-Käytä komponenttien rekisteröityjä asetuksia ja nimettyjä arvoja; älä anna
-vapaita CSS-mittoja. `data-cy`-ankkurit ovat vapaaehtoisia, mutta niiden pitää noudattaa
-katalogin muotoa. Katalogi kuvaa myös komponentit, joita design-puu ei vielä tue:
-käytä vain komponentteja, joiden `designTuki` on `true`, ja niiden `asetukset`-kentän
-mukaisia arvoja. `tuotantoAsetukset` kuvaa tuotannon API:a eikä sellaisenaan anna
-lupaa käyttää asetuksia design-dokumentissa. Sanastojen `sidonnatPuuttuvat` kertoo
-puuttuvista tokenisidoksista, ei automaattisesti kiellä sanastoarvoa.
+Tallenna UTF-8-koodattu JSON-olio. Kopioi `formaattiversio` katalogista ja lisää
+komponentit `puu`-taulukkoon lapsineen.
 
-Muokkausgridin `rivit`-arvoissa jokaisella rivillä pitää olla yksilöllinen numeerinen
-`id`. Sarakkeiden nimien on oltava yksilöllisiä, ja rivin muiden avainten ja arvojen
-on vastattava määriteltyjä sarakkeita ja niiden tyyppejä.
+- Käytä vain komponentteja, joilla `designTuki` on `true`. Tarkista sallitut vanhemmat
+  ja asetukset kentistä `sallitutVanhemmat` ja `asetukset`. `tuotantoAsetukset` kuvaa
+  varsinaisen sovelluksen API:a ja voi sisältää JSONissa kiellettyjä asetuksia.
+- Tarkista myös sisäkkäiset asetukset ja ehdollisesti pakolliset kentät.
+  `data-cy`-tunnisteen tarve ja sijainti riippuvat komponentista.
+- Käytä nimettyjä tyylejä. `sidonnatPuuttuvat` kertoo, miltä sanastoarvoilta puuttuu
+  tokenisidonta. Tarkista sallitut arvot aina kyseisen asetuksen kuvauksesta.
+- Anna muokkausgridin riveille yksilölliset numeeriset tunnisteet. Sarakkeiden nimien
+  pitää olla yksilöllisiä ja rivien kenttien vastata sarakkeiden nimiä ja tyyppejä.
 
 ## Validointi ja virheen korjaus
 
-Aja tiedostolle:
+Aja `lein design validoi design.json` tai lue vakiosyötteestä komennolla
+`lein design validoi - < design.json`. Komento käyttää samaa
+[JSON-validaattoria](../../../src/cljc/harja/ui/perus/design_sopimus.cljc) kuin Sivusimulaattori.
 
-```bash
-lein design validoi polku/design.json
-```
+| Paluuarvo | Tulkinta |
+| --- | --- |
+| `0` | Dokumentti kelpaa. JSON-raportin `virheet` on tyhjä. |
+| `1` | Korjaa sisältövirhe tai pienennä liian suurta syötettä. |
+| `2` | Tarkista komento, tiedostopolku ja lukuoikeudet. |
 
-Voit antaa JSON-tekstin myös stdinistä:
-
-```bash
-cat polku/design.json | lein design validoi -
-```
-
-Kelvollinen dokumentti tulostaa `OK`-kuittauksen stderriin ja palauttaa exit-koodin `0`. Stdout sisältää JSON-raportin, jonka `virheet`-taulukko on kelvolliselle dokumentille tyhjä.
-Virheellinen dokumentti palauttaa exit-koodin `1`. Tulosteessa on yksi rivi virhettä
-kohti: `koodi polku viesti Korjaus: ohje`. Käytä koodia ja JSON Pointer -polkua
-virhekohdan paikantamiseen, korjaa ohjeen mukaisesti ja aja komento uudelleen.
-Puuttuva tiedosto tai väärä käyttö palauttaa exit-koodin `2`.
-
-Vanha `julkaisuversio` ei enää aiheuta `tuntematon-julkaisuversio`-virhettä,
-eikä kentän tai sisältötunnisteen vaihtaminen korjaa sisältövirheitä. Vertaa
-vanhaa exportia nykyiseen sopimukseen alla kuvatulla erokomennolla, korjaa
-validaattorin ilmoittamat virheet ja aja validointi uudelleen.
-
-Validointi tehdään runtime-validaattorilla; JSON Schemaa ei ole käytössä.
-Komento ei kirjoita syötetiedostoa eikä kutsu design-sopimuksen generaattoria.
-`lein design generoi --tarkista` tarkistaa vain generaattorin tuotokset, ei tätä dokumenttia.
+JSON-raportti tulee stdoutiin ja ihmiselle tarkoitettu viesti stderriin.
+Paikanna virhe kenttien `koodi` ja `polku` avulla. Esimerkiksi `/puu/0/asetukset/vali`
+viittaa ensimmäisen komponentin `vali`-asetukseen. Korjaa syöte ja aja validointi uudelleen.
+Komento `lein design generoi --tarkista` tarkistaa vain projektin generoidut tiedostot.
 
 ## Vanhan designin päivitys
 
-Oletuksena päivitä design uusimpaan sopimukseen, älä pyydä vanhan runtime-version
-ylläpitoa. Säilytä tarkoitus, tekstit, lapsijärjestys ja `data-cy`-ankkurit;
-perustele rakenteelliset muutokset ja raportoi myös ratkaisemattomat päätökset.
+Jos sinulla on dokumentin tekohetken katalogi, aja
+`lein design ero design.json vanha-katalogi.json`. `erot` kuvaa koko katalogin muutoksia
+ja `havainnot` niiden vaikutuksia dokumentissa sekä nykyisiä virheitä. Tarkista
+`vertailurajoitteet` ennen päätelmiä. Ilman vanhaa katalogia `lein design ero design.json`
+näyttää nykyiset virheet, mutta ei voi kertoa muutosten historiaa.
 
-1. Hanki dokumenttiin kuuluva vanha export erikseen, esimerkiksi
-   `git show <ref>:resources/json/design-sopimus/katalogi.json`. Erokomento ei
-   itse käytä Gitiä. Vie nykyinen sopimus `lein design katalogi` -komennolla
-   tai tiedostoon komennolla `lein design katalogi nykyinen-katalogi.json`.
-2. Aja `lein design ero design.json vanha-katalogi.json`. `erot`
-   kuvaa koko katalogia, `havainnot` dokumentin polkuja ja vaikutuksia. Tarkista
-   vertailurajoitteet ja tunnisteiden yhteys ennen historiallisten vaikutusten
-   tulkintaa. Yhteensopiva lisäys ei vaadi dokumentin muuttamista.
-3. Jos snapshot puuttuu, aja `lein design ero design.json`: saat
-   nykyisen diagnostiikan, et historiaa. Jos korvaus on monitulkintainen, kysy
-   päätöstä; älä poista sisältöä hiljaa tai valitse lähintä tokenia. Tuntematonta
-   formaattia ei saa tulkita nykyiseksi pelkällä version vaihdolla: hanki
-   formaatin kuvaus ja tarvittava muunnos ennen jatkamista.
-4. Korjaa dokumentti, kirjaa perustelut ja ratkaisemattomat kohdat, validoi
-   tavallisella CLI:llä ja tarkista sama JSON tuoreessa Sivusimulaattorissa.
+Säilytä tekstit, lapsijärjestys ja tunnisteet. Pelkkä yhteensopiva lisäys ei vaadi muutosta.
+`sisaltotunniste` ja vanha `julkaisuversio` ovat lisätietoja. Niiden vaihtaminen ei korjaa
+dokumenttia. Jos formaatti on tuntematon, selvitä tarvittava rakennemuutos ennen version vaihtoa.
 
 ## Esikatselu ja hyväksyntä
 
-1. Avaa Harjassa **Hallinta → Työkalut → UI-komponenttien tarkastelu → Sivusimulaattori**.
-2. Liitä sama, CLI:llä kelvolliseksi todettu JSON Sivusimulaattorin JSON-kenttään.
-3. Varmista validointipaneelista, että virheitä ei ole, ja tarkista renderöity esikatselu.
-4. Tallenna hyväksyntäpolulle komennon tuloste, exit-koodi ja esikatselun tila.
+Avaa [UI-komponenttien tarkastelu](http://localhost:3000/#hallinta/hallinta-tyokalut/ui-komponenttien-tarkastelu?)
+ja valitse **Sivusimulaattori**. Avaa esimerkki **Lomake: valinta ja tallennus**, vaihda
+syötteeksi **JSON** ja liitä validoitu dokumentti. Tarkista sekä validointitulos että esikatselu.
 
-Ennen komponenttitukien tai muiden luokitteluun vaikuttavien muutosten tekemistä
-toista alkuperäinen syöte komennolla ja kirjaa runtime-validaattorin `koodi` ja `polku`.
-Jos alkuperäinen syöte puuttuu, muutosta ei tehdä; hanki ensin toistettava syöte.
+Kaikkea kelvollista EDN:ää ei voi esittää design-JSONina. Jos muunnos muuttaisi sisältöä,
+simulaattori säilyttää alkuperäisen lähteen ja näyttää syyn. Voit jatkaa EDN:n muokkausta.
+Kopioi oma syöte talteen ennen toisen esimerkin valitsemista, sillä valinta vaihtaa editorin sisällön.

@@ -1,8 +1,10 @@
 (ns harja.views.hallinta.tyokalut.ui-komponenttien-tarkastelu.gridit
-  (:require [clojure.string :as str]
-            [reagent.core :as r]
+  (:require [reagent.core :as r]
+            [clojure.string :as str]
+
             [harja.ui.grid :as grid]
             [harja.ui.yleiset :as yleiset]
+            [harja.ui.perus.rekisteri :as rekisteri]
             [harja.views.hallinta.tyokalut.ui-komponenttien-tarkastelu.kehys :as kehys]
             [harja.views.hallinta.tyokalut.ui-komponenttien-tarkastelu.rekisterointi :refer [register!]]))
 
@@ -60,11 +62,11 @@
   (let [solu (get solutyypit (:solu sarake))]
     (cond-> (select-keys sarake [:otsikko :nimi :leveys :tyyppi])
       solu (assoc :tyyppi :komponentti
-                  :komponentti (solu (:nimi sarake))))))
+             :komponentti (solu (:nimi sarake))))))
 
 ;; Vetolaatikon sisältö valitaan avaimella, koska EDN ei voi sisältää funktioita.
 (declare muokkausgrid-simulaattorissa-sisalto
-         suodatetut-rivit)
+  suodatetut-rivit)
 
 (def ^:private vetolaatikot
   {:rivin-tiedot (fn [rivi]
@@ -93,10 +95,10 @@
 (defn- simulaattorin-rivi [rivi]
   (case (:rivityyppi rivi)
     :otsikko (grid/otsikko (:teksti rivi)
-                           {:id (:id rivi)})
+               {:id (:id rivi)})
     :yhteenveto (-> rivi
-                    (dissoc :rivityyppi)
-                    (assoc :yhteenveto true))
+                  (dissoc :rivityyppi)
+                  (assoc :yhteenveto true))
     rivi))
 
 (defn- perusgrid-simulaattorissa [solmu tila _lapsi-fn]
@@ -112,11 +114,10 @@
       (mapv simulaattorin-sarake sarakkeet)
       (mapv simulaattorin-rivi naytettavat-rivit)]]))
 
-(def ^:private muokkausgridin-tyypit #{:string :numero :euro})
-
 (defn- muokkausgridin-sarake [sarake]
   (cond-> (select-keys sarake [:otsikko :nimi :leveys :desimaalien-maara])
-    (muokkausgridin-tyypit (:tyyppi sarake)) (assoc :tyyppi (:tyyppi sarake))
+    ;; JSON-tarkistus ja esikatselu käyttävät samaa saraketyyppien listaa
+    (contains? rekisteri/saraketyypit (:tyyppi sarake)) (assoc :tyyppi (:tyyppi sarake))
     (contains? sarake :muokattava?) (assoc :muokattava? (constantly (:muokattava? sarake)))))
 
 (defn- suodatin-osuu? [rivi {:keys [tyyppi tila-avain rivi-avain]} arvot]
@@ -124,18 +125,18 @@
     :sisaltaa-teksti
     (let [haku (str (get arvot tila-avain ""))]
       (or (str/blank? haku)
-          (str/includes? (str/lower-case (str (get rivi rivi-avain)))
-                         (str/lower-case haku))))
+        (str/includes? (str/lower-case (str (get rivi rivi-avain)))
+          (str/lower-case haku))))
 
     :totuus
     (or (not (true? (get arvot tila-avain)))
-        (true? (get rivi rivi-avain)))
+      (true? (get rivi rivi-avain)))
 
     true))
 
 (defn- suodatetut-rivit [rivit suodattimet tila]
   (if (seq suodattimet)
-    (let [arvot @(get tila :arvot (r/atom {}))]
+    (let [arvot @(:arvot tila)]
       (loop [jaljella rivit
              odottava-otsikko nil
              tulos []]
@@ -144,10 +145,10 @@
             (recur (rest jaljella) rivi tulos)
             (if (every? #(suodatin-osuu? rivi % arvot) suodattimet)
               (recur (rest jaljella)
-                     nil
-                     (cond-> tulos
-                       odottava-otsikko (conj odottava-otsikko)
-                       true (conj rivi)))
+                nil
+                (cond-> tulos
+                  odottava-otsikko (conj odottava-otsikko)
+                  true (conj rivi)))
               (recur (rest jaljella) odottava-otsikko tulos)))
           tulos)))
     rivit))
@@ -173,4 +174,3 @@
                        :renderoi perusgrid-simulaattorissa})
 (register! :muokkausgrid {:esikatselu muokkausgrid
                           :renderoi muokkausgrid-simulaattorissa})
-

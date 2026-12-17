@@ -60,7 +60,7 @@
   (is (= 2 (:koodi (aja ["ero" "a" "b" "c"] (constantly kelvollinen))))))
 
 (deftest generoi-tarkista-vanhentuneella-tuotoksella-on-loydos
-  (with-redefs [generoi/tuotokset (fn [] {"dev-resources/less/muuttujat/tokenit-generoitu.less" "vanha"})]
+  (with-redefs [generoi/tuotokset (fn [] {generoi/less-polku "vanha"})]
     (let [{:keys [koodi stdout stderr]} (aja ["generoi" "--tarkista"] (constantly nil))]
       (is (= 1 koodi))
       (is (= "" stdout))

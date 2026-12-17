@@ -1,5 +1,5 @@
 (ns harja.ui.perus.esimerkkisivut
-  "Esimerkkisivut sivusimulaattorille ja agenteille.
+  "Sivusimulaattorin esimerkeissä on keksittyä dataa.
 
   Jokainen esimerkki on oma EDN-tiedosto hakemistossa `src/cljc/harja/ui/perus/esimerkkisivut/`:
 

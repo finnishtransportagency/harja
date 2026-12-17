@@ -1,25 +1,13 @@
 (ns harja.ui.perus.design-renderointi-test
-  "Design-tuki on sidottu renderöintiin koneellisesti: jokainen design-tuettu komponentti on
-  renderöitävä cljs-puolella, ja design-tuki tulee rekisterin `:design-sopimus`-merkinnästä.
-  Renderöinti luetaan cljs-lähdekoodista `:renderoi`-rekisteröinnistä, ei käsin ylläpidetystä listasta."
-  (:require [clojure.java.io :as io]
-            [clojure.set :as set]
-            [clojure.string :as str]
-            [clojure.test :refer [deftest is testing]]
+  "Jos katalogi sallii komponentin JSONissa, simulaattorin pitää pystyä näyttämään se
+  Testi tarkistaa simulaattorin tuen komponentin register!-kutsun :renderoi-kentästä"
+  (:require [clojure.set :as set]
+            [clojure.test :refer [deftest is]]
+
             [harja.ui.perus.design-sopimus :as ds]
             [harja.ui.perus.rekisteri :as rekisteri]
+            [harja.ui.perus.esikatselut :as esikatselut]
             [harja.ui.perus.simulaattori :as simulaattori]))
-
-(def ^:private cljs-lahdekoodit
-  (->> (file-seq (io/file "src/cljs"))
-    (filter #(str/ends-with? (str %) ".cljs"))
-    (map slurp)))
-
-(defn- renderoitavat-komponentit []
-  (->> cljs-lahdekoodit
-    (mapcat #(re-seq #"(?s)\(register!\s+:([\w?!-]+)\s+\{[^}]*:renderoi\b" %))
-    (map (comp keyword second))
-    set))
 
 (defn- design-tuetut-katalogissa []
   (->> (get (ds/katalogi) "komponentit")
@@ -29,7 +17,7 @@
 
 (deftest design-tuetut-ovat-renderoitavia
   (let [tuetut (design-tuetut-katalogissa)
-        renderoitavat (renderoitavat-komponentit)]
+        renderoitavat esikatselut/renderoitavat]
     (is (seq tuetut) "design-tuki on tyhjä")
     (is (empty? (set/difference tuetut renderoitavat))
       (str "design-tuettu komponentti ei ole renderöitävissä: "
@@ -37,7 +25,7 @@
 
 (deftest design-tuki-on-rekisterin-merkinta
   (is (= (set (map :id (filter :design-sopimus rekisteri/komponentit)))
-         (design-tuetut-katalogissa))
+        (design-tuetut-katalogissa))
     "katalogin designTuki poikkeaa rekisterin :design-sopimus-merkinnöistä"))
 
 (deftest tekstikentta-toimii-pinon-lapsena-design-polussa
@@ -45,13 +33,13 @@
     (is (empty? (:virheet tulos)) (pr-str (:virheet tulos)))
     (is (= {:komponentti :tekstikentta
             :asetukset {:placeholder "Kirjoita" :disabled? true}}
-           (get-in tulos [:puu 0 :lapset 0])))))
+          (get-in tulos [:puu 0 :lapset 0])))))
 
 (deftest kenttaryhma-ja-tekstikentta-toimivat-lomakkeessa
   (let [tulos (ds/tarkista "{\"formaattiversio\":\"1.0.0\",\"puu\":[{\"komponentti\":\"lomake\",\"asetukset\":{\"data-cy\":\"lomake\"},\"lapset\":[{\"komponentti\":\"kenttaryhma\",\"asetukset\":{\"data-cy\":\"nimi\",\"otsikko\":\"Nimi\",\"pakollinen?\":true},\"lapset\":[{\"komponentti\":\"tekstikentta\",\"asetukset\":{\"placeholder\":\"Kirjoita nimi\"}}]}]}]}")]
     (is (empty? (:virheet tulos)) (pr-str (:virheet tulos)))
     (is (= "Kirjoita nimi"
-           (get-in tulos [:puu 0 :lapset 0 :lapset 0 :asetukset :placeholder])))))
+          (get-in tulos [:puu 0 :lapset 0 :lapset 0 :asetukset :placeholder])))))
 
 (deftest muokkausgrid-hylkaa-paallekkaiset-rivitunnisteet
   (let [puu [{:komponentti :muokkausgrid

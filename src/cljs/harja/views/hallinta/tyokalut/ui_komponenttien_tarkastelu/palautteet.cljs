@@ -1,10 +1,12 @@
 (ns harja.views.hallinta.tyokalut.ui-komponenttien-tarkastelu.palautteet
   (:require [reagent.core :as r]
-            [harja.ui.leijuke :as leijuke]
+
             [harja.ui.napit :as napit]
-            [harja.ui.sivupalkki :as sivupalkki]
-            [harja.ui.varmista-kayttajalta :as varmista]
+            [harja.ui.leijuke :as leijuke]
             [harja.ui.yleiset :as yleiset]
+            [harja.ui.sivupalkki :as sivupalkki]
+            [harja.ui.perus.rekisteri :as rekisteri]
+            [harja.ui.varmista-kayttajalta :as varmista]
             [harja.views.hallinta.tyokalut.ui-komponenttien-tarkastelu.kehys :as kehys]
             [harja.views.hallinta.tyokalut.ui-komponenttien-tarkastelu.simulaattori-ikonit :as simulaattori-ikonit]
             [harja.views.hallinta.tyokalut.ui-komponenttien-tarkastelu.rekisterointi :refer [register!]]))
@@ -40,7 +42,8 @@
   [kehys/kortti komponentti
    [:p "Tyypitelty ilmoitus. Tyyppi määrää ikonin ja värin."]
    [:div {:data-cy (kehys/ankkuri komponentti "-juuri")}
-    (for [tyyppi [:varoitus :onnistunut :neutraali :vahva-ilmoitus :huolto]]
+    ;; Rekisteriin lisätyt ilmoitustyypit näkyvät esikatselussa automaattisesti
+    (for [tyyppi (sort (:variantit komponentti))]
       [:div {:key (name tyyppi)
              :data-cy (kehys/ankkuri komponentti "-" (name tyyppi))}
        [yleiset/info-laatikko
@@ -51,7 +54,7 @@
         (when (= :vahva-ilmoitus tyyppi)
           {:ikoni-fn #(simulaattori-ikonit/renderoi :huomio)})]])]])
 
-(def ^:private simulaattorin-info-tyypit #{:varoitus :onnistunut :neutraali :vahva-ilmoitus :huolto})
+(def ^:private simulaattorin-info-tyypit (:variantit (rekisteri/hae :info-laatikko)))
 
 (defn- info-laatikko-simulaattorissa [solmu _tila _lapsi-fn]
   (let [{:keys [tyyppi ensisijainen-viesti toissijainen-viesti ikoni]} (:asetukset solmu)]
@@ -74,7 +77,7 @@
           :hyvaksy "Jatka"
           :toiminto-fn (fn [] (swap! suoritettu inc))})
       {:data-cy (kehys/ankkuri komponentti "-avaa")
-       :luokka "nappi-toissijainen"}]
+       :variantti :toissijainen}]
      [:p {:data-cy (kehys/ankkuri komponentti "-tila")}
       (str "Suoritettu: " @suoritettu)]]))
 
@@ -85,7 +88,7 @@
      [:div {:data-cy (kehys/ankkuri komponentti "-juuri")}
       [napit/nappi "Avaa leijuke" #(swap! auki? not)
        {:data-cy (kehys/ankkuri komponentti "-avaa")
-        :luokka "nappi-toissijainen"}]
+        :variantti :toissijainen}]
       (when @auki?
         [leijuke/leijuke {:otsikko "Leijukkeen otsikko"
                           :sulje! #(reset! auki? false)
@@ -105,7 +108,8 @@
    [:p "Sisältö näkyy kohteen päällä hiiren viennillä tai fokuksella."]
    [:div {:data-cy (kehys/ankkuri komponentti "-juuri")}
     [yleiset/tooltip {:suunta :oikea}
-     [:span {:data-cy (kehys/ankkuri komponentti "-kohde")} "Vie hiiri tähän"]
+     ;; tab-indexin ansiosta tooltipia voi kokeilla myös Tabilla
+     [:span {:tab-index 0 :data-cy (kehys/ankkuri komponentti "-kohde")} "Vie hiiri tähän"]
      "Tooltipin sisältö"]]])
 
 (def ^:private simulaattorin-tooltip-suunnat #{:vasen :oikea :ylos :alas})
@@ -114,7 +118,7 @@
   (let [{:keys [sisalto suunta]} (:asetukset solmu)]
     [:div {:data-cy "ui-simulaattori-tooltip"}
      [yleiset/tooltip {:suunta (get simulaattorin-tooltip-suunnat suunta :oikea)}
-      [:span {:data-cy "ui-simulaattori-tooltip-kohde"} "Vie hiiri tähän"]
+      [:span {:tab-index 0 :data-cy "ui-simulaattori-tooltip-kohde"} "Vie hiiri tähän"]
       (merkkijono sisalto)]]))
 
 (defn- tila-indikaattori-simulaattorissa [solmu _tila _lapsi-fn]
@@ -144,14 +148,14 @@
      [:div {:data-cy (kehys/ankkuri komponentti "-juuri")}
       [napit/nappi "Avaa sivupalkki" #(reset! auki? true)
        {:data-cy (kehys/ankkuri komponentti "-avaa")
-        :luokka "nappi-toissijainen"}]]
+        :variantti :toissijainen}]]
      (when @auki?
        [sivupalkki/oikea {:leveys "600px" :jarjestys 1 :sulku-fn #(reset! auki? false)}
         [:div {:data-cy (kehys/ankkuri komponentti "-sisalto")}
          [:h3 "Sivupalkin sisältö"]
          [napit/nappi "Sulje" #(reset! auki? false)
           {:data-cy (kehys/ankkuri komponentti "-sulje")
-           :luokka "nappi-toissijainen"}]]])]))
+           :variantti :toissijainen}]]])]))
 
 (register! :leijuke {:esikatselu leijuke})
 (register! :sivupalkki {:esikatselu sivupalkki-esikatselu})

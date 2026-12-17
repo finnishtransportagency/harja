@@ -7,11 +7,14 @@
             [harja.tyokalut.design.validoi :as validoi]
             [harja.ui.perus.design-sopimus :as ds]))
 
+(defn- komponentit-tunnuksittain [katalogi]
+  (into {} (map (juxt #(get % "id") identity)) (get katalogi "komponentit")))
+
 (defn- ratkaise-token [katalogi id nahdyt]
   (when (and (string? id) (not (contains? nahdyt id)))
     (when-let [token (get-in katalogi ["tokenit" id])]
       (if-let [viittaus (get token "viittaus")]
-        (ratkaise-token katalogi viittaus (conj nahdyt id))
+        (recur katalogi viittaus (conj nahdyt id))
         token))))
 
 (defn- sidonnan-arvo [katalogi sanasto arvo]
@@ -21,42 +24,98 @@
       (map? sidonta) (into (sorted-map) (map (fn [[osa id]] [osa (ratkaise-token katalogi id #{})]) sidonta))
       :else nil)))
 
+(defn- arvon-vaikutukset
+  [[vanha-katalogi uusi-katalogi] vanha-asetus uusi-asetus arvo annettu? polku]
+  (let [vanha-arvo (if annettu? arvo (get vanha-asetus "oletus"))
+        uusi-arvo (if annettu? arvo (get uusi-asetus "oletus"))
+        vanha-token (sidonnan-arvo vanha-katalogi (get vanha-asetus "sanasto") vanha-arvo)
+        uusi-token (sidonnan-arvo uusi-katalogi (get uusi-asetus "sanasto") uusi-arvo)]
+    (cond-> []
+      (and (not annettu?)
+        (contains? vanha-asetus "oletus")
+        (contains? uusi-asetus "oletus")
+        (not= vanha-arvo uusi-arvo))
+      (conj {"koodi" "oletusmuutos"
+             "polku" (ds/json-pointer polku)
+             "vanha" vanha-arvo
+             "nykyinen" uusi-arvo
+             "odotus" uusi-arvo
+             "korjaus" "Tarkista vastaako uusi oletus designin tarkoitusta."})
+
+      (and vanha-token uusi-token (not= vanha-token uusi-token))
+      (conj {"koodi" "tokenimuutos"
+             "polku" (ds/json-pointer polku)
+             "vanha" vanha-token
+             "nykyinen" uusi-token
+             "odotus" uusi-token
+             "korjaus" "Tarkista visuaalinen vaikutus; älä korvaa arvoa automaattisesti."}))))
+
+(declare ^:private asetusten-vaikutukset)
+
+(defn- asetuksen-vaikutukset
+  [katalogit vanha-asetus uusi-asetus arvo annettu? polku]
+  (let [vanha-item (get vanha-asetus "alkio")
+        uusi-item (get uusi-asetus "alkio")
+        vanhat-avaimet (get vanha-asetus "avaimet")
+        uudet-avaimet (get uusi-asetus "avaimet")]
+    (cond
+      (and (sequential? arvo) vanha-item uusi-item)
+      (mapcat (fn [[indeksi item]]
+                (asetuksen-vaikutukset katalogit vanha-item uusi-item
+                  item true (conj polku indeksi)))
+        (map-indexed vector arvo))
+
+      (and (map? arvo) vanhat-avaimet uudet-avaimet)
+      (asetusten-vaikutukset katalogit vanhat-avaimet uudet-avaimet arvo polku polku)
+
+      :else
+      (arvon-vaikutukset katalogit vanha-asetus uusi-asetus arvo annettu? polku))))
+
+(defn- asetusten-vaikutukset
+  [katalogit vanhat-asetukset uudet-asetukset arvot asetusten-polku oletusten-polku]
+  (let [vanhat-avaimet (set (keys vanhat-asetukset))
+        uudet-avaimet (set (keys uudet-asetukset))
+        yhteiset-avaimet (sort (set/intersection vanhat-avaimet uudet-avaimet))]
+    (mapcat (fn [avain]
+              (let [annettu? (and (map? arvot) (contains? arvot avain))
+                    ;; Puuttuvalle asetukselle ei ole omaa kohtaa JSONissa
+                    polku (if annettu? (conj asetusten-polku avain) oletusten-polku)]
+                (asetuksen-vaikutukset katalogit
+                  (get vanhat-asetukset avain)
+                  (get uudet-asetukset avain)
+                  (get arvot avain)
+                  annettu?
+                  polku)))
+      yhteiset-avaimet)))
+
+(defn- komponentit-poluittain [komponentit polku]
+  (when (sequential? komponentit)
+    (mapcat (fn [[indeksi komponentti]]
+              (when (map? komponentti)
+                (let [komponentin-polku (conj polku indeksi)
+                      lasten-polku (conj komponentin-polku "lapset")]
+                  (cons [komponentin-polku komponentti]
+                    (komponentit-poluittain (get komponentti "lapset") lasten-polku)))))
+      (map-indexed vector komponentit))))
+
 (defn dokumentin-vaikutukset
-  "Tunnistaa käytettyjen arvojen ja pois jätettyjen kanonisten oletusten visuaaliset muutokset."
+  "Kertoo, muuttuuko dokumentissa käytetty token tai oletusarvo katalogin vaihtuessa"
   [vanha nykyinen dokumentti]
-  (let [komponentit #(into {} (map (juxt (fn [x] (get x "id")) identity) (get % "komponentit")))
-        a (komponentit vanha) b (komponentit nykyinen)]
-    (letfn [(kay [solmu polku]
-              (when (map? solmu)
-                (let [id (get solmu "komponentti")
-                      asetukset (get solmu "asetukset")
-                      vanhat (get-in a [id "asetukset"])
-                      uudet (get-in b [id "asetukset"])]
-                  (concat
-                    (mapcat
-                      (fn [asetus]
-                        (let [x (get vanhat asetus) y (get uudet asetus)
-                              annettu? (and (map? asetukset) (contains? asetukset asetus))
-                              arvo-a (if annettu? (get asetukset asetus) (get x "oletus"))
-                              arvo-b (if annettu? (get asetukset asetus) (get y "oletus"))
-                              polku' (if annettu? (conj polku "asetukset" asetus) polku)
-                              vanha-arvo (sidonnan-arvo vanha (get x "sanasto") arvo-a)
-                              uusi-arvo (sidonnan-arvo nykyinen (get y "sanasto") arvo-b)]
-                          (concat
-                            (when (and (not annettu?) (contains? x "oletus") (contains? y "oletus") (not= arvo-a arvo-b))
-                              [{"koodi" "oletusmuutos" "polku" (ds/json-pointer polku')
-                                "vanha" arvo-a "nykyinen" arvo-b "odotus" (get y "oletus")
-                                "korjaus" "Tarkista vastaako uusi oletus designin tarkoitusta."}])
-                            (when (and vanha-arvo uusi-arvo (not= vanha-arvo uusi-arvo))
-                              [{"koodi" "tokenimuutos" "polku" (ds/json-pointer polku')
-                                "vanha" vanha-arvo "nykyinen" uusi-arvo "odotus" uusi-arvo
-                                "korjaus" "Tarkista visuaalinen vaikutus; älä korvaa arvoa automaattisesti."}]))))
-                      (sort (set/intersection (set (keys vanhat)) (set (keys uudet)))))
-                    (when (sequential? (get solmu "lapset"))
-                      (mapcat (fn [i lapsi] (kay lapsi (conj polku "lapset" i)))
-                        (range) (get solmu "lapset")))))))]
-      (vec (when (sequential? (get dokumentti "puu"))
-             (mapcat (fn [i solmu] (kay solmu ["puu" i])) (range) (get dokumentti "puu")))))))
+  (let [vanhat-komponentit (komponentit-tunnuksittain vanha)
+        uudet-komponentit (komponentit-tunnuksittain nykyinen)
+        komponentit (komponentit-poluittain (get dokumentti "puu") ["puu"])]
+    (into []
+      (mapcat (fn [[polku komponentti]]
+                (let [id (get komponentti "komponentti")
+                      vanhat-asetukset (get-in vanhat-komponentit [id "asetukset"])
+                      uudet-asetukset (get-in uudet-komponentit [id "asetukset"])]
+                  (asetusten-vaikutukset [vanha nykyinen]
+                    vanhat-asetukset
+                    uudet-asetukset
+                    (get komponentti "asetukset")
+                    (conj polku "asetukset")
+                    polku))))
+      komponentit)))
 
 (defn- ero [tyyppi luokka tunnukset vanha nykyinen]
   {"tyyppi" tyyppi "luokka" luokka "tunnukset" tunnukset
@@ -132,15 +191,16 @@
       (sisakkaiset-erot "tuotantoasetus" [id] (get x "tuotantoAsetukset") (get y "tuotantoAsetukset")))))
 
 (defn vertailurajoitteet [vanha nykyinen]
-  (let [uudet (into {} (map (juxt #(get % "id") identity) (get nykyinen "komponentit")))]
+  (let [uudet (komponentit-tunnuksittain nykyinen)]
     (vec (concat
            (for [komponentti (sort-by #(get % "id") (get vanha "komponentit"))
                  :let [id (get komponentti "id")]
                  asetus (sort (keys (get komponentti "asetukset")))
                  :let [vanha-asetus (get-in komponentti ["asetukset" asetus])
                        uusi-asetus (get-in uudet [id "asetukset" asetus])]
-                 :when (and uusi-asetus (or (not (contains? vanha-asetus "oletus"))
-                                          (not (contains? uusi-asetus "oletus"))))]
+                 ;; Jos oletus puuttuu molemmista katalogeista, siitä ei tarvitse varoittaa
+                 :when (and uusi-asetus (not= (contains? vanha-asetus "oletus")
+                                          (contains? uusi-asetus "oletus")))]
              {"koodi" "oletus-ei-tiedossa" "tunnukset" [id asetus]
               "ohje" "Katalogi ei sisällä molempia oletuksia; muutosta ei voi päätellä."})
            (for [komponentti (sort-by #(get % "id") (get vanha "komponentit"))
@@ -151,22 +211,25 @@
              {"koodi" "metadata-ei-tiedossa" "tunnukset" [id kentta]
               "ohje" "Katalogi ei sisällä molempia metatietoja; muutosta ei voi päätellä."})))))
 
+(defn- komponenttierot [id x y]
+  (if (and x y)
+    (concat
+      (metadata-erot id x y)
+      ;; Jos komponentti saa vasta nyt JSON-tuen, sen asetukset eivät vaikuta vanhoihin tiedostoihin
+      (when-not (or (false? (get x "designTuki")) (false? (get y "designTuki")))
+        (concat
+          (asetus-erot id (get x "asetukset") (get y "asetukset"))
+          (joukkoerot "vanhempi" [id] (get x "sallitutVanhemmat") (get y "sallitutVanhemmat")))))
+    [(ero "komponentti" (if x "rikkova" "yhteensopiva") [id] x y)]))
+
 (defn vertaile
   "Palauttaa vakaan listan katalogien eroista. Molemmat katalogit on tarkistettava ennen kutsua."
   [vanha nykyinen]
-  (let [komponentit #(into {} (map (juxt (fn [x] (get x "id")) identity) (get % "komponentit")))
-        a (komponentit vanha) b (komponentit nykyinen)]
+  (let [a (komponentit-tunnuksittain vanha)
+        b (komponentit-tunnuksittain nykyinen)]
     (vec
       (concat
-        (mapcat (fn [id]
-                  (let [x (get a id) y (get b id)]
-                    (if (and x y)
-                      (concat (asetus-erot id (get x "asetukset") (get y "asetukset"))
-                        (metadata-erot id x y)
-                        (map #(assoc % "luokka" "rikkova")
-                          (joukkoerot "vanhempi" [id] (get x "sallitutVanhemmat") (get y "sallitutVanhemmat"))))
-                      [(ero "komponentti" (if x "rikkova" "yhteensopiva") [id] x y)])))
-          (avaimet a b))
+        (mapcat #(komponenttierot % (get a %) (get b %)) (avaimet a b))
         (karttaerot "token" [] (get vanha "tokenit") (get nykyinen "tokenit"))
         (mapcat (fn [id]
                   (let [x (get-in vanha ["sanastot" id]) y (get-in nykyinen ["sanastot" id])]
@@ -178,12 +241,19 @@
                       [(ero "sanasto" (if x "rikkova" "yhteensopiva") [id] x y)])))
           (avaimet (get vanha "sanastot") (get nykyinen "sanastot")))))))
 
-(defn- tunnuslista? [x]
-  (and (vector? x) (every? string? x) (= (count x) (count (set x)))))
+(defn- tunnuslista?
+  ([x] (tunnuslista? x string?))
+  ([x kelpaa?]
+   (and (vector? x) (every? kelpaa? x) (= (count x) (count (set x))))))
 
 (defn- asetus? [x]
   (and (map? x) (string? (get x "tyyppi"))
-    (or (not (contains? x "arvot")) (tunnuslista? (get x "arvot")))
+    ;; Katalogissa ruudukon palstamäärät ovat numeroita, esimerkiksi 2 tai 3
+    (or (not (contains? x "arvot"))
+      (tunnuslista? (get x "arvot") (if (= "numero" (get x "tyyppi")) integer? string?)))
+    (or (not (contains? x "alkio")) (asetus? (get x "alkio")))
+    (or (not (contains? x "avaimet"))
+      (and (map? (get x "avaimet")) (every? asetus? (vals (get x "avaimet")))))
     (or (not (contains? x "sanasto")) (string? (get x "sanasto")))
     (or (not (contains? x "oletus")) (nil? (get x "oletus"))
       (string? (get x "oletus")) (number? (get x "oletus")) (boolean? (get x "oletus")))))
@@ -226,12 +296,12 @@
         (throw (ex-info "Vertailukatalogi ei ole tuetun muotoinen." {})))
       k)))
 
-(defn- json-yhteensopiva [x]
-  (cond
-    (keyword? x) (name x)
-    (map? x) (into {} (map (fn [[k v]] [(name k) (json-yhteensopiva v)]) x))
-    (sequential? x) (mapv json-yhteensopiva x)
-    :else x))
+(defn- validointihavainto [{:keys [koodi korjaus] :as virhe}]
+  (let [havainto (assoc (ds/json-kuvaus virhe) "odotus" korjaus)]
+    (if (= koodi :tuntematon-formaattiversio)
+      (assoc havainto "korjaus"
+        "Älä vaihda vain versionumeroa; selvitä formaatin muunnos ennen validointia.")
+      havainto)))
 
 (defn- eroraportti [argumentit stdin]
   (let [[_ polku vanha-polku] argumentit
@@ -272,15 +342,13 @@
                                          (and vanha dokumentti (or (nil? tunniste) (nil? vanha-tunniste)))
                                          (conj {"koodi" "vertailupohjan-yhteys-varmistamaton"
                                                 "ohje" "Varmista, että katalogi kuuluu dokumenttiin."}))
-                  "havainnot" (into (mapv (fn [v]
-                                            (cond-> (assoc (json-yhteensopiva v) "odotus" (:korjaus v))
-                                              (= :tuntematon-formaattiversio (:koodi v))
-                                              (assoc "korjaus" "Älä vaihda vain versionumeroa; selvitä formaatin muunnos ennen validointia.")))
-                                      virheet)
-                                (if (and vanha dokumentti (not vaaran-katalogin-tunniste?)
-                                      (not vaaran-dokumentin-tunniste?))
-                                  (dokumentin-vaikutukset vanha nykyinen dokumentti) []))}]
-    {:koodi (if (seq virheet) 1 0) :json? true :tuloste (vienti/json-teksti raportti)}))
+                  "havainnot" (into (mapv validointihavainto virheet)
+                                (when (and vanha
+                                        dokumentti
+                                        (not vaaran-katalogin-tunniste?)
+                                        (not vaaran-dokumentin-tunniste?))
+                                  (dokumentin-vaikutukset vanha nykyinen dokumentti)))}]
+    {:koodi (if (seq virheet) 1 0) :tuloste (vienti/json-teksti raportti)}))
 
 (defn suorita
   "Muodostaa eroraportin komentoriviargumenteista."
@@ -289,14 +357,14 @@
     (eroraportti argumentit stdin)
     (catch clojure.lang.ExceptionInfo e
       (if (= :liian-suuri (:koodi (ex-data e)))
-        {:koodi 1 :json? true
+        {:koodi 1
          :tuloste (vienti/json-teksti {"havainnot" [{"koodi" "liian-suuri" "polku" ""
                                                      "odotus" (str "Enintään " (:tavut ds/rajat) " tavua")
                                                      "korjaus" "Pienennä syötettä."}]})}
-        {:koodi 2 :json? true
+        {:koodi 2
          :tuloste (vienti/json-teksti {"virhe" (ex-message e)
                                        "ohje" "Tarkista tiedostot ja vertailukatalogin formaatti."})}))
     (catch Exception e
-      {:koodi 2 :json? true
+      {:koodi 2
        :tuloste (vienti/json-teksti {"virhe" "Syötettä tai vertailukatalogia ei voitu lukea."
                                      "ohje" "Tarkista tiedostot, JSON ja vertailukatalogin formaatti."})})))

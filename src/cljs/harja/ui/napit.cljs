@@ -110,21 +110,21 @@
    ikoninappi?                Jos true, nappi piirretään pienenä ja siihen mahtuu yksi ikoni
    disabled                   boolean. Jos true, nappi on disabloitu.
    luokka                     Luokka napille (string, erota välilyönnillä jos useita).
-   variantti                  Nimetty tyyli (:ensisijainen, :toissijainen, :reunaton, :myonteinen,
-                              :kielteinen tai :varoitus). Lisää vastaavan nappi-luokan ennen :luokka-arvoa.
-                              Ilman arvoa variantti-luokkaa ei lisätä.
+   variantti                  Valitsee napin tyylin :nappivariantti-sanastosta
+                              Ilman varianttia nappi käyttää aiempaa tyyliään
    ikoni                      Nappiin piirrettävä ikonikomponentti.
    sticky?                    Jos true, nappi naulataan selaimen yläreunaan scrollatessa alas.
    title                      Nappiin liitettävä title-teksti (tooltip)
    style                      Nappiin liitettävä style
    tallennus-kaynnissa?       Jos true, piirretään ajax-loader.
+   aria-pressed               Kertoo ruudunlukijalle, onko nappi valittu
    data-cy                   data-cy tunniste helpompaan e2e testaukseen.
 
    Näitä käytetään alemmissa tarkemmin määritellyissä napeissa alla
    vayla-tyyli?               Käyttää tuoreempaa Väylä-tyyliä
    teksti-nappi?              Tekstimuotoinen ei borderia tai taustaa -nappi"
   ([teksti toiminto] (nappi teksti toiminto {}))
-  ([teksti toiminto {:keys [disabled luokka variantti ikoni tallennus-kaynnissa? data-attributes
+  ([teksti toiminto {:keys [disabled luokka ikoni tallennus-kaynnissa? data-attributes
                             sticky? ikoninappi? title style ikoni-oikealle? aria-label data-cy] :as optiot}]
    (let [naulattu? (atom false)
          disabled? (atom disabled)
@@ -154,7 +154,7 @@
                                   (dom/elementin-etaisyys-dokumentin-ylareunaan
                                     (rdom/dom-node %)))))
        (fn [teksti toiminto {:keys [disabled luokka variantti ikoni tallennus-kaynnissa? toiminto-args data-attributes tabindex type
-                                    ikoni-oikealle? esta-prevent-default?] :as optiot}]
+                                    ikoni-oikealle? esta-prevent-default? aria-pressed] :as optiot}]
          [:button
           (merge
             {:class     (str (when disabled "disabled ")
@@ -164,6 +164,8 @@
                                (str (sanasto/nappi-luokka variantti) " "))
                              luokka)
              :tab-index tabindex
+             ;; false pitää välittää, jotta ruudunlukija voi kertoa, ettei nappia ole valittu
+             :aria-pressed (when (some? aria-pressed) (str aria-pressed))
              :aria-label (or aria-label
                            teksti)
              :data-cy data-cy

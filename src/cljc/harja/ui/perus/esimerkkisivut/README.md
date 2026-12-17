@@ -17,6 +17,16 @@ Tuotantonäkymän Hiccup-muoto ja komponenttijärjestelmän yleiskuva ovat
   kosketa `esimerkkisivut.cljc`-tiedostoa tai käännä uudelleen.
 - Lähtökohdaksi sopii lähin olemassa oleva esimerkki. Säilytä sen `:data-cy`-ankkureiden malli.
 
+## EDN ja JSON
+
+Simulaattorin esimerkit ovat EDN-muodossa. JSONiin saa viedä vain katalogin
+`designTuki`-merkinnällä tuettuja komponentteja ja niiden sallittuja asetuksia.
+Kokeile muunnosta esimerkillä **Lomake: valinta ja tallennus**.
+
+Muodon vaihto tarkistaa, että uusi lähde tuottaa saman komponenttipuun.
+Jos tämä ei onnistu, alkuperäinen teksti ja esikatselu säilyvät. Kun vaihdat
+takaisin muokkaamatta tekstiä, saat takaisin myös kommentit tai JSONin metatiedot.
+
 ## Simulaattorin dataraja
 
 EDN sisältää vain komponentteja, dataa ja rekisteröityjä asetuksia. Se ei saa
@@ -57,11 +67,9 @@ vain renderöidyn esikatselun sisällön. Lataus ja tyhjä käyttävät
 
 ## Tuotantonäkymän replikointi
 
-Kun esimerkki toistaa tuotantonäkymää, mittaa tuotanto ja pilotti samassa viewportissa. Vertaa vakaiden `data-cy`-ankkureiden
-`getBoundingClientRect`-mittoja ja kontrollien näkyviä syöte-elementtejä; yksin
-`scrollWidth === viewport` ei hyväksy leveyttä tai rivitystä. Samalla rivillä
-olleiden kontrollien pystysuuntaisten keskipisteiden ero saa olla korkeintaan
-4 px. Tarkempi mittausohje on skillin selainvalidoinnissa.
+Vertaa esimerkkiä ja tuotantonäkymää samalla näytön leveydellä.
+Tarkista kenttien rivitys ja välit myös kapealla näytöllä.
+Katso [selainvalidointi](../../../../../../.github/skills/komponenttijarjestelma/SKILL.md#selainvalidointi).
 
 ## Tarkastelusivun omat kontrollit
 

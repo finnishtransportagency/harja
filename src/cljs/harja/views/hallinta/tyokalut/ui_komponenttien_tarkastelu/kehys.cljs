@@ -77,14 +77,17 @@
 (defn- navigaatioryhma [{:keys [nimi komponentit]} valittu valitse-fn nayta-elinkaaripaatos?]
   [ui/pino {:vali :minimi}
    [ui/tekstirooli {:teksti nimi :tyyli :alaotsikko :vari :toissijainen}]
+
    (for [{komponentin-id :id :keys [nimi] :as komponentti} komponentit
          :let [valittu? (= komponentin-id valittu)]]
      ^{:key komponentin-id}
      [ui/vaaka {:vali :minimi :rivita? true :ristitasaus :keskelle}
       [napit/nappi nimi
        #(valitse-fn komponentin-id)
-       {:variantti (if valittu? :ensisijainen :reunaton)
+       {:aria-pressed valittu?
+        :variantti (if valittu? :ensisijainen :reunaton)
         :data-cy (ankkuri komponentti "-valinta")}]
+      
       (when nayta-elinkaaripaatos?
         [legacy-paatos-merkki komponentti true])])])
 

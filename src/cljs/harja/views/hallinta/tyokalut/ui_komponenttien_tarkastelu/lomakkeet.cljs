@@ -2,6 +2,8 @@
   (:require [reagent.core :as r]
 
             [harja.ui.perus :as ui]
+            [harja.ui.perus.sanasto :as sanasto]
+            [harja.ui.perus.rekisteri :as rekisteri]
             [harja.ui.napit :as napit]
             [harja.ui.kentat :as kentat]
             [harja.ui.yleiset :as yleiset]
@@ -48,7 +50,8 @@
     (filter sequential? (vektori rivit))))
 
 (defn- suodatin [komponentti]
-  (r/with-let [haku (r/atom "")
+  ;; Jokaisella hakukentällä on oma arvo, jotta kirjoittaminen muuttaa vain yhtä kenttää
+  (r/with-let [arvot (r/atom {:variaatio "" :haku "" :alue "" :kuvaus "" :koko-rivi ""})
                vain-puutteelliset? (r/atom false)]
     (let [ankkuri (kehys/ankkuri komponentti)]
       [kehys/kortti komponentti
@@ -63,7 +66,7 @@
               {:tyyppi :string
                :elementin-id id
                :placeholder "Kokeile leveyttä"}
-              haku])])]
+              (r/cursor arvot [:variaatio])])])]
        [ui/suodatinrivi {:data-cy (str ankkuri "-rivi")}
         [ui/suodatin {:otsikko "Urakka"
                       :id (str ankkuri "-haku")
@@ -73,7 +76,7 @@
             {:tyyppi :string
              :elementin-id id
              :placeholder "Hae urakan nimellä..."}
-            haku])]
+            (r/cursor arvot [:haku])])]
         [ui/suodatin {:otsikko "Alue"
                       :id (str ankkuri "-alue")
                       :leveys :keski}
@@ -82,7 +85,7 @@
             {:tyyppi :string
              :elementin-id id
              :placeholder "Valitse alue"}
-            haku])]
+            (r/cursor arvot [:alue])])]
         [ui/suodatin {:otsikko "Kuvaus"
                       :id (str ankkuri "-kuvaus")
                       :leveys :suuri}
@@ -91,7 +94,7 @@
             {:tyyppi :string
              :elementin-id id
              :placeholder "Kirjoita kuvaus"}
-            haku])]
+            (r/cursor arvot [:kuvaus])])]
         [ui/suodatin {:otsikko "Koko rivi"
                       :id (str ankkuri "-koko-rivi")
                       :leveys :taysi}
@@ -100,14 +103,23 @@
             {:tyyppi :string
              :elementin-id id
              :placeholder "Koko käytettävissä oleva leveys"}
-            haku])]
+            (r/cursor arvot [:koko-rivi])])]
         [ui/suodatin {:id (str ankkuri "-puutteelliset") :leveys :pieni}
          [kentat/tee-kentta
           {:tyyppi :checkbox
            :teksti "Näytä vain puutteelliset"}
           vain-puutteelliset?]]]
        [:p {:data-cy (str ankkuri "-arvo")}
-        (str "Haku: \"" @haku "\", vain puutteelliset: " @vain-puutteelliset?)]])))
+        (str "Haku: \"" (:haku @arvot) "\", vain puutteelliset: " @vain-puutteelliset?)]])))
+
+(defn- kentan-asetukset
+  "Yhdistää labelin, ohjeen ja virheen esikatselun syötekenttään
+  kentat/tee-kentta odottaa kentän id:tä avaimessa :elementin-id"
+  [asetukset {:keys [id] :as attribuutit}]
+  (cond-> (merge asetukset (dissoc attribuutit :id))
+    id (assoc :elementin-id id)
+    ;; Käytä päivämääräkentän näkyvää labelia kalenterin oletusnimen sijaan
+    (and id (= :pvm (:tyyppi asetukset))) (assoc :aria-label nil)))
 
 (defn- lomake [komponentti]
   (r/with-let [nimi (r/atom "")
@@ -145,27 +157,26 @@
           :id (str ankkuri "-nimi")
           :ohje "Anna vähintään yksi merkki."
           :virhe @virhe
-          :pakollinen? true}
-         (fn [{:keys [id disabled?]}]
+          :pakollinen? true
+          :disabled? @lataus?}
+         (fn [attribuutit]
            [kentat/tee-kentta
-            {:tyyppi :string
-             :elementin-id id
-             :disabled? (or disabled? @lataus?)
-             :placeholder "Esimerkiksi Harja"}
+            (kentan-asetukset {:tyyppi :string :placeholder "Esimerkiksi Harja"} attribuutit)
             nimi])]
         [ui/kenttaryhma
          {:otsikko "Tyyppi"
           :id (str ankkuri "-tyyppi")
           :ohje "Valitse lomakkeen käyttötarkoitus."}
-         [yleiset/livi-pudotusvalikko
-          {:data-cy (str ankkuri "-tyyppi")
-           :elementin-id (str ankkuri "-tyyppi")
-           :valinta @tyyppi
-           :valitse-fn #(reset! tyyppi %)
-           :format-fn urakkatyypin-nimi
-           :vayla-tyyli? true
-           :disabled @lataus?}
-          urakkatyypit]]
+         (fn [{:keys [id aria-describedby]}]
+           [yleiset/livi-pudotusvalikko
+            {:elementin-id id
+             :aria-describedby aria-describedby
+             :valinta @tyyppi
+             :valitse-fn #(reset! tyyppi %)
+             :format-fn urakkatyypin-nimi
+             :vayla-tyyli? true
+             :disabled @lataus?}
+            urakkatyypit])]
         [ui/toimintoryhma {:data-cy (str ankkuri "-toiminnot")}
          [napit/nappi "Tallenna" (constantly nil)
           {:data-cy (str ankkuri "-tallenna")
@@ -176,7 +187,7 @@
          [napit/nappi "Tyhjennä" tyhjenna!
           {:data-cy (str ankkuri "-tyhjenna")
            :disabled @lataus?
-           :luokka "nappi-toissijainen"}]]
+           :variantti :toissijainen}]]
         [ui/tilaviesti
          {:tila (cond @lataus? :lataus
                   @virhe :virhe
@@ -189,8 +200,7 @@
 (defn- rivi [komponentti]
   (let [ankkuri (kehys/ankkuri komponentti)]
     [kehys/kortti komponentti
-     [yleiset/rivi {:koko {:lg 4 :md 6 :xs 12}
-                    :luokka "ui-komponenttien-tarkastelu-rivi-sarake"}
+     [yleiset/rivi {:koko {:lg 4 :md 6 :xs 12}}
       [:div {:data-cy (str ankkuri "-sarake-a")} "Sarake A"]
       [:div {:data-cy (str ankkuri "-sarake-b")} "Sarake B"]
       [:div {:data-cy (str ankkuri "-sarake-c")} "Sarake C"]]]))
@@ -363,7 +373,8 @@
        [:div {:data-cy (str ankkuri "-kentta")}
         [kentat/raksiboksi
          {:teksti "Näytä vain aktiiviset"
-          :toiminto #(reset! valittu? %)}
+          ;; Poimi change-eventistä checkboxin checked-arvo
+          :toiminto #(reset! valittu? (.. % -target -checked))}
          valittu?]]
        [:p {:data-cy (str ankkuri "-arvo")}
         (str "Valittu: " (if @valittu? "kyllä" "ei"))]])))
@@ -400,7 +411,7 @@
                  :ristitasaus :keskelle}
        [napit/nappi "Ensimmäinen" (constantly nil)]
        [napit/nappi "Toinen" (constantly nil)
-        {:luokka "nappi-toissijainen"}]]
+        {:variantti :toissijainen}]]
       [ui/vaaka {:data-cy (str ankkuri "-rivitetty")
                  :vali :suuri
                  :rivita? true
@@ -456,7 +467,7 @@
 (defn- ruudukko [komponentti]
   (let [ankkuri (kehys/ankkuri komponentti)]
     [kehys/kortti komponentti
-     [:p "Ruudukko tukee 1–6 tasapalstaa sekä nimetyt 7/5- ja 5/7-jaot. Alle 48 rem:n levyinen näkymä käyttää aina yhtä palstaa."]
+     [:p "Kokeile tasapalstoja ja erilevyisiä palstoja. Kapealla näytöllä ruudukko käyttää yhtä palstaa."]
      [kehys/sanastovariaatiot komponentti
       (fn [asetukset]
         [ui/ruudukko (merge {:data-cy (str ankkuri "-ruudukko-variaatio")
@@ -465,7 +476,7 @@
          [:div "Ensimmäinen ruutu"]
          [:div "Toinen ruutu"]])]
      (into [ui/pino {:data-cy (str ankkuri "-tasapalstat")}]
-       (for [palstoja (range 1 7)]
+       (for [palstoja (sort (get-in (rekisteri/hae :ruudukko) [:asetukset :palstoja :arvot]))]
          ^{:key palstoja}
          [:div
           [:p (str palstoja " palstaa")]
@@ -480,14 +491,16 @@
                    :palstoja 2}]]))
 
 (defn- suodatinrivi [komponentti]
-  (let [ankkuri (kehys/ankkuri komponentti)]
+  ;; Anna kentälle sama id kuin labelin for-attribuutissa, jotta labelin klikkaus fokusoi kentän
+  (r/with-let [arvot (r/atom {:alku "" :loppu ""})]
     [kehys/kortti komponentti
      [:p "Rivi rivittää suodattimet. Suodattimen kentän sisällön antaa käyttöpaikka."]
-     [ui/suodatinrivi {:data-cy (str ankkuri "-rivi")}
-      [ui/suodatin {:otsikko "Alku" :id (str ankkuri "-alku") :leveys :pieni}
-       [:span "Alkukenttä"]]
-      [ui/suodatin {:otsikko "Loppu" :id (str ankkuri "-loppu") :leveys :pieni}
-       [:span "Loppukenttä"]]]]))
+     [ui/suodatinrivi {:data-cy (kehys/ankkuri komponentti "-rivi")}
+      (for [[avain otsikko] [[:alku "Alku"] [:loppu "Loppu"]]]
+        ^{:key avain}
+        [ui/suodatin {:otsikko otsikko :id (kehys/ankkuri komponentti "-" (name avain)) :leveys :pieni}
+         (fn [{:keys [id]}]
+           [kentat/tee-kentta {:tyyppi :string :elementin-id id} (r/cursor arvot [avain])])])]]))
 
 (defn- toimintoryhma [komponentti]
   (r/with-let [painettu (r/atom nil)]
@@ -499,7 +512,7 @@
          {:data-cy (str ankkuri "-tallenna")}]
         [napit/nappi "Tyhjennä" #(reset! painettu "Tyhjennä")
          {:data-cy (str ankkuri "-tyhjenna")
-          :luokka "nappi-toissijainen"}]]
+          :variantti :toissijainen}]]
        [:p {:data-cy (str ankkuri "-arvo")}
         (str "Viimeksi painettu: " (or @painettu "ei mitään"))]])))
 
@@ -511,13 +524,13 @@
        [ui/toimintoryhma {:data-cy (str ankkuri "-tilat")}
         [napit/nappi "Lataus" #(reset! tila :lataus)
          {:data-cy (str ankkuri "-lataus")
-          :luokka "nappi-toissijainen"}]
+          :variantti :toissijainen}]
         [napit/nappi "Onnistui" #(reset! tila :onnistui)
          {:data-cy (str ankkuri "-onnistui")
-          :luokka "nappi-toissijainen"}]
+          :variantti :toissijainen}]
         [napit/nappi "Virhe" #(reset! tila :virhe)
          {:data-cy (str ankkuri "-virhe")
-          :luokka "nappi-toissijainen"}]]
+          :variantti :toissijainen}]]
        [ui/tilaviesti {:tila @tila
                        :viesti (case @tila
                                  :lataus "Tallennetaan..."
@@ -562,12 +575,8 @@
                         :id (str ankkuri "-tee-kentta")
                         :leveys :suuri
                         :data-cy (str ankkuri "-tee-kentta-ryhma")}
-        (fn [{:keys [id] :as kentta-attribuutit}]
-          [kentat/tee-kentta
-           (merge {:tyyppi :string
-                   :elementin-id id}
-             (dissoc kentta-attribuutit :id))
-           arvo])]
+        (fn [attribuutit]
+          [kentat/tee-kentta (kentan-asetukset {:tyyppi :string} attribuutit) arvo])]
        (into [ui/pino {:data-cy (str ankkuri "-leveydet")}]
          (map (fn [leveys]
                 (let [id (str ankkuri "-" (name leveys))]
@@ -580,7 +589,7 @@
                                      :value @arvo
                                      :on-change #(reset! arvo (.. % -target -value))}
                                kentta-attribuutit)])])))
-         [:pieni :keski :suuri :taysi])
+         (sanasto/jarjestetyt-arvot (:leveys sanasto/sanastot)))
        [:p {:data-cy (str ankkuri "-arvo")}
         (str "Arvo: \"" @arvo "\"")]])))
 
@@ -607,7 +616,7 @@
      [ui/kortti {:id (str ankkuri "-esimerkki")
                  :otsikko "Urakan tiedot"
                  :kuvaus "Responsiivinen kortin sisältö normaalilla ja pitkällä arvolla."
-                 :toiminto [napit/nappi "Muokkaa" #(identity nil) {:luokka "nappi-toissijainen"}]
+                 :toiminto [napit/nappi "Muokkaa" #(identity nil) {:variantti :toissijainen}]
                  :alatunniste [:span "Päivitetty 26.11.2026"]
                  :data-cy (str ankkuri "-kortti")}
       [ui/tietolista
@@ -633,7 +642,7 @@
   [ui/tietolista
    (merge {:data-cy "ui-simulaattori-tietolista"}
      (select-keys (:asetukset solmu)
-       [:rivit :otsikkoleveys :arvojen-tasaus :tiivis? :viivat? :data-cy :luokka]))])
+       [:rivit :otsikkoleveys :arvojen-tasaus :tiivis? :viivat? :data-cy]))])
 
 (register! :tietolista {:esikatselu tietolista
                         :renderoi tietolista-simulaattorissa})
@@ -655,7 +664,7 @@
 (defn- tekstirooli-simulaattorissa [solmu _tila _lapsi-fn]
   [ui/tekstirooli
    (merge {:data-cy "ui-simulaattori-tekstirooli"}
-     (select-keys (:asetukset solmu) [:teksti :tyyli :vari :elementti :data-cy :luokka]))])
+     (select-keys (:asetukset solmu) [:teksti :tyyli :vari :elementti :data-cy]))])
 
 (register! :tekstirooli {:esikatselu tekstirooli
                          :renderoi tekstirooli-simulaattorissa})
@@ -670,7 +679,7 @@
 (defn- koodi-simulaattorissa [solmu _tila _lapsi-fn]
   [ui/koodi
    (merge {:data-cy "ui-simulaattori-koodi"}
-     (select-keys (:asetukset solmu) [:teksti :data-cy :luokka]))])
+     (select-keys (:asetukset solmu) [:teksti :data-cy]))])
 
 (register! :koodi {:esikatselu koodi
                    :renderoi koodi-simulaattorissa})
@@ -688,7 +697,7 @@
 (defn- puu-simulaattorissa [solmu _tila _lapsi-fn]
   [ui/puu
    (merge {:data-cy "ui-simulaattori-puu-solmu"}
-     (select-keys (:asetukset solmu) [:solmut :data-cy :luokka]))])
+     (select-keys (:asetukset solmu) [:solmut :data-cy]))])
 
 (register! :puu {:esikatselu puu
                  :renderoi puu-simulaattorissa})
@@ -714,6 +723,9 @@
                    :leveys :sisalto
                    :data-cy (str ankkuri "-sisaltoleveys")}
       [ui/tekstirooli {:teksti "Sisällön mittainen laatikko."}]]]))
+
+;; Sanastoon lisätyt sävyt näkyvät esimerkeissä automaattisesti
+(def ^:private savyt (sanasto/jarjestetyt-arvot (:savy sanasto/sanastot)))
 
 (defn- kortti [komponentti]
   (r/with-let [maara (r/atom 120)
@@ -757,7 +769,7 @@
                             :savy savy
                             :data-cy (str ankkuri "-savy-" (name savy))}
                  [:p (str "Kortin sävy on " (name savy) ".")]])
-           [:ei :neutraali :info :varoitus :onnistui :virhe]))
+           savyt))
        [ui/kortti {:id (str ankkuri "-sisakka-ulompi")
                    :otsikko "Ulkokortti"
                    :savy :info
@@ -783,13 +795,13 @@
               [ui/merkki {:id (str ankkuri "-" (name savy))
                           :teksti (str "Sävy " (name savy))
                           :savy savy}])
-         [:ei :neutraali :info :varoitus :onnistui :virhe]))]))
+         savyt))]))
 
 (defn- merkki-simulaattorissa [solmu _tila _lapsi-fn]
   (let [{:keys [data-cy] :as asetukset} (:asetukset solmu)]
     [ui/merkki
      (merge {:id data-cy}
-       (select-keys asetukset [:teksti :savy :muoto :data-cy :luokka]))]))
+       (select-keys asetukset [:teksti :savy :muoto :data-cy]))]))
 
 (register! :merkki {:esikatselu merkki
                     :renderoi merkki-simulaattorissa})
@@ -798,11 +810,11 @@
   (r/with-let [auki? (r/atom (get-in solmu [:asetukset :auki?] false))]
     (let [asetukset (:asetukset solmu)]
       (into [ui/kortti
-             (merge {:id (:data-cy asetukset)
-                     :data-cy "ui-simulaattori-kortti"}
+             ;; Otsikon ja avausnapin id:t muodostuvat kortin data-cy-arvosta
+             (merge {:id (:data-cy asetukset)}
                (select-keys asetukset
                  [:otsikko :otsikkotaso :kuvaus :toiminto :merkki :alatunniste :sisennys :vali :savy
-                  :reuna :merkki-sijainti :avattava? :data-cy :luokka])
+                  :reuna :merkki-sijainti :avattava? :data-cy])
                (when (:avattava? asetukset)
                  {:auki? @auki?
                   :vaihda-fn #(reset! auki? %)}))]
@@ -817,8 +829,7 @@
 (defn- kenttaryhma-simulaattorissa [solmu _tila lapsi-fn]
   (let [{:keys [data-cy] :as asetukset} (:asetukset solmu)]
     [ui/kenttaryhma
-     (merge {:data-cy "ui-simulaattori-kenttaryhma"
-             :id data-cy}
+     (merge {:id data-cy}
        (select-keys asetukset [:otsikko :ohje :virhe :pakollinen? :disabled? :leveys :data-cy]))
      (fn [kentta-attribuutit]
        [lapsi-fn (assoc (first (:lapset solmu))
@@ -894,7 +905,8 @@
                                                :renderoi kaksi-palstaa-simulaattorissa})
 
 (defn- suodatin-simulaattorissa [solmu _tila lapsi-fn]
-  (r/with-let [tunniste (str (gensym "ui-simulaattori-suodatin-"))
+  (r/with-let [tunniste (or (get-in solmu [:asetukset :data-cy])
+                          (str (gensym "ui-simulaattori-suodatin-")))
                haku (r/atom "")]
     [ui/suodatin
      (merge {:data-cy "ui-simulaattori-suodatin"}
@@ -908,13 +920,13 @@
 (register! :suodatin {:esikatselu suodatin
                       :renderoi suodatin-simulaattorissa})
 
-(defn- lomake-simulaattorissa [solmu _tila lapsi-fn]
+(defn- lomake-simulaattorissa [solmu tila lapsi-fn]
   (let [{:keys [data-cy] :as asetukset} (:asetukset solmu)]
     (into [ui/lomake
            (merge {:id data-cy
-                   :data-cy "ui-simulaattori-lomake"
-                   :submit-fn identity}
-             (select-keys asetukset [:otsikko :vali :data-cy :luokka]))]
+                   ;; Näytä Enterillä sama onnistumisviesti kuin Tallenna-napista
+                   :submit-fn #(reset! (:tila tila) :onnistui)}
+             (select-keys asetukset [:otsikko :vali :data-cy]))]
       (map-indexed (fn [indeksi lapsi]
                      ^{:key indeksi}
                      [lapsi-fn lapsi])
@@ -933,12 +945,10 @@
   (r/with-let [arvo (simulaattorin-atomi solmu "")]
     [:div {:data-cy "ui-simulaattori-tekstikentta"}
      [kentat/tee-kentta
-      (merge {:tyyppi :string
-              :vayla-tyyli? true}
-        (select-keys (:asetukset solmu) [:placeholder :disabled?])
-        (:kentta-attribuutit solmu)
-        (when-let [id (get-in solmu [:kentta-attribuutit :id])]
-          {:elementin-id id}))
+      (kentan-asetukset
+        (merge {:tyyppi :string :vayla-tyyli? true}
+          (select-keys (:asetukset solmu) [:placeholder :disabled?]))
+        (:kentta-attribuutit solmu))
       arvo]]))
 
 (defn- numerokentta-simulaattorissa-sisalto [solmu]
@@ -946,65 +956,62 @@
     (let [asetukset (:asetukset solmu)]
       [:div {:data-cy "ui-simulaattori-numerokentta"}
        [kentat/tee-kentta
-        (merge {:tyyppi :numero
-                :vayla-tyyli? true
-                :desimaalien-maara (numero-tai (:desimaalien-maara asetukset) 2)
-                :kokonaisosan-maara (numero-tai (:kokonaisosan-maara asetukset) 6)
-                :kokonaisluku? (:kokonaisluku? asetukset)
-                :vaadi-ei-negatiivinen? (get asetukset :vaadi-ei-negatiivinen? true)}
-          (:kentta-attribuutit solmu)
-          (when-let [id (get-in solmu [:kentta-attribuutit :id])]
-            {:elementin-id id}))
+        (kentan-asetukset
+          {:tyyppi :numero
+           :vayla-tyyli? true
+           :desimaalien-maara (numero-tai (:desimaalien-maara asetukset) 2)
+           :kokonaisosan-maara (numero-tai (:kokonaisosan-maara asetukset) 6)
+           :kokonaisluku? (:kokonaisluku? asetukset)
+           :vaadi-ei-negatiivinen? (get asetukset :vaadi-ei-negatiivinen? true)}
+          (:kentta-attribuutit solmu))
         arvo]])))
 
 (defn- paivamakentta-simulaattorissa-sisalto [solmu]
   (r/with-let [arvo (r/atom nil)]
     [:div {:data-cy "ui-simulaattori-paivamakentta"}
      [kentat/tee-kentta
-      (merge {:tyyppi :pvm
-              :vayla-tyyli? true}
-        (select-keys (:asetukset solmu) [:placeholder :disabled?])
-        (:kentta-attribuutit solmu)
-        (when-let [id (get-in solmu [:kentta-attribuutit :id])]
-          {:elementin-id id}))
+      (kentan-asetukset
+        (merge {:tyyppi :pvm :vayla-tyyli? true}
+          (select-keys (:asetukset solmu) [:placeholder :disabled?]))
+        (:kentta-attribuutit solmu))
       arvo]]))
 
 (defn- tekstialue-simulaattorissa-sisalto [solmu]
   (r/with-let [arvo (r/atom "")]
     [:div {:data-cy "ui-simulaattori-tekstialue"}
      [kentat/tee-kentta
-      (merge {:tyyppi :text
-              :vayla-tyyli? true
-              :koko [80 4]}
-        (select-keys (:asetukset solmu) [:placeholder :disabled?])
-        (:kentta-attribuutit solmu)
-        (when-let [id (get-in solmu [:kentta-attribuutit :id])]
-          {:elementin-id id}))
+      (kentan-asetukset
+        (merge {:tyyppi :text :vayla-tyyli? true :koko [80 4]}
+          (select-keys (:asetukset solmu) [:placeholder :disabled?]))
+        (:kentta-attribuutit solmu))
       arvo]]))
 
 (defn- sahkopostikentta-simulaattorissa-sisalto [solmu]
   (r/with-let [arvo (r/atom "")]
     [:div {:data-cy "ui-simulaattori-sahkopostikentta"}
      [kentat/tee-kentta
-      (merge {:tyyppi :email}
-        (select-keys (:asetukset solmu) [:placeholder :disabled?]))
+      (kentan-asetukset
+        (merge {:tyyppi :email}
+          (select-keys (:asetukset solmu) [:placeholder :disabled?]))
+        (:kentta-attribuutit solmu))
       arvo]]))
 
 (defn- puhelinkentta-simulaattorissa-sisalto [solmu]
   (r/with-let [arvo (r/atom "")]
     [:div {:data-cy "ui-simulaattori-puhelinkentta"}
      [kentat/tee-kentta
-      (merge {:tyyppi :puhelin :vayla-tyyli? true}
-        (select-keys (:asetukset solmu) [:placeholder :pituus :vayla-tyyli? :disabled?]))
+      (kentan-asetukset
+        (merge {:tyyppi :puhelin :vayla-tyyli? true}
+          (select-keys (:asetukset solmu) [:placeholder :pituus :vayla-tyyli? :disabled?]))
+        (:kentta-attribuutit solmu))
       arvo]]))
 
 (defn- valintaruutu-simulaattorissa-sisalto [solmu]
-  (r/with-let [valittu? (simulaattorin-atomi solmu false)
-               input-id (str (gensym "ui-simulaattori-valintaruutu-"))]
+  (r/with-let [valittu? (simulaattorin-atomi solmu false)]
     [:div {:data-cy (or (get-in solmu [:asetukset :data-cy]) "ui-simulaattori-valintaruutu")}
      [kentat/tee-kentta
       (merge {:tyyppi :checkbox
-              :input-id input-id}
+              :input-id (get-in solmu [:kentta-attribuutit :id])}
         (select-keys (:asetukset solmu) [:teksti :disabled? :iso-clickalue?]))
       valittu?]]))
 
@@ -1059,11 +1066,13 @@
   (r/with-let [valittu (r/atom nil)]
     (let [{:keys [valinnat disabled? data-cy]} (:asetukset solmu)]
       [kentat/tee-kentta
-       {:tyyppi :valinta
-        :valinnat (vektori valinnat)
-        :valinta-nayta vaihtoehdon-teksti
-        :disabled? disabled?
-        :data-cy (or data-cy "ui-simulaattori-valinta")}
+       (kentan-asetukset
+         {:tyyppi :valinta
+          :valinnat (vektori valinnat)
+          :valinta-nayta vaihtoehdon-teksti
+          :disabled? disabled?
+          :data-cy (or data-cy "ui-simulaattori-valinta")}
+         (:kentta-attribuutit solmu))
        valittu])))
 
 (register! :tekstikentta {:esikatselu tekstikentta
@@ -1094,11 +1103,15 @@
                      :renderoi (sisalto-renderoijana valinta-simulaattorissa-sisalto)})
 (register! :dropdown {:esikatselu dropdown-valikko})
 
+(defn- asettelu-asetukset [solmu]
+  ;; Layout-esikatselu käyttää rekisterissä sallittuja tyylejä
+  (dissoc (:asetukset solmu) :luokka :classes))
+
 (defn- asettelu-simulaattorissa [id asettelu-fn]
   (fn [solmu _tila lapsi-fn]
     (into [asettelu-fn
            (merge {:data-cy (str "ui-simulaattori-" (name id))}
-             (:asetukset solmu))]
+             (asettelu-asetukset solmu))]
       (map-indexed (fn [indeksi lapsi]
                      ^{:key indeksi}
                      [lapsi-fn lapsi])
@@ -1107,14 +1120,14 @@
 (defn- tilaviesti-simulaattorissa [solmu _tila _lapsi-fn]
   [ui/tilaviesti
    (merge {:data-cy "ui-simulaattori-tilaviesti"}
-     (:asetukset solmu))])
+     (asettelu-asetukset solmu))])
 
 (defn- osio-simulaattorissa [solmu _tila lapsi-fn]
   (let [data-cy (get-in solmu [:asetukset :data-cy])]
     (into [ui/osio
            (merge {:id data-cy
                    :data-cy data-cy}
-             (:asetukset solmu))]
+             (asettelu-asetukset solmu))]
       (map-indexed (fn [indeksi lapsi]
                      ^{:key indeksi}
                      [lapsi-fn lapsi])

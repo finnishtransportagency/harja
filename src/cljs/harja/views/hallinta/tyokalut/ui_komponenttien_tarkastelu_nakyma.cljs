@@ -23,7 +23,7 @@
   (conj (esimerkkisivut/ryhmittele)
     {:id :oma-syote
      :nimi "Oma sisältö"
-     :komponentit [{:id :oma-syote :nimi "Muokkaa omaa EDN:ää"}]}))
+     :komponentit [{:id :oma-syote :nimi "Muokkaa omaa lähdettä (EDN tai JSON)"}]}))
 
 (defn ui-komponenttien-tarkastelu []
   (r/with-let [valittu (r/atom (-> rekisteri/komponentit first :id))
@@ -43,6 +43,8 @@
        [ui/pino {}
         [kehys/navigaatio
          {:otsikko "Näkymät"
+          ;; Näkymälista tarvitsee oman data-cy:n, jotta sen otsikon id eroaa komponenttilistan id:stä
+          :data-cy "ui-komponenttien-tarkastelu-nakymat"
           :ryhmat [{:id :nakyma :nimi "Työkalut"
                     :komponentit [{:id :komponentit :nimi "Komponentit"}
                                   {:id :sanastot :nimi "Sanastot"}
@@ -64,26 +66,29 @@
             :ryhmat ryhmat
             :valittu @valittu
             :valitse-fn #(do (reset! valittu %)
-                             (reset! valittu-nakyma :komponentit))}])]
+                           (reset! valittu-nakyma :komponentit))}])]
        (cond
          simulaattori?
          [kehys/sisalto {:nimi "Sivusimulaattori"
-                         :kuvaus "Rajattu deklaratiivinen sivurakenne rekisteröidyistä komponenteista."}
-                        "Työkalut"
-                        [simulaattori/sivu simulaattori-koko-levea?]]
+                         :kuvaus (or (:kuvaus (esimerkkisivut/hae @simulaattori/valittu-esimerkki))
+                                   "Muokkaa omaa EDN- tai JSON-lähdettä.")}
+          "Työkalut"
+          ;; Uuden esimerkin valinta nollaa syötteet ja tallennusviestin
+          ^{:key @simulaattori/valittu-esimerkki}
+          [simulaattori/sivu simulaattori-koko-levea?]]
 
          sanastot?
          [kehys/sisalto {:nimi "Sanastot"
                          :kuvaus "Jaetut visuaaliset arvot, oletukset ja komponenttirekisterin käyttöpaikat."}
-                        "Työkalut"
-                        [sanastot/sivu #(do (reset! valittu %)
-                                           (reset! valittu-nakyma :komponentit))]]
+          "Työkalut"
+          [sanastot/sivu #(do (reset! valittu %)
+                            (reset! valittu-nakyma :komponentit))]]
 
          leikkikentta?
          [kehys/sisalto {:nimi "Layout-leikkikenttä"
                          :kuvaus "Valitse asettelukomponentti ja sen asetukset. Esikatselu ja koodi päivittyvät samasta tilasta."}
-                        "Työkalut"
-                        [leikkikentta/sivu]]
+          "Työkalut"
+          [leikkikentta/sivu]]
 
          :else
          [kehys/sisalto komponentti ryhman-nimi [esikatselu komponentti]])

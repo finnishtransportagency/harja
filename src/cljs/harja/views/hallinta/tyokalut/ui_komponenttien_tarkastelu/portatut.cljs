@@ -10,18 +10,19 @@
 
 (defn- panel [komponentti]
   [kehys/kortti komponentti
-   [:p "Public API säilyy, mutta esikatselussa ei renderöidy Bootstrapin panel-rakennetta."]
-   [bootstrap/panel {:data-cy (kehys/ankkuri komponentti "-juuri")}
-    "Panel-otsikko"
-    [:p {:data-cy (kehys/ankkuri komponentti "-sisalto")} "Panel-sisältö"]]])
+   [:p "Esikatselu käyttää samaa Bootstrapin panel-rakennetta kuin vanhat näkymät."]
+   ;; Aseta data-cy ulommalle diville, jotta Cypress löytää Bootstrapin panelin
+   [:div {:data-cy (kehys/ankkuri komponentti "-juuri")}
+    [bootstrap/panel {}
+     "Panel-otsikko"
+     [:p {:data-cy (kehys/ankkuri komponentti "-sisalto")} "Panel-sisältö"]]]])
 
 (defn- tabs [komponentti]
   (r/with-let [aktiivinen (r/atom :perustiedot)]
     [kehys/kortti komponentti
      [:p "Aktiivinen välilehti ja valinnan callback säilyvät käyttöpaikoille."]
      [:div {:data-cy (kehys/ankkuri komponentti "-juuri")}
-      [bootstrap/tabs {:active aktiivinen
-                       :classes "ui-portatut-tabs"}
+      [bootstrap/tabs {:active aktiivinen}
        "Perustiedot" :perustiedot [:p "Perustiedot"]
        "Historia" :historia [:p "Historia"]]]
      [:p {:data-cy (kehys/ankkuri komponentti "-tila")} (str "Valittu: " (name @aktiivinen))]]))
@@ -29,18 +30,17 @@
 ;; Välilehden avaimena on sen järjestysnumero, jotta samannimiset otsikot eivät törmää.
 (defn- valilehdet-simulaattorissa [valilehdet]
   (->> valilehdet
-       (filter #(and (string? (:otsikko %)) (string? (:teksti %))))
-       (mapcat (fn [indeksi {:keys [otsikko teksti]}]
-                 [otsikko indeksi [:p teksti]])
-               (range))))
+    (filter #(and (string? (:otsikko %)) (string? (:teksti %))))
+    (mapcat (fn [indeksi {:keys [otsikko teksti]}]
+              [otsikko indeksi [:p teksti]])
+      (range))))
 
 (defn- tabs-simulaattorissa-sisalto [valilehdet]
   (r/with-let [aktiivinen (r/atom 0)]
     (let [valilehti-argumentit (valilehdet-simulaattorissa valilehdet)]
       [:div {:data-cy "ui-simulaattori-tabs"}
        (if (seq valilehti-argumentit)
-         (into [bootstrap/tabs {:active aktiivinen
-                                :classes "ui-portatut-tabs"}]
+         (into [bootstrap/tabs {:active aktiivinen}]
            valilehti-argumentit)
          [:p "Ei välilehtiä."])])))
 
@@ -51,11 +51,12 @@
   [kehys/kortti komponentti
    [:p "Header, vasen/oikea-itemit ja mobiilivaihtaja säilyvät."]
    [:div {:data-cy (kehys/ankkuri komponentti "-juuri")}
-    [bootstrap/navbar {:data-cy (kehys/ankkuri komponentti "-navbar")}
+    ;; Pysy esikatselussa, kun käyttäjä klikkaa esimerkkilinkkiä
+    [bootstrap/navbar {}
      [:span "Harja"]
-     [:a {:href "#"} "Vasen linkki"]
+     [:a {:href "#" :on-click #(.preventDefault %)} "Vasen linkki"]
      :right
-     [:a {:href "#"} "Oikea linkki"]]]])
+     [:a {:href "#" :on-click #(.preventDefault %)} "Oikea linkki"]]]])
 
 (defn- viesti [komponentti]
   [kehys/kortti komponentti
@@ -76,11 +77,11 @@
      [:p "Otsikko ja sisältö välitetään modaalille. Sulkeminen palauttaa tilan suljettuun."]
      [napit/nappi "Avaa modal"
       #(do (reset! tila :avoin)
-           (modal/nayta! {:otsikko "Esimerkkimodal"
-                          :sulje-fn (fn [] (reset! tila :suljettu))}
-             [:p {:data-cy (kehys/ankkuri komponentti "-sisalto")} "Modaalin sisältö."]))
+         (modal/nayta! {:otsikko "Esimerkkimodal"
+                        :sulje-fn (fn [] (reset! tila :suljettu))}
+           [:p {:data-cy (kehys/ankkuri komponentti "-sisalto")} "Modaalin sisältö."]))
       {:data-cy (kehys/ankkuri komponentti "-avaa")
-       :luokka "nappi-toissijainen"}]
+       :variantti :toissijainen}]
      [:p {:data-cy (kehys/ankkuri komponentti "-tila")}
       (str "Tila: " (name @tila))]]))
 
@@ -104,7 +105,7 @@
        (map-indexed (fn [indeksi lapsi]
                       ^{:key indeksi}
                       [lapsi-fn lapsi])
-                    lapset)]]]))
+         lapset)]]]))
 
 (defn- dropdown-panel-simulaattorissa [solmu _tila lapsi-fn]
   (let [otsikko (get-in solmu [:asetukset :otsikko])]
@@ -116,13 +117,14 @@
 ;; jätetään huomiotta, jotta syöte ei tuo mielivaltaista markupia tai CSS-luokkia.
 (defn- panel-simulaattorissa [solmu _tila lapsi-fn]
   (let [otsikko (get-in solmu [:asetukset :otsikko])]
-    [bootstrap/panel {:data-cy "ui-simulaattori-panel"}
-     (when (string? otsikko) otsikko)
-     [ui/pino {}
-      (map-indexed (fn [indeksi lapsi]
-                     ^{:key indeksi}
-                     [lapsi-fn lapsi])
-                   (:lapset solmu))]]))
+    [:div {:data-cy "ui-simulaattori-panel"}
+     [bootstrap/panel {}
+      (when (string? otsikko) otsikko)
+      [ui/pino {}
+       (map-indexed (fn [indeksi lapsi]
+                      ^{:key indeksi}
+                      [lapsi-fn lapsi])
+         (:lapset solmu))]]]))
 
 (register! :dropdown-panel {:esikatselu dropdown-panel
                             :renderoi dropdown-panel-simulaattorissa})

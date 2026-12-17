@@ -152,6 +152,18 @@
           "tyyppi": "muu"
         },
         "valinnat": {
+          "alkio": {
+            "avaimet": {
+              "nimi": {
+                "pakollinen?": true,
+                "tyyppi": "merkkijono"
+              },
+              "valittu?": {
+                "tyyppi": "boolean"
+              }
+            },
+            "tyyppi": "map"
+          },
           "kuvaus": "Vaihtoehdot, joissa on :nimi ja :valittu?.",
           "oletus": null,
           "pakollinen?": true,
@@ -352,6 +364,9 @@
       "ryhma": "alasvedot",
       "sallitutVanhemmat": [],
       "sanastot": {},
+      "simulaattoriAsettaa": [
+        "hoitokaudet"
+      ],
       "simulaattoriAsetukset": {},
       "simulaattoriSlotit": {},
       "slotit": [
@@ -634,6 +649,7 @@
         "data-cy": {
           "kuvio": "^[a-z][a-z0-9-]{0,63}$",
           "oletus": null,
+          "pakollinen": true,
           "tyyppi": "merkkijono"
         },
         "disabled?": {
@@ -682,6 +698,7 @@
       "sallitutVanhemmat": [
         "laatikko",
         "lomake",
+        "osio",
         "pino",
         "ruudukko",
         "vaaka"
@@ -1114,6 +1131,7 @@
       "ryhma": "layout",
       "sallitutVanhemmat": [
         "laatikko",
+        "osio",
         "pino",
         "ruudukko",
         "sailio",
@@ -1314,6 +1332,10 @@
       "ryhma": "lomakkeet",
       "sallitutVanhemmat": [],
       "sanastot": {},
+      "simulaattoriAsettaa": [
+        "tallennetut-liitteet",
+        "urakka-id"
+      ],
       "simulaattoriAsetukset": {},
       "simulaattoriSlotit": {},
       "slotit": [
@@ -1387,10 +1409,19 @@
       ]
     },
     {
-      "asetukset": {},
+      "asetukset": {
+        "disabloitu?": {
+          "oletus": false,
+          "tyyppi": "totuusarvo"
+        },
+        "otsikko": {
+          "oletus": null,
+          "pakollinen": true,
+          "tyyppi": "merkkijono"
+        }
+      },
       "bootstrapTila": "ei-riippuvuutta",
-      "designRajaus": "design-sopimus-puuttuu",
-      "designTuki": false,
+      "designTuki": true,
       "id": "linkki",
       "korvaa": [],
       "legacyPaatos": "aktiivinen",
@@ -1398,7 +1429,14 @@
       "nimi": "Linkki",
       "rooli": "toiminto",
       "ryhma": "toiminnot",
-      "sallitutVanhemmat": [],
+      "sallitutVanhemmat": [
+        "osio",
+        "pino",
+        "ruudukko",
+        "sivu",
+        "toimintoryhma",
+        "vaaka"
+      ],
       "sanastot": {
         "ikoni": "ikoni"
       },
@@ -1496,10 +1534,43 @@
       ]
     },
     {
-      "asetukset": {},
+      "asetukset": {
+        "optiot": {
+          "avaimet": {
+            "data-cy": {
+              "kuvio": "^[a-z][a-z0-9-]{0,63}$",
+              "oletus": null,
+              "tyyppi": "merkkijono"
+            }
+          },
+          "tyyppi": "olio"
+        },
+        "otsikko": {
+          "oletus": null,
+          "pakollinen": true,
+          "tyyppi": "merkkijono"
+        },
+        "valinnat": {
+          "alkio": {
+            "avaimet": {
+              "arvo": {
+                "pakollinen": true,
+                "tyyppi": "avain"
+              },
+              "nimi": {
+                "oletus": null,
+                "pakollinen": true,
+                "tyyppi": "merkkijono"
+              }
+            },
+            "tyyppi": "olio"
+          },
+          "pakollinen": true,
+          "tyyppi": "vektori"
+        }
+      },
       "bootstrapTila": "riippuvainen",
-      "designRajaus": "design-sopimus-puuttuu",
-      "designTuki": false,
+      "designTuki": true,
       "id": "livi-pudotusvalikko",
       "korvaa": [
         "perus/valintaryhma",
@@ -1510,11 +1581,24 @@
       "nimi": "Livi-pudotusvalikko",
       "rooli": "syote",
       "ryhma": "alasvedot",
-      "sallitutVanhemmat": [],
+      "sallitutVanhemmat": [
+        "kenttaryhma",
+        "osio",
+        "pino",
+        "ruudukko",
+        "suodatinrivi",
+        "vaaka"
+      ],
       "sanastot": {},
       "simulaattoriAsetukset": {
         "optiot": {
-          "kuvaus": "Simulaattorin dokumentoidut optiot; renderer luo tilan ja callbackit.",
+          "avaimet": {
+            "data-cy": {
+              "kuvaus": "Valikon E2E-tunniste.",
+              "tyyppi": "merkkijono"
+            }
+          },
+          "kuvaus": "Renderöijä luo tilan ja callbackit.",
           "oletus": {},
           "pakollinen?": false,
           "tyyppi": "map"
@@ -1572,6 +1656,11 @@
         "data-cy": {
           "kuvio": "^[a-z][a-z0-9-]{0,63}$",
           "oletus": null,
+          "pakollinen": true,
+          "tyyppi": "merkkijono"
+        },
+        "otsikko": {
+          "oletus": null,
           "tyyppi": "merkkijono"
         },
         "vali": {
@@ -1597,6 +1686,7 @@
       "ryhma": "lomakkeet",
       "sallitutVanhemmat": [
         "laatikko",
+        "osio",
         "pino",
         "ruudukko",
         "sivu",
@@ -1893,11 +1983,16 @@
             },
             "tyyppi": "olio"
           },
+          "pakollinen": true,
           "tyyppi": "vektori"
         },
         "sarakkeet": {
           "alkio": {
             "avaimet": {
+              "leveys": {
+                "oletus": null,
+                "tyyppi": "numero"
+              },
               "muokattava?": {
                 "oletus": null,
                 "tyyppi": "totuusarvo"
@@ -1950,6 +2045,7 @@
       "ryhma": "gridit",
       "sallitutVanhemmat": [
         "laatikko",
+        "osio",
         "pino",
         "ruudukko",
         "sivu",
@@ -1958,14 +2054,7 @@
       "sanastot": {},
       "simulaattoriAsetukset": {
         "rivit": {
-          "kuvaus": "Rivit datana; simulaattori rakentaa atomin.",
-          "oletus": null,
-          "pakollinen?": true,
-          "tyyppi": "vektori"
-        },
-        "sarakkeet": {
-          "kuvaus": "Sarakkeiden määrittelyt.",
-          "oletus": null,
+          "kuvaus": "Simulaattori rakentaa riveistä atomin.",
           "pakollinen?": true,
           "tyyppi": "vektori"
         }
@@ -2021,6 +2110,11 @@
         "sarakkeet": {
           "alkio": {
             "avaimet": {
+              "leveys": {
+                "kuvaus": "Sarakkeen suhteellinen leveys.",
+                "pakollinen?": false,
+                "tyyppi": "numero"
+              },
               "muokattava?": {
                 "kuvaus": "Jos true, sarakkeen arvon voi muokata.",
                 "oletus": null,
@@ -2132,10 +2226,6 @@
           "oletus": false,
           "tyyppi": "totuusarvo"
         },
-        "luokka": {
-          "oletus": null,
-          "tyyppi": "merkkijono"
-        },
         "tallennus-kaynnissa?": {
           "oletus": false,
           "tyyppi": "totuusarvo"
@@ -2154,7 +2244,7 @@
             "toissijainen",
             "varoitus"
           ],
-          "oletus": "ensisijainen",
+          "oletus": null,
           "sanasto": "nappivariantti",
           "tyyppi": "sanasto"
         }
@@ -2169,6 +2259,7 @@
       "rooli": "toiminto",
       "ryhma": "toiminnot",
       "sallitutVanhemmat": [
+        "osio",
         "pino",
         "ruudukko",
         "suodatinrivi",
@@ -2206,6 +2297,11 @@
         "normaali"
       ],
       "tuotantoAsetukset": {
+        "aria-pressed": {
+          "kuvaus": "Valintapainikkeen tila. Jätä pois tavalliselta napilta.",
+          "pakollinen?": false,
+          "tyyppi": "boolean"
+        },
         "data-cy": {
           "kuvaus": "E2E-testien tunniste.",
           "oletus": null,
@@ -2419,10 +2515,44 @@
       ]
     },
     {
-      "asetukset": {},
+      "asetukset": {
+        "data-cy": {
+          "kuvio": "^[a-z][a-z0-9-]{0,63}$",
+          "oletus": null,
+          "pakollinen": true,
+          "tyyppi": "merkkijono"
+        },
+        "otsikko": {
+          "oletus": null,
+          "pakollinen": true,
+          "tyyppi": "merkkijono"
+        },
+        "otsikkotaso": {
+          "arvot": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "oletus": 2,
+          "tyyppi": "numero"
+        },
+        "vali": {
+          "arvot": [
+            "minimi",
+            "pieni",
+            "keski",
+            "suuri"
+          ],
+          "oletus": "keski",
+          "sanasto": "vali",
+          "tyyppi": "sanasto"
+        }
+      },
       "bootstrapTila": "ei-riippuvuutta",
-      "designRajaus": "design-sopimus-puuttuu",
-      "designTuki": false,
+      "designTuki": true,
       "id": "osio",
       "korvaa": [
         "Sivukohtainen otsikollinen wrapper-rakenne"
@@ -2432,7 +2562,15 @@
       "nimi": "Osio",
       "rooli": "rakenne",
       "ryhma": "layout",
-      "sallitutVanhemmat": [],
+      "sallitutVanhemmat": [
+        "laatikko",
+        "osio",
+        "pino",
+        "ruudukko",
+        "sailio",
+        "sivu",
+        "vaaka"
+      ],
       "sanastot": {
         "vali": "vali"
       },
@@ -2714,6 +2852,7 @@
       "ryhma": "gridit",
       "sallitutVanhemmat": [
         "laatikko",
+        "osio",
         "pino",
         "ruudukko",
         "sivu",
@@ -2750,12 +2889,18 @@
           "tyyppi": "merkkijono"
         },
         "rivit": {
+          "alkio": {
+            "tyyppi": "map"
+          },
           "kuvaus": "Datarivit sekä nimetyt erikoisrivit. Ryhmäotsikko annetaan muodossa {:rivityyppi :otsikko :teksti \"Otsikko\"}. Yhteenvetorivi on {:rivityyppi :yhteenveto ...} ja käyttää sarakkeiden nimiä. Tyhjä ja vetolaatikko ovat komponentin tuottamia vakiorivityyppejä.",
           "oletus": null,
           "pakollinen?": true,
           "tyyppi": "vektori"
         },
         "sarakkeet": {
+          "alkio": {
+            "tyyppi": "map"
+          },
           "kuvaus": "Sarakkeiden määrittelyt.",
           "oletus": null,
           "pakollinen?": true,
@@ -2828,6 +2973,7 @@
       "sallitutVanhemmat": [
         "laatikko",
         "lomake",
+        "osio",
         "pino",
         "ruudukko",
         "sailio",
@@ -3296,9 +3442,29 @@
           "oletus": null,
           "tyyppi": "merkkijono"
         },
-        "luokka": {
-          "oletus": null,
-          "tyyppi": "merkkijono"
+        "jako": {
+          "arvot": [
+            "1-4",
+            "2-1",
+            "5-7",
+            "7-5",
+            "tasainen"
+          ],
+          "oletus": "tasainen",
+          "sanasto": "ruudukko-jako",
+          "tyyppi": "sanasto"
+        },
+        "palstoja": {
+          "arvot": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "oletus": 2,
+          "tyyppi": "numero"
         },
         "vali": {
           "arvot": [
@@ -3325,6 +3491,7 @@
       "ryhma": "layout",
       "sallitutVanhemmat": [
         "laatikko",
+        "osio",
         "pino",
         "sailio",
         "sivu",
@@ -3503,10 +3670,6 @@
           "oletus": "suuri",
           "sanasto": "sailio-leveys",
           "tyyppi": "sanasto"
-        },
-        "luokka": {
-          "oletus": null,
-          "tyyppi": "merkkijono"
         },
         "sisareuna": {
           "arvot": [
@@ -3734,10 +3897,6 @@
           "kuvio": "^[a-z][a-z0-9-]{0,63}$",
           "oletus": null,
           "tyyppi": "merkkijono"
-        },
-        "luokka": {
-          "oletus": null,
-          "tyyppi": "merkkijono"
         }
       },
       "bootstrapTila": "ei-riippuvuutta",
@@ -3750,6 +3909,7 @@
       "rooli": "asettelu",
       "ryhma": "lomakkeet",
       "sallitutVanhemmat": [
+        "osio",
         "pino",
         "ruudukko",
         "sivu",
@@ -3789,10 +3949,6 @@
     },
     {
       "asetukset": {
-        "classes": {
-          "oletus": null,
-          "tyyppi": "merkkijono"
-        },
         "valilehdet": {
           "alkio": {
             "avaimet": {
@@ -3826,14 +3982,7 @@
         "sivu"
       ],
       "sanastot": {},
-      "simulaattoriAsetukset": {
-        "valilehdet": {
-          "kuvaus": "Välilehdet datana: [{:otsikko ... :teksti ...}].",
-          "oletus": null,
-          "pakollinen?": true,
-          "tyyppi": "vektori"
-        }
-      },
+      "simulaattoriAsetukset": {},
       "simulaattoriSlotit": {},
       "slotit": [
         "otsikot",
@@ -4156,6 +4305,7 @@
       "sallitutVanhemmat": [
         "laatikko",
         "lomake",
+        "osio",
         "pino",
         "ruudukko",
         "sailio",
@@ -4354,10 +4504,6 @@
           "oletus": null,
           "tyyppi": "merkkijono"
         },
-        "luokka": {
-          "oletus": null,
-          "tyyppi": "merkkijono"
-        },
         "otsikkoleveys": {
           "arvot": [
             "pieni",
@@ -4393,7 +4539,7 @@
                   "keski",
                   "suuri"
                 ],
-                "oletus": "keski",
+                "oletus": null,
                 "sanasto": "vali",
                 "tyyppi": "sanasto"
               }
@@ -4426,6 +4572,7 @@
       "ryhma": "sisalto",
       "sallitutVanhemmat": [
         "laatikko",
+        "osio",
         "pino",
         "ruudukko",
         "sailio",
@@ -4601,10 +4748,28 @@
       ]
     },
     {
-      "asetukset": {},
+      "asetukset": {
+        "data-cy": {
+          "kuvio": "^[a-z][a-z0-9-]{0,63}$",
+          "oletus": null,
+          "tyyppi": "merkkijono"
+        },
+        "tila": {
+          "arvot": [
+            "lataus",
+            "onnistui",
+            "virhe"
+          ],
+          "pakollinen": true,
+          "tyyppi": "avain"
+        },
+        "viesti": {
+          "oletus": null,
+          "tyyppi": "merkkijono"
+        }
+      },
       "bootstrapTila": "ei-riippuvuutta",
-      "designRajaus": "design-sopimus-puuttuu",
-      "designTuki": false,
+      "designTuki": true,
       "id": "tilaviesti",
       "korvaa": [],
       "legacyPaatos": "aktiivinen",
@@ -4612,7 +4777,14 @@
       "nimi": "Tilaviesti",
       "rooli": "palaute",
       "ryhma": "palautteet",
-      "sallitutVanhemmat": [],
+      "sallitutVanhemmat": [
+        "lomake",
+        "osio",
+        "pino",
+        "ruudukko",
+        "sivu",
+        "vaaka"
+      ],
       "sanastot": {},
       "simulaattoriAsetukset": {},
       "simulaattoriSlotit": {},
@@ -4713,10 +4885,6 @@
           "kuvio": "^[a-z][a-z0-9-]{0,63}$",
           "oletus": null,
           "tyyppi": "merkkijono"
-        },
-        "luokka": {
-          "oletus": null,
-          "tyyppi": "merkkijono"
         }
       },
       "bootstrapTila": "ei-riippuvuutta",
@@ -4731,6 +4899,7 @@
       "sallitutVanhemmat": [
         "laatikko",
         "lomake",
+        "osio",
         "pino",
         "ruudukko",
         "sivu",
@@ -4785,6 +4954,9 @@
       "ryhma": "palautteet",
       "sallitutVanhemmat": [],
       "sanastot": {},
+      "simulaattoriAsettaa": [
+        "komponentti"
+      ],
       "simulaattoriAsetukset": {},
       "simulaattoriSlotit": {},
       "slotit": [
@@ -4903,6 +5075,7 @@
       "ryhma": "layout",
       "sallitutVanhemmat": [
         "laatikko",
+        "osio",
         "pino",
         "ruudukko",
         "sailio",
@@ -5615,7 +5788,7 @@
       "tuntemattomatTokenit": []
     }
   },
-  "sisaltotunniste": "sha256:fdab624c020a38646b116129e3764e30fcc4bb46b5c2c674a5d73dabb77b3b7a",
+  "sisaltotunniste": "sha256:dc3eff5139a1a73e6d7d0fd9c69c1c15e334d1379993c746d4863531ac1dd5f5",
   "tokenit": {
     "harmaa-240": {
       "arvo": "#F0F0F0",

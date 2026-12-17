@@ -24,7 +24,7 @@
         vastaus (cli/suorita [(.getPath polku)] (constantly nil))]
     (is (= 1 (:koodi vastaus)))
     (is (= (mapv (juxt :koodi :polku) (:virheet vastaus))
-           (mapv (juxt :koodi :polku) (:virheet (ds/tarkista teksti)))))
+          (mapv (juxt :koodi :polku) (:virheet (ds/tarkista teksti)))))
     (is (re-find #"vapaa-mitta /puu/0/asetukset/vali" (:tuloste vastaus)))
     (is (re-find #"Korjaus:" (:tuloste vastaus)))))
 
@@ -34,7 +34,7 @@
     (let [vastaus (cli/suorita ["-"] (constantly teksti))]
       (is (= 1 (:koodi vastaus)))
       (is (= (mapv (juxt :koodi :polku) (:virheet (ds/tarkista teksti)))
-             (mapv (juxt :koodi :polku) (:virheet vastaus)))))))
+            (mapv (juxt :koodi :polku) (:virheet vastaus)))))))
 
 (deftest kaytto-ja-tiedostovirheet-erotellaan
   (let [puuttuva (cli/suorita ["/ei/olevaa/design.json"] (constantly nil))
@@ -56,3 +56,9 @@
         vastaus (cli/suorita [(.getPath polku)] (constantly nil))]
     (is (= 1 (:koodi vastaus)))
     (is (= :liian-suuri (:koodi (first (:virheet vastaus)))))))
+
+(deftest vakiosyotetta-ei-lueta-loppuun-kokorajan-ylityttya
+  (let [virta (java.io.ByteArrayInputStream. (byte-array (+ (:tavut ds/rajat) 2)))
+        vastaus (cli/suorita ["-"] (constantly virta))]
+    (is (= :liian-suuri (get-in vastaus [:virheet 0 :koodi])))
+    (is (= 1 (.available virta)))))

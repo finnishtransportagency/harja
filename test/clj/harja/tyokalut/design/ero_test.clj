@@ -141,6 +141,28 @@
     (is (= "poikkeaa" (get-in raportti [:sisaltotunniste :tila])))
     (is (some #(and (= "tokenimuutos" (:koodi %)) (= "/puu/0" (:polku %))) (:havainnot raportti)))))
 
+(deftest rivin-tokenimuutos-kohdistuu-vain-arvoa-kayttavaan-riviin
+  (let [nykyinen (ds/katalogi)
+        vanha (assoc-in nykyinen ["tokenit" "mitta-8" "arvo"] "2")
+        dokumentti {"puu" [{"komponentti" "tietolista"
+                            "asetukset" {"rivit" [{"otsikko" "A" "arvo" "1" "sisennys" "suuri"}
+                                                  {"otsikko" "B" "arvo" "2" "sisennys" "pieni"}]}}]}]
+    (is (= ["/puu/0/asetukset/rivit/1/sisennys"]
+           (mapv #(get % "polku") (cli/dokumentin-vaikutukset vanha nykyinen dokumentti))))))
+
+(deftest generoitu-katalogi-kelpaa-vertailupohjaksi-ilman-rajoitteita
+  (let [sisalto (get (vienti/json-tuotokset) vienti/katalogi-polku)
+        tiedosto (valiaikainen-tiedosto sisalto)
+        dokumentti (json/generate-string (assoc (json/parse-string kelvollinen)
+                                           "sisaltotunniste" (get (json/parse-string sisalto) "sisaltotunniste")))]
+    (try
+      (let [vastaus (cli/suorita ["ero" "-" (.getPath tiedosto)] (constantly dokumentti))
+            raportti (json/parse-string (:tuloste vastaus) true)]
+        (is (zero? (:koodi vastaus)) (:tuloste vastaus))
+        (is (= [] (:erot raportti)))
+        (is (= [] (:vertailurajoitteet raportti))))
+      (finally (.delete tiedosto)))))
+
 (deftest vaaran-vertailupohjan-tunniste-ei-tuota-historiavaikutuksia
   (let [nykyinen (json/parse-string (get (vienti/json-tuotokset) vienti/katalogi-polku))
         vanha (assoc-in nykyinen ["tokenit" "mitta-16" "arvo"] "2")
@@ -223,7 +245,10 @@
         raportti (-> (cli/suorita ["ero" "-" (.getPath tiedosto)] (constantly kelvollinen)) :tuloste (json/parse-string true))
         erot (set (map (juxt :tyyppi :luokka :tunnukset) (:erot raportti)))]
     (is (contains? erot ["asetusarvo" "yhteensopiva" ["pino" "vali" "suuri"]]))
-    (is (contains? erot ["vanhempi" "rikkova" ["pino" "laatikko"]]))))
+    (is (contains? erot ["vanhempi" "yhteensopiva" ["pino" "laatikko"]]))
+    (is (some #(and (= "rikkova" (get % "luokka"))
+                    (= ["pino" "laatikko"] (get % "tunnukset")))
+              (cli/vertaile nykyinen vanha)))))
 
 (deftest poistetut-tunnukset-eivat-arvaa-korvaajia
   (let [nykyinen (json/parse-string (get (vienti/json-tuotokset) vienti/katalogi-polku))
@@ -250,8 +275,6 @@
     (is (= "vertailupohja-puuttuu" (get-in raportti [:vertailurajoitteet 0 :koodi])))
     (is (= "/puu/0/asetukset/vali" (get-in raportti [:havainnot 0 :polku])))))
 
-;; Task 05: laajennetun metadatan erot (slotit, designTuki)
-
 (deftest slottimuutos-on-rakenteellinen-ero
   (let [vanha (update (ds/katalogi) "komponentit"
                 (fn [ks] (mapv #(if (= "pino" (get % "id")) (assoc % "slotit" ["a"]) %) ks)))
@@ -272,3 +295,9 @@
         erot (cli/vertaile vanha nykyinen)]
     (is (some #(and (= "designTuki" (get-in % ["tunnukset" 1])) (= "rikkova" (get % "luokka"))) erot)
       "designTuki poistuu → rikkova")))
+
+(deftest uuden-design-tuen-pakolliset-asetukset-eivat-riko-vanhoja-dokumentteja
+  (let [vanha {"komponentit" [{"id" "esimerkki" "designTuki" false "asetukset" {}}]}
+        uusi {"komponentit" [{"id" "esimerkki" "designTuki" true
+                              "asetukset" {"teksti" {"tyyppi" "merkkijono" "pakollinen" true}}}]}]
+    (is (= ["yhteensopiva"] (mapv #(get % "luokka") (cli/vertaile vanha uusi))))))

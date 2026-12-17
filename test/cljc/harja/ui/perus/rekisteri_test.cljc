@@ -20,7 +20,8 @@
       (is (seq (rekisteri/virheet rekisteri/ryhmat [(dissoc ok :kuvaus)]))))))
 
 (deftest virheet-tunnistaa-rakenteelliset-puutteet
-  (let [ok (first rekisteri/komponentit)
+  ;; Testaa tyhjä :asetukset ilman katalogin JSON-sääntöjä
+  (let [ok (dissoc (first rekisteri/komponentit) :design-sopimus)
         virheet (fn [komponentti]
                   (rekisteri/virheet rekisteri/ryhmat (cons komponentti (rest rekisteri/komponentit))))]
     (testing "puuttuva rooli"

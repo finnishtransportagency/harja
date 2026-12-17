@@ -37,9 +37,6 @@
 (def ^:private nil-sallivat-tyypit
   #{:merkkijono :funktio :hiccup :map :vektori :atomi :muu})
 
-(def ^:private kuvaukset-id-mukaan
-  (into {} (map (juxt :id identity)) rekisteri/komponentit))
-
 (defn- polku-teksti
   "Asetuksen polku luettavassa muodossa, esim. `:rivit[0].sisennys`."
   [polku]
@@ -47,7 +44,12 @@
             (cond
               (number? osa) (str teksti "[" osa "]")
               (str/blank? teksti) (str osa)
-              :else (str teksti "." (name osa))))
+              ;; Mapin avain voi olla myös vektori
+              :else (str
+                      teksti "."
+                      (if (keyword? osa)
+                        (name osa)
+                        (str osa)))))
     ""
     polku))
 
@@ -66,12 +68,13 @@
 
 (defn- arvon-virheet [nimi polku {:keys [tyyppi ei-tyhja? avaimet alkio] :as kuvaus} arvo konteksti]
   (let [teksti (polku-teksti polku)
-        tarkista (when-not (contains? (:ohita-tyypit konteksti) tyyppi)
-                   (get tyyppitarkistukset tyyppi))
+        tarkista (get (:tyyppitarkistukset konteksti) tyyppi (get tyyppitarkistukset tyyppi))
         sallitut (sallitut-arvot kuvaus)
         ohita-arvo? (:ohita-arvo? konteksti)]
     (cond
-      (and (nil? arvo) (contains? nil-sallivat-tyypit tyyppi)) []
+      ;; Tarkista myös nil, jos se on vectorin sisällä
+      ;; Esimerkiksi [nil] ei kelpaa gridin riveiksi, koska jokaisen rivin pitää olla map
+      (and (nil? arvo) (not (number? (peek polku))) (contains? nil-sallivat-tyypit tyyppi)) []
       (and ohita-arvo? (ohita-arvo? arvo)) []
       (and tarkista (not (tarkista arvo)))
       [(virhe :vaara-tyyppi polku (str nimi ": asetus " teksti " on väärän tyyppinen; odotettiin " tyyppi))]
@@ -142,7 +145,7 @@
   `kuvaukset` on rekisterin `:asetukset`-muotoinen kartta ja `nimi` virheviestin etuliite. Valinnainen
   `konteksti` mukauttaa tarkistusta, kun asetukset eivät tule suoraan komponentin kutsujalta:
   - `:suojatut`: asetusavaimet, joita syöte ei saa asettaa. Niitä ei myöskään vaadita.
-  - `:ohita-tyypit`: asetustyypit, joiden arvon tyyppiä ei tarkisteta.
+  - `:tyyppitarkistukset`: syötemuodon omat rajaukset, esim. Hiccupin tilalla pelkkä teksti.
   - `:ohita-pakollinen?`: `(fn [avain kuvaus])`, joka palauttaa tosi, kun puuttuvaa ylimmän tason
     asetusta ei vaadita.
   - `:ohita-arvo?`: `(fn [arvo])`, joka palauttaa tosi, kun arvon tarkistus tehdään muualla."
@@ -161,7 +164,7 @@
 (defn virheet
   "Komponentin `id` kutsun asetusten virheet rekisterin `:asetukset`-kuvausta vasten."
   [id asetukset]
-  (if-let [kuvaus (get kuvaukset-id-mukaan id)]
+  (if-let [kuvaus (rekisteri/hae id)]
     (asetusvirheet (name id) (:asetukset kuvaus) asetukset)
     [(str "Tuntematon komponentti: " id)]))
 
@@ -169,5 +172,7 @@
   "Heittää (assert) virheen, jos komponentin `id` asetukset rikkovat rekisterin sopimusta.
   Virheviesti listaa kaikki virheet. Kutsutaan komponentin alussa kaikilla asetuksilla."
   [id asetukset]
-  (let [lista (virheet id asetukset)]
-    (assert (empty? lista) (str/join "; " lista))))
+  ;; Kun assertit ovat pois käytöstä, komponentti ei tee tätä tarkistusta
+  ;; Simulaattori tarkistaa syötteen silti ennen esikatselua
+  (assert (empty? (virheet id asetukset))
+    (str/join "; " (virheet id asetukset))))
