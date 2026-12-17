@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "array",
+  "maxItems": 100,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["materiaali", "maara"],
+    "properties": {
+      "materiaali": { "type": "string" },
+      "maara": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["yksikko", "maara"],
+        "properties": {
+          "yksikko": { "type": "string" },
+          "maara": { "type": "number" }
+        }
+      }
+    }
+  }
+}

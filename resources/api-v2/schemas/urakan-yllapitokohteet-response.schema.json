@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "yllapitokohteet": {
+      "type": "array",
+      "maxItems": 1000,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["yllapitokohde"],
+        "properties": {
+          "yllapitokohde": { "$ref": "./entities/yllapitokohde.schema.json" }
+        }
+      }
+    }
+  }
+}
