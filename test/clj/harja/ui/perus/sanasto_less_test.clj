@@ -27,7 +27,7 @@
     "nappi-naulattu"})
 
 (def ^:private ohje
-  "Tarkista ohjeistuksesta")
+  "src/cljc/harja/ui/perus/README.md")
 
 (defn viesti-puuttuva-luokka
   "Virheilmoitus, kun sanaston arvolle ei löydy LESS-luokkaa."
@@ -83,60 +83,10 @@
         (str "Sanaston " id " luokan ." luokka " kanavat ovat " toteutuneet
           ", mutta metadatassa " kanavat ". Korjaa sanaston :kanavat tai CSS-luokka.")))))
 
-(def ^:private css-valitsimet-js
-  (str
-    "function escapeAt(s, i) {\n"
-    "  let j = i + 1, hex = ''; while (j < s.length && hex.length < 6 && /[0-9a-f]/i.test(s[j])) hex += s[j++];\n"
-    "  if (hex) { if (j < s.length && /\\s/.test(s[j])) j++; const n = parseInt(hex, 16); return [n > 0 && n <= 0x10ffff ? String.fromCodePoint(n) : '\\ufffd', j]; }\n"
-    "  return [s[j] || '', j + 1];\n"
-    "}\n"
-    "function maskCss(s) {\n"
-    "  const clean = s.split(''), masked = s.split(''); let quote = '';\n"
-    "  for (let i = 0; i < s.length; i++) { const c = s[i];\n"
-    "    if (quote) { if (c === '\\\\') { i++; continue; } if (c === quote) quote = ''; else if (c === '{' || c === '}') masked[i] = ' '; continue; }\n"
-    "    if (c === '\"' || c === \"'\") { quote = c; continue; }\n"
-    "    if (c === '\\\\') { i++; continue; }\n"
-    "    if (c === '/' && s[i + 1] === '*') {\n"
-    "      let end = s.indexOf('*/', i + 2); if (end < 0) throw new Error('Sulkematon CSS-kommentti'); end += 2;\n"
-    "      while (i < end) { if (s[i] !== '\\n' && s[i] !== '\\r') clean[i] = masked[i] = ' '; i++; } i--;\n"
-    "    }\n"
-    "  } return [clean.join(''), masked.join('')];\n"
-    "}\n"
-    "function selectors(s) {\n"
-    "  const result = []; let start = 0, bracket = 0, paren = 0, quote = '';\n"
-    "  for (let i = 0; i < s.length; i++) { const c = s[i];\n"
-    "    if (c === '\\\\') { i = escapeAt(s, i)[1] - 1; continue; }\n"
-    "    if (quote) { if (c === quote) quote = ''; continue; }\n"
-    "    if (c === '\"' || c === \"'\") { quote = c; continue; }\n"
-    "    if (c === '[') bracket++; else if (c === ']') bracket--;\n"
-    "    else if (!bracket && c === '(') paren++; else if (!bracket && c === ')') paren--;\n"
-    "    else if (!bracket && !paren && c === ',') { result.push([s.slice(start, i), start]); start = i + 1; }\n"
-    "  } result.push([s.slice(start), start]); return result;\n"
-    "}\n"
-    "function classes(s) {\n"
-    "  const result = []; let bracket = 0, quote = '';\n"
-    "  for (let i = 0; i < s.length; i++) { const c = s[i];\n"
-    "    if (c === '\\\\') { i = escapeAt(s, i)[1] - 1; continue; }\n"
-    "    if (quote) { if (c === quote) quote = ''; continue; }\n"
-    "    if (c === '\"' || c === \"'\") { quote = c; continue; }\n"
-    "    if (c === '[') { bracket++; continue; } if (c === ']') { bracket--; continue; }\n"
-    "    if (bracket || c !== '.') continue;\n"
-    "    let j = i + 1, name = ''; while (j < s.length) {\n"
-    "      if (s[j] === '\\\\') { const e = escapeAt(s, j); name += e[0]; j = e[1]; }\n"
-    "      else if (/[a-z0-9_-]/i.test(s[j]) || s.charCodeAt(j) >= 128) name += s[j++]; else break;\n"
-    "    } if (name) result.push([name, i]); i = j - 1;\n"
-    "  } return result;\n"
-    "}\n"))
+(def ^:private sanasto-less-js "test-resources/harja/ui/perus/sanasto_less.js")
 
 (defn- css-valitsimien-luokat [css]
-  (let [js (str css-valitsimet-js
-             "const [css, masked] = maskCss(require('fs').readFileSync(0, 'utf8'));\n"
-             "for (const token of masked.matchAll(/([^{}]*)\\{|\\}/g)) {\n"
-             "  if (token[0] === '}' || token[1].trim().startsWith('@')) continue;\n"
-             "  for (const [raw] of selectors(css.slice(token.index, token.index + token[1].length))) for (const [name] of classes(raw))\n"
-             "    console.log(name + '\\t' + raw.trim().replace(/\\s+/g, ' '));\n"
-             "}")
-        {:keys [exit out err]} (shell/sh "node" "-e" js :in css)]
+  (let [{:keys [exit out err]} (shell/sh "node" sanasto-less-js "luokat" :in css)]
     (when-not (zero? exit)
       (throw (ex-info "CSS-valitsimien lukeminen epäonnistui" {:virhe err})))
     (map #(str/split % #"\t" 2) (str/split-lines out))))
@@ -328,47 +278,8 @@
                                                                        (throw (ex-info "Sanaston LESS-lähde on epäselvä" {:sanasto sanasto :polut polut})))
                                                                      (if tunnettu (filter #{tunnettu} polut) polut)))))
                                                alkuperat)])) sanastoalkuperat)
-        js (str "const less = require('less'), fs = require('fs'), path = require('path'), "
-             "SourceMapConsumer = require('source-map').SourceMapConsumer;\n"
-             "const luokat = new Set(process.argv[2].split('\\n')), omat = new Set(process.argv[3].split('\\n'));\n"
-             "less.render(fs.readFileSync(0, 'utf8'), {filename: path.resolve(process.argv[1]), sourceMap: {outputSourceFiles: true}})"
-             ".then(async r => { const data = JSON.parse(r.map), map = new SourceMapConsumer(data), alkuperat = new Map();\n"
-             "for (const [i, source] of data.sources.entries()) {\n"
-             "  const file = path.relative(process.cwd(), source); if (!omat.has(file)) continue;\n"
-             "  const text = data.sourcesContent[i]; if (typeof text !== 'string') throw new Error('LESS-lähde puuttuu: ' + file);\n"
-             "  const tree = await less.parse(text, {filename: path.resolve(source), processImports: false});\n"
-             "  const coord = index => { const lines = text.slice(0, index).split('\\n'); return [lines.length, lines[lines.length - 1].length]; };\n"
-             "  function walk(node, owners) {\n"
-             "    if (node.type === 'Ruleset' && node.selectors) {\n"
-             "      const implicit = node.selectors.every(s => s.elements.length === 1 && s.elements[0].value === '&');\n"
-             "      if (!implicit) { owners = new Map(); for (const s of node.selectors) {\n"
-             "        if (s.elements.length === 1 && typeof s.elements[0].value === 'string' && /^\\.[a-zA-Z_][\\w-]*$/.test(s.elements[0].value))\n"
-             "          owners.set(s.elements[0].value.slice(1), coord(s._index));\n"
-             "      } }\n"
-             "    }\n"
-             "    if (node.type === 'Media') for (const [name, origin] of owners)\n"
-             "      alkuperat.set(JSON.stringify([file, name, ...coord(node._index)]), origin);\n"
-             "    if (node.rules) for (const child of node.rules) walk(child, owners);\n"
-             "  }\n  walk(tree, new Map());\n}\n"
-             css-valitsimet-js
-             "const [css, masked] = maskCss(r.css), stack = [];\n"
-             "for (const token of masked.matchAll(/([^{}]*)\\{|\\}/g)) {\n"
-             "  if (token[0] === '}') { stack.pop(); continue; }\n"
-             "  const head = token[1].trim();\n"
-             "  if (head.startsWith('@')) { stack.push(head.replace(/\\s+/g, ' ')); continue; }\n"
-             "  for (const [raw, start] of selectors(css.slice(token.index, token.index + token[1].length))) {\n"
-             "    const selector = raw.trim().replace(/\\s+/g, ' ');\n"
-             "    for (const [name, index] of classes(raw)) {\n"
-             "      if (!luokat.has(name)) continue;\n"
-             "      const offset = token.index + start + index;\n"
-             "      const lines = css.slice(0, offset).split('\\n');\n"
-             "      const pos = map.originalPositionFor({line: lines.length, column: lines[lines.length - 1].length});\n"
-             "      if (!pos.source) throw new Error('Luokan ' + name + ' lähde puuttuu');\n"
-             "      const file = path.relative(process.cwd(), pos.source);\n"
-             "      const origin = alkuperat.get(JSON.stringify([file, name, pos.line, pos.column])) || [pos.line, pos.column];\n"
-             "      console.log([file, name, selector, JSON.stringify(stack), ...origin, pos.line, pos.column, token.index, start].join('\\t'));\n"
-             "    }\n  }\n  stack.push('');\n} }).catch(e => { console.error(e); process.exitCode = 1; });")
-        {:keys [exit out err]} (shell/sh "node" "-e" js lahde (str/join "\n" (keys sanastoalkuperat))
+        {:keys [exit out err]} (shell/sh "node" sanasto-less-js "alkuperat" lahde
+                                 (str/join "\n" (keys sanastoalkuperat))
                                  (str/join "\n" (into #{} cat (vals omat-lahteet))) :in less)]
     (when-not (zero? exit)
       (throw (ex-info "LESS-lähdekartta epäonnistui" {:tiedosto lahde :virhe err})))
@@ -782,6 +693,9 @@
 
 (deftest tekstivari-kayttaa-tekstivarin-custom-propertya
   (let [sanasto-less (slurp (first (tiedosto-nimella "sanasto.less")))]
+    (is (str/includes? (slurp (first (tiedosto-nimella "tekstirooli.less")))
+          "color: var(--ui-teksti-vari);")
+      "Tekstiroolin pitää myös käyttää sanastossa asetettua väriä.")
     (doseq [[arvo vari] [["perus" "inherit"]
                          ["toissijainen" "@gray75"]
                          ["varoitus" "@lemon-dark"]
