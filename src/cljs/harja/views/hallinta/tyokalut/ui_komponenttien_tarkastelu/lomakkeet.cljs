@@ -1,11 +1,11 @@
 (ns harja.views.hallinta.tyokalut.ui-komponenttien-tarkastelu.lomakkeet
   (:require [reagent.core :as r]
-            [harja.ui.bootstrap :as bootstrap]
-            [harja.ui.kentat :as kentat]
-            [harja.ui.liitteet :as liitteet]
+
             [harja.ui.perus :as ui]
             [harja.ui.napit :as napit]
+            [harja.ui.kentat :as kentat]
             [harja.ui.yleiset :as yleiset]
+            [harja.ui.bootstrap :as bootstrap]
             [harja.views.hallinta.tyokalut.ui-komponenttien-tarkastelu.kehys :as kehys]
             [harja.views.hallinta.tyokalut.ui-komponenttien-tarkastelu.rekisterointi :refer [register!]]))
 
@@ -124,9 +124,9 @@
                             (reset! lataus? false)
                             (if (seq @nimi)
                               (do (reset! virhe nil)
-                                  (reset! tallennettu? true))
+                                (reset! tallennettu? true))
                               (do (reset! tallennettu? false)
-                                  (reset! virhe "Nimi puuttuu"))))
+                                (reset! virhe "Nimi puuttuu"))))
                           300)))
           tyhjenna! (fn []
                       (when-not @lataus?
@@ -179,11 +179,11 @@
            :luokka "nappi-toissijainen"}]]
         [ui/tilaviesti
          {:tila (cond @lataus? :lataus
-                      @virhe :virhe
-                      :else :onnistui)
+                  @virhe :virhe
+                  :else :onnistui)
           :viesti (cond @lataus? "Tallennetaan..."
-                        @virhe "Tallennus epäonnistui, tarkista lomake"
-                        @tallennettu? "Nimi tallennettu")
+                    @virhe "Tallennus epäonnistui, tarkista lomake"
+                    @tallennettu? "Nimi tallennettu")
           :data-cy (str ankkuri "-tila")}]]])))
 
 (defn- rivi [komponentti]
@@ -570,17 +570,17 @@
            arvo])]
        (into [ui/pino {:data-cy (str ankkuri "-leveydet")}]
          (map (fn [leveys]
-               (let [id (str ankkuri "-" (name leveys))]
-                 ^{:key leveys}
-                 [ui/kenttaryhma {:otsikko (str "Leveys " (name leveys))
-                                  :id id
-                                  :leveys leveys}
-                  (fn [kentta-attribuutit]
-                    [:input (merge {:type "text"
-                                    :value @arvo
-                                    :on-change #(reset! arvo (.. % -target -value))}
-                              kentta-attribuutit)])])))
-           [:pieni :keski :suuri :taysi])
+                (let [id (str ankkuri "-" (name leveys))]
+                  ^{:key leveys}
+                  [ui/kenttaryhma {:otsikko (str "Leveys " (name leveys))
+                                   :id id
+                                   :leveys leveys}
+                   (fn [kentta-attribuutit]
+                     [:input (merge {:type "text"
+                                     :value @arvo
+                                     :on-change #(reset! arvo (.. % -target -value))}
+                               kentta-attribuutit)])])))
+         [:pieni :keski :suuri :taysi])
        [:p {:data-cy (str ankkuri "-arvo")}
         (str "Arvo: \"" @arvo "\"")]])))
 
@@ -636,7 +636,7 @@
        [:rivit :otsikkoleveys :arvojen-tasaus :tiivis? :viivat? :data-cy :luokka]))])
 
 (register! :tietolista {:esikatselu tietolista
-                         :renderoi tietolista-simulaattorissa})
+                        :renderoi tietolista-simulaattorissa})
 
 (defn- tekstirooli [komponentti]
   (let [ankkuri (kehys/ankkuri komponentti)]
@@ -658,7 +658,7 @@
      (select-keys (:asetukset solmu) [:teksti :tyyli :vari :elementti :data-cy :luokka]))])
 
 (register! :tekstirooli {:esikatselu tekstirooli
-                        :renderoi tekstirooli-simulaattorissa})
+                         :renderoi tekstirooli-simulaattorissa})
 
 (defn- koodi [komponentti]
   (let [ankkuri (kehys/ankkuri komponentti)]
@@ -670,7 +670,7 @@
 (defn- koodi-simulaattorissa [solmu _tila _lapsi-fn]
   [ui/koodi
    (merge {:data-cy "ui-simulaattori-koodi"}
-          (select-keys (:asetukset solmu) [:teksti :data-cy :luokka]))])
+     (select-keys (:asetukset solmu) [:teksti :data-cy :luokka]))])
 
 (register! :koodi {:esikatselu koodi
                    :renderoi koodi-simulaattorissa})
@@ -688,7 +688,7 @@
 (defn- puu-simulaattorissa [solmu _tila _lapsi-fn]
   [ui/puu
    (merge {:data-cy "ui-simulaattori-puu-solmu"}
-          (select-keys (:asetukset solmu) [:solmut :data-cy :luokka]))])
+     (select-keys (:asetukset solmu) [:solmut :data-cy :luokka]))])
 
 (register! :puu {:esikatselu puu
                  :renderoi puu-simulaattorissa})
@@ -819,26 +819,28 @@
     [ui/kenttaryhma
      (merge {:data-cy "ui-simulaattori-kenttaryhma"
              :id data-cy}
-     (select-keys asetukset [:otsikko :ohje :virhe :pakollinen? :disabled? :leveys :data-cy]))
+       (select-keys asetukset [:otsikko :ohje :virhe :pakollinen? :disabled? :leveys :data-cy]))
      (fn [kentta-attribuutit]
        [lapsi-fn (assoc (first (:lapset solmu))
-                  :kentta-attribuutit kentta-attribuutit)])]))
+                   :kentta-attribuutit kentta-attribuutit)])]))
 
 (register! :kenttaryhma {:esikatselu kenttaryhma
                          :renderoi kenttaryhma-simulaattorissa})
 
-(def ^:private staattinen-liitetiedosto
-  {:id 1 :nimi "tarkastus.pdf" :tyyppi "application/pdf" :koko 12345 :virustarkastettu? true})
+;; Näytetään esimerkkitiedoston nimi ilman linkkiä,
+;; jotta esikatselusta ei voi avata oikeaa liitettä (tästä tulee myös virhettä)
+(defn- esimerkkiliite []
+  [ui/tekstirooli {:teksti "tarkastus.pdf (esimerkkitiedosto)"}])
 
 (defn- liitteet-esikatselu [komponentti]
   [kehys/kortti komponentti
-   [:p "Pelkkä liitetiedosto ilman urakkaa. Lisäys ja lista vaativat urakka-id:n ja oikeudet, joten niitä ei esikatselussa renderöidä."]
+   [:p "Esikatselu näyttää tällä hetkellä vain tiedostonimen. Liitteiden käsittely edellyttää urakkaa ja käyttöoikeuksia."]
    [:div {:data-cy (kehys/ankkuri komponentti "-juuri")}
-    [liitteet/liitetiedosto staattinen-liitetiedosto]]])
+    [esimerkkiliite]]])
 
 (defn- liitteet-simulaattorissa [_solmu _tila _lapsi-fn]
   [:div {:data-cy "ui-simulaattori-liitteet"}
-   [liitteet/liitetiedosto staattinen-liitetiedosto]])
+   [esimerkkiliite]])
 
 (defn- tietoja-simulaattorissa [solmu _tila _lapsi-fn]
   (let [asetukset (:asetukset solmu)]
@@ -896,8 +898,8 @@
                haku (r/atom "")]
     [ui/suodatin
      (merge {:data-cy "ui-simulaattori-suodatin"}
-            (select-keys (:asetukset solmu) [:otsikko :leveys :data-cy])
-            {:id tunniste})
+       (select-keys (:asetukset solmu) [:otsikko :leveys :data-cy])
+       {:id tunniste})
      (fn [kentta-attribuutit]
        (if-let [lapsi (first (:lapset solmu))]
          [lapsi-fn (assoc lapsi :kentta-attribuutit kentta-attribuutit)]
@@ -985,7 +987,7 @@
     [:div {:data-cy "ui-simulaattori-sahkopostikentta"}
      [kentat/tee-kentta
       (merge {:tyyppi :email}
-             (select-keys (:asetukset solmu) [:placeholder :disabled?]))
+        (select-keys (:asetukset solmu) [:placeholder :disabled?]))
       arvo]]))
 
 (defn- puhelinkentta-simulaattorissa-sisalto [solmu]
@@ -993,7 +995,7 @@
     [:div {:data-cy "ui-simulaattori-puhelinkentta"}
      [kentat/tee-kentta
       (merge {:tyyppi :puhelin :vayla-tyyli? true}
-             (select-keys (:asetukset solmu) [:placeholder :pituus :vayla-tyyli? :disabled?]))
+        (select-keys (:asetukset solmu) [:placeholder :pituus :vayla-tyyli? :disabled?]))
       arvo]]))
 
 (defn- valintaruutu-simulaattorissa-sisalto [solmu]
@@ -1003,7 +1005,7 @@
      [kentat/tee-kentta
       (merge {:tyyppi :checkbox
               :input-id input-id}
-             (select-keys (:asetukset solmu) [:teksti :disabled? :iso-clickalue?]))
+        (select-keys (:asetukset solmu) [:teksti :disabled? :iso-clickalue?]))
       valittu?]]))
 
 (defn- raksiboksi-simulaattorissa-sisalto [solmu]
@@ -1011,8 +1013,8 @@
     [:div {:data-cy "ui-simulaattori-raksiboksi"}
      [kentat/raksiboksi
       (merge (select-keys (:asetukset solmu) [:teksti :tiivis? :disabled?])
-             ;; Toiminto saa tapahtuman, ei uutta arvoa, joten arvo käännetään.
-             {:toiminto (fn [_tapahtuma] (swap! valittu? not))})
+        ;; Toiminto saa tapahtuman, ei uutta arvoa, joten arvo käännetään.
+        {:toiminto (fn [_tapahtuma] (swap! valittu? not))})
       valittu?]]))
 
 (defn- radiokentta-simulaattorissa-sisalto [solmu]
