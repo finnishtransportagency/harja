@@ -60,7 +60,7 @@
     (is (= "Kirjoita nimi"
            (get-in tulos [:puu 0 :lapset 0 :lapset 0 :asetukset :placeholder])))))
 
-(deftest muokkausgrid-hylkaa-paallekkaiset-rivitunnisteet
+(deftest muokkausgrid-varoittaa-paallekkaisista-rivitunnisteista
   (let [puu [{:komponentti :muokkausgrid
               :asetukset {:sarakkeet [{:nimi :selite :otsikko "Selite" :tyyppi :string}]
                           :rivit [{:id 1 :selite "Arvo 1"} {:id 1 :selite "Arvo 2"}]}}]
@@ -69,10 +69,10 @@
       (pr-str virheet))
     (is (empty? (simulaattori/koneelliset-virheet (assoc-in puu [0 :asetukset :rivit 1 :id] 2))))
     (let [tulos (ds/tarkista (pr-str {:formaattiversio "1.0.0" :puu puu}))]
-      (is (some #(and (= :simulaattori-saanto (:koodi %))
-                   (= "/puu/0/asetukset/rivit/1/id" (:polku %)))
-            (:virheet tulos))
-        (pr-str (:virheet tulos))))))
+      (is (empty? (:virheet tulos)) (pr-str (:virheet tulos)))
+      (is (some #(= "/puu/0/asetukset/rivit/1/id" (:polku %))
+            (:varoitukset tulos))
+        (pr-str (:varoitukset tulos))))))
 
 (deftest muokkausgrid-hylkaa-ristiriitaiset-sarakkeet
   (let [puu [{:komponentti :muokkausgrid
@@ -87,7 +87,7 @@
       (is (some #(= "/puu/0/asetukset/sarakkeet/1/nimi" (:polku %)) (:virheet tulos))
         (pr-str (:virheet tulos))))))
 
-(deftest muokkausgrid-hylkaa-tunnistesarakkeen-vaaran-tyypin
+(deftest muokkausgrid-varoittaa-tunnistesarakkeen-vaarasta-tyypista
   (let [puu [{:komponentti :muokkausgrid
               :asetukset {:sarakkeet [{:nimi :id :otsikko "Teksti" :tyyppi :string}]
                           :rivit [{:id 1}]}}]
@@ -96,8 +96,9 @@
       (pr-str virheet))
     (is (empty? (simulaattori/koneelliset-virheet (assoc-in puu [0 :asetukset :sarakkeet 0 :tyyppi] :numero))))
     (let [tulos (ds/tarkista (pr-str {:formaattiversio "1.0.0" :puu puu}))]
-      (is (some #(= "/puu/0/asetukset/sarakkeet/0/tyyppi" (:polku %)) (:virheet tulos))
-        (pr-str (:virheet tulos))))))
+      (is (empty? (:virheet tulos)) (pr-str (:virheet tulos)))
+      (is (some #(= "/puu/0/asetukset/sarakkeet/0/tyyppi" (:polku %)) (:varoitukset tulos))
+        (pr-str (:varoitukset tulos))))))
 
 (deftest kenttaryhma-hylkaa-puuttuvan-lapsikentan
   (let [puu [{:komponentti :lomake :asetukset {:data-cy "lomake"}

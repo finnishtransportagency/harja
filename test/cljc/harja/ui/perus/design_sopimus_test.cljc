@@ -35,6 +35,30 @@
   (is (seq (koodit (dokumentti "[{:komponentti :pino :lapset [{:komponentti :nappi :asetukset {:teksti \"Tallenna\" :ikoni :tuntematon}}]}]"))))
   (is (seq (koodit (dokumentti "[{:komponentti :pino :lapset [{:komponentti :nappi :asetukset {:teksti \"Tallenna\" :ikoni [:span \"ikoni\"]}}]}]")))))
 
+(deftest syotekentat-design-dokumentissa
+  (doseq [[komponentti asetukset tekstiasetus callback]
+          [[:paivamakentta {:placeholder "Päivämäärä" :disabled? true} :placeholder :on-change]
+           [:tekstialue {:placeholder "Kuvaus" :disabled? true} :placeholder :on-change]
+           [:valintaruutu {:teksti "Valinta" :disabled? true :iso-clickalue? true :data-cy "valinta"} :teksti :valitse!]
+           [:checkbox {:teksti "Valinta" :tila-avain :valittu :disabled? true :iso-clickalue? true :data-cy "checkbox"} :teksti :vaihda-fn]]]
+    (testing (name komponentti)
+      (let [puu [{:komponentti :pino :lapset [{:komponentti komponentti :asetukset asetukset}]}]
+            tarkista-asetukset (fn [uudet]
+                                 (koodit (pr-str {:formaattiversio "1.0.0"
+                                                  :puu (assoc-in puu [0 :lapset 0 :asetukset] uudet)})))
+            polku "/puu/0/lapset/0/asetukset/"]
+        (is (empty? (tarkista-asetukset asetukset)))
+        (when (= :checkbox komponentti)
+          (is (= [[:vaara-tyyppi (str polku "tila-avain")]]
+                 (tarkista-asetukset (assoc asetukset :tila-avain "valittu"))))
+          (is (= [[:puuttuu (str polku "teksti")]]
+                 (tarkista-asetukset (dissoc asetukset :teksti)))))
+        (is (= [[:vaara-tyyppi (str polku (name tekstiasetus))]]
+               (tarkista-asetukset (assoc asetukset tekstiasetus [:span "teksti"]))))
+        (doseq [avain [:tuntematon :arvo callback]]
+          (is (= [[:tuntematon-asetus (str polku (name avain))]]
+                 (tarkista-asetukset (assoc asetukset avain "ei-sallittu")))))))))
+
 (deftest viestit-ja-linkki-design-dokumentissa
   (doseq [[komponentti asetukset]
           [[:info-laatikko {:tyyppi :neutraali :ensisijainen-viesti "Tieto"
@@ -274,7 +298,7 @@
     (is (= :keski (get-in (kohde :pino) [:asetukset :vali :oletus])))
     (is (= :ei (get-in (kohde :laatikko) [:asetukset :savy :oletus])))
     (is (contains? (get-in (kohde :laatikko) [:asetukset :data-cy]) :oletus))
-    (is (= (sort [:info-laatikko :kenttaryhma :kortti :laatikko :linkki :livi-pudotusvalikko :numerokentta :lomake :muokkausgrid :nappi :osio :pino :ruudukko :sailio :suodatinrivi :tekstikentta :tietolista :tekstirooli :tilaviesti :toimintoryhma :vaaka :perusgrid :tabs :vihje])
+    (is (= (sort [:checkbox :info-laatikko :kenttaryhma :kortti :laatikko :linkki :livi-pudotusvalikko :numerokentta :lomake :muokkausgrid :nappi :osio :paivamakentta :pino :ruudukko :sailio :suodatinrivi :tekstialue :tekstikentta :tietolista :tekstirooli :tilaviesti :toimintoryhma :vaaka :valintaruutu :perusgrid :tabs :vihje])
            (sort (keep #(when (get % :designTuki) (get % :id)) (get k :komponentit)))))
     (is (= [:ei :neutraali] (get-in (kohde :laatikko) [:asetukset :savy :arvot])))
     (is (= [:minimi :pieni :keskipieni :keski :suuri :erittain-suuri :valtava] (get-in k [:sanastot :vali :arvot])))
@@ -315,7 +339,7 @@
     (is (= (count rekisteri/komponentit) (count (get k :komponentit))))
     (is (= rekisterin-idt katalogin-idt))
     (testing "vain design-tuki komponentit saavat design-asetukset"
-      (is (= #{:info-laatikko :kenttaryhma :kortti :laatikko :linkki :livi-pudotusvalikko :numerokentta :lomake :muokkausgrid :nappi :osio :pino :ruudukko :sailio :suodatinrivi :tekstikentta :tietolista :tekstirooli :tilaviesti :toimintoryhma :vaaka :perusgrid :tabs :vihje}
+      (is (= #{:checkbox :info-laatikko :kenttaryhma :kortti :laatikko :linkki :livi-pudotusvalikko :numerokentta :lomake :muokkausgrid :nappi :osio :paivamakentta :pino :ruudukko :sailio :suodatinrivi :tekstialue :tekstikentta :tietolista :tekstirooli :tilaviesti :toimintoryhma :vaaka :valintaruutu :perusgrid :tabs :vihje}
              (set (keep #(when (get % :designTuki) (get % :id)) (get k :komponentit))))))))
 
 (deftest katalogi-kuvaa-rajaukset-ja-tuotantoasetukset-ilman-ei-viety-luokkaa

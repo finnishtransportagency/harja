@@ -3,6 +3,47 @@
   :komponentit [
     {
       :asetukset {
+        :data-cy {
+          :kuvio "^[a-z][a-z0-9-]{0,63}$"
+          :oletus nil
+          :tyyppi :merkkijono
+        }
+        :disabled? {
+          :oletus nil
+          :tyyppi :totuusarvo
+        }
+        :iso-clickalue? {
+          :oletus nil
+          :tyyppi :totuusarvo
+        }
+        :teksti {
+          :oletus nil
+          :pakollinen true
+          :tyyppi :merkkijono
+        }
+        :tila-avain {
+          :tyyppi :avain
+        }
+      }
+      :bootstrapTila :riippuvainen
+      :designTuki true
+      :id :checkbox
+      :legacyPaatos :aktiivinen
+      :luonne :shared-komponentti
+      :nimi "Checkbox"
+      :rooli :syote
+      :ryhma :lomakkeet
+      :sallitutVanhemmat [
+        :pino
+        :suodatinrivi
+      ]
+      :slotit [
+        :arvo
+      ]
+      :suositus :kaytossa
+    }
+    {
+      :asetukset {
         :ensisijainen-viesti {
           :oletus nil
           :pakollinen true
@@ -1010,6 +1051,34 @@
     }
     {
       :asetukset {
+        :disabled? {
+          :oletus nil
+          :tyyppi :totuusarvo
+        }
+        :placeholder {
+          :oletus nil
+          :tyyppi :merkkijono
+        }
+      }
+      :bootstrapTila :osittain-riippuvainen
+      :designTuki true
+      :id :paivamakentta
+      :legacyPaatos :aktiivinen
+      :luonne :shared-komponentti
+      :nimi "Päivämääräkenttä"
+      :rooli :syote
+      :ryhma :lomakkeet
+      :sallitutVanhemmat [
+        :kenttaryhma
+        :pino
+      ]
+      :slotit [
+        :arvo
+      ]
+      :suositus :kaytossa
+    }
+    {
+      :asetukset {
         :otsikko {
           :oletus nil
           :tyyppi :merkkijono
@@ -1473,6 +1542,34 @@
       }
       :bootstrapTila :osittain-riippuvainen
       :designTuki true
+      :id :tekstialue
+      :legacyPaatos :aktiivinen
+      :luonne :shared-komponentti
+      :nimi "Tekstialue"
+      :rooli :syote
+      :ryhma :lomakkeet
+      :sallitutVanhemmat [
+        :kenttaryhma
+        :pino
+      ]
+      :slotit [
+        :arvo
+      ]
+      :suositus :kaytossa
+    }
+    {
+      :asetukset {
+        :disabled? {
+          :oletus nil
+          :tyyppi :totuusarvo
+        }
+        :placeholder {
+          :oletus nil
+          :tyyppi :merkkijono
+        }
+      }
+      :bootstrapTila :osittain-riippuvainen
+      :designTuki true
       :id :tekstikentta
       :legacyPaatos :aktiivinen
       :luonne :shared-komponentti
@@ -1809,6 +1906,42 @@
         :lapset
       ]
       :suositus :uuteen-ui
+    }
+    {
+      :asetukset {
+        :data-cy {
+          :kuvio "^[a-z][a-z0-9-]{0,63}$"
+          :oletus nil
+          :tyyppi :merkkijono
+        }
+        :disabled? {
+          :oletus nil
+          :tyyppi :totuusarvo
+        }
+        :iso-clickalue? {
+          :oletus nil
+          :tyyppi :totuusarvo
+        }
+        :teksti {
+          :oletus nil
+          :tyyppi :merkkijono
+        }
+      }
+      :bootstrapTila :ei-riippuvuutta
+      :designTuki true
+      :id :valintaruutu
+      :legacyPaatos :aktiivinen
+      :luonne :shared-komponentti
+      :nimi "Valintaruutu"
+      :rooli :syote
+      :ryhma :lomakkeet
+      :sallitutVanhemmat [
+        :pino
+      ]
+      :slotit [
+        :arvo
+      ]
+      :suositus :kaytossa
     }
     {
       :asetukset {

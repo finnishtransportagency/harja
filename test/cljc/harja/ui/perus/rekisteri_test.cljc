@@ -372,6 +372,16 @@
 (defn- design-virheet [komponentit]
   (#'rekisteri/design-sopimuksen-virheet komponentit))
 
+(deftest vapaa-avainsana-sallitaan-vain-simulaattorin-tila-avaimelle
+  (let [perus {:id :a :asetukset {:tila-avain {:tyyppi :keyword}
+                                  :tyyli {:tyyppi :keyword}}
+               :simulaattori-asetukset {:tila-avain {:tyyppi :keyword}}
+               :sallitut-vanhemmat #{:sivu}
+               :design-sopimus {:asetukset {:tila-avain {:simulaattori-asetus? true}}}}]
+    (is (empty? (design-virheet [perus])))
+    (is (seq (design-virheet [(assoc-in perus [:design-sopimus :asetukset :tila-avain] {})])))
+    (is (seq (design-virheet [(assoc-in perus [:design-sopimus :asetukset :tyyli] {})])))))
+
 (deftest design-vaihtoehdot-eivat-salli-funktioita
   (let [sallittu? #(rekisteri/design-sopimuksen-asetus-sallittu? {:tyyppi :muu} nil %)]
     (is (sallittu? {:vaihtoehdot [{:kuvaus {:tyyppi :merkkijono}}

@@ -39,6 +39,11 @@ settings in a design document. A missing token binding does not automatically fo
 The contract diff does not classify changes to production settings; they are checked from the registry
 diff and the registry's contract test.
 
+Syötekenttien arvot ja callbackit ovat renderöijän vastuulla, eivät design-dokumentin
+asetuksia. `:checkbox`-komponentin `:tila-avain` on simulaattorin yhteisen tilan
+avainsana, ei ulkoasusanaston arvo. Päivämääräkenttä ja tekstialue voivat käyttää
+`:placeholder`- ja `:disabled?`-asetuksia.
+
 Muokkausgridin rivin `id` on pakollinen numero. Toistuvasta tunnisteesta, samanlaisista
 päällekkäisistä sarakkeista ja tunnistesarakkeen tyyppiristiriidasta annetaan varoitus.
 Toistuvan tunnisteen vuoksi rivi voi jäädä pois muokkausgridin esikatselusta.

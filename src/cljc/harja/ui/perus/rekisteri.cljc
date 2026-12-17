@@ -186,7 +186,13 @@
                 :arvo {:tyyppi :boolean :pakollinen? true :oletus nil :kuvaus "Valintaruudun tila."}
                 :vaihda-fn {:tyyppi :funktio :pakollinen? true :oletus nil :kuvaus "Kutsutaan uudella arvolla (fn [valittu?])."}
                 :data-cy {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "E2E-testien tunniste."}}
-    :simulaattori-asetukset {:tila-avain {:tyyppi :keyword :pakollinen? false :oletus nil :kuvaus "Simulaattorin jaetun datatilan avain."}}}
+    :simulaattori-asetukset {:tila-avain {:tyyppi :keyword :pakollinen? false :oletus nil :kuvaus "Simulaattorin jaetun datatilan avain."}
+                             :disabled? {:tyyppi :boolean :pakollinen? false :oletus nil :kuvaus "Estää valinnan simulaattorissa."}
+                             :iso-clickalue? {:tyyppi :boolean :pakollinen? false :oletus nil :kuvaus "Laajentaa klikattavaa aluetta simulaattorissa."}}
+    :design-sopimus {:asetukset {:teksti {:tyyppi :merkkijono} :data-cy {}
+                                 :tila-avain {:simulaattori-asetus? true}
+                                 :disabled? {:simulaattori-asetus? true}
+                                 :iso-clickalue? {:simulaattori-asetus? true}}}}
    {:id :hoitokausi
     :nimi "Hoitokausi"
     :ryhma :alasvedot
@@ -368,7 +374,8 @@
                 :placeholder {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "Paikkamerkkiteksti."}
                 :elementin-id {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "Input-elementin id."}
                 :disabled? {:tyyppi :boolean :pakollinen? false :oletus nil :kuvaus "Jos true, kenttä on disabloitu."}
-                :lomake? {:tyyppi :boolean :pakollinen? false :oletus nil :kuvaus "Jos true, kenttä on lomakkeen osa."}}}
+                :lomake? {:tyyppi :boolean :pakollinen? false :oletus nil :kuvaus "Jos true, kenttä on lomakkeen osa."}}
+    :design-sopimus {:asetukset {:placeholder {} :disabled? {}}}}
    {:id :tekstialue
     :nimi "Tekstialue"
     :ryhma :lomakkeet
@@ -387,7 +394,8 @@
                 :placeholder {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "Paikkamerkkiteksti."}
                 :elementin-id {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "Tekstialueen id."}
                 :disabled? {:tyyppi :boolean :pakollinen? false :oletus nil :kuvaus "Jos true, tekstialue on disabloitu."}
-                :lomake? {:tyyppi :boolean :pakollinen? false :oletus nil :kuvaus "Jos true, tekstialue on lomakkeen osa."}}}
+                :lomake? {:tyyppi :boolean :pakollinen? false :oletus nil :kuvaus "Jos true, tekstialue on lomakkeen osa."}}
+    :design-sopimus {:asetukset {:placeholder {} :disabled? {}}}}
    {:id :sahkopostikentta
     :nimi "Sähköpostikenttä"
     :ryhma :lomakkeet
@@ -446,7 +454,9 @@
                 :teksti {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "Ruudun vieressä näkyvä teksti."}
                 :disabled? {:tyyppi :boolean :pakollinen? false :oletus nil :kuvaus "Jos true, ruutu on disabloitu."}
                 :iso-clickalue? {:tyyppi :boolean :pakollinen? false :oletus nil :kuvaus "Jos true, koko alue on klikattava."}
-                :valitse! {:tyyppi :funktio :pakollinen? false :oletus nil :kuvaus "Kutsutaan valinnan muuttuessa."}}}
+                :valitse! {:tyyppi :funktio :pakollinen? false :oletus nil :kuvaus "Kutsutaan valinnan muuttuessa."}}
+    :simulaattori-asetukset {:data-cy {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "Simulaattorin E2E-tunniste."}}
+    :design-sopimus {:asetukset {:teksti {} :disabled? {} :iso-clickalue? {} :data-cy {:simulaattori-asetus? true}}}}
    {:id :raksiboksi
     :nimi "Raksiboksi"
     :ryhma :lomakkeet
@@ -1644,8 +1654,10 @@
              (and (= :keyword tyyppi) (or (some? sanasto-id) (seq arvot) (seq (:arvot kentan-design))))
              (and (= :hiccup tyyppi)
                (or (some? sanasto-id) (= :merkkijono (:tyyppi kentan-design))))
-             (and (= :muu tyyppi) (seq (:vaihtoehdot kentan-design))
-               (every? #(design-vaihtoehto-sallittu? (:kuvaus %) %) (:vaihtoehdot kentan-design)))
+             (and (= :muu tyyppi)
+               (or (= :merkkijono (:tyyppi kentan-design))
+                 (and (seq (:vaihtoehdot kentan-design))
+                   (every? #(design-vaihtoehto-sallittu? (:kuvaus %) %) (:vaihtoehdot kentan-design)))))
              (and (contains? #{:vektori :map} tyyppi)
                (design-vaihtoehto-sallittu? {:tyyppi tyyppi :alkio (:alkio kuvaus) :avaimet (:avaimet kuvaus)} kentan-design)))))
 
@@ -1678,7 +1690,11 @@
                                            (get-in komponentti [:simulaattori-asetukset avain])))]
                         virhe [(when-not maaritys
                                  (str id ": design-sopimuksen asetus " avain " puuttuu asetuksista"))
-                               (when (and maaritys (not (design-sopimuksen-asetus-sallittu? maaritys sanasto-id kentan-design)))
+                               (when (and maaritys
+                                       (not (or (and (= :tila-avain avain)
+                                                  (:simulaattori-asetus? kentan-design)
+                                                  (= :keyword (:tyyppi maaritys)))
+                                              (design-sopimuksen-asetus-sallittu? maaritys sanasto-id kentan-design))))
                                  (str id ": design-sopimus ei tue asetusta " avain))
                                (when (and arvot sanasto-id
                                        (not (every? (get-in sanasto/sanastot [sanasto-id :arvot]) arvot)))
