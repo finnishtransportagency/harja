@@ -989,18 +989,19 @@
     ;; Design-sopimus: datarivit ja sarakkeet. Rivin avaimet, paitsi :id, ovat sarakkeiden :nimi-arvoja.
     ;; Sarakkeella ilman :tyyppi-avainta arvo on merkkijono tai numero. Vetolaatikko jää pois,
     ;; koska sen sisältö tarvitsee erillisen sopimuksen.
-    :design-sopimus {:asetukset {:otsikko {} :tyhja {}
+    :design-sopimus {:asetukset {:otsikko {} :tyhja {} :data-cy {}
                                  :sivuta {:vaihtoehdot [{:kuvaus {:tyyppi :numero} :kokonaisluku? true :minimi 1}]}
                                  :tunniste {:arvot #{:id}}
                                  :sarakkeet {:alkio {:kuvaus {:tyyppi :map :avaimet {:nimi {:tyyppi :keyword :pakollinen? true :oletus nil :kuvaus "Sarakkeen avain riveillä."}
                                                                                      :otsikko {:tyyppi :merkkijono :pakollinen? true :oletus nil :kuvaus "Sarakkeen otsikko."}
                                                                                      :leveys {:tyyppi :numero :pakollinen? false :oletus nil :kuvaus "Sarakkeen suhteellinen leveys."}
                                                                                      :solu {:tyyppi :keyword :pakollinen? false :oletus nil :arvot #{:linkki :tila-indikaattori} :kuvaus "Simulaattorin rekisteröity solutyyppi."}
-                                                                                     :tyyppi {:tyyppi :keyword :pakollinen? false :oletus nil :arvot #{:string :numero :euro} :kuvaus "Sarakkeen arvotyyppi. Puuttuessa arvo on merkkijono tai numero."}}}
-                                                     :avaimet {:nimi {:kielletyt-arvot perusgridin-varatut-riviavaimet} :otsikko {} :leveys {} :solu {} :tyyppi {}}}}
+                                                                                     :tyyppi {:tyyppi :keyword :pakollinen? false :oletus nil :arvot #{:string :numero :euro} :kuvaus "Sarakkeen arvotyyppi. :euro käyttää euromuotoilua, kun kaikille sarakkeille on annettu :leveys; muutoin tuotantogridin tyyppimuotoilu voi puuttua. Omaa formaattia ei voi antaa design-dokumentissa. Puuttuessa arvo on merkkijono tai numero."}}}
+                                                     :avaimet {:nimi {:kielletyt-arvot perusgridin-varatut-riviavaimet} :otsikko {} :leveys {} :solu {} :tyyppi {:kuvaus-katalogiin? true}}}}
                                  :rivit {:alkio perusgridin-rivin-sopimus :yksilollinen-avain :id}}}
     :asetukset {:otsikko {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "Taulukon otsikko."}
                 :tyhja {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "Teksti, joka näytetään kun rivejä ei ole."}
+                :data-cy {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "Taulukon E2E-tunniste."}
                 :tunniste {:tyyppi :keyword :pakollinen? false :oletus nil :kuvaus "Taulukon tunniste."}
                 :vetolaatikko {:tyyppi :muu :pakollinen? false :oletus nil :kuvaus "Rivin alle avattava sisältö. :rivin-tiedot piirtää rivin tiedot. {:tyyppi :muokkausgrid :rivit-avain ... :sarakkeet [...]} piirtää rivin nimeämän muokattavan datan. Vaatii :vetolaatikon-tila-sarakkeen."}
                 :sivuta {:tyyppi :muu :pakollinen? false :oletus nil :kuvaus "Rivejä sivulla. Arvon pitää olla positiivinen kokonaisluku. Tuottaa ylä- ja tarvittaessa alareunan sivutuskontrollit."}

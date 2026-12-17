@@ -1,6 +1,7 @@
 (ns harja.tyokalut.design.katalogi-test
   (:require [clojure.edn :as edn]
             [clojure.java.shell :as sh]
+            [clojure.string :as str]
             [clojure.test :refer [deftest is]]
             [harja.tyokalut.design.generoi :as generoi]
             [harja.tyokalut.design.katalogi :as katalogi]))
@@ -26,6 +27,12 @@
     (is (= "" err))
     (is (= (slurp katalogi/katalogi-polku) out))
     (is (map? (edn/read-string out)))))
+
+(deftest generoitu-katalogi-kertoo-perusgridin-euroarvojen-muotoilun-ehdon
+  (let [katalogi (edn/read-string (get (generoi/tuotokset) katalogi/katalogi-polku))
+        perusgrid (some #(when (= :perusgrid (:id %)) %) (:komponentit katalogi))
+        kuvaus (get-in perusgrid [:asetukset :sarakkeet :alkio :avaimet :tyyppi :kuvaus])]
+    (is (and (string? kuvaus) (str/includes? kuvaus ":euro") (str/includes? kuvaus ":leveys")))))
 
 (deftest laskettu-tunniste-kuvaa-katalogin-sisaltoa
   (let [sisalto (get (katalogi/edn-tuotokset) katalogi/katalogi-polku)

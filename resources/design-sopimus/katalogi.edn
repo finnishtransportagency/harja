@@ -1145,6 +1145,11 @@
     }
     {
       :asetukset {
+        :data-cy {
+          :kuvio "^[a-z][a-z0-9-]{0,63}$"
+          :oletus nil
+          :tyyppi :merkkijono
+        }
         :otsikko {
           :oletus nil
           :tyyppi :merkkijono
@@ -1278,6 +1283,7 @@
                   :numero
                   :string
                 ]
+                :kuvaus "Sarakkeen arvotyyppi. :euro käyttää euromuotoilua, kun kaikille sarakkeille on annettu :leveys; muutoin tuotantogridin tyyppimuotoilu voi puuttua. Omaa formaattia ei voi antaa design-dokumentissa. Puuttuessa arvo on merkkijono tai numero."
                 :tyyppi :avain
               }
             }

@@ -93,7 +93,8 @@
                             (not= (get a kentta) (get b kentta))
                             (or (not= kentta :oletus)
                               (and (contains? a kentta) (contains? b kentta))))]
-                (ero (if (= kentta :oletus) "oletus" "asetusmaaritys") "rikkova"
+                (ero (if (= kentta :oletus) "oletus" "asetusmaaritys")
+                  (if (= kentta :kuvaus) "yhteensopiva" "rikkova")
                   (conj tunnukset kentta) (get a kentta) (get b kentta)))))
           (asetuskartta-erot [polku vanhat uudet]
             (mapcat (fn [asetus]

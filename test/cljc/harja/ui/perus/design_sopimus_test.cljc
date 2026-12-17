@@ -35,6 +35,25 @@
   (is (seq (koodit (dokumentti "[{:komponentti :pino :lapset [{:komponentti :nappi :asetukset {:teksti \"Tallenna\" :ikoni :tuntematon}}]}]"))))
   (is (seq (koodit (dokumentti "[{:komponentti :pino :lapset [{:komponentti :nappi :asetukset {:teksti \"Tallenna\" :ikoni [:span \"ikoni\"]}}]}]")))))
 
+(deftest perusgridin-euro-sarakkeen-kuvaus-viedaan-katalogiin
+  (let [katalogi (ds/katalogi)
+        komponentti (some #(when (= :perusgrid (:id %)) %) (:komponentit katalogi))
+        kuvaus (get-in komponentti [:asetukset :sarakkeet :alkio :avaimet :tyyppi :kuvaus])]
+    (is (string? kuvaus))
+    (is (and (string? kuvaus) (str/includes? kuvaus ":euro") (str/includes? kuvaus ":leveys")))))
+
+(deftest perusgridin-data-cy-design-dokumentissa
+  (let [puu [{:komponentti :perusgrid
+              :asetukset {:data-cy "kulut-grid"
+                          :sarakkeet [{:nimi :summa :otsikko "Summa" :tyyppi :euro}]
+                          :rivit [{:id 1 :summa 12.5}]}}]
+        tarkista-puu #(koodit (pr-str {:formaattiversio "1.0.0" :puu %}))]
+    (is (empty? (tarkista-puu puu)))
+    (is (some #(= :vaara-tyyppi (first %))
+          (tarkista-puu (assoc-in puu [0 :asetukset :data-cy] 123))))
+    (is (some #(= :tuntematon-asetus (first %))
+          (tarkista-puu (assoc-in puu [0 :asetukset :vali] :pieni))))))
+
 (deftest suodatin-hoitokausi-ja-ikoni-design-dokumentissa
   (let [puu [{:komponentti :pino
               :lapset [{:komponentti :suodatin

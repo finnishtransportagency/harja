@@ -103,6 +103,14 @@
           rajoitteet)
       (pr-str rajoitteet))))
 
+(deftest asetuskuvauksen-lisays-ei-ole-rikkova
+  (let [vanha (edn/read-string (get (vienti/edn-tuotokset) vienti/katalogi-polku))
+        nykyinen (assoc-in vanha [:komponentit pino-indeksi :asetukset :vali :kuvaus] "Käyttöohje")
+        erot (cli/vertaile vanha nykyinen)]
+    (is (some #(and (= "yhteensopiva" (get % "luokka"))
+                 (= [:pino :vali :kuvaus] (get % "tunnukset"))) erot))
+    (is (not-any? #(= "rikkova" (get % "luokka")) erot))))
+
 (deftest sisakkaisen-asetusarvon-poisto-nakyy-tarkalla-polulla
   (let [nykyinen (edn/read-string (get (vienti/edn-tuotokset) vienti/katalogi-polku))
         indeksi (first (keep-indexed #(when (= :tietolista (get %2 :id)) %1) (get nykyinen :komponentit)))

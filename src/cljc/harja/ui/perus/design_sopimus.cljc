@@ -192,6 +192,7 @@
               (= :data-cy avain) {:tyyppi :merkkijono :kuvio data-cy-kuvio :oletus oletus}
               :else {:tyyppi :merkkijono :oletus oletus})
       pakollinen? (assoc :pakollinen true)
+      (:kuvaus-katalogiin? design) (assoc :kuvaus (:kuvaus kuvaus))
       (:kielletyt-arvot design) (assoc :kielletytArvot (edn-kuvaus (:kielletyt-arvot design)))
       (:yksilollinen-avain design) (assoc :yksilollinenAvain (:yksilollinen-avain design))
       (:ei-tyhja? kuvaus) (assoc :eiTyhja true)

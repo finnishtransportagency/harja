@@ -44,6 +44,30 @@ asetuksia. `:checkbox`-komponentin `:tila-avain` on simulaattorin yhteisen tilan
 avainsana, ei ulkoasusanaston arvo. Päivämääräkenttä ja tekstialue voivat käyttää
 `:placeholder`- ja `:disabled?`-asetuksia.
 
+Perusgridin `:euro`-sarake esittää numeroarvon euromuodossa, kun jokaisella
+sarakkeella on numeerinen `:leveys`. Jos leveyksiä puuttuu, tuotantogridin
+nykyinen skeeman käsittely voi näyttää arvon ilman euromuotoilua; kyse on
+kirjatusta tuotantoriskistä. Design-dokumentissa sarakkeelle ei voi antaa omaa
+formaattia tai ehdollista värikorostusta:
+
+```edn
+{:formaattiversio "1.0.0"
+ :puu [{:komponentti :perusgrid
+        :asetukset {:data-cy "kulut-grid"
+                    :sarakkeet [{:nimi :summa :otsikko "Summa" :tyyppi :euro :leveys 1}]
+                    :rivit [{:id 1 :summa 12.5}]}}]}
+```
+
+Perusgrid ei tue `:vali`-asetusta; lasten välistyksen määrittää vanhempi,
+esimerkiksi `:pino`. Perusgrid ja livi-pudotusvalikko ovat edelleen riippuvaisia
+Bootstrapista.
+
+Käytä katalogin `:tokenit`-osassa olevia nimettyjä tokeneita ja komponenttien
+sanastoarvoja kovakoodattujen CSS-arvojen sijaan. Kattavuudesta puuttuvat vielä
+useimpien värien semanttiset sidonnat, fonttikokoja kuvaavat tokenit sekä erilliset
+padding-tokenit; nykyistä väliasteikkoa käytetään nimetyille sisennyksille. Nämä
+puutteet kuuluvat tokenikattavuuden jatkotyöhön, eivät vapaisiin CSS-arvoihin.
+
 Muokkausgridin rivin `id` on pakollinen numero. Toistuvasta tunnisteesta, samanlaisista
 päällekkäisistä sarakkeista ja tunnistesarakkeen tyyppiristiriidasta annetaan varoitus.
 Toistuvan tunnisteen vuoksi rivi voi jäädä pois muokkausgridin esikatselusta.

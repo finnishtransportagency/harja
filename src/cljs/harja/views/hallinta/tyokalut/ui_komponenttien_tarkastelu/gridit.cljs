@@ -109,6 +109,8 @@
                          :tyhja (or tyhja "Ei rivejä.")
                          :tunniste (or tunniste :id)
                          :sivuta sivuta}
+                  (:data-cy asetukset)
+                  (assoc :data-cy (:data-cy asetukset))
                   (:vetolaatikko asetukset)
                   (assoc :vetolaatikot (vetolaatikko-rivit asetukset naytettavat-rivit)))
       (mapv simulaattorin-sarake sarakkeet)
