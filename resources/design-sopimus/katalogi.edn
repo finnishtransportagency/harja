@@ -35,11 +35,76 @@
       :ryhma :lomakkeet
       :sallitutVanhemmat [
         :pino
+        :suodatin
         :suodatinrivi
       ]
       :slotit [
         :arvo
       ]
+      :suositus :kaytossa
+    }
+    {
+      :asetukset {}
+      :bootstrapTila :riippuvainen
+      :designTuki true
+      :id :hoitokausi
+      :legacyPaatos :aktiivinen
+      :luonne :shared-komponentti
+      :nimi "Hoitokausi"
+      :rooli :syote
+      :ryhma :alasvedot
+      :sallitutVanhemmat [
+        :pino
+        :suodatin
+        :suodatinrivi
+      ]
+      :slotit [
+        :arvo
+        :vaihtoehdot
+      ]
+      :suositus :kaytossa
+    }
+    {
+      :asetukset {
+        :ikoni {
+          :arvot [
+            :huomio
+            :lataa
+            :lisaa
+            :peruuta
+            :raportti
+            :vahvista
+          ]
+          :oletus nil
+          :sanasto :ikoni
+          :tyyppi :sanasto
+        }
+        :teksti {
+          :oletus nil
+          :pakollinen true
+          :tyyppi :merkkijono
+        }
+      }
+      :bootstrapTila :ei-riippuvuutta
+      :designTuki true
+      :id :ikoni-ja-teksti
+      :legacyPaatos :aktiivinen
+      :luonne :shared-komponentti
+      :nimi "Ikoni ja teksti"
+      :rooli :sisalto
+      :ryhma :sisalto
+      :sallitutVanhemmat [
+        :osio
+        :pino
+        :ruudukko
+        :sivu
+        :toimintoryhma
+        :vaaka
+      ]
+      :sanastot {
+        :ikoni :ikoni
+      }
+      :slotit []
       :suositus :kaytossa
     }
     {
@@ -973,6 +1038,7 @@
       :sallitutVanhemmat [
         :kenttaryhma
         :pino
+        :suodatin
       ]
       :slotit [
         :arvo
@@ -1461,6 +1527,53 @@
           :oletus nil
           :tyyppi :merkkijono
         }
+        :leveys {
+          :arvot [
+            :pieni
+            :keski
+            :suuri
+            :sisalto
+            :taysi
+          ]
+          :oletus :taysi
+          :sanasto :leveys
+          :tyyppi :sanasto
+        }
+        :otsikko {
+          :oletus nil
+          :tyyppi :merkkijono
+        }
+      }
+      :bootstrapTila :ei-riippuvuutta
+      :designTuki true
+      :id :suodatin
+      :legacyPaatos :aktiivinen
+      :luonne :shared-komponentti
+      :nimi "Suodatin"
+      :rooli :syote
+      :ryhma :lomakkeet
+      :sallitutVanhemmat [
+        :osio
+        :pino
+        :ruudukko
+        :suodatinrivi
+        :vaaka
+      ]
+      :sanastot {
+        :leveys :leveys
+      }
+      :slotit [
+        :kentta
+      ]
+      :suositus :kaytossa
+    }
+    {
+      :asetukset {
+        :data-cy {
+          :kuvio "^[a-z][a-z0-9-]{0,63}$"
+          :oletus nil
+          :tyyppi :merkkijono
+        }
         :luokka {
           :oletus nil
           :tyyppi :merkkijono
@@ -1579,6 +1692,7 @@
       :sallitutVanhemmat [
         :kenttaryhma
         :pino
+        :suodatin
         :suodatinrivi
       ]
       :slotit [
@@ -1937,6 +2051,7 @@
       :ryhma :lomakkeet
       :sallitutVanhemmat [
         :pino
+        :suodatin
       ]
       :slotit [
         :arvo

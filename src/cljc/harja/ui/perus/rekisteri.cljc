@@ -209,7 +209,8 @@
     :asetukset {:hoitokaudet {:tyyppi :vektori :pakollinen? true :oletus nil :kuvaus "Hoitokaudet muodossa [alkupvm loppupvm]."}
                 :valittu-hoitokausi-atom {:tyyppi :atomi :pakollinen? true :oletus nil :kuvaus "Valitun hoitokauden atomi. Käytetään, jos valitse-fn puuttuu."}
                 :valitse-fn {:tyyppi :funktio :pakollinen? false :oletus nil :kuvaus "Kutsutaan valitulla hoitokaudella. Jos puuttuu, valinta menee atomiin."}
-                :asetukset {:tyyppi :map :pakollinen? false :oletus {} :kuvaus "Optiot: :disabled ja :disabloi-tulevat-hoitokaudet?."}}}
+                :asetukset {:tyyppi :map :pakollinen? false :oletus {} :kuvaus "Optiot: :disabled ja :disabloi-tulevat-hoitokaudet?."}}
+    :design-sopimus {:asetukset {}}}
    {:id :ikoni-ja-teksti
     :nimi "Ikoni ja teksti"
     :ryhma :sisalto
@@ -217,7 +218,7 @@
     :rooli :sisalto
     :suositus :kaytossa
     :korvaa []
-    :slotit #{:ikoni :teksti}
+    :slotit #{}
     :tilat #{:normaali}
     :sallitut-vanhemmat #{:sivu :pino :toimintoryhma :vaaka :osio :ruudukko}
     :bootstrap-tila :ei-riippuvuutta
@@ -226,7 +227,8 @@
     :sanastot {:ikoni :ikoni}
     :asetukset {:ikoni {:tyyppi :hiccup :pakollinen? true :oletus nil :kuvaus "Ikonikomponentti."}
                 :teksti {:tyyppi :merkkijono :pakollinen? true :oletus nil :kuvaus "Teksti ikonin oikealla puolella."}}
-    :simulaattori-asetukset {:ikoni {:tyyppi :keyword :arvot simulaattori-ikonit :pakollinen? false :oletus nil :kuvaus "Nimetty simulaattori-ikoni."}}}
+    :simulaattori-asetukset {:ikoni {:tyyppi :keyword :arvot simulaattori-ikonit :pakollinen? false :oletus nil :kuvaus "Nimetty simulaattori-ikoni."}}
+    :design-sopimus {:asetukset {:teksti {} :ikoni {:simulaattori-asetus? true}}}}
    {:id :nappi
     :nimi "Nappi"
     :ryhma :toiminnot
@@ -310,7 +312,8 @@
                 :id {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "Suodattimen id."}
                 :leveys {:tyyppi :keyword :pakollinen? false :kuvaus "Suodattimen leveys: :pieni, :keski, :suuri, :sisalto (sisällön mitan mukaan) tai :taysi."}
                 :data-cy {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "E2E-testien tunniste."}}
-    :simulaattori-slotit {:kentta {:max 1}}}
+    :simulaattori-slotit {:kentta {:max 1}}
+    :design-sopimus {:asetukset {:otsikko {} :leveys {} :data-cy {}}}}
    {:id :tekstikentta
     :nimi "Tekstikenttä"
     :ryhma :lomakkeet

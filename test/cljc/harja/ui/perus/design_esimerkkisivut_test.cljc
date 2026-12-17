@@ -43,7 +43,17 @@
   {:pilotti-paallystysilmoitus
    (set (for [i (range 3)] [:tuntematon-asetus (str "/puu/0/lapset/0/lapset/3/lapset/1/asetukset/sarakkeet/" i "/leveys")]))
    :pilotti-kustannussuunnitelma #{[:tuntematon-asetus "/puu/0/lapset/0/lapset/1/lapset/1/asetukset/sarakkeet/0/leveys"]
-                                   [:tuntematon-asetus "/puu/0/lapset/0/lapset/1/lapset/1/asetukset/sarakkeet/1/leveys"]}})
+                                   [:tuntematon-asetus "/puu/0/lapset/0/lapset/1/lapset/1/asetukset/sarakkeet/1/leveys"]}
+   :pilotti-tarjoushinnat
+   (into #{[:tuntematon-asetus "/puu/0/lapset/0/lapset/2/lapset/0/lapset/0/asetukset/tila-avain"]
+           [:puuttuu "/puu/0/lapset/0/lapset/3/asetukset/sarakkeet/0/otsikko"]
+           [:tuntematon-arvo "/puu/0/lapset/0/lapset/3/asetukset/sarakkeet/0/tyyppi"]
+           [:tuntematon-asetus "/puu/0/lapset/0/lapset/3/asetukset/suodattimet"]
+           [:tuntematon-arvo "/puu/0/lapset/0/lapset/3/asetukset/tunniste"]
+           [:tuntematon-asetus "/puu/0/lapset/0/lapset/3/asetukset/vetolaatikko"]}
+     (for [i (concat (range 14) (range 15 19))
+           kentta ["puutteellisia?" "tarjoushinnat" "urakka"]]
+       [:tuntematon-arvo (str "/puu/0/lapset/0/lapset/3/asetukset/rivit/" i "/" kentta)]))})
 
 (deftest esimerkkisivut-design-dokumentteina
   (let [tuetut (set (map :id (filter :design-sopimus rekisteri/komponentit)))]

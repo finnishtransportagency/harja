@@ -35,6 +35,26 @@
   (is (seq (koodit (dokumentti "[{:komponentti :pino :lapset [{:komponentti :nappi :asetukset {:teksti \"Tallenna\" :ikoni :tuntematon}}]}]"))))
   (is (seq (koodit (dokumentti "[{:komponentti :pino :lapset [{:komponentti :nappi :asetukset {:teksti \"Tallenna\" :ikoni [:span \"ikoni\"]}}]}]")))))
 
+(deftest suodatin-hoitokausi-ja-ikoni-design-dokumentissa
+  (let [puu [{:komponentti :pino
+              :lapset [{:komponentti :suodatin
+                        :asetukset {:otsikko "Hoitokausi" :leveys :pieni :data-cy "hoitokauden-suodatin"}
+                        :lapset [{:komponentti :hoitokausi}]}
+                       {:komponentti :ikoni-ja-teksti
+                        :asetukset {:teksti "Huomio" :ikoni :huomio}}]}]
+        tarkista-puu #(koodit (pr-str {:formaattiversio "1.0.0" :puu %}))]
+    (is (empty? (tarkista-puu puu)))
+    (doseq [[polku arvo koodi]
+            [[[0 :lapset 0 :asetukset :otsikko] 7 :vaara-tyyppi]
+             [[0 :lapset 0 :asetukset :leveys] :tuntematon :tuntematon-arvo]
+             [[0 :lapset 0 :asetukset :id] "oma-id" :tuntematon-asetus]
+             [[0 :lapset 0 :lapset 0 :asetukset :valitse-fn] "callback" :tuntematon-asetus]
+             [[0 :lapset 1 :asetukset :teksti] [:span "teksti"] :vaara-tyyppi]
+             [[0 :lapset 1 :asetukset :ikoni] :tuntematon :tuntematon-arvo]
+             [[0 :lapset 1 :asetukset :ikoni] [:span "ikoni"] :vaara-tyyppi]]]
+      (is (some #(= koodi (first %)) (tarkista-puu (assoc-in puu polku arvo)))
+        (str polku)))))
+
 (deftest syotekentat-design-dokumentissa
   (doseq [[komponentti asetukset tekstiasetus callback]
           [[:paivamakentta {:placeholder "Päivämäärä" :disabled? true} :placeholder :on-change]
@@ -298,7 +318,7 @@
     (is (= :keski (get-in (kohde :pino) [:asetukset :vali :oletus])))
     (is (= :ei (get-in (kohde :laatikko) [:asetukset :savy :oletus])))
     (is (contains? (get-in (kohde :laatikko) [:asetukset :data-cy]) :oletus))
-    (is (= (sort [:checkbox :info-laatikko :kenttaryhma :kortti :laatikko :linkki :livi-pudotusvalikko :numerokentta :lomake :muokkausgrid :nappi :osio :paivamakentta :pino :ruudukko :sailio :suodatinrivi :tekstialue :tekstikentta :tietolista :tekstirooli :tilaviesti :toimintoryhma :vaaka :valintaruutu :perusgrid :tabs :vihje])
+    (is (= (sort [:checkbox :hoitokausi :ikoni-ja-teksti :info-laatikko :kenttaryhma :kortti :laatikko :linkki :livi-pudotusvalikko :numerokentta :lomake :muokkausgrid :nappi :osio :paivamakentta :pino :ruudukko :sailio :suodatin :suodatinrivi :tekstialue :tekstikentta :tietolista :tekstirooli :tilaviesti :toimintoryhma :vaaka :valintaruutu :perusgrid :tabs :vihje])
            (sort (keep #(when (get % :designTuki) (get % :id)) (get k :komponentit)))))
     (is (= [:ei :neutraali] (get-in (kohde :laatikko) [:asetukset :savy :arvot])))
     (is (= [:minimi :pieni :keskipieni :keski :suuri :erittain-suuri :valtava] (get-in k [:sanastot :vali :arvot])))
@@ -339,7 +359,7 @@
     (is (= (count rekisteri/komponentit) (count (get k :komponentit))))
     (is (= rekisterin-idt katalogin-idt))
     (testing "vain design-tuki komponentit saavat design-asetukset"
-      (is (= #{:checkbox :info-laatikko :kenttaryhma :kortti :laatikko :linkki :livi-pudotusvalikko :numerokentta :lomake :muokkausgrid :nappi :osio :paivamakentta :pino :ruudukko :sailio :suodatinrivi :tekstialue :tekstikentta :tietolista :tekstirooli :tilaviesti :toimintoryhma :vaaka :valintaruutu :perusgrid :tabs :vihje}
+      (is (= #{:checkbox :hoitokausi :ikoni-ja-teksti :info-laatikko :kenttaryhma :kortti :laatikko :linkki :livi-pudotusvalikko :numerokentta :lomake :muokkausgrid :nappi :osio :paivamakentta :pino :ruudukko :sailio :suodatin :suodatinrivi :tekstialue :tekstikentta :tietolista :tekstirooli :tilaviesti :toimintoryhma :vaaka :valintaruutu :perusgrid :tabs :vihje}
              (set (keep #(when (get % :designTuki) (get % :id)) (get k :komponentit))))))))
 
 (deftest katalogi-kuvaa-rajaukset-ja-tuotantoasetukset-ilman-ei-viety-luokkaa
@@ -613,7 +633,7 @@
   ;; Design-katalogi sisältää vain design-tuetut komponentit (pino, laatikko), joten muut hylätään
   ;; tunnistamattomina jo komponenttikentässä.
   (is (= [[:tuntematon-komponentti "/puu/0/lapset/0/lapset/0/komponentti"]]
-         (koodit (dokumentti "[{:komponentti :pino,:lapset [{:komponentti :pino,:lapset [{:komponentti :suodatin}]}]}]")))))
+         (koodit (dokumentti "[{:komponentti :pino,:lapset [{:komponentti :pino,:lapset [{:komponentti :liitteet}]}]}]")))))
 
 (deftest tuntematon-kentta-ja-vaara-lapset-syvalla-saavat-polun
   (is (= [[:tuntematon-kentta "/puu/0/lapset/0/lapset/0/ylimaarainen"]]
