@@ -846,6 +846,54 @@
            (:puu tulos)))
     (is (= [] (simulaattori/koneelliset-virheet (:puu tulos))))))
 
+(deftest muokkausgridin-tuntemattoman-kentan-nil-varoittaa
+  (let [tarkista (fn [arvo]
+                   (ds/tarkista (dokumentti (str/replace muokkausgrid-edn
+                                              ":selite \"Arvo 1\"}"
+                                              (str ":selite \"Arvo 1\",:muu " arvo "}")))))
+        tulos (tarkista "nil")]
+    (is (empty? (:virheet tulos)))
+    (is (some #(= :tyhja-tuntematon-kentta (:koodi %)) (:varoitukset tulos)))
+    (is (seq (:virheet (tarkista "1"))))))
+
+(deftest muokkausgridin-toistuva-tunniste-varoittaa
+  (let [edn (str/replace muokkausgrid-edn
+              ":rivit [{:id 1,:hoitokausi 2023,:selite \"Arvo 1\"}]"
+              ":rivit [{:id 1,:hoitokausi 2023,:selite \"Arvo 1\"} {:id 1,:hoitokausi 2024,:selite \"Arvo 2\"}]")
+        tulos (ds/tarkista (dokumentti edn))]
+    (is (empty? (:virheet tulos)))
+    (is (= [[:paallekkainen-tunniste "/puu/0/lapset/0/asetukset/rivit/1/id"]]
+           (mapv (juxt :koodi :polku) (:varoitukset tulos))))
+    (is (str/includes? (:viesti (first (:varoitukset tulos))) "rivi voi jäädä pois"))))
+
+(deftest muokkausgridin-erimuotoiset-samat-tunnisteet-varoittavat
+  (let [edn (str/replace muokkausgrid-edn
+              ":rivit [{:id 1,:hoitokausi 2023,:selite \"Arvo 1\"}]"
+              ":rivit [{:id 1,:hoitokausi 2023,:selite \"A\"} {:id 1.0,:hoitokausi 2024,:selite \"B\"}]")
+        tulos (ds/tarkista (dokumentti edn))]
+    (is (empty? (:virheet tulos)))
+    (is (some #(= :paallekkainen-tunniste (:koodi %)) (:varoitukset tulos)))))
+
+(deftest muokkausgridin-samanlaiset-toistuvat-sarakkeet-varoittavat
+  (let [tarkista (fn [tyyppi]
+                   (ds/tarkista (dokumentti
+                                  (str/replace muokkausgrid-edn
+                                    "{:nimi :selite,:otsikko \"Selite\",:tyyppi :string}"
+                                    (str "{:nimi :selite,:otsikko \"Selite\",:tyyppi :string},"
+                                      "{:nimi :selite,:otsikko \"Toinen\",:tyyppi " tyyppi "}")))))
+        tulos (tarkista ":string")]
+    (is (empty? (:virheet tulos)))
+    (is (some #(= :paallekkainen-sarake (:koodi %)) (:varoitukset tulos)))
+    (is (seq (:virheet (tarkista ":numero"))))))
+
+(deftest muokkausgridin-tunnistesarakkeen-tyyppiristiriita-varoittaa
+  (let [edn (str/replace muokkausgrid-edn
+              "{:nimi :selite,:otsikko \"Selite\",:tyyppi :string}"
+              "{:nimi :id,:otsikko \"Tunniste\",:tyyppi :string},{:nimi :selite,:otsikko \"Selite\",:tyyppi :string}")
+        tulos (ds/tarkista (dokumentti edn))]
+    (is (empty? (:virheet tulos)))
+    (is (some #(= :tunnisteen-tyyppiristiriita (:koodi %)) (:varoitukset tulos)))))
+
 (deftest muokkausgrid-virheelliset-rivit-saavat-polun
   (testing "tuntematon sarakeavain riviltä"
     (is (= [[:tuntematon-arvo "/puu/0/lapset/0/asetukset/rivit/0/muu"]]
@@ -908,7 +956,7 @@
                               :rivit rivit}}]]
         (is (empty? (tarkista-rivit rivit)))
         (is (empty? (simulaattori/koneelliset-virheet puu)))))
-    (testing "rivityypit eivät salli toistensa kenttiä, virheellisiä arvoja tai samoja tunnisteita"
+    (testing "rivityypit eivät salli toistensa kenttiä tai virheellisiä arvoja"
       (doseq [rivit [[{:rivityyppi :otsikko}]
                      [{:rivityyppi :otsikko :teksti nil}]
                      [{:rivityyppi :otsikko :teksti "  "}]
@@ -919,8 +967,7 @@
                      [{:id nil :rivityyppi :yhteenveto}]
                      [{:id :x :nimi "Datarivi"}]
                      [{:id :x :rivityyppi :yhteenveto :maara "2"}]
-                     [{:id :x :rivityyppi :yhteenveto :muu 1}]
-                     [{:id :x :rivityyppi :yhteenveto} {:id :x :rivityyppi :yhteenveto}]]]
+                     [{:id :x :rivityyppi :yhteenveto :muu 1}]]]
         (is (seq (tarkista-rivit rivit)) (pr-str rivit))))))
 
 (deftest katalogi-kuvaa-perusgridin-nimien-ja-rivien-rajaukset
@@ -932,12 +979,57 @@
     (is (not (contains? kielletyt :nimi)))
     (is (= :id (get-in grid [:asetukset :rivit :yksilollinenAvain])))))
 
-(deftest perusgridin-rivitunnisteet-ovat-yksilollisia
+(deftest perusgridin-tuntemattoman-kentan-nil-on-varoitus
+  (let [tarkista-arvolla (fn [arvo]
+                           (ds/tarkista (dokumentti (str/replace perusgrid-edn ":maara 10}"
+                                                      (str ":maara 10,:muu " arvo "}")))))
+        tulos (tarkista-arvolla "nil")]
+    (is (empty? (:virheet tulos)))
+    (is (= [[:tyhja-tuntematon-kentta "/puu/0/asetukset/rivit/0/muu"]]
+           (mapv (juxt :koodi :polku) (:varoitukset tulos))))
+    (is (seq (:virheet (tarkista-arvolla "1"))))))
+
+(deftest perusgridin-toistuva-tunniste-on-varoitus
+  (let [teksti (str/replace perusgrid-edn ":rivit [{:id 1,:nimi \"Arvo 1\",:maara 10}]"
+                 ":rivit [{:id 1,:nimi \"A\",:maara 1} {:id 1,:nimi \"B\",:maara 2}]")
+        tulos (ds/tarkista (dokumentti teksti))]
+    (is (empty? (:virheet tulos)))
+    (is (= [[:toistuva-tunniste "/puu/0/asetukset/rivit/1/id"]]
+           (mapv (juxt :koodi :polku) (:varoitukset tulos))))
+    (is (seq (:virheet (ds/tarkista (dokumentti "[{:komponentti :pino :asetukset {:vali #=(+ 1 2)}}]")))))))
+
+(deftest perusgridin-toistuvat-numeeriset-tunnisteet-varoittavat
   (doseq [[eka toka] [["1" "1"] ["1" "1.0"] ["0" "-0.0"]]]
     (let [teksti (str/replace perusgrid-edn ":rivit [{:id 1,:nimi \"Arvo 1\",:maara 10}]"
-                   (str ":rivit [{:id " eka ",:nimi \"A\",:maara 1} {:id " toka ",:nimi \"B\",:maara 2}]"))]
-      (is (some #{[:tuntematon-arvo "/puu/0/asetukset/rivit/1/id"]} (koodit (dokumentti teksti)))
+                   (str ":rivit [{:id " eka ",:nimi \"A\",:maara 1} {:id " toka ",:nimi \"B\",:maara 2}]"))
+          tulos (ds/tarkista (dokumentti teksti))]
+      (is (empty? (:virheet tulos)) (str eka " " toka))
+      (is (some #{[:toistuva-tunniste "/puu/0/asetukset/rivit/1/id"]}
+            (map (juxt :koodi :polku) (:varoitukset tulos)))
         (str eka " " toka)))))
+
+(deftest perusgridin-toistuva-sarake-varoittaa-jos-tyyppi-on-sama
+  (let [tarkista (fn [tyyppi]
+                   (ds/tarkista (pr-str {:formaattiversio "1.0.0"
+                                         :puu [{:komponentti :perusgrid
+                                                :asetukset {:sarakkeet [{:nimi :arvo :otsikko "Arvo" :tyyppi :string}
+                                                                        {:nimi :arvo :otsikko "Toinen" :tyyppi tyyppi}]
+                                                            :rivit [{:id 1 :arvo "teksti"}]}}]})))
+        tulos (tarkista :string)]
+    (is (empty? (:virheet tulos)))
+    (is (some #{[:paallekkainen-sarake "/puu/0/asetukset/sarakkeet/1/nimi"]}
+          (map (juxt :koodi :polku) (:varoitukset tulos))))
+    (is (seq (:virheet (tarkista :numero))))))
+
+(deftest perusgridin-varattu-sarakenimi-varoittaa
+  (let [teksti (pr-str {:formaattiversio "1.0.0"
+                        :puu [{:komponentti :perusgrid
+                               :asetukset {:sarakkeet [{:nimi :oikealle? :otsikko "Arvo"}]
+                                           :rivit []}}]})
+        tulos (ds/tarkista teksti)]
+    (is (empty? (:virheet tulos)))
+    (is (= [[:varattu-sarakenimi "/puu/0/asetukset/sarakkeet/0/nimi"]]
+           (mapv (juxt :koodi :polku) (:varoitukset tulos))))))
 
 (deftest perusgridin-varatut-riviavaimet-eivat-ole-sarakenimia
   (let [dokumentti-sarakkeella (fn [avain rivi]
@@ -949,25 +1041,36 @@
                    :korosta :korosta-hennosti :korosta-harmaa :himmennetty :valkoinen
                    :lihavoi :rivin-luokka :isanta-rivin-id :poistettu :koskematon]]
       (testing (str avain)
-        (is (some #{[:tuntematon-arvo "/puu/0/asetukset/sarakkeet/0/nimi"]}
-              (koodit (dokumentti-sarakkeella avain []))))
-        (is (seq (koodit (dokumentti-sarakkeella avain [(assoc {:id 1} avain 42)]))))
+        (if (= :rivin-luokka avain)
+          (is (seq (koodit (dokumentti-sarakkeella avain []))))
+          (is (some #{[:varattu-sarakenimi "/puu/0/asetukset/sarakkeet/0/nimi"]}
+                (map (juxt :koodi :polku) (:varoitukset (ds/tarkista (dokumentti-sarakkeella avain [])))))))
+        (let [tulos (ds/tarkista (dokumentti-sarakkeella avain [(assoc {:id 1} avain 42)]))]
+          (is (or (seq (:virheet tulos)) (seq (:varoitukset tulos)))))
         (is (some #{[:tuntematon-arvo (str "/puu/0/asetukset/rivit/0/" (name avain))]}
               (koodit (dokumentti-sarakkeella :nimi [(assoc {:id 1 :nimi "Arvo"} avain 42)]))))))
+    (is (seq (koodit (dokumentti-sarakkeella :rivin-luokka [{:id 1 :rivin-luokka "mielivaltainen-luokka"}]))))
     (doseq [avain [:nimi :teksti :id]]
       (is (= [] (koodit (dokumentti-sarakkeella avain [(assoc {:id 1} avain (if (= avain :id) 1 "Arvo"))])))
         (str avain)))))
 
-(deftest perusgridin-saraketyyppi-koskee-myos-tunnistetta-ja-toistuvia-sarakkeita
+(deftest perusgridin-tunnistesarakkeen-tyyppiristiriita-on-varoitus
+  (let [puu [{:komponentti :perusgrid
+              :asetukset {:sarakkeet [{:nimi :id :otsikko "Id" :tyyppi :string}]
+                          :rivit [{:id 1}]}}]
+        tulos (ds/tarkista (pr-str {:formaattiversio "1.0.0" :puu puu}))]
+    (is (empty? (:virheet tulos)))
+    (is (= [[:tunnisteen-tyyppiristiriita "/puu/0/asetukset/rivit/0/id"]]
+           (mapv (juxt :koodi :polku) (:varoitukset tulos))))))
+
+(deftest perusgridin-saraketyyppi-koskee-myos-toistuvia-sarakkeita
   (let [tarkista (fn [sarakkeet rivit]
                    (koodit (pr-str {:formaattiversio "1.0.0"
                                     :puu [{:komponentti :perusgrid
                                            :asetukset {:sarakkeet sarakkeet :rivit rivit}}]})))]
-    (is (some #{[:vaara-tyyppi "/puu/0/asetukset/rivit/0/id"]}
-          (tarkista [{:nimi :id :otsikko "Id" :tyyppi :numero}]
-            [{:id :yhteensa :rivityyppi :yhteenveto}])))
-    (is (some #{[:vaara-tyyppi "/puu/0/asetukset/rivit/0/id"]}
-          (tarkista [{:nimi :id :otsikko "Id" :tyyppi :string}] [{:id 1}])))
+    (is (empty? (tarkista [{:nimi :id :otsikko "Id" :tyyppi :numero}]
+                  [{:id :yhteensa :rivityyppi :yhteenveto}])))
+    (is (empty? (tarkista [{:nimi :id :otsikko "Id" :tyyppi :string}] [{:id 1}])))
     (is (some #{[:vaara-tyyppi "/puu/0/asetukset/rivit/0/x"]}
           (tarkista [{:nimi :x :otsikko "A" :tyyppi :string}
                      {:nimi :x :otsikko "B" :tyyppi :numero}]
@@ -989,6 +1092,14 @@
     (doseq [arvo [":muu" "\"id\"" "nil"]]
       (is (seq (koodit (tunnisteella arvo))) arvo))))
 
+(deftest perusgridin-suuri-sivukoko-on-varoitus
+  (let [dokumentti-sivutuksella #(dokumentti (str/replace perusgrid-edn ":otsikko \"Maarat\"" (str ":otsikko \"Maarat\",:sivuta " %)))
+        tulos (ds/tarkista (dokumentti-sivutuksella "9001"))]
+    (is (empty? (:virheet tulos)))
+    (is (= [[:suuri-sivukoko "/puu/0/asetukset/sivuta"]]
+           (mapv (juxt :koodi :polku) (:varoitukset tulos))))
+    (is (seq (:virheet (ds/tarkista (dokumentti-sivutuksella "1.5")))))))
+
 (deftest perusgridin-sivutus-kuuluu-design-sopimukseen
   (let [katalogi (ds/katalogi)
         perusgrid (nth (:komponentit katalogi) (indeksi katalogi :perusgrid))
@@ -996,7 +1107,7 @@
     (is (contains? (:asetukset perusgrid) :sivuta))
     (doseq [arvo ["1" "2" "4.0" "9000"]]
       (is (= [] (koodit (dokumentti-sivutuksella arvo))) arvo))
-    (doseq [arvo ["0" "-1" "1.5" "9001" "nil"]]
+    (doseq [arvo ["0" "-1" "1.5" "nil"]]
       (is (seq (koodit (dokumentti-sivutuksella arvo))) arvo))))
 
 (deftest perusgrid-rivit-kulkevat-EDN-simulaattori-polun

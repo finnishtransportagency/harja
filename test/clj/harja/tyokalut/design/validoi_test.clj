@@ -19,6 +19,16 @@
     (is (= 0 (:koodi vastaus)))
     (is (= (:virheet (ds/tarkista kelvollinen)) (:virheet vastaus)))))
 
+(deftest varoitus-tulostuu-ilman-virhekoodia
+  (let [teksti (pr-str {:formaattiversio "1.0.0"
+                        :puu [{:komponentti :perusgrid
+                               :asetukset {:sarakkeet [{:nimi :nimi :otsikko "Nimi"}]
+                                           :rivit [{:id 1 :nimi "A"} {:id 1 :nimi "B"}]}}]})
+        vastaus (cli/suorita ["-"] (constantly teksti))]
+    (is (= 0 (:koodi vastaus)))
+    (is (re-find #"toistuva-tunniste /puu/0/asetukset/rivit/1/id" (:tuloste vastaus)))
+    (is (= 1 (count (:varoitukset vastaus))))))
+
 (deftest virheet-tulostuvat-vakaassa-muodossa
   (let [teksti "{:formaattiversio \"1.0.0\" :julkaisuversio \"0.2.0\" :puu [{:komponentti :pino :asetukset {:vali \"10rem\"}}]}"
         polku (valiaikainen-tiedosto teksti)

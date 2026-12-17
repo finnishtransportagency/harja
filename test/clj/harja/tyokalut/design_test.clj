@@ -50,6 +50,17 @@
     (is (= [] (:virheet raportti)))
     (is (re-find #"OK" stderr))))
 
+(deftest validoi-palauttaa-varoitukset-myos-jsonissa
+  (let [teksti (pr-str {:formaattiversio "1.0.0"
+                        :puu [{:komponentti :perusgrid
+                               :asetukset {:sarakkeet [{:nimi :nimi :otsikko "Nimi"}]
+                                           :rivit [{:id 1 :nimi "A"} {:id 1 :nimi "B"}]}}]})
+        {:keys [koodi stdout stderr]} (aja ["validoi" "-"] (constantly teksti))
+        raportti (json/parse-string stdout true)]
+    (is (= 0 koodi))
+    (is (= "toistuva-tunniste" (get-in raportti [:varoitukset 0 :koodi])))
+    (is (re-find #"toistuva-tunniste" stderr))))
+
 (deftest validoi-hylkaa-json-dokumentin
   (let [json-dokumentti "{\"formaattiversio\":\"1.0.0\",\"puu\":[]}"
         {:keys [koodi stdout]} (aja ["validoi" "-"] (constantly json-dokumentti))

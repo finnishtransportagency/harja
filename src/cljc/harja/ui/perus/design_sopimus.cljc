@@ -584,6 +584,12 @@
             :let [p (into (conj polku :rivit i) [avain])
                   tyyppi (get (:tyypit dyn) (or (:tyyppi sarake) (:oletusTyyppi dyn)))]
             v (cond
+                (and (nil? sarake) (nil? arvo))
+                [(assoc (virhe :tyhja-tuntematon-kentta p
+                          (str "Tyhjä rivikenttä " avain " ei vastaa saraketta.")
+                          "Poista kenttä tai lisää sille sarake.")
+                   :vakavuus :varoitus)]
+
                 (nil? sarake)
                 [(virhe :tuntematon-arvo p
                    (str "rivin sarake " avain " ei ole sarakkeissa")
@@ -598,9 +604,14 @@
                   (if (= :merkkijono-tai-numero tyyppi)
                     (not (or (string? arvo) (number? arvo)))
                     (seq (asetusvalidointi/asetusvirheet-polulla "design" {:arvo (asetuksen-kuvaus {:tyyppi tyyppi})} {:arvo arvo}))))
-                [(virhe :vaara-tyyppi p
-                   (str "rivin " avain " arvo pitää olla " tyyppi ", saatiin " (tyyppinimi arvo))
-                   "Anna arvo sarakkeen tyypin mukaisena EDN-arvona.")]
+                [(if (and perusgrid? (= :id avain) (or (number? arvo) (keyword? arvo)))
+                   (assoc (virhe :tunnisteen-tyyppiristiriita p
+                            "Rivin tunniste ei vastaa id-sarakkeen tyyppiä."
+                            "Käytä tunnistetta vastaavaa saraketyyppiä.")
+                     :vakavuus :varoitus)
+                   (virhe :vaara-tyyppi p
+                     (str "rivin " avain " arvo pitää olla " tyyppi ", saatiin " (tyyppinimi arvo))
+                     "Anna arvo sarakkeen tyypin mukaisena EDN-arvona."))]
 
                 :else nil)]
         v))))
@@ -635,6 +646,21 @@
                   (get-in rivi rivi-sisainen-polku) err))))))
       (map-indexed vector rivit))))
 
+(defn- perusgridin-sarakehuomiot [polku sarakkeet]
+  (when (vector? sarakkeet)
+    (second
+      (reduce (fn [[nahdyt huomiot] [i sarake]]
+                (let [nimi (:nimi sarake)
+                      aiempi (get nahdyt nimi)]
+                  (if (and nimi aiempi)
+                    (let [sama? (= (dissoc aiempi :otsikko) (dissoc sarake :otsikko))
+                          huomio (virhe :paallekkainen-sarake (conj polku :sarakkeet i :nimi)
+                                   "Sarakkeen nimi esiintyy useammin kuin kerran."
+                                   "Käytä yksilöllisiä sarakenimiä.")]
+                      [nahdyt (conj huomiot (if sama? (assoc huomio :vakavuus :varoitus) huomio))])
+                    [(assoc nahdyt nimi sarake) huomiot])))
+        [{} []] (map-indexed vector sarakkeet)))))
+
 (defn- asetuksen-virheet [katalogin-komponentti polku asetukset]
   (if-not (map? asetukset)
     [(virhe :vaara-tyyppi polku "asetukset pitää olla map" "Anna asetukset EDN-mappina.")]
@@ -667,15 +693,30 @@
         (for [err yhteiset]
           (design-virhe (into (vec polku) (:polku err)) (get-in asetukset (:polku err)) err))
         (dynaamisten-avainten-virheet sallitut polku asetukset perusgrid?)
+        (when (and perusgrid?
+                (number? (:sivuta asetukset))
+                (> (:sivuta asetukset) 9000)
+                (empty? (asetusvalidointi/asetusvirheet-polulla
+                          "design" {:sivuta (:sivuta kuvaukset)} {:sivuta (:sivuta asetukset)})))
+          [(assoc (virhe :suuri-sivukoko (conj polku :sivuta)
+                    "Grid rajaa sivukoon enintään 9 000 riviin."
+                    "Käytä enintään 9 000 rivin sivukokoa.")
+             :vakavuus :varoitus)])
         (when perusgrid?
-          (perusgridin-rivien-rakennevirheet (get-in sallitut [:rivit :alkio]) polku (:rivit asetukset)))
+          (concat (perusgridin-rivien-rakennevirheet (get-in sallitut [:rivit :alkio]) polku (:rivit asetukset))
+            (perusgridin-sarakehuomiot polku (:sarakkeet asetukset))))
         (when (and perusgrid? (vector? (:sarakkeet asetukset)))
           (for [[i sarake] (map-indexed vector (:sarakkeet asetukset))
                 :let [nimi (:nimi sarake)]
                 :when (some #{nimi} (get-in sallitut [:sarakkeet :alkio :avaimet :nimi :kielletytArvot]))]
-            (virhe :tuntematon-arvo (conj polku :sarakkeet i :nimi)
-              (str "Sarakkeen nimi " nimi " on varattu gridin riviavaimeksi.")
-              "Valitse sarakkeelle muu nimi.")))
+            (if (= :rivin-luokka nimi)
+              (virhe :tuntematon-arvo (conj polku :sarakkeet i :nimi)
+                "Rivin luokkaa ei voi antaa dokumentissa."
+                "Valitse sarakkeelle muu nimi.")
+              (assoc (virhe :varattu-sarakenimi (conj polku :sarakkeet i :nimi)
+                       (str "Sarakkeen nimi " nimi " on varattu gridin riviavaimeksi; ulkoasu voi poiketa.")
+                       "Valitse sarakkeelle muu nimi.")
+                :vakavuus :varoitus))))
         (when (and perusgrid? (vector? (:rivit asetukset)))
           (when-let [tunnisteavain (get-in sallitut [:rivit :yksilollinenAvain])]
             (second
@@ -687,9 +728,10 @@
                           (cond
                             (nil? tunniste) [nahdyt virheet]
                             (contains? nahdyt tunniste)
-                            [nahdyt (conj virheet (virhe :tuntematon-arvo (conj polku :rivit i tunnisteavain)
-                                                    "Rivin tunniste esiintyy jo taulukossa."
-                                                    "Anna jokaiselle riville yksilöllinen tunniste."))]
+                            [nahdyt (conj virheet (assoc (virhe :toistuva-tunniste (conj polku :rivit i tunnisteavain)
+                                                           "Rivin tunniste esiintyy jo taulukossa."
+                                                           "Anna jokaiselle riville yksilöllinen tunniste.")
+                                                    :vakavuus :varoitus))]
                             :else [(conj nahdyt tunniste) virheet])))
                 [#{} []] (map-indexed vector (:rivit asetukset))))))))))
 
@@ -771,13 +813,24 @@
     (mapcat (fn [i solmu] (kay solmu :sivu [:puu i])) (range) puu)))
 
 (defn- simulaattorivirheet [edn]
-  (for [{:keys [koodi polku viesti]} (simulaattori/koneelliset-virheet edn)]
-    {:koodi :simulaattori-saanto
-     :simulaattorin-koodi koodi
-     :segmentit (into ["puu"] polku)
-     :viesti viesti
-     :korjaus "Korjaa dokumentti simulaattorin säännön mukaiseksi."
-     :vakavuus :virhe}))
+  (for [{:keys [koodi polku viesti design-varoitus-koodi]} (simulaattori/koneelliset-virheet edn)]
+    (if (or (= :paallekkainen-tunniste koodi) design-varoitus-koodi)
+      {:koodi (or design-varoitus-koodi koodi)
+       :segmentit (into ["puu"] polku)
+       :viesti (if (= :paallekkainen-tunniste koodi)
+                 (str viesti "; rivi voi jäädä pois esikatselusta.")
+                 viesti)
+       :korjaus (case (or design-varoitus-koodi koodi)
+                  :tunnisteen-tyyppiristiriita "Käytä tunnistetta vastaavaa saraketyyppiä."
+                  :paallekkainen-sarake "Käytä yksilöllisiä sarakenimiä."
+                  "Anna jokaiselle riville yksilöllinen tunniste.")
+       :vakavuus :varoitus}
+      {:koodi :simulaattori-saanto
+       :simulaattorin-koodi koodi
+       :segmentit (into ["puu"] polku)
+       :viesti viesti
+       :korjaus "Korjaa dokumentti simulaattorin säännön mukaiseksi."
+       :vakavuus :virhe})))
 
 ;; ---------------------------------------------------------------------------
 ;; Julkinen validointi
@@ -849,8 +902,8 @@
 
 (defn tarkista
   "Validoi EDN-dokumenttitekstin. Juuren avaimet ovat avainsanoja; vanha JSON
-  hylätään :vaara-formaatti-koodilla. Palauttaa {:virheet [] :puu puu}, tai
-  {:virheet [virhe ...]}. Virhe sisältää :koodi, :polku, :viesti ja :korjaus."
+  hylätään :vaara-formaatti-koodilla. Palauttaa kelvolliselle dokumentille :puu ja
+  :virheet sekä tarvittaessa :varoitukset. Havainnot sisältävät :koodi, :polku, :viesti ja :korjaus."
   ([teksti] (tarkista nil teksti))
   ([annettu-katalogi teksti]
    (let [{:keys [arvo virheet duplikaatit]} (lue-edn-tulos teksti)]
@@ -875,11 +928,17 @@
            (let [komponentit (komponentti-ja-asetukset katalogi)
                  avaimet (viimeistele (avainvirheet arvo []))
                  rakenne (if (seq avaimet) avaimet (viimeistele (rakennevirheet komponentit arvo)))
+                 varoitukset (filterv #(= :varoitus (:vakavuus %)) rakenne)
+                 rakennevirheet (filterv #(= :virhe (:vakavuus %)) rakenne)
                  puu (:puu arvo)]
-             (if (seq rakenne)
-               {:virheet rakenne}
+             (if (seq rakennevirheet)
+               {:virheet rakennevirheet :varoitukset varoitukset}
                (let [semantiikka (viimeistele (semantiikkavirheet komponentit puu))]
                  (if (seq semantiikka)
-                   {:virheet semantiikka}
-                   (let [simu (viimeistele (simulaattorivirheet puu))]
-                     (if (seq simu) {:virheet simu} {:virheet [] :puu puu}))))))))))))
+                   {:virheet semantiikka :varoitukset varoitukset}
+                   (let [simu (viimeistele (simulaattorivirheet puu))
+                         simuvirheet (filterv #(= :virhe (:vakavuus %)) simu)
+                         varoitukset (into varoitukset (filter #(= :varoitus (:vakavuus %)) simu))]
+                     (if (seq simuvirheet)
+                       {:virheet simuvirheet :varoitukset varoitukset}
+                       {:virheet [] :varoitukset varoitukset :puu puu}))))))))))))

@@ -57,10 +57,17 @@
     :else
     (try
       (let [teksti (lue-syote (first argumentit) stdin)
-            {:keys [virheet]} (ds/tarkista teksti)]
-        (if (seq virheet)
-          {:koodi 1 :virheet virheet :tuloste (tulosta-virheet virheet)}
-          {:koodi 0 :virheet [] :tuloste "OK: design-dokumentti on kelvollinen."}))
+            {:keys [virheet varoitukset]} (ds/tarkista teksti)
+            varoitusteksti (when (seq varoitukset)
+                             (str "Varoitukset:\n" (tulosta-virheet varoitukset)))]
+        {:koodi (if (seq virheet) 1 0)
+         :virheet virheet
+         :varoitukset varoitukset
+         :tuloste (str/join "\n" (remove nil?
+                                   [(if (seq virheet)
+                                      (tulosta-virheet virheet)
+                                      "OK: design-dokumentti on kelvollinen.")
+                                    varoitusteksti]))})
       (catch clojure.lang.ExceptionInfo e
         (let [{:keys [koodi polku]} (ex-data e)
               v (virhe (or koodi :tiedosto) (or polku "") (ex-message e)

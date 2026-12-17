@@ -977,7 +977,7 @@
     ;; Sarakkeella ilman :tyyppi-avainta arvo on merkkijono tai numero. Vetolaatikko jää pois,
     ;; koska sen sisältö tarvitsee erillisen sopimuksen.
     :design-sopimus {:asetukset {:otsikko {} :tyhja {}
-                                 :sivuta {:vaihtoehdot [{:kuvaus {:tyyppi :numero} :kokonaisluku? true :minimi 1 :maksimi 9000}]}
+                                 :sivuta {:vaihtoehdot [{:kuvaus {:tyyppi :numero} :kokonaisluku? true :minimi 1}]}
                                  :tunniste {:arvot #{:id}}
                                  :sarakkeet {:alkio {:kuvaus {:tyyppi :map :avaimet {:nimi {:tyyppi :keyword :pakollinen? true :oletus nil :kuvaus "Sarakkeen avain riveillä."}
                                                                                      :otsikko {:tyyppi :merkkijono :pakollinen? true :oletus nil :kuvaus "Sarakkeen otsikko."}

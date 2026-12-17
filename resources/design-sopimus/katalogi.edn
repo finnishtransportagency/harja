@@ -1159,7 +1159,6 @@
           :vaihtoehdot [
             {
               :kokonaisluku true
-              :maksimi 9000
               :minimi 1
               :oletus nil
               :tyyppi :numero

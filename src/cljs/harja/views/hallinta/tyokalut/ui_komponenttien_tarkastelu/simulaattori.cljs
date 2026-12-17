@@ -27,10 +27,10 @@
 (defonce ^:private syote (r/atom (esimerkin-teksti nil)))
 
 (defn- lue-syote [teksti]
-  (let [{:keys [virheet puu]} (design-sopimus/tarkista teksti)]
+  (let [{:keys [virheet varoitukset puu]} (design-sopimus/tarkista teksti)]
     (if (seq virheet)
-      {:koneelliset-virheet virheet}
-      {:puu puu})))
+      {:koneelliset-virheet virheet :varoitukset varoitukset}
+      {:puu puu :varoitukset varoitukset})))
 
 (def ^:private luettu-syote
   ;; Jaettu reaktio: syöte luetaan kerran, vaikka kolme paneelia käyttää tulosta.
@@ -81,11 +81,10 @@
      (when (and puu (not virhe))
        [ui/pino {:vali :pieni}
         [ui/koodi {:teksti (pr-str puu)}]
-        (when (sopimus/kelvollinen? puu)
-          [ui/pino {:vali :pieni}
-           [ui/tekstirooli {:teksti "Komponenttipuu" :tyyli :alaotsikko}]
-           [ui/puu {:solmut (puu-solmut puu)
-                    :data-cy "ui-simulaattori-puu"}]])])]))
+        [ui/pino {:vali :pieni}
+         [ui/tekstirooli {:teksti "Komponenttipuu" :tyyli :alaotsikko}]
+         [ui/puu {:solmut (puu-solmut puu)
+                  :data-cy "ui-simulaattori-puu"}]]])]))
 
 (defn- solmun-sisalto [solmu tila]
   (if-let [renderoi (rekisterointi/renderoi (:komponentti solmu))]
@@ -94,7 +93,7 @@
                     :viesti (str "Komponenttia ei voi renderöidä: " (:komponentti solmu))}]))
 
 (defn- validointi []
-  (let [{:keys [puu virhe koneelliset-virheet]} @luettu-syote
+  (let [{:keys [virhe koneelliset-virheet]} @luettu-syote
         virheet (cond
                   virhe [virhe]
                   koneelliset-virheet (map-indexed
@@ -103,7 +102,7 @@
                                            :teksti (str (name koodi) " " (if (str/blank? polku) "/" polku) ": " viesti
                                                      (when korjaus (str " Korjaus: " korjaus)))})
                                         koneelliset-virheet)
-                  :else (sopimus/virheet puu))]
+                  :else [])]
     (if (seq virheet)
       [ui/laatikko {:savy :virhe :reuna :virhe :data-cy "ui-simulaattori-validointi"}
        [ui/pino {:vali :pieni :data-cy "ui-simulaattori-virheet"}
@@ -148,28 +147,31 @@
      "Palaa normaalitilaan"
      "Koko leveä tila")])
 
-(defn- esikatselun-varoitukset [puu]
+(defn- esikatselun-varoitukset [puu varoitukset]
   (let [solmut (mapcat #(tree-seq (comp seq :lapset) :lapset %) puu)
         numero? (some #(= :numerokentta (:komponentti %)) solmut)
         sivutus? (some #(and (= :perusgrid (:komponentti %))
                           (some? (get-in % [:asetukset :sivuta]))) solmut)]
-    (when (or numero? sivutus?)
+    (when (or numero? sivutus? (seq varoitukset))
       [ui/laatikko {:savy :varoitus :data-cy "ui-simulaattori-varoitukset"}
        [ui/pino {:vali :pieni}
         (when numero?
           [ui/tekstirooli {:teksti "Numerokentän näytetty arvo voi poiketa syötetystä arvosta."}])
         (when sivutus?
-          [ui/tekstirooli {:teksti "Sivutetun gridin muuttuva data voi aiheuttaa virheen tuotantokäytössä."}])]])))
+          [ui/tekstirooli {:teksti "Sivutetun gridin muuttuva data voi aiheuttaa virheen tuotantokäytössä."}])
+        (for [{:keys [koodi polku viesti korjaus]} varoitukset]
+          ^{:key (str (name koodi) polku)}
+          [ui/tekstirooli {:teksti (str (name koodi) " " polku ": " viesti " Korjaus: " korjaus)}])]])))
 
 (defn- puu [tila]
-  (let [{:keys [puu virhe]} @luettu-syote]
-    (if (and (nil? virhe) (some? puu) (sopimus/kelvollinen? puu))
+  (let [{:keys [puu virhe varoitukset]} @luettu-syote]
+    (if (and (nil? virhe) (some? puu))
       [ui/kortti {:id "ui-simulaattori-esikatselu"
                   :data-cy "ui-simulaattori-esikatselu"
                   :otsikko "Renderöity esikatselu"
                   :kuvaus "Tämä alue on rendererin tuottama käyttöliittymä."
                   :merkki {:teksti "UI"}}
-       [esikatselun-varoitukset puu]
+       [esikatselun-varoitukset puu varoitukset]
        [ui/tekstirooli {:teksti "Tulos" :tyyli :alaotsikko}]
        (let [{:keys [id tilaviesti]} (sopimus/sivutila @(:sivutila tila))]
          (if tilaviesti
@@ -181,6 +183,7 @@
       [ui/kortti {:id "ui-simulaattori-esikatselu"
                   :data-cy "ui-simulaattori-esikatselu"
                   :otsikko "Renderöity esikatselu"}
+       [esikatselun-varoitukset puu varoitukset]
        [ui/tilaviesti {:tila :virhe
                        :viesti "Esikatselua ei renderöidä, koska lähde ei ole kelvollinen."
                        :data-cy "ui-simulaattori-esikatselu-virhe"}]])))

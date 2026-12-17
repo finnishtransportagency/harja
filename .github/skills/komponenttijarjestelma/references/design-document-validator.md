@@ -39,9 +39,10 @@ settings in a design document. A missing token binding does not automatically fo
 The contract diff does not classify changes to production settings; they are checked from the registry
 diff and the registry's contract test.
 
-In an editable grid's `rivit` values, each row must have a unique numeric
-`id`. Column names must be unique, and the row's other keys and values
-must match the defined columns and their types.
+Muokkausgridin rivin `id` on pakollinen numero. Toistuvasta tunnisteesta, samanlaisista
+päällekkäisistä sarakkeista ja tunnistesarakkeen tyyppiristiriidasta annetaan varoitus.
+Toistuvan tunnisteen vuoksi rivi voi jäädä pois muokkausgridin esikatselusta.
+Ristiriitaiset sarakkeet ja muiden kenttien virheelliset arvot ovat virheitä.
 
 A dropdown's `:valinnat` is a vector whose items are strings or maps
 `{:arvo :tunnus :nimi "Nimi"}`. The map's `:arvo` can also be a string or a number.
@@ -63,7 +64,12 @@ You can also pass the EDN text via stdin:
 cat path/design.edn | lein design validoi -
 ```
 
-A valid document prints an `OK` acknowledgement to stderr and returns exit code `0`. Stdout contains a JSON report whose `virheet` array is empty for a valid document.
+Kelvollinen dokumentti tulostaa stderr-virtaan `OK`-kuittauksen ja palauttaa poistumiskoodin `0`.
+JSON-tulos sisältää erilliset `virheet`- ja `varoitukset`-listat. Varoitus ei estä
+esikatselua tai vientiä, mutta se kertoo mahdollisesta ulkoasu- tai ajonaikaisesta
+poikkeamasta; tarkista varoituksen viesti ja polku. Virhe estää dokumentin käytön.
+Esimerkiksi yli 9 000:n sivukoko, toistuva rivitunniste ja turvallinen varattu
+perusgridin sarakenimi aiheuttavat varoituksen. Vapaata CSS-luokkaa ei hyväksytä.
 An invalid document returns exit code `1`. The output has one line per error:
 `code path message Korjaus: instruction`. Use the code and the document path (e.g. `/puu/0/asetukset/vali`)
 to locate the error, fix it as instructed and run the command again. An EDN syntax error and a forbidden value are reported with a machine-readable error code; the exact code is determined by the implementation.

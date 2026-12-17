@@ -286,6 +286,6 @@
 
 (deftest edn-oletuspuu-ja-ei-design-tuettu-komponentti
   (let [puu [{:komponentti :pino :lapset [{:komponentti :nappi :asetukset {:teksti "Tallenna"}}]}]]
-    (is (= {:virheet [] :puu puu} (ds/tarkista (pr-str {:formaattiversio "1.0.0" :puu puu})))))
+    (is (= {:virheet [] :varoitukset [] :puu puu} (ds/tarkista (pr-str {:formaattiversio "1.0.0" :puu puu})))))
   (is (= [[:tuntematon-komponentti "/puu/0/komponentti"]]
          (koodit (pr-str {:formaattiversio "1.0.0" :puu [{:komponentti :murupolku}]})))))

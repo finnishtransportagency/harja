@@ -218,11 +218,13 @@
                (let [nimi (:nimi sarake)]
                  (if (and (some? nimi) (contains? nimet nimi))
                    (update tulos :virheet conj
-                     {:koodi :paallekkainen-sarake
-                      :polku [:sarakkeet indeksi :nimi]
-                      :viesti (str "muokkausgrid: sarakkeen nimi " (pr-str nimi) " esiintyy useammin kuin kerran")})
-                   (update tulos :nimet conj nimi))))
-       {:nimet #{} :virheet []}
+                     (cond-> {:koodi :paallekkainen-sarake
+                              :polku [:sarakkeet indeksi :nimi]
+                              :viesti (str "muokkausgrid: sarakkeen nimi " (pr-str nimi) " esiintyy useammin kuin kerran")}
+                       (= (dissoc (get nimet nimi) :otsikko) (dissoc sarake :otsikko))
+                       (assoc :design-varoitus-koodi :paallekkainen-sarake)))
+                   (assoc-in tulos [:nimet nimi] sarake))))
+       {:nimet {} :virheet []}
        (map-indexed vector sarakkeet)))))
 
 (defn- muokkausgridin-tunnistesarakkeen-virheet [sarakkeet rivit]
@@ -238,6 +240,7 @@
                                 false))))
                     rivit))]
       {:koodi :vaara-tyyppi
+       :design-varoitus-koodi :tunnisteen-tyyppiristiriita
        :polku [:sarakkeet indeksi :tyyppi]
        :viesti "muokkausgrid: tunnistesarakkeen tyyppi ei vastaa rivien tunnisteita"})))
 
@@ -245,13 +248,16 @@
   (when (sequential? rivit)
     (:virheet
      (reduce (fn [{:keys [tunnisteet] :as tulos} [indeksi rivi]]
-               (let [tunniste (:id rivi)]
-                 (if (and (some? tunniste) (contains? tunnisteet tunniste))
+               (let [tunniste (:id rivi)
+                     vertailuarvo (if (number? tunniste)
+                                    (if (zero? tunniste) 0.0 (double tunniste))
+                                    tunniste)]
+                 (if (and (some? tunniste) (contains? tunnisteet vertailuarvo))
                    (update tulos :virheet conj
                      {:koodi :paallekkainen-tunniste
                       :polku [:rivit indeksi :id]
                       :viesti (str "muokkausgrid: rivin tunniste " (pr-str tunniste) " esiintyy useammin kuin kerran")})
-                   (update tulos :tunnisteet conj tunniste))))
+                   (update tulos :tunnisteet conj vertailuarvo))))
        {:tunnisteet #{} :virheet []}
        (map-indexed vector rivit)))))
 
@@ -304,11 +310,12 @@
   [solmu vanhempi polku]
   (let [omat (for [virhe (solmun-omat-virheet solmu vanhempi)]
                (if (map? virhe)
-                 {:koodi (:koodi virhe)
-                  :polku (into (conj polku "asetukset")
-                           (map #(if (keyword? %) (name %) %))
-                           (:polku virhe))
-                  :viesti (:viesti virhe)}
+                 (cond-> {:koodi (:koodi virhe)
+                          :polku (into (conj polku "asetukset")
+                                   (map #(if (keyword? %) (name %) %))
+                                   (:polku virhe))
+                          :viesti (:viesti virhe)}
+                   (:design-varoitus-koodi virhe) (assoc :design-varoitus-koodi (:design-varoitus-koodi virhe)))
                  {:koodi (virheen-koodi virhe)
                   :polku polku
                   :viesti virhe}))

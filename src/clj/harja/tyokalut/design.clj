@@ -72,9 +72,9 @@
   (let [[alikomento & parametrit] argumentit]
     (case alikomento
       "validoi" (if (= 1 (count parametrit))
-                  (let [{:keys [koodi virheet tuloste]} (validoi/suorita parametrit stdin)]
+                  (let [{:keys [koodi virheet varoitukset tuloste]} (validoi/suorita parametrit stdin)]
                     (tulos koodi
-                      (when (not= 2 koodi) (str (json/generate-string {:virheet virheet}) "\n"))
+                      (when (not= 2 koodi) (str (json/generate-string {:virheet virheet :varoitukset (or varoitukset [])}) "\n"))
                       tuloste))
                   (kayttovirhe "validoi vaatii tasan yhden polun (tai -)."))
 

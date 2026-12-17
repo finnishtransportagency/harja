@@ -86,8 +86,8 @@
     (is (empty? (esiintymat lahde #"role \"alert\""))
         "alert-rooli tulee shared tilaviestistä")
     (is (str/includes? lahde "[ui/laatikko") "validoinnin wrapper on shared laatikko")
-    (is (str/includes? lahde "(sopimus/kelvollinen? puu)")
-        "puu renderöidään vain kelvolliselle puulle")))
+    (is (str/includes? lahde "(design-sopimus/tarkista teksti)")
+      "renderöitävä puu saadaan design-validoinnista")))
 
 (defn- rakenne
   "Palauttaa puun hiccup-rakenteen muodossa [teksti [lapset...]]."
