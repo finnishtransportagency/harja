@@ -134,7 +134,8 @@
 }
 
 .ui-ruudukko-jako-1-4 {
-  --ui-ruudukko-palstat: minmax(0, 1fr) minmax(0, 4fr);
+  // Jätetään sivupalkkiin tilaa pisimmälle sanalle ennen kuin palstat pinotaan
+  --ui-ruudukko-palstat: minmax(min-content, 1fr) minmax(0, 4fr);
 }
 
 .ui-ruudukko-jako-2-1 {
