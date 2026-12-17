@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["otsikko", "havainnot"],
+  "properties": {
+    "otsikko": { "$ref": "./entities/otsikko.schema.json" },
+    "havainnot": {
+      "type": "array",
+      "maxItems": 4096,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["havainto"],
+        "properties": {
+          "havainto": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["tyokone", "sijainti", "havaintoaika"],
+            "properties": {
+              "tyokone": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["id", "tyokonetyyppi"],
+                "properties": {
+                  "id": { "type": "integer" },
+                  "tunnus": { "type": "string" },
+                  "tyokonetyyppi": { "type": "string" }
+                }
+              },
+              "sijainti": { "$ref": "./entities/koordinaattisijainti.schema.json" },
+              "suunta": {
+                "type": ["number", "null"]
+              },
+              "urakkaid": { "type": "integer" },
+              "havaintoaika": { "type": "string", "format": "date-time" },
+              "suoritettavatTehtavat": { "$ref": "./entities/suoritettavat-tehtavat.schema.json" }
+            }
+          }
+        }
+      }
+    }
+  }
+}

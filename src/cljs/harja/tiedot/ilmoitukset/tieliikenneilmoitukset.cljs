@@ -66,6 +66,7 @@
                       :tilat (into #{} tila-filtterit)
                       :hakuehto ""
                       :selite [nil ""]
+                      :tarkenne []
                       :vain-myohassa? false
                       :aloituskuittauksen-ajankohta :kaikki
                       :ilmoittaja-nimi ""

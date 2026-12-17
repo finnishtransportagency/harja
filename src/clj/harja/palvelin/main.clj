@@ -81,6 +81,7 @@
     [harja.palvelin.palvelut.hallinta.lupaukset-palvelu :as lupaukset-hallinta]
     [harja.palvelin.palvelut.hallinta.ajastukset-palvelu :as ajastukset-hallinta]
     [harja.palvelin.palvelut.hallinta.raporttityokalu-palvelu :as raporttityokalu-hallinta]
+    [harja.palvelin.palvelut.hallinta.kayttoliittyma-inventaario-palvelu :as kayttoliittyma-inventaario]
     [harja.palvelin.palvelut.hallinta.paallystysilmoitukset-hallinta-palvelu :as paallystysilmoitukset-hallinta]
     [harja.palvelin.palvelut.hallinta.tieosoitteet-palvelu :as tieosoitteet-hallinta]
     [harja.palvelin.palvelut.hallinta.rahavaraukset :as rahavaraukset-hallinta]
@@ -525,7 +526,7 @@
                            [:http-palvelin :db])
       :tiemerkinnan-kustannuskirjaukset (component/using
                                           (tiemerkinnan-kustannus-kirjaukset/->TiemerkinnanKustannusKirjaukset)
-                                          [:http-palvelin :db])
+                                          [:http-palvelin :db :excel-vienti])
       :lampotilat (component/using
                     (lampotilat/->Lampotilat
                       (:lampotilat-url (:ilmatieteenlaitos asetukset))
@@ -871,6 +872,11 @@
         (raporttityokalu-hallinta/->RaporttityokaluHallinta)
         [:http-palvelin :db])
 
+      :kayttoliittyma-inventaario
+      (component/using
+        (kayttoliittyma-inventaario/->KayttoliittymaInventaario)
+        [:http-palvelin :db])
+
       :paallystysilmoitukset-hallinta
       (component/using
         (paallystysilmoitukset-hallinta/->PaallystysilmoituksetHallinta)
@@ -904,7 +910,7 @@
       :urakkatilanne
       (component/using
         (kojelauta-hallinta/->KojelautaHallinta)
-        [:http-palvelin :db]))))
+        [:http-palvelin :db-replica]))))
 
 (defonce harja-jarjestelma nil)
 
