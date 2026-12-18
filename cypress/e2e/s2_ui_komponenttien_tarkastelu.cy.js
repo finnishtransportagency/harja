@@ -15,7 +15,7 @@ const testiprofiilit = {
   ilmanJvhOikeutta: {
     headers: {
       OAM_REMOTE_USER: 'tero',
-      OAM_GROUPS: 'ELY_Urakanvalvoja',
+      OAM_GROUPS: 'ELY_Peruskayttaja',
       OAM_ORGANIZATION: 'Pohjois-Pohjanmaa',
       OAM_USER_FIRST_NAME: 'Tero',
       OAM_USER_LAST_NAME: 'Toripolliisi',
@@ -25,10 +25,16 @@ const testiprofiilit = {
   },
 };
 
-function asetaTodennusHeaderit(testiprofiili) {
-  cy.intercept({ url: '**', middleware: true }, (pyynto) => {
+function asetaTodennusHeaderit(testiprofiili, verkkovirheet = []) {
+  const omaAlkupera = new URL(Cypress.config('baseUrl')).origin;
+  cy.intercept({ url: `${omaAlkupera}/**`, middleware: true }, (pyynto) => {
     Object.entries(testiprofiili.headers).forEach(([avain, arvo]) => {
       pyynto.headers[avain.toLowerCase()] = arvo;
+    });
+    pyynto.on('response', (vastaus) => {
+      if (vastaus.statusCode >= 400 && pyynto.url.includes('/_/')) {
+        verkkovirheet.push(`${vastaus.statusCode} ${pyynto.url}`);
+      }
     });
     pyynto.continue();
   });
@@ -36,14 +42,7 @@ function asetaTodennusHeaderit(testiprofiili) {
 
 function vieraileTarkastelussa(testiprofiili) {
   const verkkovirheet = [];
-  asetaTodennusHeaderit(testiprofiili);
-  cy.intercept('/_/*', (pyynto) => {
-    pyynto.on('response', (vastaus) => {
-      if (vastaus.statusCode >= 400) {
-        verkkovirheet.push(`${vastaus.statusCode} ${pyynto.url}`);
-      }
-    });
-  });
+  asetaTodennusHeaderit(testiprofiili, verkkovirheet);
   cy.visit('/#hallinta/hallinta-tyokalut/ui-komponenttien-tarkastelu?', {
     headers: testiprofiili.headers,
     onBeforeLoad(win) {
@@ -131,9 +130,14 @@ function painaJaTarkistaValinta(valinta, teksti, vaylaTyyli = false) {
 }
 
 function avaaTarkastelu(nakyma, visitOptions = {}) {
-  const { profiili = testiprofiilit.jvh, headers, ...cypressOptions } = visitOptions;
+  const {
+    profiili = testiprofiilit.jvh,
+    headers,
+    verkkovirheet = [],
+    ...cypressOptions
+  } = visitOptions;
   const aktiivinenProfiili = headers ? { headers } : profiili;
-  asetaTodennusHeaderit(aktiivinenProfiili);
+  asetaTodennusHeaderit(aktiivinenProfiili, verkkovirheet);
   cy.visit('/#hallinta/hallinta-tyokalut/ui-komponenttien-tarkastelu?', {
     ...cypressOptions,
     headers: headers || profiili.headers,
@@ -156,6 +160,7 @@ describe('UI-komponenttien tarkastelun käyttöoikeudet', () => {
 
   it('ei näytä sivua käyttäjälle ilman järjestelmävastaavan oikeutta', () => {
     const verkkovirheet = vieraileTarkastelussa(testiprofiilit.ilmanJvhOikeutta);
+    cy.get('.ei-kayttooikeutta').should('be.visible');
     cy.get('[data-cy=ui-komponenttien-tarkastelu-sivu]').should('not.exist');
     cy.get('[data-cy=ui-komponenttien-tarkastelu-simulaattori-valinta]').should('not.exist');
     cy.contains('UI-komponenttien tarkastelu').should('not.exist');
@@ -216,15 +221,8 @@ describe('UI-komponenttien sivusimulaattori', () => {
   beforeEach(() => {
     verkkovirheet.length = 0;
 
-    // Aloita seuranta ennen sovelluksen navigaatiota, jotta latauksen aikaiset virheet eivät katoa.
-    cy.intercept('/_/*', (pyynto) => {
-      pyynto.on('response', (vastaus) => {
-        if (vastaus.statusCode >= 400) {
-          verkkovirheet.push(`${vastaus.statusCode} ${pyynto.url}`);
-        }
-      });
-    });
     avaaTarkastelu('simulaattori', {
+      verkkovirheet,
       onBeforeLoad(win) {
         cy.stub(win.console, 'error').as('konsolivirhe');
       },
