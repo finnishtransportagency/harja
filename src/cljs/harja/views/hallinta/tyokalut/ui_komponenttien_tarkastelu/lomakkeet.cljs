@@ -929,7 +929,10 @@
 
 (defn- lomake-simulaattorissa [solmu tila lapsi-fn]
   (let [{:keys [data-cy] :as asetukset} (:asetukset solmu)
-        data-cy (or data-cy "ui-simulaattori-lomake")]
+        data-cy (or data-cy
+                  (if-let [polku (:simulaattori-polku solmu)]
+                    (str "ui-simulaattori-lomake-" (str/join "-" polku))
+                    "ui-simulaattori-lomake"))]
     (into [ui/lomake
            (merge {:id data-cy
                    :data-cy data-cy

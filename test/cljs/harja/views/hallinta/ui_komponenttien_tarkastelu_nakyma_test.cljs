@@ -38,6 +38,22 @@
       (is (= 2 (count (set (label-forit)))))
       (is (= 2 (count (set (aria-describedby))))))))
 
+(deftest old-docin-data-cy-ttomat-lomakkeet-saavat-yksilolliset-tunnisteet
+  (let [syote "{:formaattiversio \"1.0.0\" :puu [{:komponentti :pino :lapset [{:komponentti :lomake :asetukset {:id \"vanha-lomake-a\" :otsikko \"A\"} :lapset [{:komponentti :kenttaryhma :asetukset {:id \"vanha-kentta-a\" :otsikko \"Kenttä A\" :ohje \"Ohje A\"} :lapset [{:komponentti :tekstikentta}]}]} {:komponentti :lomake :asetukset {:id \"vanha-lomake-b\" :otsikko \"B\"} :lapset [{:komponentti :kenttaryhma :asetukset {:id \"vanha-kentta-b\" :otsikko \"Kenttä B\" :ohje \"Ohje B\"} :lapset [{:komponentti :tekstikentta}]}]}]}]}"
+        formi-idt (fn [] (map #(.getAttribute % "id") (u/sel "form.ui-lomake")))
+        formi-aria-labelledby (fn [] (map #(.getAttribute % "aria-labelledby") (u/sel "form.ui-lomake")))
+        kenttaryhma-idt (fn [] (map #(.getAttribute % "data-cy") (u/sel ".ui-kenttaryhma")))]
+    (komponenttitesti
+      [nakyma/ui-komponenttien-tarkastelu]
+      (u/click "[data-cy='ui-komponenttien-tarkastelu-simulaattori-valinta']")
+      --
+      (u/change "#ui-simulaattori-syote" syote)
+      --
+      (is (= 2 (count (u/sel "form.ui-lomake"))))
+      (is (= 2 (count (set (formi-idt)))))
+      (is (= 2 (count (set (formi-aria-labelledby)))))
+      (is (= 2 (count (set (kenttaryhma-idt))))))))
+
 (deftest simulaattori-valittaa-tuotannon-luokat
   (let [syote "{:formaattiversio \"1.0.0\" :puu [{:komponentti :pino :asetukset {:luokka \"simulaattori-pino\"} :lapset [{:komponentti :vaaka :asetukset {:luokka \"simulaattori-vaaka\"} :lapset [{:komponentti :tietolista :asetukset {:rivit [{:otsikko \"Nimi\" :arvo \"Arvo\"}] :luokka \"simulaattori-tietolista\"}} {:komponentti :nappi :asetukset {:teksti \"Tallenna\" :luokka \"simulaattori-nappi\"}}]}]}]}"]
     (simulaattori/valitse-esimerkki! :oma-syote)
