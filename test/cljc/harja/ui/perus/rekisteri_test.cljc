@@ -54,6 +54,20 @@
           (asetusvalidointi/virheet :checkbox-pudotusvalikko
             (update-in asetukset [:valinnat 0] dissoc :valittu?))))))
 
+(deftest checkbox-pudotusvalikon-sekvenssipoikkeus-ei-laajenna-vektorisopimusta
+  (let [laiska-sekvenssi (remove (comp #{:poistettu} :arvo)
+                           [{:id 1 :arvo :hoito :nimi "Hoito" :valittu? false}
+                            {:id 2 :arvo :poistettu :nimi "Poistettu" :valittu? false}])
+        checkbox-asetukset {:valinnat laiska-sekvenssi
+                            :valitse-fn identity
+                            :teksti [" valinta" " valintaa"]}
+        yleinen-vektori {:arvot laiska-sekvenssi}]
+    (is (empty? (asetusvalidointi/virheet :checkbox-pudotusvalikko checkbox-asetukset)))
+    (is (some #(clojure.string/includes? % "arvot")
+          (asetusvalidointi/asetusvirheet "yleinen"
+            {:arvot {:tyyppi :vektori}}
+            yleinen-vektori)))))
+
 (deftest virheet-tunnistaa-rakenteelliset-puutteet
   ;; Testaa tyhjä :asetukset ilman katalogin sääntöjä
   (let [ok (dissoc (first rekisteri/komponentit) :design-sopimus)

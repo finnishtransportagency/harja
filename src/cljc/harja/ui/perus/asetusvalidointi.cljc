@@ -15,7 +15,7 @@
   - `:kuvio`: merkkijonon on vastattava annettua säännöllistä lauseketta.
   - `:kokonaisluku?`, `:minimi` ja `:maksimi`: luvun kokonaisluku- ja suuruusrajaukset.
   - `:avaimet`: `:map`-tyypin sisäiset asetukset samassa muodossa. Muut avaimet hylätään.
-  - `:alkio`: `:vektori`-tyypin jokaisen alkion kuvaus. Arvo voi olla mikä tahansa järjestetty sekvenssi.
+  - `:alkio`: `:vektori`-tyypin jokaisen alkion kuvaus.
   - `:vaihtoehdot`: `:yksi-naista`-tyypin vaihtoehtoiset kuvaukset, joista yksi vastaa arvoa.
 
   Valinnainen asetus, jonka arvo on nil, vastaa annettua mutta puuttuvaa asetusta, kun tyyppi on
@@ -34,7 +34,7 @@
    :boolean boolean?
    :keyword keyword?
    :map map?
-   :vektori sequential?
+   :vektori vector?
    :funktio fn?})
 
 (def ^:private nil-sallivat-tyypit
@@ -71,7 +71,11 @@
 
 (defn- arvon-virheet [nimi polku {:keys [tyyppi ei-tyhja? avaimet alkio] :as kuvaus} arvo konteksti]
   (let [teksti (polku-teksti polku)
-        tarkista (get (:tyyppitarkistukset konteksti) tyyppi (get tyyppitarkistukset tyyppi))
+        checkbox-valinnat? (and (= "checkbox-pudotusvalikko" nimi)
+                             (= :valinnat (peek polku)))
+        tarkista (if (and checkbox-valinnat? (= :vektori tyyppi))
+                   sequential?
+                   (get (:tyyppitarkistukset konteksti) tyyppi (get tyyppitarkistukset tyyppi)))
         sallitut (sallitut-arvot kuvaus)
         ohita-arvo? (:ohita-arvo? konteksti)]
     (cond
@@ -111,7 +115,7 @@
       ;; Dynaamiset avaimet (esim. muokkausgridin rivien sarakeavaimet) validoi kutsuja itse.
       (asetusten-virheet nimi polku avaimet
         (if (:dynaaminen? kuvaus) (select-keys arvo (keys avaimet)) arvo) konteksti)
-      (and alkio (sequential? arvo))
+      (and alkio (or (vector? arvo) (and checkbox-valinnat? (sequential? arvo))))
       (into []
         (mapcat (fn [indeksi alkion-arvo]
                   (arvon-virheet nimi (conj polku indeksi) alkio alkion-arvo konteksti))
