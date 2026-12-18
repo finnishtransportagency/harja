@@ -298,6 +298,43 @@
           rajoitteet)
       (pr-str rajoitteet))))
 
+(deftest vaihtoehdon-puuttuva-oletus-ei-ole-varma-rikkova-muutos
+  (let [katalogi (edn/read-string (get (vienti/edn-tuotokset) vienti/katalogi-polku))
+        asetus {:tyyppi :yksi-naista
+                :vaihtoehdot [{:tyyppi :merkkijono}]}
+        oletus (assoc-in asetus [:vaihtoehdot 0 :oletus] "")
+        vanha (assoc-in katalogi [:komponentit pino-indeksi :asetukset :vaihtoehto] asetus)
+        nykyinen (assoc-in katalogi [:komponentit pino-indeksi :asetukset :vaihtoehto] oletus)
+        erot (cli/vertaile vanha nykyinen)]
+    (is (not-any? #(and (= "rikkova" (get % "luokka"))
+                     (= [:pino :vaihtoehto :vaihtoehdot] (get % "tunnukset")))
+          erot))))
+
+(deftest vaihtoehdon-puuttuva-oletus-cli-on-rajoite
+  (let [katalogi (edn/read-string (get (vienti/edn-tuotokset) vienti/katalogi-polku))
+        asetus {:tyyppi :yksi-naista
+                :vaihtoehdot [{:tyyppi :merkkijono}]}
+        oletus (assoc-in asetus [:vaihtoehdot 0 :oletus] "")
+        vanha (assoc-in katalogi [:komponentit pino-indeksi :asetukset :vaihtoehto] asetus)
+        nykyinen (assoc-in katalogi [:komponentit pino-indeksi :asetukset :vaihtoehto] oletus)
+        tuotokset (assoc (vienti/edn-tuotokset)
+                    vienti/katalogi-polku (vienti/edn-teksti nykyinen))
+        tiedosto (valiaikainen-tiedosto (vienti/edn-teksti vanha))]
+    (try
+      (with-redefs [vienti/edn-tuotokset (constantly tuotokset)
+                    ds/katalogi (constantly nykyinen)]
+        (let [vastaus (cli/suorita ["ero" "-" (.getPath tiedosto)] (constantly kelvollinen))
+              raportti (json/parse-string (:tuloste vastaus) true)]
+          (is (= 0 (:koodi vastaus)) (:tuloste vastaus))
+          (is (some #(and (= "oletus-ei-tiedossa" (:koodi %))
+                       (= ["pino" "vaihtoehto" "vaihtoehdot" 0] (:tunnukset %)))
+                (:vertailurajoitteet raportti))
+            (:tuloste vastaus))
+          (is (not-any? #(and (= "rikkova" (:luokka %))
+                           (= ["pino" "vaihtoehto" "vaihtoehdot"] (:tunnukset %)))
+                (:erot raportti)))))
+      (finally (.delete tiedosto)))))
+
 (deftest turvaportit-pysayttavat-eropolun-sisaltohavainnot
   (doseq [[teksti koodi] [["{:formaattiversio \"9\" :puu []}" "tuntematon-formaattiversio"]
                           ["{:formaattiversio \"1.0.0\" :puu [] :puu []}" "duplikaattiavain"]

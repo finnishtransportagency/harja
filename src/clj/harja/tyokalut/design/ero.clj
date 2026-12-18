@@ -151,6 +151,12 @@
                   (map-indexed vector (map vector (:vaihtoehdot a) (:vaihtoehdot b)))))))]
     (puuttuvat tunnukset vanha nykyinen)))
 
+(defn- vaihtoehdon-oletus-puuttuu? [vanhat uudet]
+  (seq (mapcat (fn [[indeksi [vanha-vaihtoehto uusi-vaihtoehto]]]
+                 (puuttuvat-oletukset [:vaihtoehdot indeksi]
+                   vanha-vaihtoehto uusi-vaihtoehto))
+         (map-indexed vector (map vector vanhat uudet)))))
+
 (defn- karttaerot [tyyppi tunnukset vanha nykyinen]
   (for [id (avaimet vanha nykyinen)
         :let [a (get vanha id) b (get nykyinen id)]
@@ -177,7 +183,9 @@
                                       (map? (get a kentta)) (map? (get b kentta))))
                             (not= (get a kentta) (get b kentta))
                             (or (not= kentta :oletus)
-                              (and (contains? a kentta) (contains? b kentta))))]
+                              (and (contains? a kentta) (contains? b kentta)))
+                            (not (and (= kentta :vaihtoehdot)
+                                   (vaihtoehdon-oletus-puuttuu? (get a kentta) (get b kentta)))))]
                 (ero (if (= kentta :oletus) "oletus" "asetusmaaritys")
                   (if (= kentta :kuvaus) "yhteensopiva" "rikkova")
                   (conj tunnukset kentta) (get a kentta) (get b kentta)))))
