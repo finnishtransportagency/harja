@@ -52,6 +52,10 @@ function sarjoitaDom({juuret, ikonifontit}) {
   // Chromiumin natiivin radion ja checkboxin oletusvärit. Computed style ei kerro piirrettyä ulkoasua.
   const OLETUSAKSENTTI = '#0075ff';
   const OLETUSREUNA = 'rgb(118, 118, 118)';
+  // Blokkitason laatikot, joissa tekstin pystysijainti määräytyy vain paddingista ja rivilaatikosta.
+  // Flex-säiliön keskityksen (`align-items`) editori lukee itse.
+  const BLOKKIDISPLAYT = new Set(['block', 'inline-block', 'flow-root', 'list-item']);
+  const PYSTYTOLERANSSI = 0.5;
 
   const varoitukset = [];
   const arviot = [];
@@ -167,6 +171,30 @@ function sarjoitaDom({juuret, ikonifontit}) {
     return tekstina(t, cs);
   }
 
+  // Selain voi sijoittaa tekstin muualle kuin padding ja rivilaatikko antaisivat (esim. natiivi `button` keskittää
+  // sisältönsä pystysuunnassa), eikä computed style kerro tätä. Sijainti mitataan ja ero siirretään paddingiin, jotta
+  // editorin laskema sijainti vastaa selainta. Koskee vain laatikoita, joissa on pelkkää tekstiä.
+  function korjaaTekstinPystysijainti(el, cs, kartta, polku) {
+    if (!BLOKKIDISPLAYT.has(cs.display)) return;
+    const solmut = Array.from(el.childNodes);
+    const tekstit = solmut.filter(n => n.nodeType === 3 && n.nodeValue.trim());
+    if (!tekstit.length || solmut.some(n => n.nodeType === 1)) return;
+    const alue = document.createRange();
+    alue.selectNodeContents(tekstit[0]);
+    const rivi = alue.getClientRects()[0];
+    if (!rivi) return;
+    const rivinKorkeus = cs.lineHeight === 'normal' ? rivi.height : parseFloat(cs.lineHeight);
+    // Chromium pyöristää fontin content areaa ja jakaa rivin ylimääräisen korkeuden alaspäin pyöristäen.
+    const puoliVali = Math.floor((rivinKorkeus - Math.round(rivi.height)) / 2);
+    const odotettu = el.getBoundingClientRect().top + parseFloat(cs.borderTopWidth) + parseFloat(cs.paddingTop) + puoliVali;
+    const ero = rivi.top - odotettu;
+    if (Math.abs(ero) <= PYSTYTOLERANSSI) return;
+    kartta.set('padding-top', px(Math.max(0, parseFloat(cs.paddingTop) + ero)));
+    kartta.set('padding-bottom', px(Math.max(0, parseFloat(cs.paddingBottom) - ero)));
+    arviot.push({polku, tyyppi: 'tekstin-pystysijainti', ero: Math.round(ero * 100) / 100,
+      kuvaus: `tekstin pystysijainti mitattu selaimesta ja siirretty paddingiin (${px(ero)})`});
+  }
+
   function solmu(el, isanta, polku, juuri) {
     const cs = getComputedStyle(el);
     const tagi = el.tagName.toLowerCase();
@@ -189,6 +217,7 @@ function sarjoitaDom({juuret, ikonifontit}) {
     } else if (tagi === 'input' || tagi === 'textarea') {
       lapset = esc(el.value || el.getAttribute('placeholder') || '');
     } else {
+      korjaaTekstinPystysijainti(el, cs, kartta, polku);
       lapset += pseudo(el, '::before', cs, polku);
       let i = 0;
       for (const n of el.childNodes) {
