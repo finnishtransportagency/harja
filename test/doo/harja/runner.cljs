@@ -16,6 +16,7 @@
             [harja.ui.historia-test]
             [harja.ui.kentat-test]
             [harja.ui.grid-test]
+            [harja.ui.yleiset-test]
             [harja.ui.edistymispalkki-test]
             [harja.fmt-test]
             [harja.tiedot.urakka.siirtymat-test]
@@ -68,6 +69,7 @@
            'harja.ui.historia-test
            'harja.ui.kentat-test
            'harja.ui.grid-test
+           'harja.ui.yleiset-test
            'harja.ui.edistymispalkki-test
            'harja.fmt-test
            'harja.tiedot.urakka.siirtymat-test
