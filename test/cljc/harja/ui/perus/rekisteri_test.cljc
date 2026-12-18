@@ -28,7 +28,7 @@
 
 (deftest checkbox-pudotusvalikon-vaihtoehdot-sailyttavat-metadatan
   (let [asetukset {:valinnat [{:id 1 :arvo :hoito :evknumero 123
-                                :nimi "Hoito" :valittu? false}]
+                               :nimi "Hoito" :valittu? false}]
                    :valitse-fn identity
                    :teksti [" valinta" " valintaa"]}
         virheet (asetusvalidointi/virheet :checkbox-pudotusvalikko asetukset)]

@@ -138,7 +138,7 @@
                 (puuttuvat (conj polku :alkio) (:alkio a) (:alkio b)))
               (when (and (map? (:avaimet a)) (map? (:avaimet b)))
                 (let [yhteiset (sort (set/intersection (set (keys (:avaimet a)))
-                                                        (set (keys (:avaimet b)))))]
+                                       (set (keys (:avaimet b)))))]
                   (mapcat (fn [avain]
                             (puuttuvat (conj polku :avaimet avain)
                               (get-in a [:avaimet avain])

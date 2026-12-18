@@ -24,9 +24,9 @@
     (let [aktiivisuus (u/sel1 "#aktiivisuus-1")
           tila (u/sel1 "#tila-1")]
       (is (= "aktiivisuus-1-label aktiivisuus-1-value"
-            (.getAttribute aktiivisuus "aria-labelledby")))
+             (.getAttribute aktiivisuus "aria-labelledby")))
       (is (= "tila-1-label tila-1-value"
-            (.getAttribute tila "aria-labelledby")))
+             (.getAttribute tila "aria-labelledby")))
       (is (= "Aktiiviset" (u/text "#aktiivisuus-1-value")))
       (is (= "Avoin" (u/text "#tila-1-value")))
       (is (= 2 (count (u/sel "button[aria-labelledby]")))))))
