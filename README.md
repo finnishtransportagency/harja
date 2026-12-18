@@ -137,6 +137,7 @@ ilmoituksille.
 | API v2:n legacy-schemat         | [`resources/api-v2/legacy/`](resources/api-v2/legacy/)                                                                                                                                            |
 | Testit ja testiaineistot        | [`test/clj/harja/palvelin/integraatiot/api/`](test/clj/harja/palvelin/integraatiot/api/), [`test/resurssit/api/`](test/resurssit/api/)                                                            |
 | Dokumentaation julkaisu         | [`sh/muodosta-apidoc.sh`](sh/muodosta-apidoc.sh), [`sh/julkaise-apidoc.sh`](sh/julkaise-apidoc.sh)                                                                                                |
+| OpenAPI v2 -dokumentaation julkaisu | [`sh/muodosta-apidoc-v2.sh`](sh/muodosta-apidoc-v2.sh), [`sh/julkaise-apidoc-v2.sh`](sh/julkaise-apidoc-v2.sh) |
 
 #### Integraatiot muihin järjestelmiin
 
