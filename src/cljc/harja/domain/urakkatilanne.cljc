@@ -18,11 +18,13 @@
    :eraantyneet
    (summaa-maarat urakat :valitavoitteet_eraantyneet)})
 
+(def ^:private +valitavoitteiden-hyvaksytty-osuus+ 0.75)
+
 (defn valitavoitteiden-tila [{:keys [toteutuneet eraantyneet]}]
   (cond
     (or (nil? toteutuneet) (nil? eraantyneet) (zero? eraantyneet)) nil
     (= toteutuneet eraantyneet) :valmis
-    (>= (* 4 toteutuneet) (* 3 eraantyneet)) :kesken
+    (>= toteutuneet (* +valitavoitteiden-hyvaksytty-osuus+ eraantyneet)) :kesken
     :else :hylatty))
 
 (defn tyhjia-jaksoja-yhteenveto [urakat]

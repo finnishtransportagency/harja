@@ -309,9 +309,9 @@
      :muutosilmoitus-nakyvilla? false
      :vertailu-auki? false}))
 
-(defn- erittelyparametrit
+(defn- hakuparametrit
   ([app]
-   (erittelyparametrit app nil))
+   (hakuparametrit app nil))
   ([app urakka-id]
    (let [valitut-evkt (get-in app [:valinnat :evkt])]
      {:hoitokauden-alkuvuosi (get-in app [:valinnat :urakkavuosi])
@@ -378,7 +378,7 @@
   HaeUrakat
   (process-event [_ app]
     (tuck-apurit/post! :hae-urakat-kojelautaan
-      (assoc (erittelyparametrit app)
+      (assoc (hakuparametrit app)
         :urakkatyyppi (or (get-in app [:valinnat :urakkatyyppi :arvo]) :hoito))
       {:onnistui ->HaeUrakatOnnistui
        :epaonnistui ->HaeUrakatEpaonnistui})
@@ -404,7 +404,7 @@
   LataaTieturvallisuusErittely
   (process-event [{:keys [urakka-id]} app]
     (tuck-apurit/post! :hae-tieturvallisuuspeiton-erittely
-      (erittelyparametrit app urakka-id)
+      (hakuparametrit app urakka-id)
       {:onnistui ->LataaTieturvallisuusErittelyOnnistui
        :epaonnistui ->LataaTieturvallisuusErittelyEpaonnistui})
     (assoc app :tieturvallisuus-erittely-haku? true))
@@ -428,7 +428,7 @@
     (kartta-tiedot/sulje-valiaikainen-karttanakyma!
       (get-in app [:tieturvallisuus-peittokartta :karttatila]))
     (tuck-apurit/post! :hae-tieturvallisuuspeiton-erittely
-      (erittelyparametrit app urakka-id)
+      (hakuparametrit app urakka-id)
       {:onnistui ->TieturvallisuusPeittokartanJaksotOnnistui
        :epaonnistui ->TieturvallisuusPeittokartanJaksotEpaonnistui})
     (assoc app :tieturvallisuus-peittokartta

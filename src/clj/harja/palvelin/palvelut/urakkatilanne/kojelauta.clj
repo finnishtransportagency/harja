@@ -142,7 +142,7 @@
   (s/keys :req-un [::urakka ::jakso ::laskentaversio
                    ::tallennettu ::uudelleen-laskettu ::tasot ::srid ::poikkeaa?]))
 
-(defn- varmista-mittaririvit! [rivit]
+(defn- varmista-mittaririvit [rivit]
   (when-let [virheellinen-rivi
              (first (remove #(s/valid? ::mittaririvi %) rivit))]
     (throw (ex-info "Kojelaudan mittaririvi ei vastaa odotettua muotoa"
@@ -221,7 +221,7 @@
                  ;; tässä kohti hoito = MHU, vanhoja alueurakoita ei tueta
                  (= urakkatyyppi :hoito)
                  (let [haetut-urakat (q/hae-hoidon-urakat-kojelautaan db params)
-                       _ (varmista-mittaririvit! haetut-urakat)
+                       _ (varmista-mittaririvit haetut-urakat)
                        indeksikertoimet (budjettisuunnittelu/hae-urakoiden-indeksikertoimet
                                           db kayttaja (map :id haetut-urakat))]
                    (mapv (fn [rivi]
@@ -283,13 +283,20 @@
                {:selitys (s/explain-data ::erittelyrivi virheellinen-rivi)})))
     rivit))
 
-(defn- varmista-peittokartta-jakso! [jakso]
+(defn- varmista-peittokartta-jakso [jakso]
+  (doseq [kentta [:vaadittu-pituus :tarkka-pituus :toleroitu-pituus]
+          :let [arvo (get jakso kentta)]]
+    (when-not (s/valid? ::ei-negatiivinen-pituus arvo)
+      (throw (ex-info "Tieturvallisuuspeiton peittokartan pituus ei ole kelvollinen"
+               {:kentta kentta
+                :odotettu :ei-negatiivinen-luku
+                :tyyppi (type arvo)}))))
   (when-not (s/valid? ::peittokartta-jakso-rivi jakso)
     (throw (ex-info "Tieturvallisuuspeiton peittokartan jakso ei vastaa odotettua muotoa"
              {:selitys (s/explain-data ::peittokartta-jakso-rivi jakso)})))
   jakso)
 
-(defn- varmista-peittokartta-laskenta! [laskenta]
+(defn- varmista-peittokartta-laskenta [laskenta]
   (when-not (s/valid? ::peittokartta-laskenta laskenta)
     (throw (ex-info "Tieturvallisuuspeiton peittokartan laskenta ei vastaa odotettua muotoa"
              {:selitys (s/explain-data ::peittokartta-laskenta laskenta)})))
@@ -372,7 +379,7 @@
        :srid (:geometrioiden_srid laskenta)})
     +peittokarttatasot+))
 
-(defn- varmista-peittokartan-vastaus! [vastaus]
+(defn- varmista-peittokartan-vastaus [vastaus]
   (when-not (s/valid? ::peittokartta-vastaus vastaus)
     (throw (ex-info "Tieturvallisuuspeiton peittokartan vastaus ei vastaa odotettua muotoa"
              {:selitys (s/explain-data ::peittokartta-vastaus vastaus)})))
@@ -421,9 +428,9 @@
       (throw (ex-info "Tieturvallisuuspeiton peittokartan jakso puuttuu"
                {:urakka-id urakka-id
                 :jakso-alku jakso-alku})))
-    (varmista-peittokartta-jakso! tallennettu-jakso)
+    (varmista-peittokartta-jakso tallennettu-jakso)
     (let [nykyinen-laskenta
-          (varmista-peittokartta-laskenta!
+          (varmista-peittokartta-laskenta
             (first (tieturvallisuuspeitto-q/laske-urakan-tieturvallisuuspeitto
                      db {:urakka_id urakka-id
                          :jakso_alku (:jakso-alku tallennettu-jakso)
@@ -436,7 +443,7 @@
         (throw (ex-info "Tieturvallisuuspeiton karttatietojen SRID puuttuu"
                  {:urakka-id urakka-id
                   :jakso-alku jakso-alku})))
-      (varmista-peittokartan-vastaus!
+      (varmista-peittokartan-vastaus
         {:urakka {:urakka-id (:urakka-id tallennettu-jakso)
                   :urakka-nimi (:urakka-nimi tallennettu-jakso)
                   :evk-id (:evk-id tallennettu-jakso)

@@ -539,6 +539,11 @@
 (deftest tieturvallisuuspeiton-erittely-haetaan-sallitulla-oikeudella
   (let [urakka-id (hae-raahen-maanteiden-hoitourakan-2023-2028-id)
         kayttaja-id (:id +kayttaja-jvh+)
+        vaadittu-pituus 1000
+        tarkka-pituus 800
+        toleroitu-pituus 900
+        tarkka-prosentti 80M
+        toleroitu-prosentti 90M
         parametrit {:hoitokauden-alkuvuosi 2024
                     :urakka-idt #{urakka-id}
                     :evk-idt #{}}
@@ -552,9 +557,9 @@
                    laskentaversio, verkko_luotu, luoja, muokkaaja)
                 VALUES
                   (%s, TIMESTAMP '2024-10-01', TIMESTAMP '2024-10-15',
-                   1000, 800, 900, 100, 200, 2, 1, 1, 1, 'puutteellinen',
+                   %s, %s, %s, 100, 200, 2, 1, 1, 1, 'puutteellinen',
                    1, TIMESTAMP '2024-09-30', %s, %s)"
-               urakka-id kayttaja-id kayttaja-id))
+               urakka-id vaadittu-pituus tarkka-pituus toleroitu-pituus kayttaja-id kayttaja-id))
         vastaus (kutsu-palvelua
                   (:http-palvelin jarjestelma)
                   :hae-tieturvallisuuspeiton-erittely
@@ -563,8 +568,8 @@
         rivi (first vastaus)]
     (is (= 1 (count vastaus)))
     (is (= urakka-id (:urakka-id rivi)))
-    (is (= 80M (:tarkka-prosentti rivi)))
-    (is (= 90M (:toleroitu-prosentti rivi)))
+    (is (= tarkka-prosentti (:tarkka-prosentti rivi)))
+    (is (= toleroitu-prosentti (:toleroitu-prosentti rivi)))
     (is (= 1 (:api-tarkastuksia rivi)))
     (is (= 1 (:ui-tarkastuksia rivi)))
     (is (= "puutteellinen" (:laskennan-tila rivi)))
@@ -715,7 +720,9 @@
 
 (deftest tieturvallisuuspeiton-peittokartta-hylkaa-virheellisen-kyselytuloksen
   (with-redefs [tieturvallisuuspeitto-kyselyt/hae-peittokartan-jakso
-                (fn [_ _] [{}])]
+                (fn [_ _] [{:vaadittu-pituus 0
+                            :tarkka-pituus 0
+                            :toleroitu-pituus 0}])]
     (is (thrown-with-msg?
           clojure.lang.ExceptionInfo
           #"peittokartan jakso ei vastaa"
@@ -844,6 +851,28 @@
       +kayttaja-jvh+
       {:urakka-id 1
        :jakso-alku #inst "2025-10-01T00:00:00.000-00:00"})))
+
+(deftest tieturvallisuuspeiton-peittokartta-hylkaa-virheelliset-pituudet
+  (doseq [kentta [:vaadittu-pituus :tarkka-pituus :toleroitu-pituus]
+          arvo [nil -1M "virheellinen"]]
+    (let [laskenta-kutsuttu? (atom false)]
+      (with-redefs [tieturvallisuuspeitto-kyselyt/hae-peittokartan-jakso
+                    (fn [_ _] [(assoc peittokartta-tallennettu-perus kentta arvo)])
+                    tieturvallisuuspeitto-kyselyt/laske-urakan-tieturvallisuuspeitto
+                    (fn [_ _] (reset! laskenta-kutsuttu? true) [peittokartta-laskenta-perus])]
+        (let [virhe (try
+                      (kojelauta/hae-tieturvallisuuspeiton-karttatiedot
+                        (:db jarjestelma) +kayttaja-jvh+
+                        {:urakka-id 1
+                         :jakso-alku #inst "2025-10-01T00:00:00.000-00:00"})
+                      nil
+                      (catch clojure.lang.ExceptionInfo e e))]
+          (is (some? virhe) (str "Virheellinen kenttä: " kentta ", arvo: " arvo))
+          (is (= kentta (:kentta (ex-data virhe))))
+          (is (= :ei-negatiivinen-luku (:odotettu (ex-data virhe))))
+          (is (contains? (ex-data virhe) :tyyppi))
+          (is (= (type arvo) (:tyyppi (ex-data virhe))))
+          (is (false? @laskenta-kutsuttu?)))))))
 
 (def ^:private pituuskentat
   "Tallennetun kentän ja uudelleen lasketun kentän vastinparit."
