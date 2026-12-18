@@ -281,7 +281,7 @@
                 :pilleri
                 :tunniste
               ]
-              :oletus nil
+              :oletus :pilleri
               :sanasto :merkki-muoto
               :tyyppi :sanasto
             }
@@ -294,7 +294,7 @@
                 :varoitus
                 :virhe
               ]
-              :oletus nil
+              :oletus :ei
               :sanasto :savy
               :tyyppi :sanasto
             }

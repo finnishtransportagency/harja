@@ -793,7 +793,9 @@
     :funktio "harja.ui.perus.sisalto.kortti/kortti"
     :design-sopimus {:asetukset {:otsikko {:tyyppi :merkkijono} :otsikkotaso {} :kuvaus {:tyyppi :merkkijono}
                                  :toiminto {:tyyppi :merkkijono}
-                                 :merkki {:avaimet {:teksti {} :savy {} :muoto {}}}
+                                 :merkki {:avaimet {:teksti {}
+                                                    :savy {:oletus :ei}
+                                                    :muoto {:oletus :pilleri}}}
                                  :merkki-sijainti {} :sisennys {} :ylasisennys {} :oikeasisennys {}
                                  :alasisennys {} :vasensisennys {} :vali {} :savy {} :reuna {}
                                  :avattava? {} :auki? {} :data-cy {:simulaattori-asetus? true}}}

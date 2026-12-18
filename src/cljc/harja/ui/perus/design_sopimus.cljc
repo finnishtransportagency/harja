@@ -178,7 +178,7 @@
             {:tyyppi :sanasto
              :sanasto sanasto-id
              ;; Tietolistan rivin sisennyksellä on sallitut arvot, mutta ei oletusarvoa
-             :oletus oletus
+             :oletus (if (contains? design :oletus) (:oletus design) oletus)
              :arvot (sanasto-arvot sanasto-id (:arvot design))}
 
             (= :merkkijono rajaus)
