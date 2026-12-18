@@ -107,7 +107,7 @@
       ;; Nollaa kentän tila, kun sen omat asetukset muuttuvat
       ;; Perusgrid huolehtii itse siitä, milloin sivutus alkaa alusta
       ^{:key (when-not (= :perusgrid (:komponentti solmu))
-               (or (:simulaattori-polku solmu) (hash (:asetukset solmu))))}
+               (hash [(:simulaattori-polku solmu) (:asetukset solmu)]))}
       [renderoi solmu tila lapsi-fn]
       [ui/tilaviesti {:tila :virhe
                       :viesti (str "Komponenttia ei voi renderöidä: " (:komponentti solmu))}])))

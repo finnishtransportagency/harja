@@ -54,6 +54,26 @@
       (is (= 2 (count (set (formi-aria-labelledby)))))
       (is (= 2 (count (set (kenttaryhma-idt))))))))
 
+(deftest muuttunut-edn-resetoi-komponentin-alkuarvon
+  (let [syote-a "{:formaattiversio \"1.0.0\" :puu [{:komponentti :radio-group :asetukset {:vaihtoehdot [:a :b] :oletusarvo :b}}]}"
+        syote-b "{:formaattiversio \"1.0.0\" :puu [{:komponentti :radio-group :asetukset {:vaihtoehdot [:a :b] :oletusarvo :a}}]}"
+        radiot #(u/sel "[data-cy='ui-simulaattori-radio-group'] input[type='radio']")
+        valittu? (fn [indeksi] (.-checked (nth (radiot) indeksi)))]
+    (simulaattori/valitse-esimerkki! :oma-syote)
+    (komponenttitesti
+      [nakyma/ui-komponenttien-tarkastelu]
+      (u/click "[data-cy='ui-komponenttien-tarkastelu-simulaattori-valinta']")
+      --
+      (u/change "#ui-simulaattori-syote" syote-a)
+      --
+      (is (valittu? 1))
+      (u/click "[data-cy='ui-simulaattori-radio-group'] input[type='radio']:nth-of-type(1)")
+      --
+      (is (valittu? 0))
+      (u/change "#ui-simulaattori-syote" syote-b)
+      --
+      (is (valittu? 0)))))
+
 (deftest simulaattori-valittaa-tuotannon-luokat
   (let [syote "{:formaattiversio \"1.0.0\" :puu [{:komponentti :pino :asetukset {:luokka \"simulaattori-pino\"} :lapset [{:komponentti :vaaka :asetukset {:luokka \"simulaattori-vaaka\"} :lapset [{:komponentti :tietolista :asetukset {:rivit [{:otsikko \"Nimi\" :arvo \"Arvo\"}] :luokka \"simulaattori-tietolista\"}} {:komponentti :nappi :asetukset {:teksti \"Tallenna\" :luokka \"simulaattori-nappi\"}}]}]}]}"]
     (simulaattori/valitse-esimerkki! :oma-syote)
