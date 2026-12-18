@@ -2,13 +2,20 @@
   "Tulostaa UI-komponenttirekisterin EDN:nä ilman appia, tietokantaa tai selainta.
   Tulos on `{:komponentit [...] :esimerkit [...]}`. Komponentit sisältävät rekisterimerkinnän
   kaikki avaimet ja lisäksi `:ankkuri`; funktioarvot jätetään pois.
-  Käyttö: lein design komponentit [:id nappi] [:ryhma lomakkeet]
+  Käyttö: lein design komponentit [:id nappi] [:ryhma lomakkeet] [--visuaali <hakemisto>]
+  `--visuaali` liittää jokaiseen komponenttiin viennin manifestin tiedot avaimella
+  `:visuaali {:kerros :leveys :korkeus :varoitukset :arviot}` (nil, jos komponenttia ei ole viety).
+  Manifesti luetaan tiedostosta `<hakemisto>/manifesti.json`; jos sen commit poikkeaa nykyisestä,
+  stderriin tulostetaan varoitus. Ilman lippua komento ei lue tiedostoja eikä käynnistä selainta.
   Suodattimet annetaan avain-arvo-pareina. Ilman suodattimia tulos sisältää myös kaikki
   esimerkkisivut; suodatettu tulos sisältää vain osuvat komponentit. Tuntematon suodatin, pariton
   argumenttimäärä sekä tuntematon `:id` tai `:ryhma` tulostavat virheen stderriin ja päättyvät
   koodilla 2 (käyttövirhe)."
-  (:require [clojure.string :as str]
+  (:require [cheshire.core :as json]
+            [clojure.java.io :as io]
+            [clojure.string :as str]
             [clojure.walk :as walk]
+            [harja.tyokalut.design.komponenttivienti :as komponenttivienti]
             [harja.ui.perus.esimerkkisivut :as esimerkkisivut]
             [harja.ui.perus.rekisteri :as rekisteri]))
 
@@ -65,19 +72,77 @@
               (and (nil? id) (nil? ryhma))
               (assoc :esimerkit (mapv poista-funktiot (hae-esimerkit)))))))
 
-(defn suorita
-  "Palauttaa {:koodi n :stdout merkkijono} tai {:koodi 2 :stderr merkkijono} käyttövirheissä.
-  Suodattamaton tai osuva tulos on EDN stdoutissa; käyttövirheet ovat koodilla 2."
+(defn erota-visuaali
+  "Irrottaa `--visuaali <hakemisto>` argumenteista: {:argumentit [...] :visuaali hakemisto} tai {:virhe \"...\"}."
   [argumentit]
-  (if-let [virhe (tarkista-argumentit argumentit)]
-    {:koodi 2 :stderr virhe}
+  (let [[ennen [lippu hakemisto & jalkeen]] (split-with #(not= "--visuaali" %) argumentit)]
+    (cond
+      (nil? lippu) {:argumentit (vec argumentit)}
+      (nil? hakemisto) {:virhe "--visuaali vaatii viennin hakemiston"}
+      :else {:argumentit (vec (concat ennen jalkeen)) :visuaali hakemisto})))
+
+(defn liita-visuaali
+  "Liittää komponentteihin viennin manifestin tiedot `:id`:llä. Palauttaa {:tulos [...] :puuttuu [id ...]}."
+  [komponentit manifesti]
+  (let [merkinnat (into {} (map (juxt :id identity)) (:komponentit manifesti))
+        liitetyt (mapv (fn [komponentti]
+                         (let [{:keys [id leveys korkeus varoitukset arviot virhe]} (get merkinnat (name (:id komponentti)))]
+                           (assoc komponentti :visuaali
+                             (when (and id (not virhe))
+                               {:kerros id :leveys leveys :korkeus korkeus :varoitukset varoitukset :arviot arviot}))))
+                   komponentit)]
+    {:tulos liitetyt
+     :puuttuu (mapv (comp name :id) (remove :visuaali liitetyt))}))
+
+(defn vanhentunut-varoitus
+  "Varoitusteksti, kun manifestin commit poikkeaa nykyisestä; muuten nil."
+  [manifesti nykyinen]
+  (when (not= (:commit manifesti) nykyinen)
+    (str "Varoitus: vienti on vanhentunut (viennin commit " (some-> (:commit manifesti) (subs 0 7))
+      ", nykyinen " (some-> nykyinen (subs 0 7)) "). Aja `lein design vie` uudelleen.")))
+
+(defn- lue-manifesti [hakemisto]
+  (let [tiedosto (io/file hakemisto "manifesti.json")]
+    (when (.exists tiedosto)
+      (json/parse-string (slurp tiedosto) true))))
+
+(defn- suorita-visuaalilla [argumentit hakemisto]
+  (if-let [manifesti (lue-manifesti hakemisto)]
     (let [{:keys [tulos esimerkit virhe] :as vastaus} (muotoile (parsi-argumentit argumentit))]
       (if virhe
         {:koodi 2 :stderr virhe}
-        {:koodi 0
-         :stdout (str (pr-str (cond-> {:komponentit tulos}
-                                (contains? vastaus :esimerkit) (assoc :esimerkit esimerkit)))
-                      "\n")}))))
+        (let [{liitetyt :tulos puuttuu :puuttuu} (liita-visuaali tulos manifesti)
+              vanhentunut (vanhentunut-varoitus manifesti (komponenttivienti/nykyinen-commit "."))
+              varoitukset (cond-> []
+                            vanhentunut (conj vanhentunut)
+                            (seq puuttuu)
+                            (conj (str "Varoitus: viennissä ei ole tietoa komponenteista: " (str/join ", " puuttuu))))]
+          (cond-> {:koodi 0
+                   :stdout (str (pr-str (cond-> {:komponentit liitetyt}
+                                          (contains? vastaus :esimerkit) (assoc :esimerkit esimerkit)))
+                             "\n")}
+            (seq varoitukset) (assoc :stderr (str/join "\n" varoitukset))))))
+    {:koodi 2 :stderr (str "Viennin manifesti.json puuttuu hakemistosta " hakemisto ". Aja `lein design vie <hakemisto>`.")}))
+
+(defn suorita
+  "Palauttaa {:koodi n :stdout merkkijono} tai {:koodi 2 :stderr merkkijono} käyttövirheissä.
+  Suodattamaton tai osuva tulos on EDN stdoutissa; käyttövirheet ovat koodilla 2. `--visuaali` voi
+  lisäksi palauttaa varoituksia :stderr-kentässä koodilla 0."
+  [argumentit]
+  (let [{:keys [virhe visuaali] :as eroteltu} (erota-visuaali argumentit)
+        argumentit (:argumentit eroteltu)]
+    (cond
+      virhe {:koodi 2 :stderr virhe}
+      (tarkista-argumentit argumentit) {:koodi 2 :stderr (tarkista-argumentit argumentit)}
+      visuaali (suorita-visuaalilla argumentit visuaali)
+      :else
+      (let [{:keys [tulos esimerkit virhe] :as vastaus} (muotoile (parsi-argumentit argumentit))]
+        (if virhe
+          {:koodi 2 :stderr virhe}
+          {:koodi 0
+           :stdout (str (pr-str (cond-> {:komponentit tulos}
+                                  (contains? vastaus :esimerkit) (assoc :esimerkit esimerkit)))
+                     "\n")})))))
 
 (defn -main [& argumentit]
   (let [{:keys [koodi stdout stderr]} (suorita argumentit)]

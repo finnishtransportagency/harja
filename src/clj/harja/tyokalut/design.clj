@@ -6,7 +6,10 @@
     ero <dokumentti.edn|-> [vanha.edn]   vertaa dokumenttia katalogiin (JSON stdoutiin)
     katalogi [polku]                     vie katalogin EDN:nä stdoutiin tai polkuun
     generoi [--tarkista]                 kirjoita generoidut tuotokset tai tarkista ne
-    komponentit [:id x] [:ryhma y]       komponenttirekisteri EDN:nä stdoutiin
+    komponentit [:id x] [:ryhma y] [--visuaali <hakemisto>]  komponenttirekisteri EDN:nä stdoutiin (+ viennin tiedot)
+    vie <hakemisto> [--url <osoite>]     koko komponenttivienti yhdellä komennolla (vaatii kehitysinstanssin ja Cypressin)
+    komponenttilista <hakemisto>         kirjoita vietävät komponentit (rekisteristä) tiedostoon <hakemisto>/komponenttilista.json
+    vie-komponentit <hakemisto>          kokoa Cypressin raakasnapshotit (<hakemisto>/raaka) yhdeksi HTML:ksi ja tarkista kattavuus rekisteriä vasten
 
   Poistumiskoodit: 0 = ok, 1 = löydös (virheellinen dokumentti, vanhentunut tuotos),
   2 = käyttövirhe (tuntematon alikomento, väärä argumenttimäärä, tuntematon suodatin).
@@ -14,11 +17,14 @@
 
   Alikomentojen toteutukset ovat harja.tyokalut.design-nimiavaruuden alaisuudessa."
   (:require [cheshire.core :as json]
+            [clojure.string :as str]
             [harja.tyokalut.design.ero :as ero]
             [harja.tyokalut.design.generoi :as generoi]
             [harja.tyokalut.design.katalogi :as katalogi]
             [harja.tyokalut.design.komponentit :as komponentit]
-            [harja.tyokalut.design.validoi :as validoi]))
+            [harja.tyokalut.design.komponenttivienti :as komponenttivienti]
+            [harja.tyokalut.design.validoi :as validoi]
+            [harja.tyokalut.design.vie :as vie]))
 
 (def ^:private kayttoohje
   (str "Käyttö: lein design <alikomento>\n"
@@ -26,7 +32,10 @@
     "  ero <dokumentti.edn|-> [vanha-katalogi.edn]\n"
     "  katalogi [polku]\n"
     "  generoi [--tarkista]\n"
-    "  komponentit [:id x] [:ryhma y]\n"
+    "  komponentit [:id x] [:ryhma y] [--visuaali <hakemisto>]\n"
+    "  vie <hakemisto> [--url <osoite>]\n"
+    "  komponenttilista <hakemisto>\n"
+    "  vie-komponentit <hakemisto>\n"
     "Koodit: 0 = ok, 1 = löydös, 2 = käyttövirhe"))
 
 (defn- rivi [teksti]
@@ -94,8 +103,30 @@
 
       "komponentit" (let [{:keys [koodi stdout stderr]} (komponentit/suorita parametrit)]
                       (if (= 2 koodi)
-                        (tulos 2 nil (str stderr "\nKäyttö: lein design komponentit [:id x] [:ryhma y]"))
+                        (tulos 2 nil (str stderr "\nKäyttö: lein design komponentit [:id x] [:ryhma y] [--visuaali <hakemisto>]"))
                         (tulos koodi stdout stderr)))
+
+      "vie" (vie/suorita parametrit)
+
+      "komponenttilista" (if (= 1 (count parametrit))
+                           (try
+                             (komponenttivienti/kirjoita-lista! "." (first parametrit))
+                             (tulos 0 nil (str "Komponenttilista kirjoitettu: " (first parametrit) "/komponenttilista.json"))
+                             (catch Exception e
+                               (tulos 2 nil (str (ex-message e) " " (ex-data e)))))
+                           (kayttovirhe "komponenttilista vaatii tasan yhden hakemiston."))
+
+      "vie-komponentit" (if (= 1 (count parametrit))
+                          (try
+                            (let [{:keys [yhteensa virheita puuttuu tuntemattomat]} (komponenttivienti/vie! (first parametrit))
+                                  kattavuusvirhe (cond-> []
+                                                   (seq puuttuu) (conj (str "Viennistä puuttuu rekisterin komponentteja: " (str/join ", " puuttuu)))
+                                                   (seq tuntemattomat) (conj (str "Viennissä on komponentteja, joita ei ole rekisterissä: " (str/join ", " tuntemattomat))))]
+                              (tulos (if (or (pos? virheita) (seq kattavuusvirhe)) 1 0) nil
+                                (str/join "\n" (cons (str "Komponentteja " yhteensa ", virheellisiä " virheita) kattavuusvirhe))))
+                            (catch Exception e
+                              (tulos 2 nil (str (ex-message e) " " (ex-data e)))))
+                          (kayttovirhe "vie-komponentit vaatii tasan yhden hakemiston."))
 
       (kayttovirhe (if alikomento
                      (str "Tuntematon alikomento: " alikomento)

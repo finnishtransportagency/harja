@@ -151,3 +151,19 @@
   (testing "poistumiskoodit ovat aina 0, 1 tai 2"
     (doseq [argumentit [[] ["x"] ["validoi"] ["ero"] ["katalogi" "a" "b"] ["komponentit" ":id"]]]
       (is (contains? #{0 1 2} (:koodi (aja argumentit (constantly nil))))))))
+
+(deftest vienti-komennot-vaativat-hakemiston-repositorion-ulkopuolelta
+  (doseq [komento ["komponenttilista" "vie-komponentit"]]
+    (is (= 2 (:koodi (aja [komento] (constantly nil)))))
+    (let [{:keys [koodi stderr]} (aja [komento "./tmp-vienti"] (constantly nil))]
+      (is (= 2 koodi))
+      (is (re-find #"repositorion ulkopuolella" stderr)))))
+
+(deftest vie-komponentit-nimeaa-kattavuusloydokset
+  (let [out (doto (java.io.File/createTempFile "vienti" "") .delete)]
+    (.mkdirs (java.io.File. out "raaka"))
+    (spit (java.io.File. out "raaka/000-nappi.json")
+      "{\"id\":\"nappi\",\"nimi\":\"Nappi\",\"tulos\":{\"html\":\"<div>x</div>\"},\"virhe\":null}")
+    (let [{:keys [koodi stderr]} (aja ["vie-komponentit" (str out)] (constantly nil))]
+      (is (= 1 koodi))
+      (is (re-find #"puuttuu rekisterin komponentteja: .*linkki" stderr)))))

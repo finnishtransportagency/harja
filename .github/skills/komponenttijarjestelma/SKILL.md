@@ -21,6 +21,7 @@ Harja's new UI is built through the component registry (`harja.ui.perus`). The r
 Never start with the implementation. Details: [component-development.md](references/component-development.md).
 
 1. Fetch the contract: `lein design komponentit :id <id>`.
+   For the visual rendering as well: `lein design komponentit :id <id> --visuaali <dir>` (needs a prior `lein design vie <dir>`; see [tools/komponenttivienti/README.md](../../../tools/komponenttivienti/README.md)). The editor layer name equals the registry `:id`.
 2. Pick the layout and the closest EDN example.
 3. Lock the API and DOM contract.
 4. Add the registry entry and review card.

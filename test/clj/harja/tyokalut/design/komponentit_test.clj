@@ -1,5 +1,7 @@
 (ns harja.tyokalut.design.komponentit-test
-  (:require [clojure.test :refer [deftest is testing]]
+  (:require [cheshire.core]
+            [clojure.edn]
+            [clojure.test :refer [deftest is testing]]
             [clojure.walk :as walk]
             [harja.tyokalut.design.komponentit :as komponenttirekisteri]))
 
@@ -67,3 +69,49 @@
   (testing "kelvolliset argumentit ja ei argumentteja"
     (is (nil? (komponenttirekisteri/tarkista-argumentit [":id" "nappi"])))
     (is (nil? (komponenttirekisteri/tarkista-argumentit [])))))
+
+(def ^:private manifesti
+  {:commit "abc1234567"
+   :komponentit [{:id "nappi" :nimi "Nappi" :virhe nil :leveys 100.5 :korkeus 40
+                  :varoitukset ["w"] :arviot [{:tyyppi "radio"}]}]})
+
+(deftest visuaali-liitetaan-id-lla-ja-puuttuva-on-nil
+  (let [{:keys [tulos puuttuu]} (komponenttirekisteri/liita-visuaali
+                                  (:tulos (komponenttirekisteri/muotoile {:ryhma :lomakkeet})) manifesti)
+        nappi (first (:tulos (komponenttirekisteri/liita-visuaali
+                               (:tulos (komponenttirekisteri/muotoile {:id :nappi})) manifesti)))]
+    (is (= {:kerros "nappi" :leveys 100.5 :korkeus 40 :varoitukset ["w"] :arviot [{:tyyppi "radio"}]}
+           (:visuaali nappi)))
+    (is (every? #(contains? % :visuaali) tulos))
+    (is (every? nil? (map :visuaali tulos)))
+    (is (seq puuttuu))))
+
+(deftest vanhentunut-vienti-tunnistetaan-commitista
+  (is (nil? (komponenttirekisteri/vanhentunut-varoitus manifesti "abc1234567")))
+  (is (re-find #"vienti on vanhentunut" (komponenttirekisteri/vanhentunut-varoitus manifesti "def9999999")))
+  (is (re-find #"vienti on vanhentunut" (komponenttirekisteri/vanhentunut-varoitus {} "def9999999"))))
+
+(deftest visuaali-lippu-irrotetaan-argumenteista
+  (is (= {:argumentit [":id" "nappi"] :visuaali "/tmp/x"}
+         (komponenttirekisteri/erota-visuaali [":id" "nappi" "--visuaali" "/tmp/x"])))
+  (is (= {:argumentit [":id" "nappi"]} (komponenttirekisteri/erota-visuaali [":id" "nappi"])))
+  (is (:virhe (komponenttirekisteri/erota-visuaali ["--visuaali"]))))
+
+(deftest suorita-visuaalilla-ilman-manifestia-on-kayttovirhe
+  (let [{:keys [koodi stderr]} (komponenttirekisteri/suorita [":id" "nappi" "--visuaali" "/tmp/ei-ole-olemassa-vienti"])]
+    (is (= 2 koodi))
+    (is (re-find #"manifesti.json" stderr))))
+
+(deftest suorita-visuaalilla-liittaa-tiedot-ja-varoittaa-puuttuvasta
+  (let [out (doto (java.io.File/createTempFile "vis" "") .delete)]
+    (.mkdirs out)
+    (spit (java.io.File. out "manifesti.json") (cheshire.core/generate-string manifesti))
+    (let [{:keys [koodi stdout stderr]} (komponenttirekisteri/suorita [":id" "nappi" "--visuaali" (str out)])
+          tulos (clojure.edn/read-string stdout)]
+      (is (= 0 koodi))
+      (is (= "nappi" (get-in tulos [:komponentit 0 :visuaali :kerros])))
+      (is (re-find #"vienti on vanhentunut" stderr)))))
+
+(deftest ilman-visuaali-lippua-tulos-ei-sisalla-visuaalia
+  (let [{:keys [stdout]} (komponenttirekisteri/suorita [":id" "nappi"])]
+    (is (not (re-find #":visuaali" stdout)))))
