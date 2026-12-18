@@ -10,7 +10,7 @@
       "luotu": "2020-11-03T09:30:00Z",
       "muokattu": "2020-11-03T09:45:00.00000Z",
       "alkaen": "2020-11-03",
-      "muutoksen-lahde-oid": "urakan-velho-oid",
+      "muutoksen-lahde-id": "urakkakoodi/1238",
       "ominaisuudet": {
         "toimenpiteen-kohde": "1.2.345.678.9.0.12.345.678909999",
         "toimenpide": "varustetoimenpide/korjaustest"
