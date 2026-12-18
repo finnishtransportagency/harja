@@ -13,6 +13,7 @@
             [harja.ui.yleiset :refer [ajax-loader-pieni] :as yleiset]
             [harja.ui.napit :as napit]
             [harja.ui.kentat :as kentat]
+            [harja.ui.valinnat :as valinnat]
 
             [harja.tiedot.istunto :as istunto]
             [harja.tiedot.urakka :as u]
@@ -22,6 +23,9 @@
             [harja.tiedot.urakka.suunnittelu.tehtavat-maarat-tiedot :as tiedot]
 
             [harja.views.urakka.valinnat :as urakka-valinnat]))
+
+(defn- vhu-urakka? []
+  (= :vesivayla-hoito (:tyyppi @nav/valittu-urakka)))
 
 (defn- tallennus-painikkeet [e! tallennus-kesken? tallennustila? lukittu? viimeisin-muokkaus viimeisin-muokkaaja
                              tehtavat-ja-maarat kopioi-tuleville-vuosille? onko-muutoksia?]
@@ -66,7 +70,8 @@
          [napit/tallenna "Pikatäytä arvot kaikille tehtäville"
           #(when (and (k/kehitysymparistossa?)
                    (roolit/roolissa? @istunto/kayttaja roolit/jarjestelmavastaava))
-             (e! (tiedot/->TestiTallennaKaikkiinTehtaviinArvo)))
+             (e! (tiedot/->TestiTallennaKaikkiinTehtaviinArvo
+                   (:tyyppi @nav/valittu-urakka))))
           {:luokka "nappi-ensisijainen"}]])
       [:span {:style {:margin-left "1rem"}}
        [napit/yleinen-ensisijainen "Tallenna"
@@ -80,7 +85,7 @@
      [:div.painikkeet.text-right.grid-status-viestit
       [:span {:style {:margin-left "1rem"}}
        [napit/muokkaa
-         "Muokkaa alkuperäisen sopimuksen määriä"
+         (if (vhu-urakka?) "Muokkaa määriä" "Muokkaa alkuperäisen sopimuksen määriä")
         #(e! (tiedot/->ToggleTallennusTila))
         {:data-cy "btn-muokkaa-sopimuksen-maaria"
          :disabled lukittu?}]]])])
@@ -114,10 +119,12 @@
   (let [hoitokauden-alkuvuosi (pvm/vuosi (first @u/valittu-hoitokausi))
         urakan-alkuvuosi (pvm/vuosi (-> @tila/yleiset :urakka :alkupvm))
         urakan-loppuvuosi (pvm/vuosi (-> @tila/yleiset :urakka :loppupvm))
+        urakan-tyyppi (-> @tila/yleiset :urakka :tyyppi)
         hoitovuodet (into [] (range urakan-alkuvuosi urakan-loppuvuosi))]
     [:div
      [:h2 "Muutokset"]
-     [:div.body-text {:style {:margin-top "-15px" :margin-bottom "1rem"}} (str tehtava ", " (fmt/hoitokauden-jarjestysluku-ja-vuodet hoitokauden-alkuvuosi hoitovuodet "Hoitovuosi"))]
+     [:div.body-text {:style {:margin-top "-15px" :margin-bottom "1rem"}}
+      (str tehtava ", " (fmt/hoitokauden-jarjestysluku-ja-vuodet hoitokauden-alkuvuosi hoitovuodet (valinnat/palauta-urakkatyypin-vuosi-termi urakan-tyyppi)))]
      [:div.vetolaatikko-border {:style {:border-left "4px solid lightblue" :padding-left "18px"}}
       [grid/grid
        {:otsikko ""
@@ -139,9 +146,9 @@
         {:otsikko "Lisätieto" :nimi :syy :leveys "60%" :tyyppi :string :tasaa :vasen}]
        muutokset]]]))
 
-
 (defn tehtava-taulukko [e! haku-kaynnissa? tallennustila? tehtavat-ja-maarat avatut-tehtavaryhmat]
-  (let [;; Filtteröidään listasta pois ne rivit, joita ei ole aukaistu
+  (let [vhu? (vhu-urakka?)
+        ;; Filtteröidään listasta pois ne rivit, joita ei ole aukaistu
         ;; eli ne rivit, joiden valiotsikko ei ole avatut-riveissä
         tehtavat-ja-maarat (filter (fn [rivi] (or
                                                 (not (nil? (:valiotsikko rivi)))
@@ -159,9 +166,9 @@
                                      [:span]))
                     :solun-luokka solun-luokka-fn
                     :luokka "korkea"}
-                   {:otsikko "" :tyyppi :vetolaatikon-tila :leveys "5%" :solun-luokka solun-luokka-fn :luokka "muokattava korkea"}
+                   {:otsikko "" :tyyppi :vetolaatikon-tila :leveys "3%" :solun-luokka solun-luokka-fn :luokka "muokattava korkea"}
                    {:otsikko "Tehtävä"
-                    :leveys "44%"
+                    :leveys "57%"
                     :nimi :tehtava
                     :solun-luokka solun-luokka-fn
                     :tyyppi :komponentti
@@ -169,8 +176,10 @@
                                    (if tehtava_id
                                      [:<> nimi]
                                      [:div.body-text.strong valiotsikko]))}
-                     {:otsikko "Alkuperäisen sopimuksen määrä"
-                      :leveys "12.5%"
+                     {:otsikko (if vhu?
+                                 "Alkuperäisen tehtävä- ja määräluettelon määrä"
+                                 "Alkuperäisen sopimuksen määrä")
+                      :leveys "10%"
                       :fmt #(fmt/desimaaliluku-opt-ilman-nollia %)
                       :nimi :tarjous_maara
                       :tyyppi :positiivinen-numero
@@ -181,7 +190,8 @@
                                     ;; Älä anna muokata väliotsikkorivejä
                                     (nil? (:valiotsikko %)))
                     :solun-luokka solun-luokka-fn}
-                     {:otsikko "Pysyvät muutokset (+/-)" :leveys "12.5%"
+                     {:otsikko (if vhu? "Muutoksen vaikutus" "Pysyvät muutokset (+/-)")
+                      :leveys "10%"
                       :nimi :muutos_maaramuutos
                       :solun-luokka solun-luokka-fn
                       :tasaa :oikea
@@ -189,14 +199,15 @@
                       :desimaalien-maara 2
                       :muokattava? (constantly false)
                       :fmt muutoksen-vaikutus-fn}
-                     {:otsikko "Muuttunut määrä" :leveys "12.5%" :nimi :yhteensa
+                     {:otsikko (if vhu? "Urakkavuoden tavoitemäärä" "Muuttunut määrä")
+                      :leveys "10%" :nimi :yhteensa
                       :tyyppi :numero
                       :desimaalien-maara 2
                       :muokattava? (constantly false)
                       :solun-luokka solun-luokka-fn
                         :tasaa :oikea
                         :fmt #(fmt/desimaaliluku-opt-ilman-nollia %)}
-                     {:otsikko "Yksikkö" :leveys "12.5%" :nimi :suunnitteluyksikko :tyyppi :teksti :tasaa :vasen :muokattava? (constantly false) :solun-luokka solun-luokka-fn}]]
+                     {:otsikko "Yksikkö" :leveys "10%" :nimi :suunnitteluyksikko :tyyppi :teksti :tasaa :vasen :muokattava? (constantly false) :solun-luokka solun-luokka-fn}]]
     (if haku-kaynnissa?
       [ajax-loader-pieni]
       [grid/grid
@@ -253,7 +264,7 @@
                                  :toiminta-f #(e! (tiedot/->FiltteroiTehtavat %))}
               (r/atom haku)]]]]
      [:div.flex-row
-                [:span "Pysyvät muutokset sopimuksen määriin kirjataan muutokset-sivulla. "
+      [:span "Pysyvät muutokset sopimuksen määriin kirjataan muutokset-sivulla. "
        [yleiset/linkki "Siirry muutokset-sivulle"
         #(siirtymat/siirry-annettuun-valilehteen
            @nav/valittu-hallintayksikko-id (:id @nav/valittu-urakka)
