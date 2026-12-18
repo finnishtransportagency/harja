@@ -6,7 +6,7 @@
 (defn osio
   "Otsikollinen, semanttinen sisältöalue. Käyttöpaikka antaa vakaan id:n."
   [{:keys [id otsikko otsikkotaso vali data-cy luokka]
-    :or {otsikkotaso 2 vali :keski}
+    :or {otsikkotaso 2}
     :as asetukset} & sisalto]
   (asetusvalidointi/varmista! :osio asetukset)
   (let [otsikko-id (str id "-otsikko")
@@ -16,5 +16,6 @@
                :aria-labelledby otsikko-id
                :data-cy (or data-cy id)}
      [otsikkotagi {:id otsikko-id :class "ui-osio-otsikko"} otsikko]
-     (when (seq sisalto)
+     ;; Jos sisältönä on vain nil tai false, tyhjä div jättäisi otsikon alle turhan välin
+     (when (some identity sisalto)
        (into [:div {:class "ui-osio-sisalto"}] sisalto))]))

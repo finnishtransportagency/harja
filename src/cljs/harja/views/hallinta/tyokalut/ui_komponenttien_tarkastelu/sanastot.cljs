@@ -83,9 +83,12 @@
          [ui/tekstirooli {:teksti "Sanastoa ei ole merkitty komponenttirekisteriin."}])]]]))
 
 (defn- osumat [haku]
-  (let [haku (str/lower-case (str/trim haku))]
-    (filter #(or (str/blank? haku)
-               (str/includes? (str/lower-case (name %)) haku))
+  ;; Haku "sävy" löytää :savy ja "ruudukko jako" löytää :ruudukko-jako
+  (let [haku (-> haku str/trim str/lower-case
+               (str/replace "ä" "a")
+               (str/replace "ö" "o")
+               (str/replace "-" " "))]
+    (filter #(str/includes? (nimi %) haku)
       (keys sanasto/sanastot))))
 
 (defn- omistaja-ryhma [omistaja]

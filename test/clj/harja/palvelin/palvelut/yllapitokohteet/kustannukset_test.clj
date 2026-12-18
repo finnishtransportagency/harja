@@ -63,7 +63,6 @@
                                    {:id "reikapaikkaus-tyomenetelma-9", :tyomenetelma "Jyrsintäkorjaukset (HJYR/TJYR)", :kustannustyyppi nil, :kokonaiskustannus 34520.0M, :selite ""}
                                    {:id "reikapaikkaus-tyomenetelma-10", :tyomenetelma "Kannukaatosaumaus", :kustannustyyppi nil, :kokonaiskustannus 0M, :selite ""}
                                    {:id "reikapaikkaus-tyomenetelma-15", :tyomenetelma "Käsin tehtävät paikkaukset pikapaikkausmassalla", :kustannustyyppi nil, :kokonaiskustannus 0M, :selite ""}
-                                   {:id "paikkauskohde-5", :tyomenetelma "Konetiivistetty reikävaluasfalttipaikkaus (REPA)", :kustannustyyppi nil, :kokonaiskustannus 0M, :selite ""}
                                    {:id "reikapaikkaus-tyomenetelma-5", :tyomenetelma "Konetiivistetty reikävaluasfalttipaikkaus (REPA)", :kustannustyyppi nil, :kokonaiskustannus 0M, :selite ""}
                                    {:id "reikapaikkaus-tyomenetelma-4", :tyomenetelma "KT-valuasfalttipaikkaus (KTVA)", :kustannustyyppi nil, :kokonaiskustannus 0M, :selite ""}
                                    {:id "reikapaikkaus-tyomenetelma-19", :tyomenetelma "Massapintaus", :kustannustyyppi nil, :kokonaiskustannus 0M, :selite ""}
@@ -81,9 +80,22 @@
         vastaus (tee-kutsu {:aikavali [alkupvm loppupvm]
                             :urakka-id urakka-id} :hae-paikkaus-kustannukset)]
 
-    (is (= (:kustannukset vastaus) odotettu-vastaus-hk-2023))
-    (is (= (-> (:kustannukset vastaus) count) 26))))
+    (is (= (:kustannukset vastaus) odotettu-vastaus-hk-2023) "1. Vastaus ei ole odotettu.")
+    (is (= (-> (:kustannukset vastaus) count) 25)) "2. Vastausrivejä palautuu odottamaton määrä."))
 
+(deftest hae-paikkauskohteiden-kustannukset-toimii
+  (let [urakka-id (hae-urakan-id-nimella "LOU maanteiden paikkausurakka (MPU) 2024-, P")
+        alkupvm (c/to-date (t/local-date 2026 01 01))
+        loppupvm (c/to-date (t/local-date 2026 12 31))
+        vastaus ((tee-kutsu {:aikavali [alkupvm loppupvm]
+                            :urakka-id urakka-id} :hae-paikkaus-kustannukset) :kustannukset)
+        pk-1-kustannus ((first (filter #(= "paikkauskohde-1" (:id %)) vastaus)) :kokonaiskustannus)
+        pk-3-tyomenetelma ((first (filter #(= "paikkauskohde-3" (:id %)) vastaus)) :tyomenetelma)
+        pk-19-kustannus ((first (filter #(= "paikkauskohde-19" (:id %)) vastaus)) :kokonaiskustannus)]
+
+    (is (= pk-1-kustannus 671024M) "1. Paikkauskohteen 1 kustannus ei vastaa odotettua.")
+    (is (= pk-3-tyomenetelma "SMA-paikkaus levittäjällä") "2. Paikkauskohteen 3 työmenetelmä ei vastaa odotettua.")
+    (is (= pk-19-kustannus 2440M) "3. Paikkauskohteen 19 kustanus ei vastaa odotettua.")))
 
 (deftest tallenna-yllapito-kustannus-toimii
   (let [vuosi 2024

@@ -4,11 +4,9 @@
             [harja.ui.perus.asetusvalidointi :as asetusvalidointi]))
 
 (defn vaaka
-  "Vaakasuuntainen asettelu, joka omistaa lasten välit, rivityksen ja tasaukset.
-
-  Väli on nimetty tokeni `:pieni`, `:keski` tai `:suuri`."
+  "Asettaa elementit samalle riville ja hakee oletusvälin sekä tasaukset sanastosta"
   [{:keys [data-cy luokka vali rivita? tasaus ristitasaus]
-    :or {vali :keski rivita? false}
+    :or {rivita? false}
     :as asetukset} & lapset]
   (asetusvalidointi/varmista! :vaaka asetukset)
   (into [:div {:class (apurit/luokat "ui-vaaka"

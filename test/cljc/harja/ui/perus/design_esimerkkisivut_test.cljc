@@ -40,11 +40,7 @@
         (is (= vali (get-in solmu [:asetukset :vali])))))))
 
 (def ^:private tunnetut-rajoitukset
-  {:pilotti-paallystysilmoitus
-   (set (for [i (range 3)] [:tuntematon-asetus (str "/puu/0/lapset/0/lapset/3/lapset/1/asetukset/sarakkeet/" i "/leveys")]))
-   :pilotti-kustannussuunnitelma #{[:tuntematon-asetus "/puu/0/lapset/0/lapset/1/lapset/1/asetukset/sarakkeet/0/leveys"]
-                                   [:tuntematon-asetus "/puu/0/lapset/0/lapset/1/lapset/1/asetukset/sarakkeet/1/leveys"]}
-   :pilotti-tarjoushinnat
+  {:pilotti-tarjoushinnat
    (into #{[:tuntematon-asetus "/puu/0/lapset/0/lapset/2/lapset/0/lapset/0/asetukset/tila-avain"]
            [:puuttuu "/puu/0/lapset/0/lapset/3/asetukset/sarakkeet/0/otsikko"]
            [:tuntematon-arvo "/puu/0/lapset/0/lapset/3/asetukset/sarakkeet/0/tyyppi"]

@@ -172,6 +172,7 @@
     {
       :asetukset {
         :data-cy {
+          :eiTyhja true
           :kuvio "^[a-z][a-z0-9-]{0,63}$"
           :oletus nil
           :tyyppi :merkkijono
@@ -191,6 +192,10 @@
           :oletus :taysi
           :sanasto :leveys
           :tyyppi :sanasto
+        }
+        :luokka {
+          :oletus nil
+          :tyyppi :merkkijono
         }
         :ohje {
           :oletus nil
@@ -269,6 +274,10 @@
           :tyyppi :merkkijono
         }
         :kuvaus {
+          :oletus nil
+          :tyyppi :merkkijono
+        }
+        :luokka {
           :oletus nil
           :tyyppi :merkkijono
         }
@@ -495,6 +504,10 @@
           :oletus nil
           :tyyppi :merkkijono
         }
+        :luokka {
+          :oletus nil
+          :tyyppi :merkkijono
+        }
         :oikeasisennys {
           :arvot [
             :ei
@@ -618,6 +631,10 @@
     }
     {
       :asetukset {
+        :disabloitu? {
+          :oletus false
+          :tyyppi :totuusarvo
+        }
         :ikoni {
           :arvot [
             :huomio
@@ -785,7 +802,12 @@
     {
       :asetukset {
         :data-cy {
+          :eiTyhja true
           :kuvio "^[a-z][a-z0-9-]{0,63}$"
+          :oletus nil
+          :tyyppi :merkkijono
+        }
+        :luokka {
           :oletus nil
           :tyyppi :merkkijono
         }
@@ -861,11 +883,16 @@
             }
             :tyyppi :olio
           }
+          :pakollinen true
           :tyyppi :vektori
         }
         :sarakkeet {
           :alkio {
             :avaimet {
+              :leveys {
+                :oletus nil
+                :tyyppi :numero
+              }
               :muokattava? {
                 :oletus nil
                 :tyyppi :totuusarvo
@@ -973,7 +1000,7 @@
             :toissijainen
             :varoitus
           ]
-          :oletus :ensisijainen
+          :oletus nil
           :sanasto :nappivariantti
           :tyyppi :sanasto
         }
@@ -1052,6 +1079,10 @@
           :kuvio "^[a-z][a-z0-9-]{0,63}$"
           :oletus nil
           :pakollinen true
+          :tyyppi :merkkijono
+        }
+        :luokka {
+          :oletus nil
           :tyyppi :merkkijono
         }
         :otsikko {
@@ -1369,6 +1400,10 @@
       :asetukset {
         :data-cy {
           :kuvio "^[a-z][a-z0-9-]{0,63}$"
+          :oletus nil
+          :tyyppi :merkkijono
+        }
+        :luokka {
           :oletus nil
           :tyyppi :merkkijono
         }
@@ -1859,7 +1894,7 @@
                   :erittain-suuri
                   :valtava
                 ]
-                :oletus :keski
+                :oletus nil
                 :sanasto :vali
                 :tyyppi :sanasto
               }
@@ -1909,6 +1944,15 @@
     }
     {
       :asetukset {
+        :data-cy {
+          :kuvio "^[a-z][a-z0-9-]{0,63}$"
+          :oletus nil
+          :tyyppi :merkkijono
+        }
+        :luokka {
+          :oletus nil
+          :tyyppi :merkkijono
+        }
         :tila {
           :arvot [
             :lataus
@@ -1981,6 +2025,10 @@
       :asetukset {
         :data-cy {
           :kuvio "^[a-z][a-z0-9-]{0,63}$"
+          :oletus nil
+          :tyyppi :merkkijono
+        }
+        :luokka {
           :oletus nil
           :tyyppi :merkkijono
         }

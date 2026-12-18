@@ -334,11 +334,14 @@ joita kutsutaan kun niiden näppäimiä paineetaan."
                  [lista-item {:li-luokka-fn (when li-luokka-fn (r/partial li-luokka-fn)) :itemit-komponentteja? itemit-komponentteja? :format-fn format-fn :valitse-fn valitse-fn
                               :vaihtoehto vaihtoehto :disabled-vaihtoehdot disabled-vaihtoehdot :valittu-arvo valittu-arvo :vayla-tyyli? vayla-tyyli? :auki? auki?}])))])))))
 
+(defn- pudotusvalikon-oletus-id []
+  (str (gensym "livi-pudotusvalikko")))
+
 (defn livi-pudotusvalikko
   "Vaihtoehdot annetaan yleensä vectorina, mutta voi olla myös map.
    format-fn:n avulla muodostetaan valitusta arvosta näytettävä teksti."
-  [{:keys [auki-fn! kiinni-fn! elementin-id]} _]
-  (let [generoitu-id (str (gensym "livi-pudotusvalikko")) ;; fallback, ei sido elementin-id:tä
+  [{:keys [auki-fn! kiinni-fn!]} _]
+  (let [generoitu-id (pudotusvalikon-oletus-id)
         auki? (atom false)
         term (atom "")
         valikko-ref (atom false)
@@ -389,7 +392,7 @@ joita kutsutaan kun niiden näppäimiä paineetaan."
                                      (reset! term (char kc))
                                      (let [itemi (first (filter (fn [vaihtoehto]
                                                                   (= (.indexOf (.toLowerCase (str (format-fn vaihtoehto)))
-                                                                       (.toLowerCase @term)) 0))
+                                                                               (.toLowerCase @term)) 0))
                                                           vaihtoehdot))
                                            disabled? (contains? disabled-vaihtoehdot itemi)]
                                        ;; Validoinnin vuoksi alasvetovalikkoon ei päästetä nil itemeitä
@@ -404,14 +407,14 @@ joita kutsutaan kun niiden näppäimiä paineetaan."
 
       (fn [{:keys [valinta format-fn valitse-fn class disabled disabled-vaihtoehdot itemit-komponentteja? naytettava-arvo
                    on-focus title li-luokka-fn ryhmittely nayta-ryhmat ryhman-otsikko data-cy vayla-tyyli? virhe?
-                   pakollinen? tarkenne muokattu? pitka-teksti? aria-label aria-describedby aria-invalid
+                   pakollinen? tarkenne muokattu? pitka-teksti? aria-label aria-labelledby aria-describedby aria-invalid
                    aria-required elementin-id] :as asetukset} vaihtoehdot]
         (let [format-fn (r/partial (or format-fn str))
               valitse-fn (r/partial (or valitse-fn (constantly nil)))
               ryhmitellyt-itemit (when ryhmittely
                                    (group-by ryhmittely vaihtoehdot))
               ryhmissa? (not (nil? ryhmitellyt-itemit))
-              nappi-id (or elementin-id generoitu-id (str "btn-hoitokausivalinta" "-" (hash vaihtoehdot) (hash naytettava-arvo) (hash title)))
+              nappi-id (or elementin-id generoitu-id)
               ryhmitellyt-vaihtoehdot (atom [])
               ryhmittely-fn (fn []
                               (when ryhmittely
@@ -445,9 +448,11 @@ joita kutsutaan kun niiden näppäimiä paineetaan."
             {:id nappi-id
              :class (str (when disabled "disabled ") (when-not vayla-tyyli? "nappi-alasveto "))
              :type "button"
-             :disabled (if disabled "disabled" "")
+             :disabled (boolean disabled)
              :title title
-             :aria-label (when aria-label aria-label)
+             :aria-label aria-label
+             :aria-labelledby aria-labelledby
+             :aria-expanded @auki?
              :aria-describedby aria-describedby
              :aria-invalid aria-invalid
              :aria-required aria-required
@@ -459,7 +464,8 @@ joita kutsutaan kun niiden näppäimiä paineetaan."
                              :valinta valinta
                              :valitse-fn valitse-fn
                              :format-fn format-fn})}
-            [:div.valittu.overflow-ellipsis (or naytettava-arvo (format-fn valinta))]
+            [:div.valittu.overflow-ellipsis {:id (when aria-labelledby (str nappi-id "-value"))}
+             (or naytettava-arvo (format-fn valinta))]
             (if @auki?
               ^{:key :auki}
               [:span.livicon-chevron-up {:id (str "chevron-up-btn-" (or elementin-id "") "-" (hash vaihtoehdot))
@@ -482,11 +488,16 @@ joita kutsutaan kun niiden näppäimiä paineetaan."
                              :pitka-teksti? pitka-teksti?})]])))))
 
 (defn pudotusvalikko [otsikko optiot valinnat]
-  [:div {:class (or (:wrap-luokka optiot) "label-ja-alasveto")}
-   (if (:vayla-tyyli? optiot)
-     [:label.alasvedon-otsikko otsikko]
-     [:label.alasvedon-otsikko otsikko])
-   [livi-pudotusvalikko optiot valinnat]])
+  ;; Otsikon ja avauspainikkeen yhteys säilyy myös legacy näkymissä, jotka eivät anna id:tä
+  (r/with-let [oletus-id (pudotusvalikon-oletus-id)]
+    (let [id (or (:elementin-id optiot) oletus-id)]
+      [:div {:class (or (:wrap-luokka optiot) "label-ja-alasveto")}
+       [:label.alasvedon-otsikko {:id (str id "-label") :for id} otsikko]
+       [livi-pudotusvalikko (cond-> (assoc optiot :elementin-id id)
+                              ;; Kutsujan antama nimi ohittaa otsikosta muodostetun
+                              (not (or (:aria-label optiot) (:aria-labelledby optiot)))
+                              (assoc :aria-labelledby (str id "-label " id "-value")))
+        valinnat]])))
 
 (defn alasveto-toiminnolla
   [_ _]
@@ -880,8 +891,8 @@ lisätään eri kokoluokka jokaiselle mäpissä mainitulle koolle."
          reunan-voimakkuus (if (= :vahva reunan-voimakkuus) :vahva :hillitty)]
      (when (or (nil? (get @infolaatikko-nakyvissa? sulje-nappi-id))
              (get @infolaatikko-nakyvissa? sulje-nappi-id))
-      [:div {:class (luokat "info-laatikko" (name tyyppi) luokka
-            (when (= :vahva reunan-voimakkuus) "reunan-voimakkuus-vahva"))
+       [:div {:class (luokat "info-laatikko" (name tyyppi) luokka
+                       (when (= :vahva reunan-voimakkuus) "reunan-voimakkuus-vahva"))
               :style {:max-width leveys :white-space "pre-line"}}
         [:div.infolaatikon-ikoni
          (case tyyppi
@@ -919,7 +930,7 @@ lisätään eri kokoluokka jokaiselle mäpissä mainitulle koolle."
    (assert
      (#{:varoitus :onnistunut :neutraali :vahva-ilmoitus :huolto} tyyppi)
      "Laatikon tyypin oltava varoitus, onnistunut, neutraali tai vahva-ilmoitus")
-    [:div {:class (str/join " " (keep identity ["info-laatikko" (name tyyppi)]))
+   [:div {:class (str/join " " (keep identity ["info-laatikko" (name tyyppi)]))
           :style {:white-space "pre-line"}}
     [:div.infolaatikon-ikoni
      (case tyyppi
@@ -934,7 +945,7 @@ lisätään eri kokoluokka jokaiselle mäpissä mainitulle koolle."
                     :white-space "pre-line" :color +vari-black-default+}}
       [:div.body-text.strong otsikko]
       (doall (for* [v (distinct virheet)]
-               [:div.body-caption (str "- " v)]))]]]))
+               [:div.body-caption (str "• " v)]))]]]))
 
 (def +tehtavien-hinta-vaihtoehtoinen+ "Urakan tehtävillä voi olla joko yksikköhinta tai muutoshinta")
 

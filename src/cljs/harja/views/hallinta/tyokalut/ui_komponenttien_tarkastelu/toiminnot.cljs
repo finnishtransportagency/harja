@@ -58,7 +58,7 @@
   (if (string? arvo) arvo oletus))
 
 (defn- nappi-simulaattorissa [solmu tila _lapsi-fn]
-  (let [{:keys [teksti variantti disabled tallennus-kaynnissa? data-cy ikoni]} (:asetukset solmu)]
+  (let [{:keys [teksti variantti disabled tallennus-kaynnissa? data-cy ikoni luokka]} (:asetukset solmu)]
     [napit/nappi
      (tekstiarvo teksti "")
      (fn [] (reset! (:tila tila) :onnistui))
@@ -66,7 +66,8 @@
       :disabled (true? disabled)
       :tallennus-kaynnissa? (true? tallennus-kaynnissa?)
       :ikoni (simulaattori-ikonit/renderoi ikoni)
-      :data-cy (tekstiarvo data-cy "ui-simulaattori-nappi")}]))
+      :data-cy (tekstiarvo data-cy "ui-simulaattori-nappi")
+      :luokka luokka}]))
 
 (defn- ikoni-ja-teksti [komponentti]
   [kehys/kortti komponentti

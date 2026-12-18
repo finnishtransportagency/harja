@@ -81,7 +81,7 @@
         kattohinnan-ylityspaatos (ota-paatos paatokset :kattohinnan-ylitys)
         kattohinnan-ylitys (or (:ylityksen_maara kattohinnan-ylityspaatos) 0)
         kattohinnan-ylitys-siirto (or (:siirrettava_maara kattohinnan-ylityspaatos) 0)
-        arvonvah-vaikk-tavoitehintaan? (sanktio-domain/arvonvahennykset-vaikuttaa-tavoitehintaan? urakan-tiedot (pvm/vuodesta-hoitokausi hoitokauden-alkuvuosi))
+        arvonvah-vaikk-tavoitehintaan? (sanktio-domain/arvonvahennykset-vaikuttaa-tavoitehintaan? (update urakan-tiedot :tyyppi keyword) (pvm/vuodesta-hoitokausi hoitokauden-alkuvuosi))
         tavoitehinnan-ylitys? (or (:id tavoitehinnan-ylityspaatos)
                                 (and (nil? (:id tavoitehinnan-ylityspaatos)) (not= 0 tavoitehinnan-ylitys) (> toteuma-yht hoitovuoden-lopun-tavoitehinta)))
         tavoitehinnan-alitus? (or tavoitehinnan-alituspaatos
@@ -140,10 +140,7 @@
                  ;; Kun
                  (not arvonvah-vaikk-tavoitehintaan?) (conj ["Arvonvähennykset" (euro sanktio-arvonvahennykset)]))
      :hoidonjohtopalkkio [["Hoidonjohtopalkkion muutos"
-                           (euro (if (and (:id hoidonjohtopalkkion-paatos)
-                                       (neg? hoidonjohtopalkkion-muutos))
-                                   (* -1 hoidonjohtopalkkion-muutos)
-                                   0))]]}))
+                           (euro hoidonjohtopalkkion-muutos)]]}))
 
 (defn suorita [db user {:keys [urakka-id alkupvm loppupvm] :as _parametrit}]
   (let [urakan-tiedot (first (urakat-q/hae-urakka db {:id urakka-id}))

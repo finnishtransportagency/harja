@@ -12,28 +12,32 @@
             [harja.ui.perus.tokenit :as tokenit]
             [harja.views.hallinta.tyokalut.ui-komponenttien-tarkastelu.rekisterointi :as rekisterointi]))
 
-(def ^:private oletuspuu
-  [{:komponentti :pino
-    :lapset [{:komponentti :nappi :asetukset {:teksti "Tallenna"}}]}])
+(def ^:private oletusesimerkki :lomake-perus)
 
 (defn- puu-tekstina [puu]
   (str/trim (with-out-str (pprint/pprint puu))))
 
 (defn- esimerkin-teksti [id]
   (puu-tekstina {:formaattiversio tokenit/formaattiversio
-                 :puu (or (:puu (esimerkkisivut/hae id)) oletuspuu)}))
+                 :puu (:puu (esimerkkisivut/hae (or id oletusesimerkki)))}))
 
-(defonce valittu-esimerkki (r/atom nil))
-(defonce ^:private syote (r/atom (esimerkin-teksti nil)))
+(defonce valittu-esimerkki (r/atom oletusesimerkki))
+;; Oma sisältö käyttää samaa renderöijän identiteettiä kuin juuri muokattu esimerkki.
+(defonce esikatselu-avain (r/atom oletusesimerkki))
+(defonce ^:private syote (r/atom (esimerkin-teksti oletusesimerkki)))
+
+;; Samaa katalogia voi käyttää jokaisella näppäinpainalluksella
+(def ^:private katalogi (delay (design-sopimus/katalogi)))
+
+(defn- validointiviesti [{:keys [koodi polku viesti korjaus]}]
+  (str (name koodi) " " (if (str/blank? polku) "/" polku) ": " viesti
+    (when korjaus (str " Korjaus: " korjaus))))
 
 (defn- lue-syote [teksti]
-  (let [{:keys [virheet varoitukset puu]} (design-sopimus/tarkista teksti)]
-    (if (seq virheet)
-      {:koneelliset-virheet virheet :varoitukset varoitukset}
-      {:puu puu :varoitukset varoitukset})))
+  (design-sopimus/tarkista @katalogi teksti))
 
 (def ^:private luettu-syote
-  ;; Jaettu reaktio: syöte luetaan kerran, vaikka kolme paneelia käyttää tulosta.
+  ;; Luetaan lähde kerran esikatselua, virhelistaa ja komponenttipuuta varten
   (r/track #(lue-syote @syote)))
 
 (defn- puu-solmut
@@ -44,10 +48,21 @@
            :lapset (puu-solmut (:lapset solmu))})
     solmut))
 
+(defn- solmut-polulla
+  "Liittää renderöitävään solmuun vakaan polun, jota käytetään ankkureihin ja React-avaimeen."
+  [solmut polku]
+  (mapv (fn [[indeksi solmu]]
+          (assoc solmu
+            :simulaattori-polku (conj polku indeksi)
+            :lapset (when (:lapset solmu)
+                      (solmut-polulla (:lapset solmu) (conj polku indeksi)))))
+    (map-indexed vector solmut)))
+
 (defn valitse-esimerkki! [id]
   (let [esimerkki-id (when-not (= :oma-syote id) id)]
     (reset! valittu-esimerkki esimerkki-id)
     (when esimerkki-id
+      (reset! esikatselu-avain esimerkki-id)
       (reset! syote (esimerkin-teksti esimerkki-id)))))
 
 (defn- syotekentta
@@ -70,7 +85,7 @@
 
 (defn lahde
   []
-  (let [{:keys [puu virhe]} @luettu-syote]
+  (let [{:keys [puu]} @luettu-syote]
     [ui/kortti {:id "ui-simulaattori-lahde"
                 :data-cy "ui-simulaattori-lahde"
                 :otsikko "Deklaratiivinen lähde"
@@ -78,31 +93,27 @@
                 :merkki {:teksti "Data"}}
      [ui/tekstirooli {:teksti "Syöte" :tyyli :alaotsikko}]
      [syotekentta]
-     (when (and puu (not virhe))
+     (when puu
        [ui/pino {:vali :pieni}
         [ui/koodi {:teksti (pr-str puu)}]
-        [ui/pino {:vali :pieni}
-         [ui/tekstirooli {:teksti "Komponenttipuu" :tyyli :alaotsikko}]
-         [ui/puu {:solmut (puu-solmut puu)
-                  :data-cy "ui-simulaattori-puu"}]]])]))
+        [ui/tekstirooli {:teksti "Komponenttipuu" :tyyli :alaotsikko}]
+        [ui/puu {:solmut (puu-solmut puu)
+                 :data-cy "ui-simulaattori-puu"}]])]))
 
-(defn- solmun-sisalto [solmu tila]
-  (if-let [renderoi (rekisterointi/renderoi (:komponentti solmu))]
-    (renderoi solmu tila #(solmun-sisalto % tila))
-    [ui/tilaviesti {:tila :virhe
-                    :viesti (str "Komponenttia ei voi renderöidä: " (:komponentti solmu))}]))
+(defn- solmun-sisalto [tila solmu]
+  ;; Pidä sama lapsi-fn, jotta Reagent säilyttää kenttien fokuksen ja käyttäjän syöttämät arvot
+  (r/with-let [lapsi-fn (partial solmun-sisalto tila)]
+    (if-let [renderoi (rekisterointi/renderoi (:komponentti solmu))]
+      ;; Nollaa kentän tila, kun sen omat asetukset muuttuvat
+      ;; Perusgrid huolehtii itse siitä, milloin sivutus alkaa alusta
+      ^{:key (when-not (= :perusgrid (:komponentti solmu))
+               (hash [(:simulaattori-polku solmu) (:asetukset solmu)]))}
+      [renderoi solmu tila lapsi-fn]
+      [ui/tilaviesti {:tila :virhe
+                      :viesti (str "Komponenttia ei voi renderöidä: " (:komponentti solmu))}])))
 
 (defn- validointi []
-  (let [{:keys [virhe koneelliset-virheet]} @luettu-syote
-        virheet (cond
-                  virhe [virhe]
-                  koneelliset-virheet (map-indexed
-                                        (fn [i {:keys [koodi polku viesti korjaus]}]
-                                          {:indeksi i
-                                           :teksti (str (name koodi) " " (if (str/blank? polku) "/" polku) ": " viesti
-                                                     (when korjaus (str " Korjaus: " korjaus)))})
-                                        koneelliset-virheet)
-                  :else [])]
+  (let [{:keys [virheet]} @luettu-syote]
     (if (seq virheet)
       [ui/laatikko {:savy :virhe :reuna :virhe :data-cy "ui-simulaattori-validointi"}
        [ui/pino {:vali :pieni :data-cy "ui-simulaattori-virheet"}
@@ -110,7 +121,7 @@
         (map-indexed
           (fn [i virhe]
             ^{:key i} [ui/tilaviesti {:tila :virhe
-                                      :viesti (if (map? virhe) (:teksti virhe) virhe)
+                                      :viesti (validointiviesti virhe)
                                       :data-cy (str "ui-simulaattori-virhe-" i)}])
           virheet)]]
       [ui/laatikko {:savy :onnistui :reuna :onnistui :data-cy "ui-simulaattori-validointi"}
@@ -134,18 +145,12 @@
       :vayla-tyyli? true}
      sivutila]]])
 
-(defn- koko-levea-tila-nappi
-  "Poikkeus: raaka button, koska `napit/nappi` ei välitä `aria-pressed`-tilaa."
-  [koko-levea?]
-  [:button {:type "button"
-            :class (str "nappi-toissijainen"
-                     (when @koko-levea? " aktiivinen"))
-            :data-cy "ui-simulaattori-koko-levea"
-            :aria-pressed (str @koko-levea?)
-            :on-click #(swap! koko-levea? not)}
-   (if @koko-levea?
-     "Palaa normaalitilaan"
-     "Koko leveä tila")])
+(defn- koko-levea-tila-nappi [koko-levea?]
+  [napit/nappi (if @koko-levea? "Palaa normaalitilaan" "Koko leveä tila")
+   #(swap! koko-levea? not)
+   {:variantti :toissijainen
+    :aria-pressed @koko-levea?
+    :data-cy "ui-simulaattori-koko-levea"}])
 
 (defn- esikatselun-varoitukset [puu varoitukset]
   (let [solmut (mapcat #(tree-seq (comp seq :lapset) :lapset %) puu)
@@ -159,13 +164,14 @@
           [ui/tekstirooli {:teksti "Numerokentän näytetty arvo voi poiketa syötetystä arvosta."}])
         (when sivutus?
           [ui/tekstirooli {:teksti "Sivutetun gridin muuttuva data voi aiheuttaa virheen tuotantokäytössä."}])
-        (for [{:keys [koodi polku viesti korjaus]} varoitukset]
+        (for [{:keys [koodi polku] :as varoitus} varoitukset]
           ^{:key (str (name koodi) polku)}
-          [ui/tekstirooli {:teksti (str (name koodi) " " polku ": " viesti " Korjaus: " korjaus)}])]])))
+          [ui/tekstirooli {:teksti (validointiviesti varoitus)}])]])))
 
 (defn- puu [tila]
-  (let [{:keys [puu virhe varoitukset]} @luettu-syote]
-    (if (and (nil? virhe) (some? puu))
+  (let [{:keys [puu varoitukset]} @luettu-syote
+        puu (when (some? puu) (solmut-polulla puu []))]
+    (if puu
       [ui/kortti {:id "ui-simulaattori-esikatselu"
                   :data-cy "ui-simulaattori-esikatselu"
                   :otsikko "Renderöity esikatselu"
@@ -179,7 +185,7 @@
             (assoc tilaviesti
               :data-cy (str "ui-simulaattori-sivutila-" (name id)))]
            (for [[indeksi solmu] (map-indexed vector puu)]
-             ^{:key indeksi} [solmun-sisalto solmu tila])))]
+             ^{:key indeksi} [solmun-sisalto tila solmu])))]
       [ui/kortti {:id "ui-simulaattori-esikatselu"
                   :data-cy "ui-simulaattori-esikatselu"
                   :otsikko "Renderöity esikatselu"}
@@ -189,32 +195,23 @@
                        :data-cy "ui-simulaattori-esikatselu-virhe"}]])))
 
 (defn sivu [koko-levea?]
-  (r/with-let [valinta (r/atom :hoito)
-               tila (r/atom :normaali)
+  (r/with-let [tila (r/atom :normaali)
                sivutila (r/atom :normaali)
-               arvot (r/atom {})]
-    (let [tila-atomi {:valinta valinta :tila tila :sivutila sivutila}
-          tila-atomi (assoc tila-atomi :arvot arvot)
-          valittu (esimerkkisivut/hae @valittu-esimerkki)]
-      [:main {:data-cy "ui-komponenttien-sivusimulaattori"}
-       [:header
-        [:p "Deklaratiivinen näkymä"]
-        [:h2 "Sivusimulaattori"]
-        [:p (or (:kuvaus valittu)
-              "Muokkaa omaa EDN-lähdettä ja tarkista sen validointi.")]]
-       [ui/sailio {:leveys (if @koko-levea? :taysi :suuri)}
-        [ui/pino {:data-cy "ui-simulaattori"}
-         [ui/vaaka {:rivita? true}
-          [sivutilavalinta sivutila]
-          [koko-levea-tila-nappi koko-levea?]]
-         [ui/pino {:vali :suuri :data-cy "ui-simulaattori-tyopoyta"}
-          [puu tila-atomi]
-          [validointi]]
-         (when-not @koko-levea?
-           [lahde])
-         (if (= :onnistui @tila)
-           [ui/tilaviesti {:tila :onnistui
-                           :viesti "Muutokset ovat päivittyneet esikatseluun."
-                           :data-cy "ui-simulaattori-tila"}]
-           [ui/tekstirooli {:teksti "Valitse arvo ja tarkista renderöity tulos."
-                            :data-cy "ui-simulaattori-tila"}])]]])))
+               tila-atomi {:tila tila :sivutila sivutila :arvot (r/atom {})}]
+    [:div {:data-cy "ui-komponenttien-sivusimulaattori"}
+     [ui/sailio {:leveys (if @koko-levea? :taysi :suuri)}
+      [ui/pino {:data-cy "ui-simulaattori"}
+       [ui/vaaka {:rivita? true}
+        [sivutilavalinta sivutila]
+        [koko-levea-tila-nappi koko-levea?]]
+       [ui/pino {:vali :suuri :data-cy "ui-simulaattori-tyopoyta"}
+        [puu tila-atomi]
+        [validointi]]
+       (when-not @koko-levea?
+         [lahde])
+       (if (= :onnistui @tila)
+         [ui/tilaviesti {:tila :onnistui
+                         :viesti "Muutokset ovat päivittyneet esikatseluun."
+                         :data-cy "ui-simulaattori-tila"}]
+         [ui/tekstirooli {:teksti "Valitse arvo ja tarkista renderöity tulos."
+                          :data-cy "ui-simulaattori-tila"}])]]]))

@@ -143,9 +143,3 @@
            :stdout (str (pr-str (cond-> {:komponentit tulos}
                                   (contains? vastaus :esimerkit) (assoc :esimerkit esimerkit)))
                      "\n")})))))
-
-(defn -main [& argumentit]
-  (let [{:keys [koodi stdout stderr]} (suorita argumentit)]
-    (when stdout (print stdout) (flush))
-    (when stderr (binding [*out* *err*] (println stderr)))
-    (System/exit koodi)))

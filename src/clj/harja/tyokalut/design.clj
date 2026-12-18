@@ -52,31 +52,19 @@
 (defn- kayttovirhe [viesti]
   (tulos 2 nil (str viesti "\n" kayttoohje)))
 
-(defn- dokumentti-tulos
-  "Eroraportin JSON palautetaan stdoutiin, muut tulosteet stderriin."
-  [{:keys [koodi tuloste json?]}]
-  (if json?
-    (tulos koodi tuloste nil)
-    (tulos koodi nil tuloste)))
-
-(defn- sopimus-tulos
-  "Katalogin EDN palautetaan stdoutiin, muut viestit stderriin."
-  [{:keys [koodi viesti json?]}]
-  (if json?
-    (tulos koodi viesti nil)
-    (tulos koodi nil viesti)))
-
-(defn- sopimus-komento [komento polku]
+(defn- sopimus-komento [suorita-fn]
+  ;; Muut viestit menevät stderriin, jotta stdoutin voi tallentaa EDN-tiedostoon
   (try
-    (sopimus-tulos (if (= komento "export")
-                     (katalogi/suorita (generoi/tuotokset) polku)
-                     (generoi/suorita komento (generoi/tuotokset) polku)))
+    (let [{:keys [koodi viesti stdout?]} (suorita-fn (generoi/tuotokset))]
+      (if stdout?
+        (tulos koodi viesti nil)
+        (tulos koodi nil viesti)))
     (catch Exception e
       (tulos 1 nil (str (ex-message e) " " (ex-data e))))))
 
 (defn suorita
-  "Ajaa alikomennon ja palauttaa {:koodi n :stdout merkkijono :stderr merkkijono}.
-  `stdin` on funktio, joka palauttaa vakiosyötteen tekstinä (käytetään `-`-polun kanssa)."
+  "Ajaa alikomennon ja palauttaa exit-koodin sekä stdoutin ja stderrin stringeinä
+  Jos polkuna on `-`, kutsuu `stdin`-funktiota, joka palauttaa InputStreamin tai stringin"
   [argumentit stdin]
   (let [[alikomento & parametrit] argumentit]
     (case alikomento
@@ -89,16 +77,17 @@
                   (kayttovirhe "validoi vaatii tasan yhden polun (tai -)."))
 
       "ero" (if (<= 1 (count parametrit) 2)
-              (dokumentti-tulos (ero/suorita argumentit stdin))
+              (let [{:keys [koodi tuloste]} (ero/suorita argumentit stdin)]
+                (tulos koodi tuloste nil))
               (kayttovirhe "ero vaatii polun (tai -) ja valinnaisen vanhan katalogin."))
 
       "katalogi" (if (<= (count parametrit) 1)
-                   (sopimus-komento "export" (first parametrit))
+                   (sopimus-komento #(katalogi/suorita % (first parametrit)))
                    (kayttovirhe "katalogi ottaa enintään yhden polun."))
 
       "generoi" (case (vec parametrit)
-                  [] (sopimus-komento "kirjoita" nil)
-                  ["--tarkista"] (sopimus-komento "tarkista" nil)
+                  [] (sopimus-komento #(generoi/suorita "kirjoita" %))
+                  ["--tarkista"] (sopimus-komento #(generoi/suorita "tarkista" %))
                   (kayttovirhe (str "Tuntematon generoi-argumentti: " (pr-str parametrit))))
 
       "komponentit" (let [{:keys [koodi stdout stderr]} (komponentit/suorita parametrit)]
@@ -133,7 +122,7 @@
                      "Anna alikomento.")))))
 
 (defn -main [& argumentit]
-  (let [{:keys [koodi stdout stderr]} (suorita argumentit #(slurp *in*))]
+  (let [{:keys [koodi stdout stderr]} (suorita argumentit (constantly System/in))]
     (when (seq stdout) (print stdout) (flush))
     (when (seq stderr) (binding [*out* *err*] (print stderr) (flush)))
     (shutdown-agents)

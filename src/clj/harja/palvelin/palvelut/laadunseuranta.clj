@@ -19,6 +19,7 @@
   mielekästä näyttää käyttäjälle."
 
   (:require [com.stuartsierra.component :as component]
+            [cheshire.core :as cheshire]
             [harja.palvelin.palvelut.valikatselmus.valikatselmus-lukitus :as valikatselmus-lukitus]
             [taoensso.timbre :as log]
             [clojure.java.jdbc :as jdbc]
@@ -45,6 +46,9 @@
             [harja.domain.urakka :as domain-urakka]
             [harja.pvm :as pvm]
             [harja.domain.laadunseuranta.sanktio :as sanktiot-domain]
+            [harja.domain.laadunseuranta.sanktion-laskenta :as sanktion-laskenta]
+            [harja.domain.laadunseuranta.sanktion-summamaaritys :as sanktion-summamaaritys]
+            [harja.domain.laadunseuranta.sanktiotyyppi :as sanktiotyyppi-domain]
 
             [harja.palvelin.integraatiot.api.tyokalut.virheet :as virheet]
             [harja.palvelin.palvelut.yllapitokohteet.yleiset :as yllapitokohteet-yleiset]
@@ -131,6 +135,11 @@
                     (sanktiot/hae-laatupoikkeaman-sanktiot db laatupoikkeama-id))
         :liitteet (into [] (laatupoikkeamat-q/hae-laatupoikkeaman-liitteet db laatupoikkeama-id))))))
 
+(defn- bonus-rivin-hoitovuosi
+  [urakan-alkupvm {:keys [kasittelyaika maarattypvm]}]
+  (when-let [paivamaara (or kasittelyaika maarattypvm)]
+    (pvm/paivamaara->mhu-hoitovuosi-nro urakan-alkupvm paivamaara)))
+
 (defn hae-urakan-sanktiot-ja-bonukset
   "Hakee urakan sanktiot ja/tai bonukset perintäpvm:n ja urakka-id:n perusteella
   Oletusarvoisesti sekä sanktioden, että bonusten rivit molemmat haetaan ja palautetaan.
@@ -152,10 +161,34 @@
                                                             :alku (konv/sql-timestamp alku)
                                                             :loppu (konv/sql-timestamp loppu)})
                           []) ;;Hox! Sisältää myös ylläpidon bonukset, jotka ovat oikeasti sanktioita
+        urakan-tiedot (first (urakat/hae-urakka db {:id urakka-id}))
+        teiden-hoito? (= :teiden-hoito (keyword (:tyyppi urakan-tiedot)))
+        bonusten-lajien-nimet (when teiden-hoito?
+                                (->> urakan-bonukset
+                                  (remove #(= :yllapidon_bonus (:laji %)))
+                                  (keep (fn [bonus]
+                                          (let [hoitovuosi (bonus-rivin-hoitovuosi (:alkupvm urakan-tiedot) bonus)]
+                                            (when (and hoitovuosi (:toimenpideinstanssi bonus))
+                                              [(:toimenpideinstanssi bonus) hoitovuosi]))))
+                                  distinct
+                                  (map (fn [[toimenpideinstanssi-id hoitovuosi]]
+                                         [[toimenpideinstanssi-id hoitovuosi]
+                                          (bonus-konfiguraatio/hae-urakan-bonus-lajien-nimet
+                                            db {:urakka-id urakka-id
+                                                :hoitovuosi hoitovuosi
+                                                :toimenpideinstanssi-id toimenpideinstanssi-id})]))
+                                  (into {})))
         bonukset (into []
                    ;; Merkitse bonusrivit bonuksiksi, jotta ne erottaa helposti sanktioista.
-                   (map #(assoc % :bonus? true))
-                   urakan-bonukset)
+                   (map (fn [bonus]
+                          (let [hoitovuosi (bonus-rivin-hoitovuosi (:alkupvm urakan-tiedot) bonus)
+                                profiilin-nimi (get-in bonusten-lajien-nimet
+                                                [[(:toimenpideinstanssi bonus) hoitovuosi] (:laji bonus)])]
+                            (cond-> (assoc bonus :bonus? true)
+                              (and teiden-hoito? (not= :yllapidon_bonus (:laji bonus)))
+                              (assoc :laji-nimi (or (not-empty profiilin-nimi)
+                                                  "Bonuksen nimi puuttuu aktiivisesta bonusprofiilista")))))
+                   urakan-bonukset))
         ;; Koostetaan lopuksi sanktio ja bonukset yhteen vektoriin ja ajetaan alaviiva->rakenne muunnos kaikille riveille
         sanktiot-ja-bonukset (into []
                                (map konv/alaviiva->rakenne
@@ -206,6 +239,14 @@
       (throw (SecurityException. (str "Sanktiolaji: " sanktiolaji " ei mahdollinen sanktiotyypille id: "
                                    sanktiotyypin-id ", koodi: " (:koodi sanktiotyyppi)))))))
 
+(defn- lajin-ainoa-sanktiotyyppi-id
+  "Palauttaa lajin sanktiotyypin id:n, jos lajilla on vain yksi mahdollinen tyyppi
+  (esim. ylläpidon sakko, bonus ja muistutus). Muuten nil."
+  [db laji urakan-alkupvm]
+  (let [koodit (sanktiot-domain/sanktiolaji->sanktiotyyppi-koodi (keyword laji) urakan-alkupvm)]
+    (when (= 1 (count koodit))
+      (:id (first (sanktiot/hae-sanktiotyyppi-koodilla db {:koodit koodit}))))))
+
 (defn vaadi-talvisuolan-ylitys-ehto
   "Tarkistaa, että talvisuolan ylitys -sanktion ehdot täyttyvät:
   sanktion laji on talvisuolan ylitys
@@ -245,7 +286,7 @@
             hoitovuosi
             (or (= lukittava-ominaisuus :sanktio)
               (sanktiot-domain/arvonvahennykset-vaikuttaa-tavoitehintaan?
-                urakan-tiedot (pvm/vuodesta-hoitokausi hoitovuosi))))
+                (update urakan-tiedot :tyyppi keyword) (pvm/vuodesta-hoitokausi hoitovuosi))))
       (when-not (valikatselmus-lukitus/ominaisuuden-muokkaus-sallittu?
                   db urakka-id hoitovuosi lukittava-ominaisuus)
         (throw+ {:type virheet/+viallinen-kutsu+
@@ -272,7 +313,7 @@
 (defn tallenna-laatupoikkeaman-sanktio
   [db user {:keys [id perintapvm maarattypvm maaraystapa laji tyyppi summa laskutusrajan-ylitys indeksi suorasanktio
                    toimenpideinstanssi vakiofraasi kasittelytapa poistettu tehtavaryhma tehtava
-                   omailmoitettu] :as sanktio}
+                   omailmoitettu laskettava-syote] :as sanktio}
    laatupoikkeama-id urakka kasittelyaika {:keys [paivamaara soveltuvuuskonteksti ohita-lukitus?]}]
   (log/debug "TALLENNA sanktio: " sanktio ", urakka: " urakka ", tyyppi: " tyyppi ", laatupoikkeamaan " laatupoikkeama-id)
   (when (id-olemassa? id) (laatupoikkeamat-q/vaadi-sanktio-kuuluu-urakkaan db urakka id))
@@ -294,18 +335,18 @@
                             (= (:tyyppi urakan-tiedot) "teiden-hoito")
                             (> (-> urakan-tiedot :alkupvm pvm/vuosi) 2020))
                   indeksi)
-        lajin-sanktiotyyppien-koodit (sanktiot-domain/sanktiolaji->sanktiotyyppi-koodi
-                                       (keyword laji) (:alkupvm urakan-tiedot))
-        sanktiotyyppi (if (:id tyyppi)
-                        (:id tyyppi)
-                        (when laji
-                          (:id (first (sanktiot/hae-sanktiotyyppi-koodilla db {:koodit lajin-sanktiotyyppien-koodit})))))
         paivamaara (or paivamaara perintapvm)
         _ (when-not ohita-lukitus?
             (tarkista-sanktion-lukitus
               db urakka urakan-tiedot sanktio paivamaara))
+        sanktiotyyppi (or (:id tyyppi)
+                        (lajin-ainoa-sanktiotyyppi-id db laji (:alkupvm urakan-tiedot)))
+        _ (when-not sanktiotyyppi
+            (throw (IllegalArgumentException. "Sanktion tyyppi on pakollinen.")))
+        ;; Muut lajit validoidaan sanktio-konfiguraatioprofiilia vasten alla.
         _ (when (= :yllapidon_bonus laji)
-            (vaadi-sanktiolaji-ja-sanktiotyyppi-yhteensopivat db laji sanktiotyyppi (:alkupvm urakan-tiedot)))
+            (vaadi-sanktiolaji-ja-sanktiotyyppi-yhteensopivat
+              db laji sanktiotyyppi (:alkupvm urakan-tiedot)))
         profiilirivi (vaadi-sallittu-aktiivisessa-sanktio-konfiguraatiossa
                        db
                        {:urakka-id urakka
@@ -317,19 +358,26 @@
         sama-profiilirivi? (= (:sanktio_profiili_rivi olemassa-oleva-sanktio)
                               (get-in profiilirivi [:profiilirivi :id]))
         profiilin-summamaaritykset (:profiilirivi profiilirivi)
-        maaritystapa (some-> profiilin-summamaaritykset :summamaaritykset first :maaritystapa)
+        laskettu-maaritys (sanktion-laskenta/laskettu-summamaaritys profiilin-summamaaritykset)
+        maaritystapa (if laskettu-maaritys
+                       :laskettu
+                       (some-> profiilin-summamaaritykset :summamaaritykset first :maaritystapa))
         profiilin-manuaalinen-viitemaara
         (when (= :manuaalinen maaritystapa)
           (some (fn [{:keys [summa-euroina]}]
                   (when (number? summa-euroina)
                     summa-euroina))
             (:summamaaritykset profiilin-summamaaritykset)))
-        kiintea-automaattinen-summa? (sanktiot-domain/sanktiotyypilla-kiintea-automaattinen-summamaaritys?
+        kiintea-automaattinen-summa? (sanktion-summamaaritys/sanktiotyypilla-kiintea-automaattinen-summamaaritys?
                                        profiilin-summamaaritykset)
-        automaattinen-summa-raakana (sanktiot-domain/sanktiotyypin-kiintea-automaattinen-summa
+        automaattinen-summa-raakana (sanktion-summamaaritys/sanktiotyypin-kiintea-automaattinen-summa
                                       profiilin-summamaaritykset)
         tilannekuvan-maaritystapa (when sama-profiilirivi?
-                                    (some-> olemassa-oleva-sanktio :maaritystapa keyword))
+                                    (let [tallennettu (some-> olemassa-oleva-sanktio :maaritystapa keyword)]
+                                      ;; Laskettu määritystapa ratkaistaan aina uudelleen aktiivisesta profiilista.
+                                      ;; Tilannekuva koskee vain samaa profiiliriviä; riviä vaihdettaessa
+                                      ;; määritystapa ja normaalimäärä ratkaistaan uuden rivin mukaan.
+                                      (when-not (= :laskettu tallennettu) tallennettu)))
         tilannekuvan-automaattinen-maara? (= :automaattinen tilannekuvan-maaritystapa)
         manuaalinen-maara (when (= :manuaalinen maaritystapa)
                             (if (= :C laji)
@@ -339,29 +387,54 @@
         _ (when-not (boolean? omailmoitettu)
             (throw (IllegalArgumentException.
                      "Omailmoitusvalinnan pitää olla totuusarvo.")))
+        _ (when (and laskettu-maaritys omailmoitettu)
+            (throw (IllegalArgumentException.
+                     "Omailmoituspuolitus ei ole sallittu lasketulle sanktiolle.")))
         _ (when (and omailmoitettu
                   (not (:voi-puolittaa-omailmoituksella (:profiilirivi profiilirivi))))
             (throw (IllegalArgumentException.
                      "Omailmoituspuolitus ei ole sallittu sanktion profiilirivillä.")))
-        normaalimaara (if (and tilannekuvan-automaattinen-maara?
-                            (number? (:normaalimaara olemassa-oleva-sanktio))
-                            (pos? (:normaalimaara olemassa-oleva-sanktio))
-                            (Double/isFinite (double (:normaalimaara olemassa-oleva-sanktio))))
-                        (:normaalimaara olemassa-oleva-sanktio)
-                        (if (= :manuaalinen maaritystapa)
-                          (or profiilin-manuaalinen-viitemaara manuaalinen-maara)
-                          (if kiintea-automaattinen-summa?
-                            (if (and (number? automaattinen-summa-raakana)
-                                  (pos? automaattinen-summa-raakana)
-                                  (Double/isFinite (double automaattinen-summa-raakana)))
-                              (double automaattinen-summa-raakana)
-                              (throw (IllegalArgumentException.
-                                       (str "Sanktiolajin " (name laji)
-                                         " profiilin automaattinen summamääritys puuttuu tai on epäkelpo."))))
-                            pyynto-summa)))
-        summa (if (= :manuaalinen maaritystapa)
-                manuaalinen-maara
-                (if omailmoitettu (/ normaalimaara 2) normaalimaara))
+        ;; Palvelin laskee summan itse; pyynnön summa, normaalimäärä ja laskennan syöte ohitetaan.
+        ;; Muuttumattomalla raakasyötteellä vanha tapahtuma säilyttää tallennetun snapshotin ja määrät,
+        ;; jos aktiivisen profiilin parametrit vastaavat snapshotia. Aktiivisen profiilin parametrimismatch
+        ;; aiheuttaa uudelleenlaskennan. Snapshotin laskentatavan, version ja syöteavaimen pitää myös vastata
+        ;; nykyistä määritystä, jottei toisen lajin laskenta säily.
+        vanha-laskenta (when (and laskettu-maaritys
+                               (= "laskettu" (:maaritystapa olemassa-oleva-sanktio))
+                               (sanktion-laskenta/snapshot-vastaa-maaritysta?
+                                 (:laskennan-syote olemassa-oleva-sanktio) laskettu-maaritys)
+                               (sanktion-laskenta/syote-vastaa-snapshotia?
+                                 (:laskennan-syote olemassa-oleva-sanktio) laskettava-syote)
+                               (number? (:normaalimaara olemassa-oleva-sanktio))
+                               (number? (:summa olemassa-oleva-sanktio)))
+                         {:summa (:normaalimaara olemassa-oleva-sanktio)
+                          :laskennan-syote (:laskennan-syote olemassa-oleva-sanktio)})
+        laskenta (when laskettu-maaritys
+                   (or vanha-laskenta
+                     (sanktion-laskenta/laske-sanktion-summa laskettu-maaritys laskettava-syote)))
+        normaalimaara (if laskenta
+                        (:summa laskenta)
+                        (if (and tilannekuvan-automaattinen-maara?
+                              (number? (:normaalimaara olemassa-oleva-sanktio))
+                              (pos? (:normaalimaara olemassa-oleva-sanktio))
+                              (Double/isFinite (double (:normaalimaara olemassa-oleva-sanktio))))
+                          (:normaalimaara olemassa-oleva-sanktio)
+                          (if (= :manuaalinen maaritystapa)
+                            (or profiilin-manuaalinen-viitemaara manuaalinen-maara)
+                            (if kiintea-automaattinen-summa?
+                              (if (and (number? automaattinen-summa-raakana)
+                                    (pos? automaattinen-summa-raakana)
+                                    (Double/isFinite (double automaattinen-summa-raakana)))
+                                (double automaattinen-summa-raakana)
+                                (throw (IllegalArgumentException.
+                                         (str "Sanktiolajin " (name laji)
+                                           " profiilin automaattinen summamääritys puuttuu tai on epäkelpo."))))
+                              pyynto-summa))))
+        summa (cond
+                (= :manuaalinen maaritystapa) manuaalinen-maara
+                vanha-laskenta (:summa olemassa-oleva-sanktio)
+                omailmoitettu (/ normaalimaara 2)
+                :else normaalimaara)
         params {;; Perintäpäivä voi olla null. UI:lla voi tapahtua niin, että jos sanktio on muokattu ensin tyhjälle perintäpäivälle ja sitten poistettu
                 ;; Tätä ei kokonaan voi ui:lta estää. Joten tehdään perintäpäivän tallennuksesta ui:n kestävä, poistetuille sanktioille
                 :perintapvm (if
@@ -381,7 +454,8 @@
                 :normaalimaara normaalimaara
                 :omailmoitettu omailmoitettu
                 :sanktio_profiili_rivi (get-in profiilirivi [:profiilirivi :id])
-                :maaritystapa (some-> (or tilannekuvan-maaritystapa maaritystapa) name)
+                :maaritystapa (some-> (if laskenta :laskettu (or tilannekuvan-maaritystapa maaritystapa)) name)
+                :laskennan_syote (some-> laskenta :laskennan-syote cheshire/generate-string)
                 :summa (when summa
                          (if (= :yllapidon_bonus laji)
                            (- (absoluuttinen-maara summa))
@@ -544,7 +618,12 @@
   (oikeudet/vaadi-kirjoitusoikeus oikeudet/urakat-laadunseuranta-sanktiot user urakka)
   (when (id-olemassa? (:yllapitokohde laatupoikkeama))
     (yllapitokohteet-yleiset/vaadi-yllapitokohde-kuuluu-urakkaan-tai-on-suoritettavana-tiemerkintaurakassa db urakka (:yllapitokohde laatupoikkeama)))
-  (let [olemassa-oleva-sanktio (when (id-olemassa? (:id sanktio))
+  (let [laatupoikkeama (if (and (sanktiotyyppi-domain/perusteluton-sanktio? (:laji sanktio) (:tyyppi sanktio))
+                               (contains? #{:sanktio "sanktio"} (get-in laatupoikkeama [:paatos :paatos]))
+                               (nil? (get-in laatupoikkeama [:paatos :perustelu])))
+                        (assoc-in laatupoikkeama [:paatos :perustelu] sanktiotyyppi-domain/laskettavan-sanktion-oletusperustelu)
+                        laatupoikkeama)
+        olemassa-oleva-sanktio (when (id-olemassa? (:id sanktio))
                                  (first (sanktiot/hae-suorasanktion-tiedot db {:id (:id sanktio)})))
         laatupoikkeaman-sanktion-muokkaus? (boolean (and olemassa-oleva-sanktio
                                                       (not (:suorasanktio olemassa-oleva-sanktio))))]

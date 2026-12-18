@@ -2,6 +2,7 @@
   (:require [clojure.set]
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
+            [harja.ui.perus.asetusvalidointi :as asetusvalidointi]
             [harja.ui.perus.sanasto :as sanasto]
             [harja.ui.perus.rekisteri :as rekisteri]))
 
@@ -25,7 +26,50 @@
     (testing "puuttuva kuvaus"
       (is (seq (rekisteri/virheet rekisteri/ryhmat [(dissoc ok :kuvaus)]))))))
 
+(deftest checkbox-pudotusvalikon-vaihtoehdot-sailyttavat-metadatan
+  (let [asetukset {:valinnat [{:id 1 :arvo :hoito :evknumero 123
+                               :nimi "Hoito" :valittu? false}]
+                   :valitse-fn identity
+                   :teksti [" valinta" " valintaa"]}
+        virheet (asetusvalidointi/virheet :checkbox-pudotusvalikko asetukset)]
+    (is (empty? virheet) (pr-str virheet))
+    (is (empty? (asetusvalidointi/virheet :checkbox-pudotusvalikko
+                  (assoc-in asetukset [:valinnat 0 :nimi] :kaikki))))
+    (is (empty? (asetusvalidointi/virheet :checkbox-pudotusvalikko
+                  (update asetukset :valinnat
+                    #(remove (comp #{:poistettu} :arvo)
+                       (conj % {:id 2 :arvo :poistettu :nimi "Poistettu" :valittu? false})))))
+      "Tuotannon remove palauttaa validin valintasekvenssin.")
+    (is (some #(clojure.string/includes? % "nimi")
+          (asetusvalidointi/virheet :checkbox-pudotusvalikko
+            (assoc-in asetukset [:valinnat 0 :nimi] :ei-tuettu)))
+      "Vain tuotannon tukema keyword :kaikki hyväksytään.")
+    (is (some #(clojure.string/includes? % "nimi")
+          (asetusvalidointi/virheet :checkbox-pudotusvalikko
+            (assoc-in asetukset [:valinnat 0 :nimi] 42))))
+    (is (some #(clojure.string/includes? % "valittu?")
+          (asetusvalidointi/virheet :checkbox-pudotusvalikko
+            (assoc-in asetukset [:valinnat 0 :valittu?] "false"))))
+    (is (some #(clojure.string/includes? % "valittu?")
+          (asetusvalidointi/virheet :checkbox-pudotusvalikko
+            (update-in asetukset [:valinnat 0] dissoc :valittu?))))))
+
+(deftest checkbox-pudotusvalikon-sekvenssipoikkeus-ei-laajenna-vektorisopimusta
+  (let [laiska-sekvenssi (remove (comp #{:poistettu} :arvo)
+                           [{:id 1 :arvo :hoito :nimi "Hoito" :valittu? false}
+                            {:id 2 :arvo :poistettu :nimi "Poistettu" :valittu? false}])
+        checkbox-asetukset {:valinnat laiska-sekvenssi
+                            :valitse-fn identity
+                            :teksti [" valinta" " valintaa"]}
+        yleinen-vektori {:arvot laiska-sekvenssi}]
+    (is (empty? (asetusvalidointi/virheet :checkbox-pudotusvalikko checkbox-asetukset)))
+    (is (some #(clojure.string/includes? % "arvot")
+          (asetusvalidointi/asetusvirheet "yleinen"
+            {:arvot {:tyyppi :vektori}}
+            yleinen-vektori)))))
+
 (deftest virheet-tunnistaa-rakenteelliset-puutteet
+  ;; Testaa tyhjä :asetukset ilman katalogin sääntöjä
   (let [ok (dissoc (first rekisteri/komponentit) :design-sopimus)
         virheet (fn [komponentti]
                   (rekisteri/virheet rekisteri/ryhmat (cons komponentti (rest rekisteri/komponentit))))]

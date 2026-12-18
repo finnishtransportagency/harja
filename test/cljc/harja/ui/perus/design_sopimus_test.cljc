@@ -30,6 +30,9 @@
     (is (seq (koodit (dokumentti "[{:komponentti :ruudukko :asetukset {:palstoja 7 :jako :tuntematon}}]"))))
     (is (seq (koodit (dokumentti "[{:komponentti :lomake :asetukset {:data-cy \"lomake\" :otsikko [:span \"Otsikko\"]}}]"))))))
 
+(deftest vanha-lomake-ja-kenttaryhma-ilman-data-cy-hyvaksytaan
+  (is (empty? (koodit (dokumentti "[{:komponentti :lomake :asetukset {:otsikko \"Vanha lomake\"} :lapset [{:komponentti :kenttaryhma :asetukset {:otsikko \"Nimi\"} :lapset [{:komponentti :tekstikentta}]}]}]")))))
+
 (deftest napin-nimetty-ikoni-design-dokumentissa
   (is (empty? (koodit (dokumentti "[{:komponentti :pino :lapset [{:komponentti :nappi :asetukset {:teksti \"Tallenna\" :ikoni :lisaa}}]}]"))))
   (is (seq (koodit (dokumentti "[{:komponentti :pino :lapset [{:komponentti :nappi :asetukset {:teksti \"Tallenna\" :ikoni :tuntematon}}]}]"))))
@@ -185,6 +188,8 @@
     (doseq [id [:osio :kortti]]
       (is (= true (get-in komponentit [id :asetukset :data-cy :pakollinen])) (name id))
       (is (= [1 2 3 4 5 6] (get-in komponentit [id :asetukset :otsikkotaso :arvot])) (name id)))
+    (doseq [id [:lomake :kenttaryhma]]
+      (is (not (get-in komponentit [id :asetukset :data-cy :pakollinen])) (name id)))
     (is (= :avattava? (get-in komponentit [:kortti :asetukset :otsikko :pakollinenKun])))))
 
 (deftest pudotusvalikko-ja-numerokentta-design-dokumentissa
@@ -274,11 +279,13 @@
   (testing "C: vapaa mitta"
     (is (= [[:vapaa-mitta "/puu/0/asetukset/vali"]]
            (koodit (dokumentti "[{:komponentti :pino,:asetukset {:vali \"10rem\"}}]")))))
-  (testing "tuntematon komponentti, asetus ja arvo"
+  (testing "tuntematon komponentti, vanha luokka-asetus ja tuntematon asetus"
     (is (= [[:tuntematon-komponentti "/puu/0/komponentti"]]
            (koodit (dokumentti "[{:komponentti :ufo}]"))))
-    (is (= [[:tuntematon-asetus "/puu/0/asetukset/luokka"]]
-           (koodit (dokumentti "[{:komponentti :pino,:asetukset {:luokka \"x\"}}]"))))
+    (is (empty? (koodit (dokumentti "[{:komponentti :pino,:asetukset {:luokka \"x\"}}]")))
+      "Ticket 06 säilyttää vanhan :luokka-asetuksen yhteensopivuuden")
+    (is (= [[:tuntematon-asetus "/puu/0/asetukset/ei-olevaa"]]
+           (koodit (dokumentti "[{:komponentti :pino,:asetukset {:ei-olevaa \"x\"}}]"))))
     (is (= [[:tuntematon-arvo "/puu/0/asetukset/savy"]]
            (koodit (dokumentti "[{:komponentti :laatikko,:asetukset {:savy :virhe}}]")))
       "savy rajataan arvoihin ei ja neutraali"))
@@ -361,8 +368,7 @@
     (is (= :keski (get-in (kohde :pino) [:asetukset :vali :oletus])))
     (is (= :ei (get-in (kohde :laatikko) [:asetukset :savy :oletus])))
     (is (contains? (get-in (kohde :laatikko) [:asetukset :data-cy]) :oletus))
-    (is (= (sort [:checkbox :hoitokausi :ikoni-ja-teksti :info-laatikko :kenttaryhma :kortti :laatikko :linkki :livi-pudotusvalikko :numerokentta :lomake :muokkausgrid :nappi :osio :paivamakentta :pino :ruudukko :sailio :suodatin :suodatinrivi :tekstialue :tekstikentta :tietolista :tekstirooli :tilaviesti :toimintoryhma :vaaka :valintaruutu :perusgrid :tabs :vihje])
-           (sort (keep #(when (get % :designTuki) (get % :id)) (get k :komponentit)))))
+    (is (nil? (get-in (kohde :tietolista) [:asetukset :rivit :alkio :avaimet :sisennys :oletus] ::puuttuu)))
     (is (= [:ei :neutraali] (get-in (kohde :laatikko) [:asetukset :savy :arvot])))
     (is (= [:minimi :pieni :keskipieni :keski :suuri :erittain-suuri :valtava] (get-in k [:sanastot :vali :arvot])))
     (is (= #{:sivu :pino :laatikko :vaaka :ruudukko :sailio :osio :kortti}
@@ -401,9 +407,9 @@
         rekisterin-idt (set (map :id rekisteri/komponentit))]
     (is (= (count rekisteri/komponentit) (count (get k :komponentit))))
     (is (= rekisterin-idt katalogin-idt))
-    (testing "vain design-tuki komponentit saavat design-asetukset"
-      (is (= #{:checkbox :hoitokausi :ikoni-ja-teksti :info-laatikko :kenttaryhma :kortti :laatikko :linkki :livi-pudotusvalikko :numerokentta :lomake :muokkausgrid :nappi :osio :paivamakentta :pino :ruudukko :sailio :suodatin :suodatinrivi :tekstialue :tekstikentta :tietolista :tekstirooli :tilaviesti :toimintoryhma :vaaka :valintaruutu :perusgrid :tabs :vihje}
-             (set (keep #(when (get % :designTuki) (get % :id)) (get k :komponentit))))))))
+    (testing "Katalogissa on design-tuki samoille komponenteille kuin rekisterissä"
+      (is (= (set (map :id (filter :design-sopimus rekisteri/komponentit)))
+             (set (map :id (filter :designTuki (:komponentit k)))))))))
 
 (deftest katalogi-kuvaa-rajaukset-ja-tuotantoasetukset-ilman-ei-viety-luokkaa
   (let [k (ds/katalogi)
@@ -755,7 +761,7 @@
   (dokumentti
     (str "[{:komponentti :sailio,:asetukset {:leveys :keski,:keskita? true},"
       ":lapset [{:komponentti :ruudukko,:asetukset {:vali :pieni},"
-      ":lapset [{:komponentti :toimintoryhma,:asetukset {:luokka \"x\"},"
+      ":lapset [{:komponentti :toimintoryhma,:asetukset {:data-cy \"toiminnot\"},"
       ":lapset [{:komponentti :nappi,:asetukset {:teksti \"Tallenna\",:variantti :ensisijainen,"
       ":disabled false},:lapset []}]}]}]}]")))
 
@@ -767,7 +773,7 @@
              :lapset [{:komponentti :ruudukko
                        :asetukset {:vali :pieni}
                        :lapset [{:komponentti :toimintoryhma
-                                 :asetukset {:luokka "x"}
+                                 :asetukset {:data-cy "toiminnot"}
                                  :lapset [{:komponentti :nappi
                                            :asetukset {:teksti "Tallenna" :variantti :ensisijainen :disabled false}
                                            :lapset []}]}]}]}]

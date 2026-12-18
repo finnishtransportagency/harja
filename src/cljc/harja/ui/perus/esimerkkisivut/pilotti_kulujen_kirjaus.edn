@@ -151,9 +151,7 @@
                                                                       :data-cy "pilotti-kulujen-kirjaus-lisatieto"}
                                                           :lapset [{:komponentti :tekstialue
                                                                     :asetukset {:placeholder "Lisää laskun lisätiedot"}}]}]}]}
-                                     {:komponentti :liitteet
-                                      :asetukset {:urakka-id 1
-                                                  :tallennetut-liitteet []}}
+                                     {:komponentti :liitteet}
                                      {:komponentti :toimintoryhma
                                       :asetukset {:data-cy "pilotti-kulujen-kirjaus-toiminnot"}
                                       :lapset [{:komponentti :nappi

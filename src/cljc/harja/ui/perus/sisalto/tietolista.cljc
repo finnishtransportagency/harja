@@ -5,8 +5,8 @@
 
 (defn tietolista
   "Semanttinen otsikko-arvo-lista. Vain nil-arvoiset rivit jätetään pois."
-  [{:keys [rivit data-cy luokka otsikkoleveys tiivis? viivat?]
-    :or {otsikkoleveys :keski tiivis? false viivat? true}
+  [{:keys [rivit data-cy luokka tiivis? viivat?]
+    :or {tiivis? false viivat? true}
     :as asetukset}]
   (asetusvalidointi/varmista! :tietolista asetukset)
   (into [:dl {:class (apurit/luokat "ui-tietolista"

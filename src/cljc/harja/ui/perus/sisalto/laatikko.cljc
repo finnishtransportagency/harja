@@ -4,8 +4,8 @@
             [harja.ui.perus.asetusvalidointi :as asetusvalidointi]))
 
 (defn laatikko
-  "Yleinen sisältölaatiko, jonka pinta, reuna, sisennys ja leveys ovat nimettyjä arvoja."
-  [{:keys [data-cy luokka reuna] :or {reuna :ei} :as asetukset} & sisalto]
+  "Yleinen sisältölaatikko, jonka pinta, reuna, sisennys ja leveys ovat nimettyjä arvoja."
+  [{:keys [data-cy luokka reuna] :as asetukset} & sisalto]
   (asetusvalidointi/varmista! :laatikko asetukset)
   (into [:div {:class (apurit/luokat "ui-laatikko"
                         (sanasto/luokat {:savy :savy
