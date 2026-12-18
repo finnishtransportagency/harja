@@ -15,7 +15,7 @@
   - `:kuvio`: merkkijonon on vastattava annettua säännöllistä lauseketta.
   - `:kokonaisluku?`, `:minimi` ja `:maksimi`: luvun kokonaisluku- ja suuruusrajaukset.
   - `:avaimet`: `:map`-tyypin sisäiset asetukset samassa muodossa. Muut avaimet hylätään.
-  - `:alkio`: `:vektori`-tyypin jokaisen alkion kuvaus.
+  - `:alkio`: `:vektori`-tyypin jokaisen alkion kuvaus. Arvo voi olla mikä tahansa järjestetty sekvenssi.
   - `:vaihtoehdot`: `:yksi-naista`-tyypin vaihtoehtoiset kuvaukset, joista yksi vastaa arvoa.
 
   Valinnainen asetus, jonka arvo on nil, vastaa annettua mutta puuttuvaa asetusta, kun tyyppi on
@@ -34,7 +34,7 @@
    :boolean boolean?
    :keyword keyword?
    :map map?
-   :vektori vector?
+   :vektori sequential?
    :funktio fn?})
 
 (def ^:private nil-sallivat-tyypit
@@ -111,7 +111,7 @@
       ;; Dynaamiset avaimet (esim. muokkausgridin rivien sarakeavaimet) validoi kutsuja itse.
       (asetusten-virheet nimi polku avaimet
         (if (:dynaaminen? kuvaus) (select-keys arvo (keys avaimet)) arvo) konteksti)
-      (and alkio (vector? arvo))
+      (and alkio (sequential? arvo))
       (into []
         (mapcat (fn [indeksi alkion-arvo]
                   (arvon-virheet nimi (conj polku indeksi) alkio alkion-arvo konteksti))

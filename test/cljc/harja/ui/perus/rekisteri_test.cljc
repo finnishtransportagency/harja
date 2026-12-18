@@ -35,6 +35,11 @@
     (is (empty? virheet) (pr-str virheet))
     (is (empty? (asetusvalidointi/virheet :checkbox-pudotusvalikko
                   (assoc-in asetukset [:valinnat 0 :nimi] :kaikki))))
+    (is (empty? (asetusvalidointi/virheet :checkbox-pudotusvalikko
+                  (update asetukset :valinnat
+                    #(remove (comp #{:poistettu} :arvo)
+                       (conj % {:id 2 :arvo :poistettu :nimi "Poistettu" :valittu? false})))))
+      "Tuotannon remove palauttaa validin valintasekvenssin.")
     (is (some #(clojure.string/includes? % "nimi")
           (asetusvalidointi/virheet :checkbox-pudotusvalikko
             (assoc-in asetukset [:valinnat 0 :nimi] :ei-tuettu)))
