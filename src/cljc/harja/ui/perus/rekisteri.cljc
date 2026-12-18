@@ -925,7 +925,7 @@
                 :data-cy {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "E2E-testien tunniste. Simulaattori käyttää tätä vakiona elementti-id:nä."}
                 :luokka {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "Lisäluokka."}}
     :design-sopimus {:asetukset {:otsikko {} :ohje {} :virhe {} :pakollinen? {} :disabled? {} :leveys {} :data-cy {}}}
-    :simulaattori-asetukset {:data-cy {:tyyppi :merkkijono :pakollinen? true :ei-tyhja? true :oletus nil :kuvaus "Vakaa elementti-id ja E2E-ankkuri simulaattorissa."}}
+    :simulaattori-asetukset {:data-cy {:tyyppi :merkkijono :pakollinen? false :ei-tyhja? true :oletus nil :kuvaus "Valinnainen E2E-tunniste; puuttuessa simulaattori käyttää vakioankkuria."}}
     :simulaattori-slotit {:kentta {:min 1 :max 1}}}
    {:id :lomake
     :nimi "Lomake"
@@ -948,7 +948,7 @@
                 :data-cy {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "E2E-testien tunniste, oletuksena id."}
                 :luokka {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "Lisäluokka juurielementille."}}
     :design-sopimus {:asetukset {:otsikko {:tyyppi :merkkijono} :vali {} :data-cy {}}}
-    :simulaattori-asetukset {:data-cy {:tyyppi :merkkijono :pakollinen? true :ei-tyhja? true :oletus nil :kuvaus "Vakaa id ja E2E-ankkuri simulaattorissa."}}}
+    :simulaattori-asetukset {:data-cy {:tyyppi :merkkijono :pakollinen? false :ei-tyhja? true :oletus nil :kuvaus "Valinnainen E2E-tunniste; puuttuessa simulaattori käyttää vakioankkuria."}}}
    {:id :rivi
     :nimi "Rivi"
     :ryhma :layout

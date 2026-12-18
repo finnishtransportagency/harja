@@ -30,6 +30,9 @@
     (is (seq (koodit (dokumentti "[{:komponentti :ruudukko :asetukset {:palstoja 7 :jako :tuntematon}}]"))))
     (is (seq (koodit (dokumentti "[{:komponentti :lomake :asetukset {:data-cy \"lomake\" :otsikko [:span \"Otsikko\"]}}]"))))))
 
+(deftest vanha-lomake-ja-kenttaryhma-ilman-data-cy-hyvaksytaan
+  (is (empty? (koodit (dokumentti "[{:komponentti :lomake :asetukset {:otsikko \"Vanha lomake\"} :lapset [{:komponentti :kenttaryhma :asetukset {:otsikko \"Nimi\"} :lapset [{:komponentti :tekstikentta}]}]}]")))))
+
 (deftest napin-nimetty-ikoni-design-dokumentissa
   (is (empty? (koodit (dokumentti "[{:komponentti :pino :lapset [{:komponentti :nappi :asetukset {:teksti \"Tallenna\" :ikoni :lisaa}}]}]"))))
   (is (seq (koodit (dokumentti "[{:komponentti :pino :lapset [{:komponentti :nappi :asetukset {:teksti \"Tallenna\" :ikoni :tuntematon}}]}]"))))
@@ -186,7 +189,7 @@
       (is (= true (get-in komponentit [id :asetukset :data-cy :pakollinen])) (name id))
       (is (= [1 2 3 4 5 6] (get-in komponentit [id :asetukset :otsikkotaso :arvot])) (name id)))
     (doseq [id [:lomake :kenttaryhma]]
-      (is (true? (get-in komponentit [id :asetukset :data-cy :pakollinen])) (name id)))
+      (is (not (get-in komponentit [id :asetukset :data-cy :pakollinen])) (name id)))
     (is (= :avattava? (get-in komponentit [:kortti :asetukset :otsikko :pakollinenKun])))))
 
 (deftest pudotusvalikko-ja-numerokentta-design-dokumentissa

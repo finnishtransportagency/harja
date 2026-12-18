@@ -33,8 +33,9 @@
   (some #(when (= id (:id %)) %) sivutilat))
 
 (def ^:private suojatut-asetukset
-  "Renderer antaa nämä avaimet itse, joten syöte ei saa asettaa niitä."
-  ;; Esikatselu päättää itse esimerkiksi CSS-luokat ja sen, mitä valinnan vaihdosta seuraa
+  "Renderer antaa nämä avaimet itse, paitsi komponentin sopimuksen salliman legacy-luokan."
+  ;; Esikatselu päättää itse esimerkiksi CSS-luokat ja sen, mitä valinnan vaihdosta seuraa.
+  ;; Julkisessa design-sopimuksessa säilytetty :luokka poistetaan suojauksesta kohdekomponentille.
   #{:id :arvo :vaihda-fn :luokka :classes :class :style})
 
 (defn komponentin-kuvaus [id]
@@ -58,6 +59,11 @@
       (= :tyyppi avain)
       (and (= :sisalto avain) (= :hiccup tyyppi))))
 
+(defn- sallitut-suojatut-asetukset [kuvaus]
+  (cond-> suojatut-asetukset
+    (contains? (get-in kuvaus [:design-sopimus :asetukset]) :luokka)
+    (disj :luokka)))
+
 (defn- asetusvirheet
   "Asetusten tyyppi-, arvo- ja pakollisuussäännöt tulevat rekisteristä jaetun sopimuksen kautta.
   Simulaattori lisää vain EDN-syötteen oman rajauksen: funktiot, symbolit ja tagatut literaalit
@@ -68,7 +74,7 @@
       (asetusvalidointi/asetusvirheet-polulla nimi
         (rekisteri/simulaattori-asetukset kuvaus)
         asetukset
-        {:suojatut (into suojatut-asetukset (:simulaattori-asettaa kuvaus))
+        {:suojatut (into (sallitut-suojatut-asetukset kuvaus) (:simulaattori-asettaa kuvaus))
          :ohita-pakollinen? ohita-pakollinen?
          :ohita-arvo? kielletty-tyyppi
          ;; Otsikko ja alatunniste luetaan tekstinä, vaikka tuotannossa niihin voi antaa Hiccupia

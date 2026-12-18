@@ -62,6 +62,12 @@ simulaattoridataa. Älä kopioi sitä sellaisenaan ClojureScript-näkymään.
   asetuksena.
 - Käyttöpaikka antaa komponentille vakaan `:id`:n, kun komponentin API sisältää
   sen.
+- Vanha design-dokumentti saa jättää lomakkeen tai kenttäryhmän `:data-cy`-asetuksen
+  pois. Sivusimulaattori käyttää silloin vakioankkuria (`ui-simulaattori-lomake`
+  tai `ui-simulaattori-kenttaryhma`); uuden dokumentin kannattaa antaa oma tunniste.
+- Katalogissa edelleen sallitut legacy-`:luokka`-asetukset säilyvät simulaattorissa
+  ja välittyvät renderöijälle. Muut suojatut CSS-asetukset eivät kuulu simulaattorin
+  syötteeseen.
 
 ## Nimiavaruudet
 

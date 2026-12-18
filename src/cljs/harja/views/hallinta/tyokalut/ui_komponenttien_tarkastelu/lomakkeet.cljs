@@ -828,9 +828,11 @@
                     :renderoi kortti-simulaattorissa})
 
 (defn- kenttaryhma-simulaattorissa [solmu _tila lapsi-fn]
-  (let [{:keys [data-cy] :as asetukset} (:asetukset solmu)]
+  (let [{:keys [data-cy] :as asetukset} (:asetukset solmu)
+        data-cy (or data-cy "ui-simulaattori-kenttaryhma")]
     [ui/kenttaryhma
-     (merge {:id data-cy}
+     (merge {:id data-cy
+             :data-cy data-cy}
        (select-keys asetukset [:otsikko :ohje :virhe :pakollinen? :disabled? :leveys :data-cy]))
      (fn [kentta-attribuutit]
        [lapsi-fn (assoc (first (:lapset solmu))
@@ -922,12 +924,14 @@
                       :renderoi suodatin-simulaattorissa})
 
 (defn- lomake-simulaattorissa [solmu tila lapsi-fn]
-  (let [{:keys [data-cy] :as asetukset} (:asetukset solmu)]
+  (let [{:keys [data-cy] :as asetukset} (:asetukset solmu)
+        data-cy (or data-cy "ui-simulaattori-lomake")]
     (into [ui/lomake
            (merge {:id data-cy
+                   :data-cy data-cy
                    ;; Näytä Enterillä sama onnistumisviesti kuin Tallenna-napista
                    :submit-fn #(reset! (:tila tila) :onnistui)}
-             (select-keys asetukset [:otsikko :vali :data-cy]))]
+             (select-keys asetukset [:otsikko :vali :data-cy :luokka]))]
       (map-indexed (fn [indeksi lapsi]
                      ^{:key indeksi}
                      [lapsi-fn lapsi])
@@ -1105,8 +1109,8 @@
 (register! :dropdown {:esikatselu dropdown-valikko})
 
 (defn- asettelu-asetukset [solmu]
-  ;; Layout-esikatselu käyttää rekisterissä sallittuja tyylejä
-  (dissoc (:asetukset solmu) :luokka :classes))
+  ;; Layout-esikatselu käyttää rekisterissä sallittuja tyylejä; vanha :luokka säilyy.
+  (dissoc (:asetukset solmu) :classes))
 
 (defn- asettelu-simulaattorissa [id asettelu-fn]
   (fn [solmu _tila lapsi-fn]

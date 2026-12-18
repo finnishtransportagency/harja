@@ -10,6 +10,18 @@
           :lapset [{:komponentti :pino
                     :lapset [{:komponentti :livi-pudotusvalikko :asetukset {:otsikko "Urakka" :valinnat []}}]}]}])))
 
+(deftest vanha-lomake-ja-kenttaryhma-ilman-data-cy-hyvaksytaan
+  (is (simulaattori/kelvollinen?
+        [{:komponentti :lomake
+          :lapset [{:komponentti :kenttaryhma
+                    :asetukset {:otsikko "Nimi"}
+                    :lapset [{:komponentti :tekstikentta}]}]}])))
+
+(deftest vanha-luokka-sailyy-sallitussa-layout-komponentissa
+  (is (simulaattori/kelvollinen?
+        [{:komponentti :ruudukko
+          :asetukset {:luokka "vanha-ruudukko"}}])))
+
 (deftest tuntematon-komponentti-hylataan
   (is (= ["Tuntematon komponentti: :ei-ole"]
         (simulaattori/virheet [{:komponentti :ei-ole}]))))
@@ -443,17 +455,20 @@
                                     :data-cy "kenttaryhma-testi"}
                         :lapset lapset}]}])))))
 
-(deftest kenttaryhma-vaatii-vakaan-data-cy-tunnisteen
-  (doseq [data-cy [{} {:data-cy ""}]]
-    (is (= [(if (contains? data-cy :data-cy)
-              "kenttaryhma: asetus :data-cy ei saa olla tyhjä"
-              "kenttaryhma: pakollinen asetus :data-cy puuttuu")]
-          (simulaattori/virheet
-            [{:komponentti :lomake
-              :asetukset {:data-cy "lomake"}
-              :lapset [{:komponentti :kenttaryhma
-                        :asetukset (merge {:otsikko "Kenttä"} data-cy)
-                        :lapset [{:komponentti :tekstikentta}]}]}])))))
+(deftest kenttaryhman-data-cy-on-valinnainen
+  (is (empty? (simulaattori/virheet
+                [{:komponentti :lomake
+                  :asetukset {:data-cy "lomake"}
+                  :lapset [{:komponentti :kenttaryhma
+                            :asetukset {:otsikko "Kenttä"}
+                            :lapset [{:komponentti :tekstikentta}]}]}])))
+  (is (= ["kenttaryhma: asetus :data-cy ei saa olla tyhjä"]
+        (simulaattori/virheet
+          [{:komponentti :lomake
+            :asetukset {:data-cy "lomake"}
+            :lapset [{:komponentti :kenttaryhma
+                      :asetukset {:otsikko "Kenttä" :data-cy ""}
+                      :lapset [{:komponentti :tekstikentta}]}]}]))))
 
 (defn- perusgrid-sarakkeella [sarake]
   [{:komponentti :perusgrid
@@ -604,10 +619,9 @@
                 [{:komponentti :tietolista
                   :asetukset {:rivit [{:otsikko "Nimi" :arvo "Urakka"}]}}]))))
 
-(deftest virheellinen-syote-hylataan-ennen-renderointia
-  (testing "pakollisia asetuksia ei voi ohittaa jättämällä koko asetuskartan pois"
-    (is (= ["lomake: pakollinen asetus :data-cy puuttuu"]
-          (simulaattori/virheet [{:komponentti :lomake}]))))
+(deftest vanha-syote-hyvaksytaan-ennen-renderointia
+  (testing "lomakkeen vakioankkuri korvaa puuttuvan data-cy-tunnisteen"
+    (is (empty? (simulaattori/virheet [{:komponentti :lomake}]))))
   (testing "komponenttipuun ulkopuolista Hiccupia ja CSS:ää ei hyväksytä"
     (doseq [asetukset [{:alatunniste [:button "Ohita"]} {:luokka "oma-luokka"}]]
       (is (seq (simulaattori/virheet [{:komponentti :kortti
