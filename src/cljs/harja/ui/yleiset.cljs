@@ -407,7 +407,7 @@ joita kutsutaan kun niiden näppäimiä paineetaan."
 
       (fn [{:keys [valinta format-fn valitse-fn class disabled disabled-vaihtoehdot itemit-komponentteja? naytettava-arvo
                    on-focus title li-luokka-fn ryhmittely nayta-ryhmat ryhman-otsikko data-cy vayla-tyyli? virhe?
-                   pakollinen? tarkenne muokattu? pitka-teksti? aria-label aria-describedby aria-invalid
+                   pakollinen? tarkenne muokattu? pitka-teksti? aria-label aria-labelledby aria-describedby aria-invalid
                    aria-required elementin-id] :as asetukset} vaihtoehdot]
         (let [format-fn (r/partial (or format-fn str))
               valitse-fn (r/partial (or valitse-fn (constantly nil)))
@@ -451,6 +451,7 @@ joita kutsutaan kun niiden näppäimiä paineetaan."
              :disabled (boolean disabled)
              :title title
              :aria-label aria-label
+             :aria-labelledby aria-labelledby
              :aria-expanded @auki?
              :aria-describedby aria-describedby
              :aria-invalid aria-invalid
@@ -463,7 +464,8 @@ joita kutsutaan kun niiden näppäimiä paineetaan."
                              :valinta valinta
                              :valitse-fn valitse-fn
                              :format-fn format-fn})}
-            [:div.valittu.overflow-ellipsis (or naytettava-arvo (format-fn valinta))]
+            [:div.valittu.overflow-ellipsis {:id (when aria-labelledby (str nappi-id "-value"))}
+             (or naytettava-arvo (format-fn valinta))]
             (if @auki?
               ^{:key :auki}
               [:span.livicon-chevron-up {:id (str "chevron-up-btn-" (or elementin-id "") "-" (hash vaihtoehdot))
@@ -490,8 +492,11 @@ joita kutsutaan kun niiden näppäimiä paineetaan."
   (r/with-let [oletus-id (pudotusvalikon-oletus-id)]
     (let [id (or (:elementin-id optiot) oletus-id)]
       [:div {:class (or (:wrap-luokka optiot) "label-ja-alasveto")}
-       [:label.alasvedon-otsikko {:for id} otsikko]
-       [livi-pudotusvalikko (assoc optiot :elementin-id id) valinnat]])))
+       [:label.alasvedon-otsikko {:id (str id "-label")} otsikko]
+       [livi-pudotusvalikko (assoc optiot
+                              :elementin-id id
+                              :aria-labelledby (str id "-label " id "-value"))
+        valinnat]])))
 
 (defn alasveto-toiminnolla
   [_ _]
