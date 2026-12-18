@@ -1,7 +1,6 @@
 (ns harja.ui.dom
   "Yleisiä apureita DOMin ja selaimen hallintaan"
   (:require [reagent.core :as r]
-            [reagent.dom :as rdom]
             [harja.asiakas.tapahtumat :as t]
             [harja.loki :refer [log]]
             [cljs.core.async :refer [<! timeout] :as async]
@@ -11,19 +10,9 @@
                    [reagent.ratom :refer [reaction run!]]))
 
 (defn sisalla?
-  "Tarkistaa onko annettu tapahtuma tämän React komponentin sisällä."
-  ([komponentti tapahtuma] (sisalla? komponentti tapahtuma nil))
-  ([komponentti tapahtuma {elementti? :elementti?}]
-   (let [dom (rdom/dom-node komponentti)
-         elt (if elementti? tapahtuma (.-target tapahtuma))]
-     (when (and (not (nil? elt)) (not (nil? (.-parentNode elt))))
-       (loop [ylempi (.-parentNode elt)]
-         (if (or (nil? ylempi)
-                 (= ylempi js/document.body))
-           false
-           (if (= dom ylempi)
-             true
-             (recur (.-parentNode ylempi)))))))))
+  "Onko kohde elementin sisällä? Klikkaus itse elementtiin ei kuulu mukaan."
+  [elementti kohde]
+  (and elementti kohde (not= elementti kohde) (.contains elementti kohde)))
 
 (defn polku
   "Palauttaa laiskan sekvenssin node -> parentNode -> parentNode ...
@@ -42,21 +31,21 @@
   "Palauttaa laiskan sekvenssin polulla olevista luokista (node -> parentNode -> parentNode ...)."
   [node]
   (->> (polku node)
-       (map node->luokat)))
+    (map node->luokat)))
 
 (defn luokka-polulla?
   "Etsii annetusta DOM-nodesta ylöspäin (node -> parentNode -> parentNode ...).
   Palauttaa true, jos nodella on joku annetuista luokista."
   [node luokat]
   (->> (luokat-polulla node)
-       (filter #(seq (set/intersection % (set luokat))))
-       first))
+    (filter #(seq (set/intersection % (set luokat))))
+    first))
 
 (def ie? (let [ua (-> js/window .-navigator .-userAgent)]
            (or (not= -1 (.indexOf ua "MSIE "))
-               (not= -1 (.indexOf ua "Trident/"))
-               ;; Edge perustuu IE:hen, joskaan ei ole enää sama selain, mutta laskemme sen IE:ksi kaiken varalta
-               (not= -1 (.indexOf ua "Edge/")))))
+             (not= -1 (.indexOf ua "Trident/"))
+             ;; Edge perustuu IE:hen, joskaan ei ole enää sama selain, mutta laskemme sen IE:ksi kaiken varalta
+             (not= -1 (.indexOf ua "Edge/")))))
 
 (defn maarita-ie-versio-user-agentista
   "Määrittää IE-version user-agentin tietojen perusteella. Jos käytössä ei ole IE tai versiota ei voida määrittää,
@@ -93,21 +82,21 @@
 (defonce leveys (r/atom (-> js/window .-innerWidth)))
 
 (defonce ikkunan-koko
-         (reaction [@leveys @korkeus]))
+  (reaction [@leveys @korkeus]))
 
 (defn- ikkunan-koko-muuttunut [& _]
   (t/julkaise! {:aihe :ikkunan-koko-muuttunut :leveys @leveys :korkeus @korkeus}))
 
 (defonce ikkunan-koko-tapahtuman-julkaisu
   (do (add-watch korkeus ::ikkunan-koko-muuttunut ikkunan-koko-muuttunut)
-      (add-watch leveys ::ikkunan-koko-muuttunut ikkunan-koko-muuttunut)
-      true))
+    (add-watch leveys ::ikkunan-koko-muuttunut ikkunan-koko-muuttunut)
+    true))
 
 (defonce koon-kuuntelija (do (set! (.-onresize js/window)
-                                   (fn [_]
-                                     (reset! korkeus (-> js/window .-innerHeight))
-                                     (reset! leveys (-> js/window .-innerWidth))))
-                             true))
+                               (fn [_]
+                                 (reset! korkeus (-> js/window .-innerHeight))
+                                 (reset! leveys (-> js/window .-innerWidth))))
+                           true))
 
 (defn elementti-idlla [id]
   (.getElementById js/document (name id)))
@@ -135,10 +124,10 @@
   (loop [offset (.-offsetTop elt)
          parent (.-offsetParent elt)]
     (if (or (nil? parent)
-            (= js/document.body parent))
+          (= js/document.body parent))
       offset
       (recur (+ offset (.-offsetTop parent))
-             (.-offsetParent parent)))))
+        (.-offsetParent parent)))))
 
 (defn sijainti-sailiossa
   "Palauttaa elementin sijainnin suhteessa omaan säiliöön."
@@ -170,7 +159,7 @@
 (defn elementin-etaisyys-dokumentin-ylareunaan
   [solmu]
   (+ (scroll-sijainti-ylareunaan)
-     (elementin-etaisyys-viewportin-ylareunaan solmu)))
+    (elementin-etaisyys-viewportin-ylareunaan solmu)))
 
 (defn elementin-etaisyys-viewportin-oikeaan-reunaan
   [solmu]

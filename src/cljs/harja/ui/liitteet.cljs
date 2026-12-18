@@ -35,7 +35,7 @@
       (if (k/virhe? vastaus)
         (viesti/nayta! "Liitteen poisto epäonnistui!" :danger)
         (do (poistettu-fn)
-            (viesti/nayta! "Liite poistettu!" :success))))))
+          (viesti/nayta! "Liite poistettu!" :success))))))
 
 (defn lyhenna-pitkan-liitteen-nimi [nimi]
   (if (> (count nimi) 20)
@@ -87,11 +87,11 @@
 (defn liitteen-poisto [liite poista-fn]
   [napit/poista ""
    #(varmista-kayttajalta/varmista-kayttajalta
-     {:otsikko "Liitteen poistaminen"
-      :sisalto (str "Haluatko varmasti poistaa liitteen " (:nimi liite) "?")
-      :hyvaksy "Poista"
-      :toiminto-fn (fn []
-                     (poista-fn (:id liite)))})
+      {:otsikko "Liitteen poistaminen"
+       :sisalto (str "Haluatko varmasti poistaa liitteen " (:nimi liite) "?")
+       :hyvaksy "Poista"
+       :toiminto-fn (fn []
+                      (poista-fn (:id liite)))})
    {:vayla-tyyli? true :teksti-nappi? false :luokka "napiton-nappi pelkka-ikoni"}])
 
 (defn- sievenna-liitteen-koko
@@ -129,7 +129,7 @@
                                       :alt (:nimi tiedosto)
                                       :src (k/pikkukuva-url (:id tiedosto))
                                       :on-key-down #(when (harja-dom/enter-nappain? %)
-                                                     (nayta-liite-modalissa tiedosto {}))
+                                                      (nayta-liite-modalissa tiedosto {}))
                                       :on-click #(nayta-liite-modalissa tiedosto {})}]
           [:span.liite-nimi (str nimi (when nayta-koko? (str " (" (sievenna-liitteen-koko koko) ") ")))]
           (when salli-poisto?
@@ -234,18 +234,19 @@
    optiot:
    :siltatarkastusliite? Boolean, jos haetaan siltatarkastuksia. Näissä käytetään hieman eri logiikkaa oikeuksien kanssa."
   [liitteet opts]
-  (let [lista-auki? (atom false)]
+  (let [juuri (volatile! nil)
+        lista-auki? (atom false)]
     (komp/luo
-      (komp/klikattu-ulkopuolelle #(reset! lista-auki? false))
+      (komp/klikattu-ulkopuolelle juuri #(reset! lista-auki? false))
       (fn [liitteet opts]
-        [:span
+        [:span {:ref #(vreset! juuri %)}
          (cond (= (count liitteet) 1)
-               [liitelinkki (first liitteet) (ikonit/file) opts]
-               (> (count liitteet) 1)
-               [:a.klikattava
-                {:on-click (fn []
-                             (swap! lista-auki? not))}
-                (ikonit/file)])
+           [liitelinkki (first liitteet) (ikonit/file) opts]
+           (> (count liitteet) 1)
+           [:a.klikattava
+            {:on-click (fn []
+                         (swap! lista-auki? not))}
+            (ikonit/file)])
          (when @lista-auki?
            [liitteet-listalla liitteet opts])]))))
 

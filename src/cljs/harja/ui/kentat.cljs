@@ -1,7 +1,6 @@
 (ns harja.ui.kentat
   "UI-input kenttien muodostaminen tyypin perusteella, esim. grid ja lomake komponentteihin."
   (:require [reagent.core :refer [atom] :as r]
-            [reagent.dom :as rdom]
             [reagent.ratom :as ratom]
             [harja.pvm :as pvm]
             [harja.ui.dom :as dom]
@@ -95,10 +94,11 @@
         tulokset (atom nil)
         valittu-idx (atom nil)
         hae-kun-yli-n-merkkia (or hae-kun-yli-n-merkkia 2)
+        juuri (volatile! nil)
         edellinen-data (atom @data)]
     (komp/luo
-      (komp/klikattu-ulkopuolelle #(reset! tulokset nil))
-      (fn [{:keys [lahde disabled? elementin-id]} data]
+      (komp/klikattu-ulkopuolelle juuri #(reset! tulokset nil))
+      (fn [{:keys [lahde disabled? elementin-id auto-focus]} data]
 
         (when (and
                 tarkkaile-ulkopuolisia-muutoksia?
@@ -109,7 +109,8 @@
                            ((or nayta str) nil))))
         (reset! edellinen-data @data)
 
-        [:div.hakukentta.dropdown {:class (when (some? @tulokset) "open")}
+        [:div.hakukentta.dropdown {:ref #(vreset! juuri %)
+                                   :class (when (some? @tulokset) "open")}
 
          [:input {:class (y/luokat
                            (if lomake?
@@ -117,6 +118,7 @@
                              (str "input-default komponentin-input"))
                            (when disabled? "disabled"))
                   :value @teksti
+                  :auto-focus auto-focus
                   :id elementin-id
                   :placeholder placeholder
                   :disabled disabled?
@@ -192,12 +194,12 @@
                                                 :class (when (or
                                                                (and haetaan? piilota-haetaan-teksti-ja-spinner?)
                                                                (and
-                                                                ;; Kun sallitaan oman selitteen asetus, "Ei tuloksia" ei tarvitse näyttää
-                                                                salli-kirjoitus?
-                                                                (not haetaan?)
-                                                                (or
-                                                                  (empty? nykyiset-tulokset)
-                                                                  (nil? nykyiset-tulokset))))
+                                                                 ;; Kun sallitaan oman selitteen asetus, "Ei tuloksia" ei tarvitse näyttää
+                                                                 salli-kirjoitus?
+                                                                 (not haetaan?)
+                                                                 (or
+                                                                   (empty? nykyiset-tulokset)
+                                                                   (nil? nykyiset-tulokset))))
                                                          "piilotettu-elementti")}
 
             (if haetaan?
@@ -242,7 +244,7 @@
 
 (defmethod tee-kentta :string [{:keys [nimi pituus-max vayla-tyyli? pituus-min virhe?
                                        aputeksti regex focus on-focus on-blur lomake?
-                                       toiminta-f  disabled? vihje elementin-id muokattu?] :as kentta}
+                                       toiminta-f disabled? vihje elementin-id muokattu?] :as kentta}
                                data]
 
   [:input {:class (cond-> nil
@@ -274,7 +276,8 @@
 ;; pituus-max oletusarvo on 256, koska se on toteuman lisätiedon tietokantasarakkeissa
 (defmethod tee-kentta :text [{:keys [placeholder nimi koko on-focus on-blur lomake?
                                      disabled? pituus-max toiminta-f aputeksti elementin-id aria-label]} data]
-  (let [[koko-sarakkeet koko-rivit] koko
+  (let [tekstialue (volatile! nil)
+        [koko-sarakkeet koko-rivit] koko
         rivit (atom (if (= :auto koko-rivit)
                       1
                       koko-rivit))
@@ -298,10 +301,8 @@
     (komp/luo
       (when (= koko-rivit :auto)
         {:component-did-update
-         (fn [this _]
-           (let [n (-> this rdom/dom-node
-                     (.getElementsByTagName "textarea")
-                     (aget 0))
+         (fn [_ _]
+           (let [n @tekstialue
                  erotus (- (.-scrollHeight n) (.-clientHeight n))]
              (when (> erotus 1) ;; IE11 näyttää aluksi 24 vs 25
                (swap! rivit + (/ erotus 19)))))})
@@ -310,7 +311,8 @@
                    aputeksti elementin-id aria-label]} data]
         [:span.kentta-text
          [:textarea (merge
-                      {:value @data
+                      {:ref #(vreset! tekstialue %)
+                       :value @data
                        :on-change #(muuta! data %)
                        :on-focus on-focus
                        :on-blur on-blur
@@ -1129,7 +1131,8 @@
 (defmethod tee-kentta :pvm [{:keys [pvm-tyhjana rivi on-focus lomake? pakota-suunta validointi
                                     on-datepicker-select vayla-tyyli?]} data]
 
-  (let [;; pidetään kirjoituksen aikainen ei validi pvm tallessa
+  (let [juuri (volatile! nil)
+        ;; pidetään kirjoituksen aikainen ei validi pvm tallessa
         p @data
         date->teksti #(if (and % (not (nil? %)) (not= "" %)) (pvm/pvm %) "")
         teksti (atom (date->teksti p))
@@ -1167,7 +1170,7 @@
                  (when (str/blank? t)
                    (muuta-data! nil)))]
     (komp/luo
-      (komp/klikattu-ulkopuolelle #(reset! auki false))
+      (komp/klikattu-ulkopuolelle juuri #(reset! auki false))
       {:component-will-receive-props
        (fn [this _ {:keys [focus] :as s} data]
          (let [p @data]
@@ -1223,7 +1226,8 @@
                                           :id elementin-id}]]
            (swap! vanha-data assoc :data nykyinen-pvm :muokattu-tassa? false)
            [:span.pvm-kentta
-            {:on-click #(do (.stopPropagation %)
+            {:ref #(vreset! juuri %)
+             :on-click #(do (.stopPropagation %)
                           (.preventDefault %)
                           (reset! auki true) nil)}
             [:div.pvm-ikoni input-komponentti
@@ -1277,7 +1281,8 @@
 (defmethod tee-kentta :pvm-aika [{:keys [pvm-tyhjana rivi focus on-focus on-blur lomake? pakota-suunta vayla-tyyli?]}
                                  data]
 
-  (let [;; pidetään kirjoituksen aikainen ei validi pvm tallessa
+  (let [juuri (volatile! nil)
+        ;; pidetään kirjoituksen aikainen ei validi pvm tallessa
         p @data
         pvm-teksti (atom (if p
                            (pvm/pvm p)
@@ -1304,7 +1309,7 @@
         edellinen-arvo (volatile! @data)]
 
     (komp/luo
-      (komp/klikattu-ulkopuolelle #(reset! auki false))
+      (komp/klikattu-ulkopuolelle juuri #(reset! auki false))
 
       ;; Kuunnellaan data atomia, jos sen arvoa muutetaan muualla
       ;; päivitetään tekstikenttien sisältö vastaamaan uutta tilaa
@@ -1373,7 +1378,7 @@
                                              :on-blur #(do (when on-blur (on-blur %)) (koske-pvm!) (aseta! false) %)
                                              :aria-label "päiväys"
                                              :id elementin-id}]]
-          [:span.pvm-aika-kentta
+          [:span.pvm-aika-kentta {:ref #(vreset! juuri %)}
            [:div.inline-block {:on-click #(do (.stopPropagation %)
                                             (.preventDefault %)
                                             (reset! auki true)
@@ -1686,7 +1691,7 @@
                (tasot/poista-geometria! :tr-valittu-osoite)
                (do (reset! alkuperainen-sijainti @sijainti)
                  (vreset! sijainti-atom sijainti)
-                 (nayta-kartalla @sijainti))) 
+                 (nayta-kartalla @sijainti)))
             0)))
       (when voi-valita-kartalta?
         (komp/kuuntelija :kartan-koko-vaihdettu #(when-let [sijainti-atom @sijainti-atom]
@@ -1930,7 +1935,7 @@
 
 (defn tee-otsikko-ja-kentat [{:keys [otsikko luokka kentat otsikon-luokka]}]
   [:span {:class (or luokka "label-ja-kentta")}
-   [:label {:class (or otsikon-luokka "kentan-otsikko")}  otsikko]
+   [:label {:class (or otsikon-luokka "kentan-otsikko")} otsikko]
    [:span
     (for* [{:keys [kentta-params arvo-atom] :as kentta} kentat]
       [:div.kentta

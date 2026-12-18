@@ -6,7 +6,6 @@
             [harja.ui.yleiset :as y]
             [goog.events.EventType :as EventType]
             [reagent.core :refer [atom] :as r]
-            [reagent.dom :as rdom]
             [harja.asiakas.kommunikaatio :as k]
             [harja.loki :refer [log]]
 
@@ -67,11 +66,11 @@
         [:span
          [:button
           (merge
-            {:id       (:id asetukset)
+            {:id (:id asetukset)
              :disabled (or @kysely-kaynnissa? (:disabled asetukset))
-             :class    (if (or @kysely-kaynnissa? (:disabled asetukset))
-                         (str luokka " disabled")
-                         luokka)
+             :class (if (or @kysely-kaynnissa? (:disabled asetukset))
+                      (str luokka " disabled")
+                      luokka)
              :on-click #(do
                           (.preventDefault %)
                           (.stopPropagation %)
@@ -87,7 +86,7 @@
                                     (log "VIRHE PALVELINKUTSUSSA!" (pr-str tulos))
                                     (reset! nayta-virheviesti? true)
                                     (when kun-virhe (kun-virhe tulos)))))))
-             :title    (:title asetukset)}
+             :title (:title asetukset)}
             (when data-cy
               {:data-cy data-cy}))
 
@@ -96,7 +95,7 @@
            (case virheen-esitystapa
              :flash (do
                       (viesti/nayta! virheviesti :warning (or virheviestin-nayttoaika
-                                                              viesti/viestin-nayttoaika-keskipitka))
+                                                            viesti/viestin-nayttoaika-keskipitka))
                       (sulkemisfunktio)
                       nil)
              :modal (do (modal/nayta! {:otsikko "Virhe tapahtui" :sulje sulkemisfunktio} virheviesti) nil)))]))))
@@ -125,6 +124,11 @@
    (let [naulattu? (atom false)
          disabled? (atom disabled)
          napin-etaisyys-ylareunaan (atom nil)
+         mittaa-nappi! (when sticky?
+                         (fn [nappi]
+                           (when nappi
+                             (reset! napin-etaisyys-ylareunaan
+                               (dom/elementin-etaisyys-dokumentin-ylareunaan nappi)))))
          maarita-sticky! (fn []
                            (if (and
                                  sticky?
@@ -139,41 +143,38 @@
      (komp/luo
        (when sticky?
          (komp/dom-kuuntelija js/window
-                              EventType/SCROLL kasittele-scroll-event
-                              EventType/RESIZE kasittele-resize-event))
+           EventType/SCROLL kasittele-scroll-event
+           EventType/RESIZE kasittele-resize-event))
        (when sticky?
          (komp/kun-muuttuu (fn [_ _ {:keys [disabled] :as optiot}]
                              (reset! disabled? disabled)
                              (maarita-sticky!))))
-       (when sticky?
-         (komp/piirretty #(reset! napin-etaisyys-ylareunaan
-                                  (dom/elementin-etaisyys-dokumentin-ylareunaan
-                                    (rdom/dom-node %)))))
        (fn [teksti toiminto {:keys [disabled luokka ikoni tallennus-kaynnissa? toiminto-args data-attributes tabindex type
                                     ikoni-oikealle? esta-prevent-default?] :as optiot}]
          [:button
           (merge
-            {:class     (str (when disabled "disabled ")
-                             (when @naulattu? "nappi-naulattu ")
-                             (when ikoninappi? "nappi-ikoni ")
-                             luokka)
+            {:ref mittaa-nappi!
+             :class (str (when disabled "disabled ")
+                      (when @naulattu? "nappi-naulattu ")
+                      (when ikoninappi? "nappi-ikoni ")
+                      luokka)
              :tab-index tabindex
              :aria-label (or aria-label
                            teksti)
              :data-cy data-cy
-             :disabled  disabled
-             :style     style
-             :title     title
-             :type      (or type
-                          "button")
-             :on-click  #(do
-                           (when-not esta-prevent-default?
-                             (.preventDefault %)
-                             (.stopPropagation %))
-                           (apply toiminto toiminto-args))}
+             :disabled disabled
+             :style style
+             :title title
+             :type (or type
+                     "button")
+             :on-click #(do
+                          (when-not esta-prevent-default?
+                            (.preventDefault %)
+                            (.stopPropagation %))
+                          (apply toiminto toiminto-args))}
             (when (and data-attributes (every? #(and (keyword? %)
-                                                     (re-find #"^data-" (name %)))
-                                               (keys data-attributes)))
+                                                  (re-find #"^data-" (name %)))
+                                         (keys data-attributes)))
               data-attributes))
           (when tallennus-kaynnissa?
             [y/ajax-loader])
@@ -181,7 +182,7 @@
             " ")
 
           (if (and ikoni
-                   (not tallennus-kaynnissa?))
+                (not tallennus-kaynnissa?))
             (if (str/blank? teksti)
               ikoni
               (if ikoni-oikealle?
@@ -196,12 +197,12 @@
    [nappi teksti toiminto (merge
                             optiot
                             (into {}
-                                  (filter second
-                                          {:luokka
-                                           (str
-                                             (when valittu? "valittu ")
-                                             " " luokka)
-                                           :ikoni  ikoni})))]))
+                              (filter second
+                                {:luokka
+                                 (str
+                                   (when valittu? "valittu ")
+                                   " " luokka)
+                                 :ikoni ikoni})))]))
 
 (defn kotiin
   ([toiminto] (kotiin "Kotiin" toiminto {}))
@@ -212,10 +213,10 @@
                             {:luokka (str
                                        (cond
                                          (and vayla-tyyli?
-                                              teksti-nappi?) "button-secondary-text"
+                                           teksti-nappi?) "button-secondary-text"
                                          vayla-tyyli? "button-secondary-default"
                                          :else "nappi-toissijainen") " " luokka)
-                             :ikoni  (ikonit/harja-icon-navigation-home)})]))
+                             :ikoni (ikonit/harja-icon-navigation-home)})]))
 
 (defn ylos
   ([toiminto] (ylos "Ylös" toiminto {}))
@@ -226,10 +227,10 @@
                             {:luokka (str
                                        (cond
                                          (and vayla-tyyli?
-                                              teksti-nappi?) "button-secondary-text"
+                                           teksti-nappi?) "button-secondary-text"
                                          vayla-tyyli? "button-secondary-default"
                                          :else "nappi-toissijainen") " " luokka)
-                             :ikoni  (ikonit/livicon-chevron-up)})]))
+                             :ikoni (ikonit/livicon-chevron-up)})]))
 
 (defn alas
   ([toiminto] (alas "Alas" toiminto {}))
@@ -240,10 +241,10 @@
                             {:luokka (str
                                        (cond
                                          (and vayla-tyyli?
-                                              teksti-nappi?) "button-secondary-text"
+                                           teksti-nappi?) "button-secondary-text"
                                          vayla-tyyli? "button-secondary-default"
                                          :else "nappi-ensisijainen") " " luokka)
-                             :ikoni  (ikonit/livicon-chevron-down)})]))
+                             :ikoni (ikonit/livicon-chevron-down)})]))
 
 (defn takaisin
   ([toiminto] (takaisin "Takaisin" toiminto {}))
@@ -254,10 +255,10 @@
                             {:luokka (str
                                        (cond
                                          (and vayla-tyyli?
-                                              teksti-nappi?) "button-secondary-text"
+                                           teksti-nappi?) "button-secondary-text"
                                          vayla-tyyli? "button-secondary-default"
                                          :else "nappi-toissijainen") " " luokka)
-                             :ikoni  (ikonit/livicon-chevron-left)})]))
+                             :ikoni (ikonit/livicon-chevron-left)})]))
 
 (defn uusi
   ([toiminto] (uusi "Uusi" toiminto {}))
@@ -265,12 +266,12 @@
   ([teksti toiminto {:keys [luokka disabled vayla-tyyli? teksti-nappi?] :as optiot}]
    [nappi teksti toiminto (merge
                             optiot
-                            {:luokka   (str (cond
-                                              (and vayla-tyyli?
-                                                   teksti-nappi?) "button-primary-text"
-                                              vayla-tyyli? "button-primary-default"
-                                              :else "nappi-ensisijainen") " " luokka)
-                             :ikoni    (ikonit/livicon-plus)
+                            {:luokka (str (cond
+                                            (and vayla-tyyli?
+                                              teksti-nappi?) "button-primary-text"
+                                            vayla-tyyli? "button-primary-default"
+                                            :else "nappi-ensisijainen") " " luokka)
+                             :ikoni (ikonit/livicon-plus)
                              :disabled disabled})]))
 
 (defn hyvaksy
@@ -281,7 +282,7 @@
                             optiot
                             {:luokka (str (cond
                                             (and vayla-tyyli?
-                                                 teksti-nappi?) "button-positive-text"
+                                              teksti-nappi?) "button-positive-text"
                                             vayla-tyyli? "button-positive-default"
                                             :else "nappi-ensisijainen") " " luokka)})]))
 
@@ -293,7 +294,7 @@
                             optiot
                             {:luokka (str (cond
                                             (and vayla-tyyli?
-                                                 teksti-nappi?) "button-negative-text"
+                                              teksti-nappi?) "button-negative-text"
                                             vayla-tyyli? "button-negative-default"
                                             :else "nappi-toissijainen") " " luokka)})]))
 
@@ -303,17 +304,17 @@
   ([teksti tyyppi toiminto {:keys [disabled luokka vayla-tyyli? teksti-nappi?] :as optiot}]
    [nappi teksti toiminto (merge
                             optiot
-                            {:luokka   (case tyyppi
-                                         :ensisijainen (str (cond
-                                                              (and vayla-tyyli?
-                                                                   teksti-nappi?) "button-primary-text"
-                                                              vayla-tyyli? "button-primary-default"
-                                                              :else "nappi-ensisijainen") " " luokka)
-                                         :toissijainen (str (cond
-                                                              (and vayla-tyyli?
-                                                                   teksti-nappi?) "button-secondary-text"
-                                                              vayla-tyyli? "button-secondary-default"
-                                                              :else "nappi-toissijainen") " " luokka))
+                            {:luokka (case tyyppi
+                                       :ensisijainen (str (cond
+                                                            (and vayla-tyyli?
+                                                              teksti-nappi?) "button-primary-text"
+                                                            vayla-tyyli? "button-primary-default"
+                                                            :else "nappi-ensisijainen") " " luokka)
+                                       :toissijainen (str (cond
+                                                            (and vayla-tyyli?
+                                                              teksti-nappi?) "button-secondary-text"
+                                                            vayla-tyyli? "button-secondary-default"
+                                                            :else "nappi-toissijainen") " " luokka))
                              :disabled disabled})]))
 
 (defn yleinen-ensisijainen
@@ -321,11 +322,11 @@
   ([teksti toiminto {:keys [disabled luokka vayla-tyyli? teksti-nappi?] :as optiot}]
    [nappi teksti toiminto (merge
                             optiot
-                            {:luokka   (str (cond
-                                              (and vayla-tyyli?
-                                                   teksti-nappi?) "button-primary-text"
-                                              vayla-tyyli? "button-primary-default"
-                                              :else "nappi-ensisijainen") " " luokka)
+                            {:luokka (str (cond
+                                            (and vayla-tyyli?
+                                              teksti-nappi?) "button-primary-text"
+                                            vayla-tyyli? "button-primary-default"
+                                            :else "nappi-ensisijainen") " " luokka)
                              :disabled disabled})]))
 
 (defn yleinen-toissijainen
@@ -335,7 +336,7 @@
                             optiot
                             {:luokka (str (cond
                                             (and vayla-tyyli?
-                                                 teksti-nappi?) "button-secondary-text"
+                                              teksti-nappi?) "button-secondary-text"
                                             vayla-tyyli? "button-secondary-default"
                                             :else "nappi-toissijainen") " " luokka)
                              :disabled disabled})]))
@@ -352,11 +353,11 @@
   ([teksti toiminto {:keys [disabled luokka vayla-tyyli? teksti-nappi?] :as optiot}]
    [nappi teksti toiminto (merge
                             optiot
-                            {:luokka   (str (cond
-                                              (and vayla-tyyli?
-                                                   teksti-nappi?) "button-negative-text"
-                                              vayla-tyyli? "button-negative-default"
-                                              :else "nappi-kielteinen") " " luokka)
+                            {:luokka (str (cond
+                                            (and vayla-tyyli?
+                                              teksti-nappi?) "button-negative-text"
+                                            vayla-tyyli? "button-negative-default"
+                                            :else "nappi-kielteinen") " " luokka)
                              :disabled disabled})]))
 
 (defn sulje
@@ -367,7 +368,7 @@
                             optiot
                             {:luokka (str (cond
                                             (and vayla-tyyli?
-                                                 teksti-nappi?) "button-secondary-text"
+                                              teksti-nappi?) "button-secondary-text"
                                             vayla-tyyli? "button-secondary-default"
                                             :else "nappi-toissijainen") " " luokka)
                              :ikoni (when-not ei-ikonia? (ikonit/sulje))})]))
@@ -381,19 +382,19 @@
                             {:aria-label (or (:aria-label optiot) "Tallenna")
                              :data-cy (or data-cy "Tallenna-nappi")
                              :luokka (str (cond (and vayla-tyyli?
-                                                     teksti-nappi?) "button-primary-text"
-                                                vayla-tyyli? "button-primary-default"
-                                                :else "nappi-ensisijainen") " " luokka)})]))
+                                                  teksti-nappi?) "button-primary-text"
+                                            vayla-tyyli? "button-primary-default"
+                                            :else "nappi-ensisijainen") " " luokka)})]))
 
 (defn kumoa
   ([teksti toiminto] (kumoa teksti toiminto {}))
   ([teksti toiminto {:keys [luokka vayla-tyyli? teksti-nappi?] :as optiot}]
    [nappi teksti toiminto (merge
                             optiot
-                            {:ikoni  (ikonit/kumoa)
+                            {:ikoni (ikonit/kumoa)
                              :luokka (str (cond
                                             (and vayla-tyyli?
-                                                 teksti-nappi?) "button-secondary-text"
+                                              teksti-nappi?) "button-secondary-text"
                                             vayla-tyyli? "button-secondary-default"
                                             :else "nappi-toissijainen") " " luokka)})]))
 
@@ -422,10 +423,10 @@
                             optiot
                             {:luokka (str (cond
                                             (and vayla-tyyli?
-                                                 teksti-nappi?) "button-secondary-text"
+                                              teksti-nappi?) "button-secondary-text"
                                             vayla-tyyli? "button-secondary-default"
                                             :else "nappi-toissijainen") " " luokka)
-                             :ikoni  (ikonit/eye-open)})]))
+                             :ikoni (ikonit/eye-open)})]))
 
 (defn muokkaa
   ([teksti toiminto] (muokkaa teksti toiminto {}))
@@ -434,10 +435,10 @@
                             optiot
                             {:luokka (str (cond
                                             (and vayla-tyyli?
-                                                 teksti-nappi?) "button-secondary-text"
+                                              teksti-nappi?) "button-secondary-text"
                                             vayla-tyyli? "button-secondary-default"
                                             :else "nappi-toissijainen") " " luokka)
-                             :ikoni  (ikonit/livicon-pen)})]))
+                             :ikoni (ikonit/livicon-pen)})]))
 
 (defn avaa
   ([teksti toiminto] (avaa teksti toiminto {}))
@@ -446,34 +447,34 @@
                             optiot
                             {:luokka (str (cond
                                             (and vayla-tyyli?
-                                                 teksti-nappi?) "button-secondary-text"
+                                              teksti-nappi?) "button-secondary-text"
                                             vayla-tyyli? "button-secondary-default"
                                             :else "nappi-toissijainen") " " luokka)
-                             :ikoni  (ikonit/eye-open)})]))
+                             :ikoni (ikonit/eye-open)})]))
 
 (defn laheta
   ([teksti toiminto] (laheta teksti toiminto {}))
   ([teksti toiminto {:keys [luokka disabled vayla-tyyli? teksti-nappi?] :as optiot}]
    [nappi teksti toiminto (merge
                             optiot
-                            {:luokka   (str (cond
-                                              (and vayla-tyyli?
-                                                   teksti-nappi?) "button-primary-text"
-                                              vayla-tyyli? "button-primary-default"
-                                              :else "nappi-ensisijainen") " " luokka)
-                             :ikoni    (ikonit/livicon-upload)
+                            {:luokka (str (cond
+                                            (and vayla-tyyli?
+                                              teksti-nappi?) "button-primary-text"
+                                            vayla-tyyli? "button-primary-default"
+                                            :else "nappi-ensisijainen") " " luokka)
+                             :ikoni (ikonit/livicon-upload)
                              :disabled disabled})]))
 (defn lataa
   ([teksti toiminto] (laheta teksti toiminto {}))
   ([teksti toiminto {:keys [luokka disabled vayla-tyyli? teksti-nappi?] :as optiot}]
    [nappi teksti toiminto (merge
                             optiot
-                            {:luokka   (str (cond
-                                              (and vayla-tyyli?
-                                                   teksti-nappi?) "button-primary-text"
-                                              vayla-tyyli? "button-primary-default"
-                                              :else "nappi-ensisijainen") " " luokka)
-                             :ikoni    (ikonit/livicon-download)
+                            {:luokka (str (cond
+                                            (and vayla-tyyli?
+                                              teksti-nappi?) "button-primary-text"
+                                            vayla-tyyli? "button-primary-default"
+                                            :else "nappi-ensisijainen") " " luokka)
+                             :ikoni (ikonit/livicon-download)
                              :disabled disabled})]))
 
 ;; POT-lomakkeen ja päällystyskohdeluettelon käyttämiä nappeja

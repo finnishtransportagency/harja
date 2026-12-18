@@ -1,6 +1,5 @@
 (ns harja.views.tilannekuva.tilannekuva
   (:require [reagent.core :refer [atom] :as r]
-            [reagent.dom :as rdom]
             [harja.ui.komponentti :as komp]
             [harja.tiedot.tilannekuva.tilannekuva :as tiedot]
             [harja.tiedot.tilannekuva.tilannekuva-kartalla :as tilannekuva-kartalla]
@@ -49,8 +48,8 @@
   ([paneeli luotavan-arvo]
    (let [hae-arvo #(get @paneelien-tila-atomit paneeli)]
      (or (hae-arvo)
-         (do (swap! paneelien-tila-atomit assoc paneeli (atom luotavan-arvo))
-             (hae-arvo))))))
+       (do (swap! paneelien-tila-atomit assoc paneeli (atom luotavan-arvo))
+         (hae-arvo))))))
 
 (defn nykytilanteen-aikavalinnat []
   [:div#tk-nykytilanteen-aikavalit
@@ -74,11 +73,11 @@
   [checkbox/checkbox
    (r/wrap (checkbox/boolean->checkbox-tila-keyword
              (get-in @suodattimet-atom suodatin-polku))
-           (fn [uusi-tila]
-             (swap! suodattimet-atom
-                    assoc-in
-                    suodatin-polku
-                    (checkbox/checkbox-tila-keyword->boolean uusi-tila))))
+     (fn [uusi-tila]
+       (swap! suodattimet-atom
+         assoc-in
+         suodatin-polku
+         (checkbox/checkbox-tila-keyword->boolean uusi-tila))))
    nimi])
 
 (def auki-oleva-checkbox-ryhma (atom nil))
@@ -102,21 +101,21 @@
      (fn [otsikko suodattimet-atom ryhma-polku {:keys [luokka sisallon-luokka otsikon-luokka
                                                        nayta-lkm? kokoelma-atom] :as optiot}]
        (let [ryhman-elementtien-avaimet (or (get-in tk/tehtavien-jarjestys ryhma-polku)
-                                            (sort-by :otsikko (keys (get-in @suodattimet-atom ryhma-polku))))
+                                          (sort-by :otsikko (keys (get-in @suodattimet-atom ryhma-polku))))
              auki? (fn [] (or @auki-tila
-                              (and kokoelma-atom
-                                   (= otsikko @kokoelma-atom))))
+                            (and kokoelma-atom
+                              (= otsikko @kokoelma-atom))))
              valittujen-lkm (count (filter true? (vals (get-in @suodattimet-atom ryhma-polku))))
              kokonais-lkm (count (vals (get-in @suodattimet-atom ryhma-polku)))
              avaa-tai-sulje-ryhma (fn []
-                               (if kokoelma-atom
-                                 ;; Osa kokoelmaa, vain yksi kokoelman jäsen voi olla kerrallaan auki
-                                 (if (= otsikko @kokoelma-atom)
-                                   (reset! kokoelma-atom nil)
-                                   (reset! kokoelma-atom otsikko))
-                                 ;; Ylläpitää itse omaa auki/kiinni-tilaansa
-                                 (swap! auki-tila not))
-                               (aseta-hallintapaneelin-max-korkeus (dom/elementti-idlla "tk-suodattimet")))]
+                                    (if kokoelma-atom
+                                      ;; Osa kokoelmaa, vain yksi kokoelman jäsen voi olla kerrallaan auki
+                                      (if (= otsikko @kokoelma-atom)
+                                        (reset! kokoelma-atom nil)
+                                        (reset! kokoelma-atom otsikko))
+                                      ;; Ylläpitää itse omaa auki/kiinni-tilaansa
+                                      (swap! auki-tila not))
+                                    (aseta-hallintapaneelin-max-korkeus (dom/elementti-idlla "tk-suodattimet")))]
          (when-not (empty? ryhman-elementtien-avaimet)
            [:div {:class (str "tk-checkbox-ryhma" (when luokka (str " " luokka)))}
             [:button
@@ -132,12 +131,12 @@
                              ;; Aseta kaikkien tämän ryhmän suodattimien tilaksi tämän elementin uusi tila.
                              (when (not= :osittain-valittu uusi-tila)
                                (reset! suodattimet-atom
-                                       (reduce (fn [edellinen-map tehtava-avain]
-                                                 (assoc-in edellinen-map
-                                                           (conj ryhma-polku tehtava-avain)
-                                                           (checkbox/checkbox-tila-keyword->boolean uusi-tila)))
-                                               @suodattimet-atom
-                                               (keys (get-in @suodattimet-atom ryhma-polku))))))}]]]
+                                 (reduce (fn [edellinen-map tehtava-avain]
+                                           (assoc-in edellinen-map
+                                             (conj ryhma-polku tehtava-avain)
+                                             (checkbox/checkbox-tila-keyword->boolean uusi-tila)))
+                                   @suodattimet-atom
+                                   (keys (get-in @suodattimet-atom ryhma-polku))))))}]]]
 
             (when (auki?)
               [:div {:class (str "tk-checkbox-ryhma-sisalto" (when sisallon-luokka (str " " sisallon-luokka)))}
@@ -204,7 +203,7 @@
                               (some not-empty (vals hy-ja-urakat)))
                             (:alueet @tiedot/suodattimet))
             ensimmainen-haku-kaynnissa? (and (empty? (:alueet @tiedot/suodattimet))
-                                             (nil? @tiedot/uudet-aluesuodattimet))
+                                          (nil? @tiedot/uudet-aluesuodattimet))
             tyypit-joissa-alueita (keys (:alueet @tiedot/suodattimet))
             alueita-valittu? (tiedot/alueita-valittu? @tiedot/suodattimet)]
         [:div
@@ -275,7 +274,7 @@
          [[otsikko polku] suodatinryhmat]
          [checkbox-suodatinryhma otsikko tiedot/suodattimet polku
           (merge yleiset-asetukset
-                 {:auki-atomi? (paneelin-tila-atomi! (str polku) false)})])]]]))
+            {:auki-atomi? (paneelin-tila-atomi! (str polku) false)})])]]]))
 
 (defn nykytilanne-valinnat []
   [:span.tilannekuva-nykytilanne-valinnat
@@ -293,19 +292,22 @@
       [tienakyma/tienakyma])))
 
 (defn suodattimet []
-  (let [resize-kuuntelija (fn [this _]
-                            (aseta-hallintapaneelin-max-korkeus (rdom/dom-node this)))]
+  (let [paneeli (volatile! nil)
+        paneeli-ref #(vreset! paneeli %)
+        paivita-korkeus! (fn [& _]
+                           (when-let [elementti @paneeli]
+                             (aseta-hallintapaneelin-max-korkeus elementti)))]
     (komp/luo
       (komp/sisaan (fn [this]
                      (when-not (roolit/tilaajan-kayttaja? @istunto/kayttaja)
                        (let [tilaajan-laadunvalvonta-avain (some #(when (= "tilaajan laadunvalvonta" (:nimi %)) %)
-                                                                 (keys (:tarkastukset @tiedot/suodattimet)))]
+                                                             (keys (:tarkastukset @tiedot/suodattimet)))]
                          (swap! tiedot/suodattimet update :tarkastukset dissoc tilaajan-laadunvalvonta-avain)))))
-      (komp/piirretty (fn [this] (aseta-hallintapaneelin-max-korkeus (rdom/dom-node this))))
-      (komp/dom-kuuntelija js/window
-                           EventType/RESIZE resize-kuuntelija)
+      (komp/piirretty paivita-korkeus!)
+      (komp/dom-kuuntelija js/window EventType/RESIZE paivita-korkeus!)
       (fn []
-        [:div#tk-suodattimet {:style {:max-height @hallintapaneeli-max-korkeus
+        [:div#tk-suodattimet {:ref paneeli-ref
+                              :style {:max-height @hallintapaneeli-max-korkeus
                                       :overflow-x "hidden"
                                       :overflow-y "auto"}}
          [bs/tabs {:active (nav/valittu-valilehti-atom :tilannekuva)}
@@ -359,40 +361,40 @@
    :tielupa
    {:toiminto (fn [lupa]
                 (modal/nayta!
-                 {:otsikko (str (tielupa/tyyppi-fmt (::tielupa/tyyppi lupa)) " " (::tielupa/paatoksen-diaarinumero lupa))
-                  :luokka "tilannekuva-tielupa-modal"}
-                 [tielupa-lomake/tielupalomake (constantly lupa) {:valittu-tielupa lupa}]))
+                  {:otsikko (str (tielupa/tyyppi-fmt (::tielupa/tyyppi lupa)) " " (::tielupa/paatoksen-diaarinumero lupa))
+                   :luokka "tilannekuva-tielupa-modal"}
+                  [tielupa-lomake/tielupalomake (constantly lupa) {:valittu-tielupa lupa}]))
     :teksti "Näytä tarkemmat tiedot"}})
 
 (defn tilannekuva []
   (komp/luo
     (komp/lippu tiedot/nakymassa? istunto/ajastin-taukotilassa?)
     (komp/watcher tiedot/valittu-tila
-                  (fn [_ _ uusi]
-                    (nayta-tai-piilota-karttataso! uusi)))
+      (fn [_ _ uusi]
+        (nayta-tai-piilota-karttataso! uusi)))
     (komp/sisaan-ulos
       #(do (kartta/aseta-paivitetaan-karttaa-tila! true)
-           ;; Karttatason näyttäminen/piilottaminen täytyy tehdä täällä,
-           ;; koska aktiivinen tila voi olla tienäkymä, eikä tienäkymässä
-           ;; haluta näyttää esim. organisaatiorajoja. Jos tienäkymä
-           ;; hallitsisi itse tason näkyvyyttä, ei se voisi tietää,
-           ;; poistuttiinko tienäkymästä nykytilanteeseen (-> taso päälle)
-           ;; vai toiseen näkymään (-> taso pois)
-           (nayta-tai-piilota-karttataso! @tiedot/valittu-tila)
-           (reset! tiedot/valittu-urakka-tilannekuvaan-tullessa @nav/valittu-urakka)
-           (when (:id @nav/valittu-urakka) (tiedot/aseta-urakka-valituksi! (:id @nav/valittu-urakka)))
-           (reset! kartta-tiedot/pida-geometriat-nakyvilla? false)
-           (kartta-tiedot/kasittele-infopaneelin-linkit! tilannekuvan-infopaneelin-linkit)
-           (tiedot/seuraa-alueita!))
+         ;; Karttatason näyttäminen/piilottaminen täytyy tehdä täällä,
+         ;; koska aktiivinen tila voi olla tienäkymä, eikä tienäkymässä
+         ;; haluta näyttää esim. organisaatiorajoja. Jos tienäkymä
+         ;; hallitsisi itse tason näkyvyyttä, ei se voisi tietää,
+         ;; poistuttiinko tienäkymästä nykytilanteeseen (-> taso päälle)
+         ;; vai toiseen näkymään (-> taso pois)
+         (nayta-tai-piilota-karttataso! @tiedot/valittu-tila)
+         (reset! tiedot/valittu-urakka-tilannekuvaan-tullessa @nav/valittu-urakka)
+         (when (:id @nav/valittu-urakka) (tiedot/aseta-urakka-valituksi! (:id @nav/valittu-urakka)))
+         (reset! kartta-tiedot/pida-geometriat-nakyvilla? false)
+         (kartta-tiedot/kasittele-infopaneelin-linkit! tilannekuvan-infopaneelin-linkit)
+         (tiedot/seuraa-alueita!))
       #(do (kartta/aseta-paivitetaan-karttaa-tila! false)
-           (reset! tilannekuva-kartalla/karttataso-tilannekuva false)
-           (kartta-tiedot/kasittele-infopaneelin-linkit! nil)
-           (reset! tiedot/valittu-urakka-tilannekuvaan-tullessa nil)
-           (reset! kartta-tiedot/pida-geometriat-nakyvilla?
-                   kartta-tiedot/pida-geometria-nakyvilla-oletusarvo)
-           (tiedot/lopeta-alueiden-seuraus!)))
+         (reset! tilannekuva-kartalla/karttataso-tilannekuva false)
+         (kartta-tiedot/kasittele-infopaneelin-linkit! nil)
+         (reset! tiedot/valittu-urakka-tilannekuvaan-tullessa nil)
+         (reset! kartta-tiedot/pida-geometriat-nakyvilla?
+           kartta-tiedot/pida-geometria-nakyvilla-oletusarvo)
+         (tiedot/lopeta-alueiden-seuraus!)))
     (komp/karttakontrollit :tilannekuva
-                           [hallintapaneeli])
+      [hallintapaneeli])
     (fn []
       [:span.tilannekuva
        [kartta/kartan-paikka]])))

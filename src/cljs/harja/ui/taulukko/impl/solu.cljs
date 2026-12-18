@@ -11,7 +11,6 @@
             [harja.ui.taulukko.impl.grid :as grid]
             [harja.ui.taulukko.kaytokset :as kaytokset]
             [harja.virhekasittely :as virhekasittely]
-            [reagent.dom :as rdom]
             [clojure.set :as clj-set]))
 
 (def ^:dynamic *this* nil)
@@ -40,33 +39,33 @@
      [:input {:value @tila-atom :on-change (:on-change f-map)}])"
   [toiminnot kayttaytymiset]
   (into {}
-        (map (fn [[nimi f]]
-               [nimi (fn [this]
-                       (fn [event]
-                         (binding [*this* this]
-                           (f event))))])
-             (merge-with (fn [kayttaytymiset toiminto]
-                           (loop [[kaytos & loput-kaytokset] kayttaytymiset
-                                  lopullinen-toiminto toiminto]
-                             (if (nil? kaytos)
-                               lopullinen-toiminto
-                               (recur loput-kaytokset
-                                      (kaytokset/lisaa-kaytos kaytos lopullinen-toiminto)))))
-                         kayttaytymiset
-                         toiminnot))))
+    (map (fn [[nimi f]]
+           [nimi (fn [this]
+                   (fn [event]
+                     (binding [*this* this]
+                       (f event))))])
+      (merge-with (fn [kayttaytymiset toiminto]
+                    (loop [[kaytos & loput-kaytokset] kayttaytymiset
+                           lopullinen-toiminto toiminto]
+                      (if (nil? kaytos)
+                        lopullinen-toiminto
+                        (recur loput-kaytokset
+                          (kaytokset/lisaa-kaytos kaytos lopullinen-toiminto)))))
+        kayttaytymiset
+        toiminnot))))
 
 (defn fmt-asetukset-oikein? [{:keys [fmt fmt-aktiivinen]}]
   (and (or (nil? fmt) (fn? fmt))
-       (or (nil? fmt-aktiivinen) (fn? fmt-aktiivinen))))
+    (or (nil? fmt-aktiivinen) (fn? fmt-aktiivinen))))
 
 (defn datan-kasittely-asetukset-oikein? [{:keys [filtteri arvo]}]
   (and (or (nil? filtteri) (fn? filtteri))
-       (or (nil? arvo) (fn? arvo))))
+    (or (nil? arvo) (fn? arvo))))
 
 (defn korjaa-NaN [arvo solu]
   (if (.isNaN js/Number arvo)
     (do (warn (str "Osan " (or (gop/nimi solu) "Nimetön") " (" (gop/id solu) ") arvo on NaN!"))
-        nil)
+      nil)
     arvo))
 
 (defn taman-derefable [this]
@@ -82,13 +81,12 @@
   (-piirra [this]
     (r/create-class
       {:constructor (fn [this props]
-                      (set! (.-domNode this) (fn [] (rdom/dom-node this)))
                       (set! (.-state this) #js {:error nil}))
        :get-derived-state-from-error (fn [error]
                                        #js {:error error})
        :component-did-catch (fn [error error-info]
                               (warn (str "SOLU: " (or (gop/nimi this) "Nimetön") "(" (gop/id this) ")" " kaatui virheeseen: "
-                                         error-info "\n")))
+                                      error-info "\n")))
        :display-name (str (or (gop/nimi this) "Nimetön") " (" (gop/id this) ")" " - tyyppi: Teksti")
        :render (fn [this]
                  (if-let [error (.. this -state -error)]
@@ -127,9 +125,9 @@
     :post [(instance? Teksti %)]}
    (let [id (gensym "teksti")]
      (cond-> (->Teksti id parametrit)
-             (nil? fmt) (sp/lisaa-fmt identity)
-             fmt (sp/lisaa-fmt fmt)
-             nimi (gop/aseta-nimi nimi)))))
+       (nil? fmt) (sp/lisaa-fmt identity)
+       fmt (sp/lisaa-fmt fmt)
+       nimi (gop/aseta-nimi nimi)))))
 
 (defrecord Tyhja [id class]
   sp/ISolu
@@ -137,13 +135,12 @@
   (-piirra [this]
     (r/create-class
       {:constructor (fn [this props]
-                      (set! (.-domNode this) (fn [] (rdom/dom-node this)))
                       (set! (.-state this) #js {:error nil}))
        :get-derived-state-from-error (fn [error]
                                        #js {:error error})
        :component-did-catch (fn [error error-info]
                               (warn (str "SOLU: " (or (gop/nimi this) "Nimetön") "(" (gop/id this) ")" " kaatui virheeseen: "
-                                         error-info "\n")))
+                                      error-info "\n")))
        :display-name (str (or (gop/nimi this) "Nimetön") " (" (gop/id this) ")" " - tyyppi: Tyhja")
        :render (fn [this]
                  (if-let [error (.. this -state -error)]
@@ -173,13 +170,12 @@
   (-piirra [this]
     (r/create-class
       {:constructor (fn [this props]
-                      (set! (.-domNode this) (fn [] (rdom/dom-node this)))
                       (set! (.-state this) #js {:error nil}))
        :get-derived-state-from-error (fn [error]
                                        #js {:error error})
        :component-did-catch (fn [error error-info]
                               (warn (str "SOLU: " (or (gop/nimi this) "Nimetön") "(" (gop/id this) ")" " kaatui virheeseen: "
-                                         error-info "\n")))
+                                      error-info "\n")))
        :display-name (str (or (gop/nimi this) "Nimetön") " (" (gop/id this) ")" " - tyyppi: Linkki")
        :render (fn [this]
                  (if-let [error (.. this -state -error)]
@@ -219,9 +215,9 @@
     :post [(instance? Linkki %)]}
    (let [id (gensym "linkki")]
      (cond-> (->Linkki id linkki parametrit)
-             (nil? fmt) (sp/lisaa-fmt identity)
-             fmt (sp/lisaa-fmt fmt)
-             nimi (gop/aseta-nimi nimi)))))
+       (nil? fmt) (sp/lisaa-fmt identity)
+       fmt (sp/lisaa-fmt fmt)
+       nimi (gop/aseta-nimi nimi)))))
 
 ;; Syote record toimii geneerisenä input elementtinä. Jotkin toiminnot tehdään usein
 ;; (kuten tarkastetaan, että input on positiivinen), niin tällaiset yleiset käyttäytymiset
@@ -235,24 +231,23 @@
           {:keys [on-blur on-change on-click on-focus on-input on-key-down on-key-press
                   on-key-up]} (lisaa-kaytokset (merge-with (fn [kayttajan-lisaama tassa-lisatty]
                                                              (comp kayttajan-lisaama
-                                                                   tassa-lisatty))
-                                                           (:toiminnot this)
-                                                           {:on-blur (fn [e]
-                                                                       (reset! aktiivinen? false)
-                                                                       e)
-                                                            :on-focus (fn [e]
-                                                                        (reset! aktiivinen? true)
-                                                                        e)})
-                                               (:kayttaytymiset this))]
+                                                               tassa-lisatty))
+                                                 (:toiminnot this)
+                                                 {:on-blur (fn [e]
+                                                             (reset! aktiivinen? false)
+                                                             e)
+                                                  :on-focus (fn [e]
+                                                              (reset! aktiivinen? true)
+                                                              e)})
+                                (:kayttaytymiset this))]
       (r/create-class
         {:constructor (fn [this props]
-                        (set! (.-domNode this) (fn [] (rdom/dom-node this)))
                         (set! (.-state this) #js {:error nil}))
          :get-derived-state-from-error (fn [error]
                                          #js {:error error})
          :component-did-catch (fn [error error-info]
                                 (warn (str "SOLU: " (or (gop/nimi this) "Nimetön") "(" (gop/id this) ")" " kaatui virheeseen: "
-                                           error-info "\n")))
+                                        error-info "\n")))
          :display-name (str (or (gop/nimi this) "Nimetön") " (" (gop/id this) ")" " - tyyppi: Syote")
          :render (fn [this]
                    (if-let [error (.. this -state -error)]
@@ -265,58 +260,58 @@
                            taman-data (taman-derefable this)
                            arvo (korjaa-NaN @taman-data this)
                            parametrit (into {}
-                                            (remove (fn [[_ arvo]]
-                                                      (nil? arvo))
-                                                    {;; Inputin parametrit
-                                                     :class (when class
-                                                              (apply str (interpose " " class)))
-                                                     :style style
-                                                     :data-cy (:id this)
-                                                     :id id
-                                                     :type type
-                                                     :value (if @aktiivinen?
-                                                              ((::fmt-aktiivinen this) arvo)
-                                                              ((::fmt this) arvo))
-                                                     :name name
-                                                     :read-only readonly?
-                                                     :required required?
-                                                     :tab-index tabindex
-                                                     :disabled disabled?
-                                                     ;; checkbox or radio paramterit
-                                                     :checked checked?
-                                                     :default-checked default-checked?
-                                                     :indeterminate indeterminate?
-                                                     ;; kuvan parametrit
-                                                     :alt alt
-                                                     :height height
-                                                     :src src
-                                                     :width width
-                                                     ;; numero/teksti input
-                                                     :auto-complete autocomplete
-                                                     :max max
-                                                     :max-length max-length
-                                                     :min min
-                                                     :min-length min-length
-                                                     :pattern pattern
-                                                     :placeholder placeholder
-                                                     :size size
-                                                     ;; GlobalEventHandlers
-                                                     :on-blur (when on-blur
-                                                                (on-blur this))
-                                                     :on-change (when on-change
-                                                                  (on-change this))
-                                                     :on-click (when on-click
-                                                                 (on-click this))
-                                                     :on-focus (when on-focus
-                                                                 (on-focus this))
-                                                     :on-input (when on-input
-                                                                 (on-input this))
-                                                     :on-key-down (when on-key-down
-                                                                    (on-key-down this))
-                                                     :on-key-press (when on-key-press
-                                                                     (on-key-press this))
-                                                     :on-key-up (when on-key-up
-                                                                  (on-key-up this))}))]
+                                        (remove (fn [[_ arvo]]
+                                                  (nil? arvo))
+                                          {;; Inputin parametrit
+                                           :class (when class
+                                                    (apply str (interpose " " class)))
+                                           :style style
+                                           :data-cy (:id this)
+                                           :id id
+                                           :type type
+                                           :value (if @aktiivinen?
+                                                    ((::fmt-aktiivinen this) arvo)
+                                                    ((::fmt this) arvo))
+                                           :name name
+                                           :read-only readonly?
+                                           :required required?
+                                           :tab-index tabindex
+                                           :disabled disabled?
+                                           ;; checkbox or radio paramterit
+                                           :checked checked?
+                                           :default-checked default-checked?
+                                           :indeterminate indeterminate?
+                                           ;; kuvan parametrit
+                                           :alt alt
+                                           :height height
+                                           :src src
+                                           :width width
+                                           ;; numero/teksti input
+                                           :auto-complete autocomplete
+                                           :max max
+                                           :max-length max-length
+                                           :min min
+                                           :min-length min-length
+                                           :pattern pattern
+                                           :placeholder placeholder
+                                           :size size
+                                           ;; GlobalEventHandlers
+                                           :on-blur (when on-blur
+                                                      (on-blur this))
+                                           :on-change (when on-change
+                                                        (on-change this))
+                                           :on-click (when on-click
+                                                       (on-click this))
+                                           :on-focus (when on-focus
+                                                       (on-focus this))
+                                           :on-input (when on-input
+                                                       (on-input this))
+                                           :on-key-down (when on-key-down
+                                                          (on-key-down this))
+                                           :on-key-press (when on-key-press
+                                                           (on-key-press this))
+                                           :on-key-up (when on-key-up
+                                                        (on-key-up this))}))]
                        [:input.solu.solu-syote parametrit])))})))
   gop/IGridOsa
   (-id [this]
@@ -343,11 +338,11 @@
     :post [(instance? Syote %)]}
    (let [id (gensym "syote")]
      (cond-> (->Syote id toiminnot kayttaytymiset parametrit)
-             (nil? fmt) (sp/lisaa-fmt identity)
-             fmt (sp/lisaa-fmt fmt)
-             (nil? fmt-aktiivinen) (sp/lisaa-fmt-aktiiviselle identity)
-             fmt-aktiivinen (sp/lisaa-fmt-aktiiviselle fmt-aktiivinen)
-             nimi (gop/aseta-nimi nimi)))))
+       (nil? fmt) (sp/lisaa-fmt identity)
+       fmt (sp/lisaa-fmt fmt)
+       (nil? fmt-aktiivinen) (sp/lisaa-fmt-aktiiviselle identity)
+       fmt-aktiivinen (sp/lisaa-fmt-aktiiviselle fmt-aktiivinen)
+       nimi (gop/aseta-nimi nimi)))))
 
 (defrecord Nappi [id toiminnot kayttaytymiset sisalto parametrit]
   sp/ISolu
@@ -355,16 +350,15 @@
   (-piirra [this]
     (let [{:keys [on-blur on-change on-click on-focus on-input on-key-down on-key-press
                   on-key-up]} (lisaa-kaytokset (:toiminnot this)
-                                               (:kayttaytymiset this))]
+                                (:kayttaytymiset this))]
       (r/create-class
         {:constructor (fn [this props]
-                        (set! (.-domNode this) (fn [] (rdom/dom-node this)))
                         (set! (.-state this) #js {:error nil}))
          :get-derived-state-from-error (fn [error]
                                          #js {:error error})
          :component-did-catch (fn [error error-info]
                                 (warn (str "SOLU: " (or (gop/nimi this) "Nimetön") "(" (gop/id this) ")" " kaatui virheeseen: "
-                                           error-info "\n")))
+                                        error-info "\n")))
          :display-name (str (or (gop/nimi this) "Nimetön") " (" (gop/id this) ")" " - tyyppi: Nappi")
          :render (fn [this]
                    (if-let [error (.. this -state -error)]
@@ -374,36 +368,36 @@
                            taman-data (taman-derefable this)
                            arvo @taman-data
                            parametrit (into {}
-                                            (remove (fn [[_ arvo]]
-                                                      (nil? arvo))
-                                                    {;; Inputin parametrit
-                                                     :class (when class
-                                                              (apply str (interpose " " class)))
-                                                     :data-cy (:id this)
-                                                     :id id
-                                                     :type type
-                                                     #_#_:value ((::fmt this) arvo)
-                                                     :name name
-                                                     :tab-index tabindex
-                                                     :disabled disabled?
-                                                     :size size
-                                                     ;; GlobalEventHandlers
-                                                     :on-blur (when on-blur
-                                                                (on-blur this))
-                                                     :on-change (when on-change
-                                                                  (on-change this))
-                                                     :on-click (when on-click
-                                                                 (on-click this))
-                                                     :on-focus (when on-focus
-                                                                 (on-focus this))
-                                                     :on-input (when on-input
-                                                                 (on-input this))
-                                                     :on-key-down (when on-key-down
-                                                                    (on-key-down this))
-                                                     :on-key-press (when on-key-press
-                                                                     (on-key-press this))
-                                                     :on-key-up (when on-key-up
-                                                                  (on-key-up this))}))]
+                                        (remove (fn [[_ arvo]]
+                                                  (nil? arvo))
+                                          {;; Inputin parametrit
+                                           :class (when class
+                                                    (apply str (interpose " " class)))
+                                           :data-cy (:id this)
+                                           :id id
+                                           :type type
+                                           #_#_:value ((::fmt this) arvo)
+                                           :name name
+                                           :tab-index tabindex
+                                           :disabled disabled?
+                                           :size size
+                                           ;; GlobalEventHandlers
+                                           :on-blur (when on-blur
+                                                      (on-blur this))
+                                           :on-change (when on-change
+                                                        (on-change this))
+                                           :on-click (when on-click
+                                                       (on-click this))
+                                           :on-focus (when on-focus
+                                                       (on-focus this))
+                                           :on-input (when on-input
+                                                       (on-input this))
+                                           :on-key-down (when on-key-down
+                                                          (on-key-down this))
+                                           :on-key-press (when on-key-press
+                                                           (on-key-press this))
+                                           :on-key-up (when on-key-up
+                                                        (on-key-up this))}))]
                        [:button.solu.solu-nappi parametrit arvo])))})))
   gop/IGridOsa
   (-id [this]
@@ -430,9 +424,9 @@
     :post [(instance? Nappi %)]}
    (let [id (gensym "nappi")]
      (cond-> (->Nappi id toiminnot kayttaytymiset sisalto parametrit)
-             (nil? fmt) (sp/lisaa-fmt identity)
-             fmt (sp/lisaa-fmt fmt)
-             nimi (gop/aseta-nimi nimi)))))
+       (nil? fmt) (sp/lisaa-fmt identity)
+       fmt (sp/lisaa-fmt fmt)
+       nimi (gop/aseta-nimi nimi)))))
 
 (defrecord Laajenna [id aukaise-fn auki-alussa? parametrit]
   sp/ISolu
@@ -441,13 +435,12 @@
     (let [auki? (atom auki-alussa?)]
       (r/create-class
         {:constructor (fn [this props]
-                        (set! (.-domNode this) (fn [] (rdom/dom-node this)))
                         (set! (.-state this) #js {:error nil}))
          :get-derived-state-from-error (fn [error]
                                          #js {:error error})
          :component-did-catch (fn [error error-info]
                                 (warn (str "SOLU: " (or (gop/nimi this) "Nimetön") "(" (gop/id this) ")" " kaatui virheeseen: "
-                                           error-info "\n")))
+                                        error-info "\n")))
          :display-name (str (or (gop/nimi this) "Nimetön") " (" (gop/id this) ")" " - tyyppi: Laajenna")
          :render (fn [this]
                    (if-let [error (.. this -state -error)]
@@ -464,9 +457,9 @@
                                           ikonit/livicon-chevron-down
                                           ikonit/oi-caret-bottom)
                            avaa-tai-sulje-haitari (fn [event]
-                                            (.preventDefault event)
-                                            (swap! auki? not)
-                                            (aukaise-fn this @auki?))]
+                                                    (.preventDefault event)
+                                                    (swap! auki? not)
+                                                    (aukaise-fn this @auki?))]
                        [:span.solu.klikattava.solu-laajenna
                         {:class (when class
                                   (apply str (interpose " " class)))
@@ -508,22 +501,21 @@
     :post [(instance? Laajenna %)]}
    (let [id (gensym "laajenna")]
      (cond-> (->Laajenna id aukaise-fn auki-alussa? parametrit)
-             (nil? fmt) (sp/lisaa-fmt identity)
-             fmt (sp/lisaa-fmt fmt)
-             nimi (gop/aseta-nimi nimi)))))
+       (nil? fmt) (sp/lisaa-fmt identity)
+       fmt (sp/lisaa-fmt fmt)
+       nimi (gop/aseta-nimi nimi)))))
 
 (defrecord Ikoni [id parametrit]
   gop/IPiirrettava
   (-piirra [this]
     (r/create-class
       {:constructor (fn [this props]
-                      (set! (.-domNode this) (fn [] (rdom/dom-node this)))
                       (set! (.-state this) #js {:error nil}))
        :get-derived-state-from-error (fn [error]
                                        #js {:error error})
        :component-did-catch (fn [error error-info]
                               (warn (str "SOLU: " (or (gop/nimi this) "Nimetön") "(" (gop/id this) ")" " kaatui virheeseen: "
-                                         error-info "\n")))
+                                      error-info "\n")))
        :display-name (str (or (gop/nimi this) "Nimetön") " (" (gop/id this) ")" " - tyyppi: Ikoni")
        :render (fn [this]
                  (if-let [error (.. this -state -error)]
@@ -564,37 +556,41 @@
     :post [(instance? Ikoni %)]}
    (let [id (gensym "teksti")]
      (cond-> (->Ikoni id parametrit)
-             (nil? fmt) (sp/lisaa-fmt identity)
-             fmt (sp/lisaa-fmt fmt)
-             nimi (gop/aseta-nimi nimi)))))
+       (nil? fmt) (sp/lisaa-fmt identity)
+       fmt (sp/lisaa-fmt fmt)
+       nimi (gop/aseta-nimi nimi)))))
 
 (defrecord Pudotusvalikko [id livi-pudotusvalikko-asetukset vaihtoehdot rivin-haku]
   gop/IPiirrettava
   (-piirra [this]
-    (let [vanhat-stylet (atom nil)
+    (let [vanha-overflow (volatile! nil)
           rivi-overflow-visible! (fn [this]
-                                   (let [stylearvot (.-style ((.-domNode (rivin-haku this))))]
-                                     (swap! vanhat-stylet
-                                       (fn [arvot]
-                                         (assoc arvot "overflow" (aget stylearvot "overflow"))))
-                                     (doto (.-style ((.-domNode (rivin-haku this))))
-                                       (aset "overflow" "visible"))))
+                                   (when-let [tyyli (some->
+                                                      (rivin-haku this)
+                                                      .-domNode
+                                                      .-style)]
+                                     (vreset! vanha-overflow (.-overflow tyyli))
+                                     (set! (.-overflow tyyli) "visible")))
           rivi-overflow-hidden! (fn [this]
-                                  (doseq [[tyyli arvo] @vanhat-stylet]
-                                    (aset (.-style ((.-domNode (rivin-haku this)))) tyyli arvo)))
+                                  ;; Rivi on voinut poistua, kun valinta päivitti gridin
+                                  (when-let [tyyli (some->
+                                                     (rivin-haku this)
+                                                     .-domNode
+                                                     .-style)]
+                                    (when-some [overflow @vanha-overflow]
+                                      (set! (.-overflow tyyli) overflow))))
           auki-fn! (if (contains? livi-pudotusvalikko-asetukset :auki-fn!)
                      #(do (rivi-overflow-visible! %)
-                          (binding [*this* %]
-                            ((:auki-fn! livi-pudotusvalikko-asetukset))))
+                        (binding [*this* %]
+                          ((:auki-fn! livi-pudotusvalikko-asetukset))))
                      rivi-overflow-visible!)
           kiinni-fn! (if (contains? livi-pudotusvalikko-asetukset :kiinni-fn!)
                        #(do (rivi-overflow-hidden! %)
-                            (binding [*this* %]
-                              ((:kiinni-fn! livi-pudotusvalikko-asetukset))))
+                          (binding [*this* %]
+                            ((:kiinni-fn! livi-pudotusvalikko-asetukset))))
                        rivi-overflow-hidden!)]
       (r/create-class
         {:constructor (fn [this props]
-                        (set! (.-domNode this) (fn [] (rdom/dom-node this)))
                         (set! (.-state this) #js {:error nil}))
          :get-derived-state-from-error (fn [error]
                                          #js {:error error})
@@ -611,12 +607,9 @@
                        [yleiset/livi-pudotusvalikko
                         (-> (:livi-pudotusvalikko-asetukset this)
                           (clj-set/rename-keys {:disabled? :disabled})
-                          ;; NOTE: Elementin-id on tärkeä olla uniikki DOMissa.
-                          (assoc :elementin-id (str (gensym id)))
-
                           (assoc :valinta valinta
-                                 :auki-fn! (r/partial auki-fn! this)
-                                 :kiinni-fn! (r/partial kiinni-fn! this))
+                            :auki-fn! (r/partial auki-fn! this)
+                            :kiinni-fn! (r/partial kiinni-fn! this))
                           (update :on-focus (fn [f]
                                               (when f
                                                 (r/partial (fn [& args]

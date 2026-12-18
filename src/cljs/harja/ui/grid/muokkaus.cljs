@@ -2,7 +2,6 @@
   "Harjan käyttöön soveltuva geneerinen jatkuvassa
    muokkaustilassa oleva ruudukkokomponentti."
   (:require [reagent.core :refer [atom] :as r]
-            [reagent.dom :as rdom]
             [harja.ui.yleiset :refer [virheen-ohje] :as y]
             [harja.ui.ikonit :as ikonit]
             [harja.ui.kentat :refer [tee-kentta nayta-arvo vain-luku-atomina]]
@@ -100,7 +99,7 @@
 
 (defn- muokkauselementin-tila
   [{:keys [aseta nimi valinta-arvo hae elementin-id solun-luokka-fn]}
-   {:keys [muokkaa! muokatut-atom virheet varoitukset huomautukset skeema id i rivi gridin-tietoja
+   {:keys [muokkaa! muokatut-atom virheet varoitukset huomautukset skeema id i rivi grid-ref
            sisalto-kun-rivi-disabloitu]}
    rivi-disabloitu? kentan-virheet kentan-varoitukset kentan-huomautukset
    sisalto-kun-rivi-disabloitu
@@ -140,12 +139,13 @@
         tayta-alas-key (str (gensym "tayta"))
         kentan-key (str (gensym "kentta"))
         seuranta-avain (keyword (str (gensym (str i nimi))))
-        this-node (atom nil)
+        solu-ref (volatile! nil)
+        aseta-solu! #(vreset! solu-ref %)
         virhelaatikon-max-koko (atom nil)
         virhelaatikon-max-koon-asetus (fn [_]
-                                        (when-let [grid-node (:grid-node @gridin-tietoja)]
-                                          (reset! virhelaatikon-max-koko (- (-> grid-node .-offsetWidth)
-                                                                            (.-offsetLeft @this-node)))))
+                                        (when (and @grid-ref @solu-ref)
+                                          (reset! virhelaatikon-max-koko
+                                            (- (.-offsetWidth @grid-ref) (.-offsetLeft @solu-ref)))))
         sisalto-kun-rivi-disabloitu-oletus-fn (fn [{:keys [nimi valinta-arvo valinta-nayta valinnat rivi hae]
                                                     :as sarake}
                                                    i]
@@ -162,8 +162,7 @@
                                       (add-watch arvo-atom seuranta-avain
                                         (fn [_ _ _ uusi-arvo]
                                           (@grid-tilan-muokkaus-fn uusi-arvo))))
-       :component-did-mount (fn [this]
-                              (reset! this-node (rdom/dom-node this))
+       :component-did-mount (fn [_]
                               (.addEventListener js/window EventType/RESIZE virhelaatikon-max-koon-asetus)
                               (virhelaatikon-max-koon-asetus nil))
        :component-will-unmount (fn [& _]
@@ -198,7 +197,7 @@
        (fn [{:keys [nimi aseta fmt muokattava? tyyppi tasaa elementin-id
                     komponentti hae kentta-arity-3? komponentti-args sarake-disabloitu-arvo-fn
                     valinta-arvo valinta-nayta valinnat solun-luokka-fn] :as sarake}
-            {:keys [ohjaus id rivi rivi-index gridin-tietoja
+            {:keys [ohjaus id rivi rivi-index
                     nayta-virheet? i voi-muokata? disable-input?
                     muokatut-atom muokkaa! virheet skeema sisalto-kun-rivi-disabloitu
                     disabloi-autocomplete?]}
@@ -210,10 +209,12 @@
                tayta-alas (:tayta-alas? sarake)
                validointi-otsikko (when-let [otsikko-fn (:validointi-otsikko-fn sarake)]
                                     (otsikko-fn rivi))
-               elementin-id (str rivi-index elementin-id)]
+               ;; Cypress käyttää rivinumeroa sarakkeen oman id:n edessä (esim. 0selite-1)
+               elementin-id (if elementin-id (str rivi-index elementin-id) kentan-key)]
            (if (and (or (nil? muokattava?) (muokattava? rivi i))
                  voi-muokata?)
-             [:td {:class (y/luokat
+             [:td {:ref aseta-solu!
+                   :class (y/luokat
                             "muokattava"
                             (when solun-luokka-fn (solun-luokka-fn rivi))
                             tasaus-luokka
@@ -247,7 +248,7 @@
                                       (reset! hiiri? true)
                                       (reset! ilmoitus-suljettu? false))
                    :on-mouse-leave #(do (reset! hiiri? false)
-                                        (reset! hiiri-painettu? false))
+                                      (reset! hiiri-painettu? false))
                    :on-key-down #(cond
                                    (dom/esc-nappain? %)
                                    (reset! ilmoitus-suljettu? true)
@@ -260,13 +261,13 @@
                       :aina true)
                 (cond
                   (not (empty? kentan-virheet)) (validointi-ilmoitus kentan-virheet :virhe
-                                                                      validointi-otsikko
-                                                                      @virhelaatikon-max-koko)
+                                                  validointi-otsikko
+                                                  @virhelaatikon-max-koko)
                   (not (empty? kentan-varoitukset)) (if-let [info-laatikko (:info-laatikko sarake)]
                                                       [:div.varoitukset info-laatikko]
                                                       (validointi-ilmoitus kentan-varoitukset :varoitus
-                                                                           validointi-otsikko
-                                                                           @virhelaatikon-max-koko))
+                                                        validointi-otsikko
+                                                        @virhelaatikon-max-koko))
                   (not (empty? kentan-huomautukset)) [virheen-ohje kentan-huomautukset :huomautus {:virheet-ulos? true
                                                                                                    :max-width @virhelaatikon-max-koko}]))
 
@@ -404,7 +405,7 @@
      (doall
        (map-indexed
          (fn [j {:keys [nimi hae tayta-alas?] :as sarake}]
-           (let [haku-fn  #(get % nimi)
+           (let [haku-fn #(get % nimi)
                  kentan-virheet (-> @virheet (get id) haku-fn)
                  kentan-varoitukset (-> @varoitukset (get id) haku-fn)
                  kentan-huomautukset (-> @huomautukset (get id) haku-fn)
@@ -412,7 +413,7 @@
                                                                    :nayta-virheet? :i :voi-muokata?
                                                                    :muokatut-atom :muokkaa! :disable-input?
                                                                    :virheet :varoitukset :huomautukset :skeema
-                                                                   :gridin-tietoja :disabloi-rivi?
+                                                                   :grid-ref :disabloi-rivi?
                                                                    :disabloi-autocomplete?
                                                                    :sisalto-kun-rivi-disabloitu})
                  hae (or hae #(get % nimi))
@@ -447,11 +448,10 @@
   (sort-by (juxt #(virheet-ylos-fn (second %)) #(jarjesta-kun-kasketaan %)) (seq muokatut)))
 
 (defn- gridin-runko [asetukset]
-  (let [gridin-tietoja (atom nil)]
+  (let [grid-ref (volatile! nil)
+        aseta-gridin-runko! #(vreset! grid-ref %)]
     (r/create-class
       {:display-name "muokkausgridin-runko"
-       :component-did-mount (fn [this]
-                              (swap! gridin-tietoja assoc :grid-node (rdom/dom-node this)))
        :reagent-render
        (fn [{:keys [muokatut skeema tyhja virheet varoitukset huomautukset valiotsikot ohjaus vetolaatikot disable-input?
                     nayta-virheet? rivinumerot? voi-muokata? jarjesta-kun-kasketaan rivin-avaimet
@@ -465,7 +465,7 @@
                colspan (if piilota-toiminnot?
                          (count skeema)
                          (inc (count skeema)))]
-           [:tbody
+           [:tbody {:ref aseta-gridin-runko!}
             (if (every? :poistettu (vals muokatut))
               [:tr.tyhja [:td {:colSpan colspan}
                           (if tyhja-komponentti?
@@ -524,7 +524,7 @@
                                                                :piilota-toiminnot? piilota-toiminnot?
                                                                :skeema skeema :voi-poistaa? voi-poistaa?
                                                                :toimintonappi-fn toimintonappi-fn
-                                                               :gridin-tietoja gridin-tietoja
+                                                               :grid-ref grid-ref
                                                                :rivi-klikattu rivi-klikattu
                                                                :sisalto-kun-rivi-disabloitu sisalto-kun-rivi-disabloitu
                                                                :sarake-disabloitu-arvo-fn sarake-disabloitu-arvo-fn
@@ -538,7 +538,7 @@
                             loput-rivit
                             (map second (rest loput-rivit))
                             (concat muokkausrivit (piilota-rivi-fn muokkausrivi))))))))))
-           ;; Lisätään rivi-jalkeen eli yhteenvetorivi
+            ;; Lisätään rivi-jalkeen eli yhteenvetorivi
             (when (and rivi-jalkeen (not (vector? (first rivi-jalkeen))))
               [:tr {:class (:luokka (meta rivi-jalkeen))}
                (for* [{:keys [teksti sarakkeita luokka tasaa]} rivi-jalkeen]
@@ -546,7 +546,7 @@
                   (case tasaa
                     :oikea [:span.pull-right teksti]
                     teksti)])])
-           ;; Lisätään niin monta yhteenvetoriviä, kuin on annettu
+            ;; Lisätään niin monta yhteenvetoriviä, kuin on annettu
             (when (and rivi-jalkeen (vector? (first rivi-jalkeen)))
               (for* [rivi rivi-jalkeen]
                 [:tr {:class (:luokka (meta rivi))}
@@ -662,10 +662,10 @@
            custom-yla-panel-otsikon-alla?
            sisalto-kun-rivi-disabloitu nayta-virheikoni? validoi-uusi-rivi? rivi-jalkeen] :as opts}
    skeema muokatut]
-  (let [uusi-id (atom 0)                                    ;; tästä dekrementoidaan aina uusia id:tä
+  (let [uusi-id (atom 0) ;; tästä dekrementoidaan aina uusia id:tä
         gridin-id (keyword (gensym "grid"))
         historia (atom [])
-        virheet-atom (or (:virheet opts) (atom {}))         ;; validointivirheet: (:id rivi) => [virheet]
+        virheet-atom (or (:virheet opts) (atom {})) ;; validointivirheet: (:id rivi) => [virheet]
         varoitukset-atom (or (:varoitukset opts) (atom {}))
         huomautukset-atom (or (:huomautukset opts) (atom {}))
         vetolaatikot-auki (or (:vetolaatikot-auki opts)
@@ -761,7 +761,7 @@
                                  (let [uusi-rivi (apply funktio (dissoc rivi :koskematon) argumentit)]
                                    (when uusi-rivi
                                      (if virheet-dataan?
-                                                     ;; TODO taulukko-validointi tällekkin
+                                       ;; TODO taulukko-validointi tällekkin
                                        (assoc uusi-rivi
                                          :harja.ui.grid/virheet (validointi/validoi-rivin-kentat
                                                                   (assoc muokatut id uusi-rivi)

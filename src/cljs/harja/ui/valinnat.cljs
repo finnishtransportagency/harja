@@ -3,7 +3,6 @@
   Refaktoroitu vanhasta harja.views.urakka.valinnat namespacesta."
   (:require [harja.tiedot.navigaatio :as nav]
             [reagent.core :refer [atom] :as r]
-            [reagent.dom :as rdom]
             [harja.transit :as transit]
 
             [harja.pvm :as pvm]
@@ -616,6 +615,10 @@
 (defn urakkatoiminnot [{:keys [sticky? urakka] :as optiot} & sisalto]
   (let [naulattu? (atom false)
         elementin-etaisyys-ylareunaan (atom nil)
+        mittaa-sijainti! (fn [elementti]
+                           (when elementti
+                             (reset! elementin-etaisyys-ylareunaan
+                               (dom/elementin-etaisyys-dokumentin-ylareunaan elementti))))
         maarita-sticky! (fn []
                           (if (and
                                 sticky?
@@ -632,11 +635,9 @@
         EventType/RESIZE kasittele-resize-event)
       (komp/kun-muuttuu (fn [_ _ {:keys [disabled] :as optiot}]
                           (maarita-sticky!)))
-      (komp/piirretty #(reset! elementin-etaisyys-ylareunaan
-                         (dom/elementin-etaisyys-dokumentin-ylareunaan
-                           (rdom/dom-node %))))
       (fn [{:keys [urakka] :as optiot} & sisalto]
-        [:div.urakkatoiminnot {:class (str (when @naulattu? "urakkatoiminnot-naulattu ")
+        [:div.urakkatoiminnot {:ref mittaa-sijainti!
+                               :class (str (when @naulattu? "urakkatoiminnot-naulattu ")
                                         (when (and urakka (not (u-domain/vesivaylaurakka? urakka)))
                                           "urakkatoiminnot-tyyliton "))}
          (for* [item sisalto]

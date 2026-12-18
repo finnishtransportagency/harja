@@ -272,15 +272,17 @@
 
 (defn varustelomake-nakyma
   [e! _app]
-  (let [saa-sulkea? (atom false)]
+  (let [juuri (volatile! nil)
+        saa-sulkea? (atom false)]
     (komp/luo
       (komp/piirretty #(yleiset/fn-viiveella (fn []
                                                (reset! saa-sulkea? true))))
-      (komp/klikattu-ulkopuolelle #(when @saa-sulkea?
-                                     (e! (v/->SuljeVarusteLomake)))
+      (komp/klikattu-ulkopuolelle juuri
+        #(when @saa-sulkea?
+           (e! (v/->SuljeVarusteLomake)))
         {:tarkista-komponentti? true})
       (fn [e! {{:keys [ulkoinen-oid historia] :as varuste} :valittu-varuste :as app}]
-        [:div.varustelomake {:on-click #(.stopPropagation %)}
+        [:div.varustelomake {:ref #(vreset! juuri %) :on-click #(.stopPropagation %)}
          [sivupalkki/oikea
           {:leveys "600px"}
           [lomake/lomake

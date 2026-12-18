@@ -47,12 +47,12 @@
                                     (vals alustarivit))
         vuosi (pvm/vuosi (pvm/nyt))
         validoitu (yllapitokohteet-domain/validoi-alustatoimenpide alikohteet
-                                                                   []
-                                                                   rivi
-                                                                   toiset-alustatoimenpiteet
-                                                                   (get tr-osien-tiedot (:tr-numero rivi))
-                                                                   []
-                                                                   vuosi)]
+                    []
+                    rivi
+                    toiset-alustatoimenpiteet
+                    (get tr-osien-tiedot (:tr-numero rivi))
+                    []
+                    vuosi)]
     (yllapitokohteet-domain/validoi-alustatoimenpide-teksti validoitu {:pot2? true})))
 
 (defn- alustalomakkeen-lisakentat
@@ -79,19 +79,19 @@
         lisakentta-generaattori (fn [{:keys [nimi pakollinen? valinnat-koodisto] :as kentta-metadata}]
                                   (let [kentta (get mukautetut-lisakentat nimi)
                                         valinnat (or (:valinnat kentta)
-                                                     (get koodistot valinnat-koodisto))
+                                                   (get koodistot valinnat-koodisto))
                                         valinnat-ja-nil (if pakollinen?
                                                           valinnat
-                      (conj valinnat nil))
+                                                          (conj valinnat nil))
                                         validoi (cond-> (:validoi (merge kentta-metadata kentta))
-                      (= nimi :massamenekki)
-                                                   (conj pot2-validoinnit/validoi-rem-tas-massamenekki))]
+                                                  (= nimi :massamenekki)
+                                                  (conj pot2-validoinnit/validoi-rem-tas-massamenekki))]
                                     (lomake/rivi (dissoc
                                                    (merge kentta-metadata
-                                                          kentta
-                        {:validoi validoi}
-                                                          {:palstoja 3
-                                                           :valinnat valinnat-ja-nil})
+                                                     kentta
+                                                     {:validoi validoi}
+                                                     {:palstoja 3
+                                                      :valinnat valinnat-ja-nil})
                                                    :validoi-kentta-fn))))]
     (map lisakentta-generaattori toimenpidespesifit-lisakentat)))
 
@@ -102,15 +102,15 @@
                             :tyyppi :valinta :valinnat alusta-toimenpiteet :valinta-arvo ::pot2-domain/koodi
                             :aseta (fn [rivi arvo]
                                      (-> rivi
-                                         (assoc :toimenpide arvo)
-                                         ;; MHST toimenpiteelle sideainetyypin on aina oltava Masuunikuona
-                                         (assoc :sideaine2 (when (= pot2-domain/+masuunihiekkastabilointi-tp-koodi+ arvo)
-                                                             pot2-domain/+masuunikuonan-sideainetyyppi-koodi+))))
+                                       (assoc :toimenpide arvo)
+                                       ;; MHST toimenpiteelle sideainetyypin on aina oltava Masuunikuona
+                                       (assoc :sideaine2 (when (= pot2-domain/+masuunihiekkastabilointi-tp-koodi+ arvo)
+                                                           pot2-domain/+masuunikuonan-sideainetyyppi-koodi+))))
                             :valinta-nayta #(if %
                                               ;; Jos toimenpiteellä on lyhenne, näytetään LYHENNE (NIMI), muuten vain NIMI
                                               (str (or (::pot2-domain/lyhenne %) (::pot2-domain/nimi %))
-                                                   (when (::pot2-domain/lyhenne %)
-                                                     (str " (" (clojure.string/lower-case (::pot2-domain/nimi %)) ")")))
+                                                (when (::pot2-domain/lyhenne %)
+                                                  (str " (" (clojure.string/lower-case (::pot2-domain/nimi %)) ")")))
                                               yleiset/valitse-text)}]
         tr-kentat [(lomake/rivi
                      {:nimi :tr-numero :otsikko "Tie"
@@ -152,19 +152,20 @@
 (defn alustalomake-nakyma
   [e! {:keys [alustalomake alusta-toimenpiteet massat murskeet
               materiaalikoodistot voi-muokata?]}]
-  (let [saa-sulkea? (atom false)
+  (let [juuri (volatile! nil)
+        saa-sulkea? (atom false)
         muokkaustilassa? (atom false)]
     (komp/luo
       (komp/piirretty #(yleiset/fn-viiveella (fn []
                                                (reset! saa-sulkea? true))))
-      (komp/klikattu-ulkopuolelle #(when (and @saa-sulkea?
-                                              (not @muokkaustilassa?))
-                                     (e! (pot2-tiedot/->SuljeAlustalomake)))
-                                  {:tarkista-komponentti? true})
+      (komp/klikattu-ulkopuolelle juuri
+        #(when (and @saa-sulkea? (not @muokkaustilassa?))
+           (e! (pot2-tiedot/->SuljeAlustalomake)))
+        {:tarkista-komponentti? true})
       (fn [e! {:keys [alustalomake alusta-toimenpiteet massat murskeet
                       materiaalikoodistot voi-muokata?]}]
         (when voi-muokata? (reset! muokkaustilassa? true))
-        [:div.alustalomake {:on-click #(.stopPropagation %)}
+        [:div.alustalomake {:ref #(vreset! juuri %) :on-click #(.stopPropagation %)}
          [lomake/lomake
           {:luokka " overlay-oikealla"
            :otsikko "Toimenpiteen tiedot"
@@ -222,7 +223,7 @@
                                 :voi-muokata? voi-muokata?}])
      [grid/muokkaus-grid
       {:otsikko "Alusta"
-        :data-cy "pot2-alusta"
+       :data-cy "pot2-alusta"
        :tunniste :id :piilota-toiminnot? true :voi-muokata? voi-muokata?
        :rivinumerot? true ;; Nämä tarkoituksella piilotetaan tyyleissä. Halutaan samoihin kohtiin sarakkeet kuin päällystekerroksessa
        :voi-kumota? false :voi-lisata? false
@@ -257,9 +258,9 @@
                               alustarivit-atom
                               (fn [rivi]
                                 (pot2-tiedot/jarjesta-valitulla-sort-funktiolla @pot2-tiedot/valittu-alustan-sort {:massat massat
-                                                                                               :murskeet murskeet
-                                                                                               :materiaalikoodistot materiaalikoodistot}
-                                                                                rivi)))
+                                                                                                                   :murskeet murskeet
+                                                                                                                   :materiaalikoodistot materiaalikoodistot}
+                                  rivi)))
                             (when ohjauskahva
                               (grid/validoi-grid ohjauskahva)))
                       :luokka (when (= @pot2-tiedot/valittu-alustan-sort :toimenpide) "valittu-sort")}
@@ -274,9 +275,9 @@
                               alustarivit-atom
                               (fn [rivi]
                                 (pot2-tiedot/jarjesta-valitulla-sort-funktiolla @pot2-tiedot/valittu-alustan-sort {:massat massat
-                                                                                               :murskeet murskeet
-                                                                                               :materiaalikoodistot materiaalikoodistot}
-                                                                                rivi)))
+                                                                                                                   :murskeet murskeet
+                                                                                                                   :materiaalikoodistot materiaalikoodistot}
+                                  rivi)))
                             (when ohjauskahva
                               (grid/validoi-grid ohjauskahva)))
                       :luokka (when (= @pot2-tiedot/valittu-alustan-sort :tieosoite) "valittu-sort")}}
@@ -319,9 +320,9 @@
         :muokattava? (constantly false)
         :hae (fn [rivi]
                (tr/laske-tien-pituus (into {}
-                                           (map (juxt key (comp :pituus val)))
-                                           (get tr-osien-pituudet (:tr-numero rivi)))
-                                     rivi))}
+                                       (map (juxt key (comp :pituus val)))
+                                       (get tr-osien-pituudet (:tr-numero rivi)))
+                 rivi))}
        {:otsikko "Materiaa\u00ADli" :nimi :materiaalin-tiedot :leveys (:materiaali pot2-yhteiset/gridin-leveydet)
         :tyyppi :komponentti :muokattava? (constantly false)
         :sarake-sort {:fn (fn [rivi]
@@ -330,9 +331,9 @@
                               alustarivit-atom
                               (fn [rivi]
                                 (pot2-tiedot/jarjesta-valitulla-sort-funktiolla @pot2-tiedot/valittu-alustan-sort {:massat massat
-                                                                                               :murskeet murskeet
-                                                                                               :materiaalikoodistot materiaalikoodistot}
-                                                                                rivi))))
+                                                                                                                   :murskeet murskeet
+                                                                                                                   :materiaalikoodistot materiaalikoodistot}
+                                  rivi))))
                       :luokka (when (= @pot2-tiedot/valittu-alustan-sort :materiaali) "valittu-sort")}
         :komponentti (fn [rivi]
                        (when-let [materiaali (pot2-tiedot/tunnista-materiaali rivi massat murskeet)]
@@ -344,6 +345,6 @@
         :komponentti (fn [rivi]
                        [pot2-tiedot/toimenpiteen-tiedot {:koodistot materiaalikoodistot} rivi massat])}
        {:otsikko "" :nimi :alusta-toiminnot :tyyppi :reagent-komponentti :leveys (:toiminnot pot2-yhteiset/gridin-leveydet)
-        :tasaa :keskita :komponentti-args [e! app kirjoitusoikeus? alustarivit-atom  :alusta voi-muokata? ohjauskahva]
+        :tasaa :keskita :komponentti-args [e! app kirjoitusoikeus? alustarivit-atom :alusta voi-muokata? ohjauskahva]
         :komponentti pot2-yhteiset/rivin-toiminnot-sarake}]
       alustarivit-atom]]))

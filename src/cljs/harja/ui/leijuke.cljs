@@ -2,17 +2,13 @@
   "Yleinen leijuke -komponentti. Leijuke on muun sisällön päälle tuleva absoluuttisesti
   positioitu pieni elementti, esim. lyhyt lomake."
   (:require [reagent.core :as r]
-            [reagent.dom :as rdom]
             [reagent.core :refer [atom] :as r]
-            [harja.ui.napit :as napit]
-            [harja.ui.komponentti :as komp]
-            [harja.ui.dom :as dom]
-            [harja.fmt :as fmt]
             [goog.events.EventType :as EventType]
-            [harja.loki :refer [log]]
-            [harja.ui.ikonit :as ikonit])
-  (:require-macros [harja.tyokalut.ui :refer [for*]]
-                   [cljs.core.async.macros :refer [go]]))
+
+            [harja.ui.dom :as dom]
+            [harja.ui.napit :as napit]
+            [harja.ui.ikonit :as ikonit]
+            [harja.ui.komponentti :as komp]))
 
 
 (def avautumissuunta-tyyli
@@ -30,11 +26,8 @@
    :ylos-oikea {:bottom "calc(100% - 1px)"
                 :top "auto"}})
 
-(defn- maarita-suunta [komponentti]
-  (let [wrapper-node (rdom/dom-node komponentti)
-        komponentti-node (.-firstChild wrapper-node)
-        [_ _ leveys korkeus :as sij] (dom/sijainti komponentti-node)
-        viewport-korkeus @dom/korkeus
+(defn- maarita-suunta [komponentti-node]
+  (let [[_ _ leveys korkeus] (dom/sijainti komponentti-node)
         etaisyys-oikeaan-reunaan (dom/elementin-etaisyys-viewportin-oikeaan-reunaan komponentti-node)
         etaisyys-ylareunaan (dom/elementin-etaisyys-viewportin-ylareunaan komponentti-node)
         suunta (if (>= etaisyys-ylareunaan korkeus) ;; Ylös jos riittävästi tilaa, muuten alas (alas voi aina scrollata)
@@ -57,21 +50,23 @@
   (let [;; Avautuissuunta määritetään komponentin korkeuden perusteella, joka määrittyy sisällön mukaan.
         ;; Tällöin komponentti rendataan aluksi piilotettuna, jotta suunta saadaan määritettyä.
         suunta (r/atom nil)
-        paivita-suunta! (fn [this _]
-                          (reset! suunta
-                                  (maarita-suunta this)))
+        leijuke-ref (volatile! nil)
+        paivita-suunta! (fn [& _]
+                          (when-let [elementti @leijuke-ref]
+                            (reset! suunta (maarita-suunta elementti))))
         sulje-esc-napilla! (fn [_ event]
                              (when (= 27 (.-keyCode event))
                                ((:sulje! optiot))))]
     (komp/luo
       (komp/piirretty paivita-suunta!)
       (komp/dom-kuuntelija js/window
-                           EventType/RESIZE paivita-suunta!
-                           EventType/KEYUP sulje-esc-napilla!)
+        EventType/RESIZE paivita-suunta!
+        EventType/KEYUP sulje-esc-napilla!)
       (fn [{:keys [luokka sulje! otsikko tallenna-fn peruuta-fn tyhjenna-fn sulje-fn] :as optiot} sisalto]
         (let [suunta @suunta]
           [:div.leijuke-wrapper
-           [:div.leijuke {:class luokka
+           [:div.leijuke {:ref #(vreset! leijuke-ref %)
+                          :class luokka
                           :on-click #(.stopPropagation %)
                           :style (if suunta
                                    (avautumissuunta-tyyli suunta)

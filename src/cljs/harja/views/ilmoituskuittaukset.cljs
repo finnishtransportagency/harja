@@ -13,7 +13,6 @@
             [harja.ui.bootstrap :as bs]
             [harja.pvm :as pvm]
             [harja.ui.ikonit :as ikonit]
-            [harja.ui.komponentti :as komp]
             [harja.tiedot.ilmoitukset.tieliikenneilmoitukset :as ilmoitukset]
             [harja.ui.viesti :as viesti]
             [harja.asiakas.tapahtumat :as tapahtumat]
@@ -224,33 +223,31 @@
      [napit/peruuta "Peruuta" #(e! (v/->PeruMonenKuittaus))]
      [yleiset/vihje "Valitse kuitattavat ilmoitukset listalta."]]))
 
-(defn- pikakuittauslomake [e! pikakuittaus]
-  (komp/luo
-    (komp/fokusoi "input.form-control")
-    (fn [e! {:keys [tyyppi tallennus-kaynnissa?] :as pikakuittaus}]
-      [lomake/lomake {:muokkaa! #(e! (v/->PaivitaPikakuittaus %))
-                      :otsikko (apurit/kuittaustyypin-selite tyyppi)
-                      :footer-luokka "padding-x-0"
-                      :footer-fn (fn [data]
-                                   [napit/tallenna "Kuittaa"
-                                    #(e! (v/->TallennaPikakuittaus))
-                                    {:disabled tallennus-kaynnissa?}])}
-       [(when (= tyyppi :lopetus)
-          {:nimi :aiheutti-toimenpiteita
-           :otsikko "Aiheutti toimenpiteita"
-           :tyyppi :checkbox
-           :label-luokka "pienempi-margin"
-           :palstoja 2
-           ::lomake/col-luokka ""})
-        {:tyyppi :text
-         :koko [80 5]
-         :nimi :vapaateksti
-         :otsikko "Vapaateksti" :palstoja 2
-         ::lomake/col-luokka ""}
-        (merge vakiofraasi-kentta
-               {:palstoja 2
-                ::lomake/col-luokka ""})]
-       pikakuittaus])))
+(defn- pikakuittauslomake [e! {:keys [tyyppi tallennus-kaynnissa?] :as pikakuittaus}]
+  [lomake/lomake {:muokkaa! #(e! (v/->PaivitaPikakuittaus %))
+                  :otsikko (apurit/kuittaustyypin-selite tyyppi)
+                  :footer-luokka "padding-x-0"
+                  :footer-fn (fn [data]
+                               [napit/tallenna "Kuittaa"
+                                #(e! (v/->TallennaPikakuittaus))
+                                {:disabled tallennus-kaynnissa?}])}
+   [(when (= tyyppi :lopetus)
+      {:nimi :aiheutti-toimenpiteita
+       :otsikko "Aiheutti toimenpiteita"
+       :tyyppi :checkbox
+       :label-luokka "pienempi-margin"
+       :palstoja 2
+       ::lomake/col-luokka ""})
+    {:tyyppi :text
+     :koko [80 5]
+     :nimi :vapaateksti
+     :otsikko "Vapaateksti" :palstoja 2
+     ::lomake/col-luokka ""}
+    (merge vakiofraasi-kentta
+           {:auto-focus true
+            :palstoja 2
+            ::lomake/col-luokka ""})]
+   pikakuittaus])
 
 (defn pikakuittaus [e! pikakuittaus]
   [leijuke/leijuke
