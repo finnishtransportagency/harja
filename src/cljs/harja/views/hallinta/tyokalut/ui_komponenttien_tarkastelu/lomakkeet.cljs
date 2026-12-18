@@ -1,5 +1,6 @@
 (ns harja.views.hallinta.tyokalut.ui-komponenttien-tarkastelu.lomakkeet
-  (:require [reagent.core :as r]
+  (:require [clojure.string :as str]
+            [reagent.core :as r]
 
             [harja.ui.perus :as ui]
             [harja.ui.perus.sanasto :as sanasto]
@@ -642,7 +643,7 @@
   [ui/tietolista
    (merge {:data-cy "ui-simulaattori-tietolista"}
      (select-keys (:asetukset solmu)
-       [:rivit :otsikkoleveys :arvojen-tasaus :tiivis? :viivat? :data-cy]))])
+       [:rivit :otsikkoleveys :arvojen-tasaus :tiivis? :viivat? :data-cy :luokka]))])
 
 (register! :tietolista {:esikatselu tietolista
                         :renderoi tietolista-simulaattorissa})
@@ -815,7 +816,7 @@
                (select-keys asetukset
                  [:otsikko :otsikkotaso :kuvaus :toiminto :merkki :alatunniste :sisennys :vali :savy
                   :ylasisennys :oikeasisennys :alasisennys :vasensisennys
-                  :reuna :merkki-sijainti :avattava? :data-cy])
+                  :reuna :merkki-sijainti :avattava? :data-cy :luokka])
                (when (:avattava? asetukset)
                  {:auki? @auki?
                   :vaihda-fn #(reset! auki? %)}))]
@@ -829,11 +830,14 @@
 
 (defn- kenttaryhma-simulaattorissa [solmu _tila lapsi-fn]
   (let [{:keys [data-cy] :as asetukset} (:asetukset solmu)
-        data-cy (or data-cy "ui-simulaattori-kenttaryhma")]
+        data-cy (or data-cy
+                  (if-let [polku (:simulaattori-polku solmu)]
+                    (str "ui-simulaattori-kenttaryhma-" (str/join "-" polku))
+                    "ui-simulaattori-kenttaryhma"))]
     [ui/kenttaryhma
      (merge {:id data-cy
              :data-cy data-cy}
-       (select-keys asetukset [:otsikko :ohje :virhe :pakollinen? :disabled? :leveys :data-cy]))
+       (select-keys asetukset [:otsikko :ohje :virhe :pakollinen? :disabled? :leveys :data-cy :luokka]))
      (fn [kentta-attribuutit]
        [lapsi-fn (assoc (first (:lapset solmu))
                    :kentta-attribuutit kentta-attribuutit)])]))

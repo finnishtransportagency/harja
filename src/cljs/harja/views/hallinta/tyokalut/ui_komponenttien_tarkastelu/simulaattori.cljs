@@ -48,6 +48,16 @@
            :lapset (puu-solmut (:lapset solmu))})
     solmut))
 
+(defn- solmut-polulla
+  "Liittää renderöitävään solmuun vakaan polun, jota käytetään ankkureihin ja React-avaimeen."
+  [solmut polku]
+  (mapv (fn [[indeksi solmu]]
+          (assoc solmu
+            :simulaattori-polku (conj polku indeksi)
+            :lapset (when (:lapset solmu)
+                      (solmut-polulla (:lapset solmu) (conj polku indeksi)))))
+    (map-indexed vector solmut)))
+
 (defn valitse-esimerkki! [id]
   (let [esimerkki-id (when-not (= :oma-syote id) id)]
     (reset! valittu-esimerkki esimerkki-id)
@@ -96,7 +106,8 @@
     (if-let [renderoi (rekisterointi/renderoi (:komponentti solmu))]
       ;; Nollaa kentän tila, kun sen omat asetukset muuttuvat
       ;; Perusgrid huolehtii itse siitä, milloin sivutus alkaa alusta
-      ^{:key (when-not (= :perusgrid (:komponentti solmu)) (hash (:asetukset solmu)))}
+      ^{:key (when-not (= :perusgrid (:komponentti solmu))
+               (or (:simulaattori-polku solmu) (hash (:asetukset solmu))))}
       [renderoi solmu tila lapsi-fn]
       [ui/tilaviesti {:tila :virhe
                       :viesti (str "Komponenttia ei voi renderöidä: " (:komponentti solmu))}])))
@@ -158,7 +169,8 @@
           [ui/tekstirooli {:teksti (validointiviesti varoitus)}])]])))
 
 (defn- puu [tila]
-  (let [{:keys [puu varoitukset]} @luettu-syote]
+  (let [{:keys [puu varoitukset]} @luettu-syote
+        puu (when (some? puu) (solmut-polulla puu []))]
     (if puu
       [ui/kortti {:id "ui-simulaattori-esikatselu"
                   :data-cy "ui-simulaattori-esikatselu"
@@ -185,7 +197,11 @@
 (defn sivu [koko-levea?]
   (r/with-let [tila (r/atom :normaali)
                sivutila (r/atom :normaali)
-               tila-atomi {:tila tila :sivutila sivutila :arvot (r/atom {})}]
+               tila-atomi {:tila tila :sivutila sivutila :arvot (r/atom {})}
+               edellisen-esikatselun-avain (r/atom @esikatselu-avain)]
+    (when-not (= @edellisen-esikatselun-avain @esikatselu-avain)
+      (reset! edellisen-esikatselun-avain @esikatselu-avain)
+      (reset! (:arvot tila-atomi) {}))
     [:div {:data-cy "ui-komponenttien-sivusimulaattori"}
      [ui/sailio {:leveys (if @koko-levea? :taysi :suuri)}
       [ui/pino {:data-cy "ui-simulaattori"}
@@ -193,6 +209,7 @@
         [sivutilavalinta sivutila]
         [koko-levea-tila-nappi koko-levea?]]
        [ui/pino {:vali :suuri :data-cy "ui-simulaattori-tyopoyta"}
+        ^{:key @esikatselu-avain}
         [puu tila-atomi]
         [validointi]]
        (when-not @koko-levea?

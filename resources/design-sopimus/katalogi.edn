@@ -193,6 +193,10 @@
           :sanasto :leveys
           :tyyppi :sanasto
         }
+        :luokka {
+          :oletus nil
+          :tyyppi :merkkijono
+        }
         :ohje {
           :oletus nil
           :tyyppi :merkkijono
@@ -270,6 +274,10 @@
           :tyyppi :merkkijono
         }
         :kuvaus {
+          :oletus nil
+          :tyyppi :merkkijono
+        }
+        :luokka {
           :oletus nil
           :tyyppi :merkkijono
         }
@@ -493,6 +501,10 @@
         }
         :data-cy {
           :kuvio "^[a-z][a-z0-9-]{0,63}$"
+          :oletus nil
+          :tyyppi :merkkijono
+        }
+        :luokka {
           :oletus nil
           :tyyppi :merkkijono
         }
@@ -795,6 +807,10 @@
           :oletus nil
           :tyyppi :merkkijono
         }
+        :luokka {
+          :oletus nil
+          :tyyppi :merkkijono
+        }
         :otsikko {
           :oletus nil
           :tyyppi :merkkijono
@@ -1063,6 +1079,10 @@
           :kuvio "^[a-z][a-z0-9-]{0,63}$"
           :oletus nil
           :pakollinen true
+          :tyyppi :merkkijono
+        }
+        :luokka {
+          :oletus nil
           :tyyppi :merkkijono
         }
         :otsikko {
@@ -1380,6 +1400,10 @@
       :asetukset {
         :data-cy {
           :kuvio "^[a-z][a-z0-9-]{0,63}$"
+          :oletus nil
+          :tyyppi :merkkijono
+        }
+        :luokka {
           :oletus nil
           :tyyppi :merkkijono
         }
@@ -2001,6 +2025,10 @@
       :asetukset {
         :data-cy {
           :kuvio "^[a-z][a-z0-9-]{0,63}$"
+          :oletus nil
+          :tyyppi :merkkijono
+        }
+        :luokka {
           :oletus nil
           :tyyppi :merkkijono
         }
