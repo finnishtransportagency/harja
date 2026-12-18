@@ -151,12 +151,6 @@
                   (map-indexed vector (map vector (:vaihtoehdot a) (:vaihtoehdot b)))))))]
     (puuttuvat tunnukset vanha nykyinen)))
 
-(defn- vaihtoehdon-oletus-puuttuu? [vanhat uudet]
-  (seq (mapcat (fn [[indeksi [vanha-vaihtoehto uusi-vaihtoehto]]]
-                 (puuttuvat-oletukset [:vaihtoehdot indeksi]
-                   vanha-vaihtoehto uusi-vaihtoehto))
-         (map-indexed vector (map vector vanhat uudet)))))
-
 (defn- karttaerot [tyyppi tunnukset vanha nykyinen]
   (for [id (avaimet vanha nykyinen)
         :let [a (get vanha id) b (get nykyinen id)]
@@ -178,17 +172,38 @@
                 (maaritys-erot (conj tunnukset :alkio) (:alkio a) (:alkio b)))
               (when (and (map? (:avaimet a)) (map? (:avaimet b)))
                 (asetuskartta-erot (conj tunnukset :avaimet) (:avaimet a) (:avaimet b)))
-              (for [kentta (avaimet (dissoc a :arvot) (dissoc b :arvot))
-                    :when (and (not (and (contains? #{:alkio :avaimet} kentta)
-                                      (map? (get a kentta)) (map? (get b kentta))))
-                            (not= (get a kentta) (get b kentta))
-                            (or (not= kentta :oletus)
-                              (and (contains? a kentta) (contains? b kentta)))
-                            (not (and (= kentta :vaihtoehdot)
-                                   (vaihtoehdon-oletus-puuttuu? (get a kentta) (get b kentta)))))]
-                (ero (if (= kentta :oletus) "oletus" "asetusmaaritys")
-                  (if (= kentta :kuvaus) "yhteensopiva" "rikkova")
-                  (conj tunnukset kentta) (get a kentta) (get b kentta)))))
+              (mapcat (fn [kentta]
+                        (when (and (not (and (contains? #{:alkio :avaimet} kentta)
+                                          (map? (get a kentta)) (map? (get b kentta))))
+                                (not= (get a kentta) (get b kentta))
+                                (or (not= kentta :oletus)
+                                  (and (contains? a kentta) (contains? b kentta))))
+                          (if (and (= kentta :vaihtoehdot)
+                                (sequential? (get a kentta))
+                                (sequential? (get b kentta)))
+                            (let [vanhat (get a kentta)
+                                  uudet (get b kentta)
+                                  yhteinen (min (count vanhat) (count uudet))]
+                              (concat
+                                (mapcat (fn [indeksi]
+                                          (let [vanha-vaihtoehto (get vanhat indeksi)
+                                                uusi-vaihtoehto (get uudet indeksi)]
+                                            (if (and (map? vanha-vaihtoehto)
+                                                  (map? uusi-vaihtoehto))
+                                              (maaritys-erot (conj tunnukset kentta indeksi)
+                                                vanha-vaihtoehto uusi-vaihtoehto)
+                                              [(ero "asetusmaaritys" "rikkova"
+                                                 (conj tunnukset kentta indeksi)
+                                                 vanha-vaihtoehto uusi-vaihtoehto)])))
+                                  (range yhteinen))
+                                (for [indeksi (range yhteinen (max (count vanhat) (count uudet)))]
+                                  (ero "asetusmaaritys" "rikkova"
+                                    (conj tunnukset kentta indeksi)
+                                    (get vanhat indeksi) (get uudet indeksi)))))
+                            [(ero (if (= kentta :oletus) "oletus" "asetusmaaritys")
+                               (if (= kentta :kuvaus) "yhteensopiva" "rikkova")
+                               (conj tunnukset kentta) (get a kentta) (get b kentta))])))
+                (avaimet (dissoc a :arvot) (dissoc b :arvot)))))
           (asetuskartta-erot [polku vanhat uudet]
             (mapcat (fn [asetus]
                       (let [a (get vanhat asetus) b (get uudet asetus) tunnukset (conj polku asetus)]

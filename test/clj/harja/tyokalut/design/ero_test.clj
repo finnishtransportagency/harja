@@ -335,6 +335,42 @@
                 (:erot raportti)))))
       (finally (.delete tiedosto)))))
 
+(deftest livi-vaihtoehdon-tyyppimuutos-sailyy-puuttuvan-oletuksen-rinnalla
+  (let [katalogi (edn/read-string (get (vienti/edn-tuotokset) vienti/katalogi-polku))
+        polku [:komponentit
+               (first (keep-indexed #(when (= :livi-pudotusvalikko (get %2 :id)) %1)
+                        (:komponentit katalogi)))
+               :asetukset :valinnat :alkio :vaihtoehdot 1 :avaimet :arvo :vaihtoehdot 2]
+        vanha (-> katalogi
+                (update-in polku dissoc :oletus)
+                (assoc-in (conj polku :tyyppi) :numero))
+        nykyinen (assoc-in katalogi (conj polku :tyyppi) :merkkijono)
+        tuotokset (assoc (vienti/edn-tuotokset)
+                    vienti/katalogi-polku (vienti/edn-teksti nykyinen))
+        tiedosto (valiaikainen-tiedosto (vienti/edn-teksti vanha))]
+    (try
+      (is (= :numero (get-in vanha (conj polku :tyyppi))))
+      (is (= :merkkijono (get-in nykyinen (conj polku :tyyppi))))
+      (with-redefs [vienti/edn-tuotokset (constantly tuotokset)
+                    ds/katalogi (constantly nykyinen)]
+        (let [vastaus (cli/suorita ["ero" "-" (.getPath tiedosto)] (constantly kelvollinen))
+              raportti (json/parse-string (:tuloste vastaus) true)]
+          (is (= 0 (:koodi vastaus)) (:tuloste vastaus))
+          (is (some #(and (= "asetusmaaritys" (:tyyppi %))
+                       (= "rikkova" (:luokka %))
+                       (= ["livi-pudotusvalikko" "valinnat" "alkio" "vaihtoehdot"
+                           1 "avaimet" "arvo" "vaihtoehdot" 2 "tyyppi"] (:tunnukset %))
+                       (= "numero" (:vanha %))
+                       (= "merkkijono" (:nykyinen %)))
+                (:erot raportti))
+            (:tuloste vastaus))
+          (is (some #(and (= "oletus-ei-tiedossa" (:koodi %))
+                       (= ["livi-pudotusvalikko" "valinnat" "alkio" "vaihtoehdot"
+                           1 "avaimet" "arvo" "vaihtoehdot" 2] (:tunnukset %)))
+                (:vertailurajoitteet raportti))
+            (:tuloste vastaus))))
+      (finally (.delete tiedosto)))))
+
 (deftest turvaportit-pysayttavat-eropolun-sisaltohavainnot
   (doseq [[teksti koodi] [["{:formaattiversio \"9\" :puu []}" "tuntematon-formaattiversio"]
                           ["{:formaattiversio \"1.0.0\" :puu [] :puu []}" "duplikaattiavain"]
