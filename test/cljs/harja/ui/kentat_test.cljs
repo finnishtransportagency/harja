@@ -186,6 +186,35 @@
       (is (nil? (u/sel1 :table.pvm-valinta)))
       (is (pvm/sama-pvm? (pvm/->pvm "7.7.2010") @data)))))
 
+(deftest pvm-avoin-disabled-enabled
+  (let [data (r/atom (pvm/->pvm "7.7.2010"))
+        kentan-asetukset (r/atom {:tyyppi :pvm :disabled? false})]
+    (komponenttitesti
+      [(fn [] [kentat/tee-kentta @kentan-asetukset data])]
+      (u/click :input)
+      --
+      (is (some? (u/sel1 :table.pvm-valinta)) "Kalenteri avautuu käytössä")
+      (swap! kentan-asetukset assoc :disabled? true)
+      --
+      (is (u/disabled? :input))
+      (is (nil? (u/sel1 :table.pvm-valinta)) "Estäminen sulkee avoimen kalenterin")
+      (u/click :input)
+      (sim/key-down (u/sel1 :input) {:key "Enter"})
+      --
+      (is (nil? (u/sel1 :table.pvm-valinta)) "Estetty kenttä ei avaudu näppäimellä")
+      (is (pvm/sama-pvm? (pvm/->pvm "7.7.2010") @data))
+      (swap! kentan-asetukset assoc :disabled? false)
+      --
+      (is (u/enabled? :input))
+      (u/click :input)
+      --
+      (is (some? (u/sel1 :table.pvm-valinta)) "Uudelleen käytetty kenttä avautuu")
+      (u/click :.pvm-seuraava-kuukausi)
+      --
+      (u/click ".pvm-paivat tr:nth-child(3) td:nth-child(7)")
+      --
+      (is (pvm/sama-pvm? (pvm/->pvm "15.8.2010") @data)))))
+
 (deftest pvm-aika
   (let [data (r/atom nil)
         pvm-kentta "span.pvm-aika-kentta div:nth-child(1) input"

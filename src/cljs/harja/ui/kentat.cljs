@@ -1208,7 +1208,7 @@
                                             :on-focus #(when on-focus (on-focus))
                                             :on-change #(muuta! data (-> % .-target .-value))
                                             ;; Suljetaan datepicker kun painetaan tab + shift tai esc. Enterillä datepickerin saa auki/kiinni.
-                                            :on-key-down #(do
+                                            :on-key-down #(when-not disabled?
                                                             (when (or (dom/tab+shift-nappaimet? %) (dom/esc-nappain? %))
                                                               (teksti-paivamaaraksi! validoi data nykyinen-teksti)
                                                               (reset! auki false))
