@@ -180,16 +180,19 @@
   (or (:pisteet (viimeisin-vastaus vastaukset))
       kyselypisteet))
 
-(defn monivalinta->ennuste [{:keys [vastaukset paatos-kk]}]
+(defn monivalinta->ennuste [{:keys [vastaukset paatos-kk kyselypisteet]}]
   "Ennusteen keskiarvo lasketaan täytettyjen kuukausien perusteella.
-   Keskiarvo lasketaan vain päättävien kuukausien perusteella."
+   Keskiarvo lasketaan vain päättävien kuukausien perusteella. Jos mitään ei ole vielä täytetty, palautetaan
+   kyselypisteet eli ennusteeksi maksimipistemäärä."
   (let [paatos-kk  (paatos-kk-joukko paatos-kk)
         vastaus-kk (->> vastaukset
                      (filter #(some? (:pisteet %)))
                      (map :kuukausi)
                      set)
         ennuste-kk (set/intersection paatos-kk vastaus-kk)]
-    (vastausten-keskiarvo vastaukset ennuste-kk)))
+    (if (empty? ennuste-kk)
+      kyselypisteet
+      (vastausten-keskiarvo vastaukset ennuste-kk))))
 
 (defn lupaus->ennuste [{:keys [lupaustyyppi] :as lupaus}]
   (case lupaustyyppi

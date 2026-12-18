@@ -14,8 +14,8 @@
 (defn kustannusennuste->ennuste
   "Laskee kustannusennusteen ennusteen kuukausittaisten kustannusennusteiden perusteella.
    Jos kaikki kuukaudet eivät ole täytetty, palauttaa viimeisimmän annetun ennusteen.
-   Jos dataa ei löydy, palauttaa 0."
-  [{:keys [lupaus-kuukaudet]}]
+   Jos dataa ei löydy, palauttaa maksimipisteet ennusteeksi, kuten muutkin lupaukset."
+  [{:keys [lupaus-kuukaudet pisteet]}]
   (let [;; Hae kaikki kuukaudet, joissa on kustannusennusteita
         kuukaudet-pisteilla (->> lupaus-kuukaudet
                               (filter #(get-in % [:kustannusennuste :pisteet]))
@@ -24,7 +24,7 @@
         viimeisin-pisteet (when (seq kuukaudet-pisteilla)
                             (get-in (last kuukaudet-pisteilla) [:kustannusennuste :pisteet]))]
     ;; Palauta 0 jos ei ole dataa, muuten viimeisin pistemäärä
-    (or viimeisin-pisteet 0)))
+    (or viimeisin-pisteet pisteet 0)))
 
 (defn kustannusennuste->toteuma
   "Palauttaa kustannusennusteen toteuman, jos se on laskettu.

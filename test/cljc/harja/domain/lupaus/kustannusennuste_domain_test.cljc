@@ -14,6 +14,9 @@
   (testing "Palauttaa 0 kun ei ole dataa"
     (is (= 0 (kustannusennuste-domain/kustannusennuste->ennuste {:lupaus-kuukaudet []})))
     (is (= 0 (kustannusennuste-domain/kustannusennuste->ennuste {:lupaus-kuukaudet nil}))))
+  (testing "Palauttaa maksimipisteet kun ei ole dataa ja pisteet on annettu"
+    (is (= 80 (kustannusennuste-domain/kustannusennuste->ennuste {:lupaus-kuukaudet [] :pisteet 80})))
+    (is (= 80 (kustannusennuste-domain/kustannusennuste->ennuste {:lupaus-kuukaudet nil :pisteet 80}))))
   
   (testing "Palauttaa viimeisimmän pistemäärän kun on dataa"
     (is (= 50 (kustannusennuste-domain/kustannusennuste->ennuste 
