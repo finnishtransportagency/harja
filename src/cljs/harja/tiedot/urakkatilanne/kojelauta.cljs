@@ -192,7 +192,8 @@
 
 (s/def ::tunniste
   #{:vaadittu-verkko :tarkastusreitit :tarkka-peitto
-    :toleroitu-peitto :kattamaton-verkko :pois-suljettu-verkko})
+    :toleroitu-peitto :vain-toleranssipeitto :kattamaton-verkko
+    :pois-suljettu-verkko})
 (s/def ::geometria (s/nilable :harja.geo/geometria))
 (s/def ::pituus (s/nilable number?))
 (s/def ::lahde string?)
@@ -201,7 +202,7 @@
   (s/keys :req-un [::tunniste ::geometria ::pituus ::lahde ::srid]))
 (s/def ::tasot
   (s/and
-    (s/every ::peittokarttataso :min-count 6 :max-count 6)
+    (s/every ::peittokarttataso :min-count 7 :max-count 7)
     #(= (count %) (count (into #{} (map :tunniste) %)))))
 (s/def ::vaadittu-pituus (s/and number? #(<= 0 %)))
 (s/def ::tarkka-pituus ::vaadittu-pituus)
@@ -253,6 +254,10 @@
                       :vari "#f28e00"
                       :leveys 7
                       :katkoviiva [3 4]}
+   :vain-toleranssipeitto {:otsikko "Vain toleranssipeitto"
+                           :vari "#00a0b0"
+                           :leveys 5
+                           :katkoviiva [1 5]}
    :kattamaton-verkko {:otsikko "Kattamaton verkko"
                        :vari "#d8292f"
                        :leveys 4

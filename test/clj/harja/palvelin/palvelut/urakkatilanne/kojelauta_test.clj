@@ -629,9 +629,16 @@
                         (:pituus %))
                  (:tasot vastaus)))
           "20 000-sarjan taso näyttää tarkastusreittien osuman, ei koko verkkoa")
+        (let [pituus #(some (fn [taso] (when (= % (:tunniste taso)) (:pituus taso)))
+                        (:tasot vastaus))
+              odotettu (- (:toleroitu_pituus kanoninen) (:tarkka_pituus kanoninen))]
+          (is (< (Math/abs (- (double odotettu) (double (pituus :vain-toleranssipeitto))))
+                 0.5)
+            "Vain toleranssipeitto = toleranssi - tarkka"))
         (is (true? (:poikkeaa? vastaus)))
         (is (= #{:vaadittu-verkko :tarkastusreitit :tarkka-peitto
-                 :toleroitu-peitto :kattamaton-verkko :pois-suljettu-verkko}
+                 :toleroitu-peitto :vain-toleranssipeitto :kattamaton-verkko
+                 :pois-suljettu-verkko}
                (into #{} (map :tunniste) (:tasot vastaus))))
         (is (< (count (pr-str vastaus)) 5000000)
           "Yhden pysyvän fixturen vastaus pysyy 5 Mt:n rajassa"))
@@ -756,6 +763,7 @@
                       :laskennan_tila "ei-vaadittua-verkkoa"
                       :verkko_luotu nil
                       :tarkastusreitit_pituus 0M
+                      :vain_toleranssipeitto_pituus 0M
                       :kattamaton_verkko_pituus 0M
                       :pois_suljettu_verkko_pituus 0M
                       :geometrioiden_srid 3067
@@ -808,6 +816,7 @@
    :laskennan_tila "valmis"
    :verkko_luotu (java.sql.Timestamp. (inst-ms #inst "2025-10-02T10:00:00.000-00:00"))
    :tarkastusreitit_pituus 0M
+   :vain_toleranssipeitto_pituus 0M
    :kattamaton_verkko_pituus 0M
    :pois_suljettu_verkko_pituus 0M
    :geometrioiden_srid 3067

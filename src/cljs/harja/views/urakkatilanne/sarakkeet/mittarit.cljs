@@ -50,8 +50,9 @@
 (def tarkastuspeitto-ohje
   (str "Tieturvallisuustarkastusten peitto: kuinka suuri osa vaadittavasta tieverkosta on tarkastettu "
     "hoitovuoden suljetuilla 14 vuorokauden jaksoilla. "
-    "Tarkka peitto lasketaan 1 metrin tarkkuudella. "
-    "Toleranssipeitossa sallitaan 100 metrin poikkeama ja 24 tunnin lisäaika."))
+    "Toleranssipeitossa sallitaan 100 metrin poikkeama ja 24 tunnin lisäaika. "
+    "Tarkka peitto edellyttää, että tarkastus on ajettu samaa reittiä (±1 m). "
+    "Ero voi johtua ajosta eri kaistaa tai suuntaa."))
 
 (defn- peitto-tila-teksti
   "Palauttaa selitteen, jos prosenttia ei voi näyttää. Rivin tila on annettu vain yksittäiselle urakalle."
@@ -79,19 +80,18 @@
   (let [tila (:tieturvallisuuspeitto_tila rivi)
         tarkka (urakkatilanne/peitto-yhteenveto [rivi] tarkka-avain)
         toleroitu (urakkatilanne/peitto-yhteenveto [rivi] toleroitu-avain)
-        tila-teksti (peitto-tila-teksti [rivi] tarkka tila)]
+        tila-teksti (peitto-tila-teksti [rivi] toleroitu tila)]
     [:div.kojelauta-tarkastuspeitto
      (if tila-teksti
        [:span.kojelauta-tarkastuspeitto-tila tila-teksti]
        [:<>
-        [peitto-rivi "Tarkka" tarkka]
-        [peitto-rivi "Toleranssi" toleroitu]
+        [:div {:data-cy "tieturvallisuuspeitto-toleranssi"
+               :title (str "Tarkka peitto (sama reitti ±1 m): "
+                        (fmt/prosentti (:prosentti tarkka)))}
+         [peitto-rivi "Toleranssipeitto" toleroitu]]
         (when (urakkatilanne/osittain-tyhjia? [rivi])
           [yleiset/tila-indikaattori "kesken"
            {:fmt-fn (constantly "Osasta jaksoja puuttuu tarkastuksia")}])
-        (when (= "puutteellinen" tila)
-          [yleiset/tila-indikaattori "kesken"
-           {:fmt-fn (constantly "Puutteellisia tarkastuksia")}])
         [:a.klikattava.alleviivaa
          {:href "#"
           :data-cy "avaa-tieturvallisuuspeiton-erittely"
@@ -113,15 +113,13 @@
            (ikonit/kartta-24 12 12) " Avaa peittokartalla"])])]))
 
 (defn tarkastuspeitto-yhteenveto [urakat]
-  (let [tarkka (urakkatilanne/peitto-yhteenveto urakat tarkka-avain)
-        toleroitu (urakkatilanne/peitto-yhteenveto urakat toleroitu-avain)
-        yhteenveto (or (peitto-tila-teksti urakat tarkka nil)
-                     (str "Tarkka " (fmt/prosentti (:prosentti tarkka))
-                       ", toleranssi " (fmt/prosentti (:prosentti toleroitu))))
+  (let [toleroitu (urakkatilanne/peitto-yhteenveto urakat toleroitu-avain)
+        yhteenveto (or (peitto-tila-teksti urakat toleroitu nil)
+                     (str "Toleranssipeitto " (fmt/prosentti (:prosentti toleroitu))))
         yhteenveto (if (urakkatilanne/osittain-tyhjia? urakat)
                      (str yhteenveto ", osasta jaksoja puuttuu tarkastuksia")
                      yhteenveto)]
-    (if (pos? (:vaatimukset tarkka))
-      (str yhteenveto " (" (:lasketut tarkka) " / "
-        (:vaatimukset tarkka) " urakkaa laskettu)")
+    (if (pos? (:vaatimukset toleroitu))
+      (str yhteenveto " (" (:lasketut toleroitu) " / "
+        (:vaatimukset toleroitu) " urakkaa laskettu)")
       yhteenveto)))

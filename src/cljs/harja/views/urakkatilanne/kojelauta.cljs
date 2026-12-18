@@ -164,6 +164,17 @@
    [:dt otsikko]
    [:dd arvo]])
 
+(defn- vain-toleranssipeitto-arvo
+  "Pituus tulee rajapinnan tasolta; prosentti on toleranssi- ja tarkan peiton erotus."
+  [vastaus]
+  (let [laskenta (:uudelleen-laskettu vastaus)
+        pituus (some #(when (= :vain-toleranssipeitto (:tunniste %)) (:pituus %))
+                 (:tasot vastaus))
+        prosentti (when (and (some? (:toleroitu-prosentti laskenta))
+                          (some? (:tarkka-prosentti laskenta)))
+                    (- (:toleroitu-prosentti laskenta) (:tarkka-prosentti laskenta)))]
+    (str (fmt/prosentti-opt prosentti 1) " (" (fmt/pituus-opt pituus) ")")))
+
 (defn- peittokartta-peiton-tilanne [vastaus]
   (let [laskenta (:uudelleen-laskettu vastaus)
         peitto-arvo (fn [pituus-avain prosentti-avain]
@@ -178,6 +189,11 @@
       (peittokartta-yhteenvetokentta
         "Toleranssipeitto"
         (peitto-arvo :toleroitu-pituus :toleroitu-prosentti))
+      [:div {:data-cy "peittokartta-vain-toleranssipeitto"}
+       [:dt "Vain toleranssipeitto"]
+       [:dd (vain-toleranssipeitto-arvo vastaus)]
+       [:dd.kojelauta-peittokartta-selite
+        "Peitetty toleranssilla, ei 1 m:n sisällä. Ei ole kattamaton verkko."]]
       (peittokartta-yhteenvetokentta
         "Vaadittu verkko"
         (fmt/pituus-opt (:vaadittu-pituus laskenta)))
@@ -237,13 +253,23 @@
          (:laskennan-tila tallennettu)
          (:laskennan-tila uudelleen-laskettu))]]]))
 
+(defn- taso-ilman-osuuksia?
+  "Tason pituus on 0 m, joten geometriaa ei ole, koska piirrettävää ei ole. Tämä ei ole virhe."
+  [{:keys [geometria pituus]}]
+  (and (nil? geometria) (some? pituus) (zero? pituus)))
+
+(defn- taso-puutteellinen?
+  "Geometria puuttuu, vaikka taso ei ole tyhjä tai pituus on tuntematon."
+  [{:keys [geometria] :as taso}]
+  (and (nil? geometria) (not (taso-ilman-osuuksia? taso))))
+
 (defn- peittokarttatasot [e! {:keys [vastaus nakyvat-tasot]}]
   [:div.kojelauta-peittokartta-tasot
    [:h3 "Karttatasot"]
    [:p "Väriä täydentävät tason nimi, viivan paksuus ja katkoviiva. Tooltip sisältää tason pituuden ja lähteen."]
    [:div.kojelauta-peittokartta-tasovalinnat
     (doall
-      (for [{:keys [tunniste geometria pituus lahde]} (:tasot vastaus)]
+      (for [{:keys [tunniste geometria pituus lahde] :as taso} (:tasot vastaus)]
         (let [{:keys [otsikko vari leveys katkoviiva]}
               (get tiedot/+peittokarttatasot+ tunniste)]
           ^{:key (name tunniste)}
@@ -264,11 +290,13 @@
             [:strong otsikko]
             [:span.kojelauta-peittokartta-tason-tiedot
              (str " " (fmt/pituus-opt pituus) " · " lahde
-               (when-not geometria " · Geometria puuttuu"))]]])))]])
+               (cond
+                 (taso-ilman-osuuksia? taso) " · Ei osuuksia jaksolla"
+                 (taso-puutteellinen? taso) " · Geometria puuttuu"))]]])))]])
 
 (defn- peittokartta-vastaus [e! peittokartta]
   (let [{:keys [vastaus muutosilmoitus-nakyvilla?]} peittokartta
-        puutteellinen? (some #(nil? (:geometria %)) (:tasot vastaus))]
+        puutteellinen? (some taso-puutteellinen? (:tasot vastaus))]
     [:<>
      [:div.kojelauta-peittokartta-otsikko
       [:div

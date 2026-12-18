@@ -93,7 +93,7 @@
       mittarit/tarkastuspeitto-ohje
       :vasen]
      :muokattava? (constantly false)
-     :nimi :tieturvallisuuspeitto_tarkka_pituus
+     :nimi :tieturvallisuuspeitto_toleroitu_pituus
      :leveys 20
      :tyyppi :komponentti
      :komponentti (fn [rivi] [mittarit/tarkastuspeitto-sarake e! rivi])}]

@@ -200,6 +200,26 @@ geometriat AS (
         ELSE ST_Intersection(v.geometria, r.toleranssipuskuri)
         END AS toleroitu_peitto,
         CASE
+        WHEN :karttageometriat IS NOT TRUE OR v.geometria IS NULL OR r.toleranssipuskuri IS NULL THEN NULL
+        WHEN ST_CoveredBy(v.geometria, r.tarkka_puskuri) THEN
+        ST_GeomFromText('LINESTRING EMPTY', 3067)
+        WHEN ST_Disjoint(v.geometria, r.tarkka_puskuri) THEN
+        CASE
+        WHEN ST_CoveredBy(v.geometria, r.toleranssipuskuri) THEN v.geometria
+        WHEN ST_Disjoint(v.geometria, r.toleranssipuskuri) THEN
+        ST_GeomFromText('LINESTRING EMPTY', 3067)
+        ELSE ST_Intersection(v.geometria, r.toleranssipuskuri)
+        END
+        ELSE ST_Difference(
+        CASE
+        WHEN ST_CoveredBy(v.geometria, r.toleranssipuskuri) THEN v.geometria
+        WHEN ST_Disjoint(v.geometria, r.toleranssipuskuri) THEN
+        ST_GeomFromText('LINESTRING EMPTY', 3067)
+        ELSE ST_Intersection(v.geometria, r.toleranssipuskuri)
+        END,
+        r.tarkka_puskuri)
+        END AS vain_toleranssipeitto,
+        CASE
         WHEN :karttageometriat IS NOT TRUE OR v.geometria IS NULL THEN NULL
         WHEN r.toleranssipuskuri IS NULL THEN v.geometria
         ELSE ST_Difference(v.geometria, r.toleranssipuskuri)
@@ -230,6 +250,7 @@ laskenta AS (
         COALESCE(r.ui_tarkastuksia, 0) AS ui_tarkastuksia,
         COALESCE(r.puutteellisia_tarkastuksia, 0) AS puutteellisia_tarkastuksia,
         COALESCE(ST_Length(g.tarkastusreitit), 0) AS tarkastusreitit_pituus,
+        COALESCE(ST_Length(g.vain_toleranssipeitto), 0) AS vain_toleranssipeitto_pituus,
         COALESCE(ST_Length(g.kattamaton_verkko), 0) AS kattamaton_verkko_pituus,
         COALESCE(ST_Length(g.pois_suljettu_verkko), 0) AS pois_suljettu_verkko_pituus,
         CASE
@@ -248,6 +269,10 @@ laskenta AS (
         WHEN :karttageometriat IS TRUE THEN
         ST_SetSRID(ST_SimplifyPreserveTopology(g.toleroitu_peitto, 1), 3067)
         END AS toleroitu_peitto_geometria,
+        CASE
+        WHEN :karttageometriat IS TRUE THEN
+        ST_SetSRID(ST_SimplifyPreserveTopology(g.vain_toleranssipeitto, 1), 3067)
+        END AS vain_toleranssipeitto_geometria,
         CASE
         WHEN :karttageometriat IS TRUE THEN
         ST_SetSRID(ST_SimplifyPreserveTopology(g.kattamaton_verkko, 1), 3067)
@@ -276,12 +301,14 @@ SELECT
     ui_tarkastuksia,
     puutteellisia_tarkastuksia,
     tarkastusreitit_pituus,
+    vain_toleranssipeitto_pituus,
     kattamaton_verkko_pituus,
     pois_suljettu_verkko_pituus,
     vaadittu_verkko_geometria,
     tarkastusreitit_geometria,
     tarkka_peitto_geometria,
     toleroitu_peitto_geometria,
+    vain_toleranssipeitto_geometria,
     kattamaton_verkko_geometria,
     pois_suljettu_verkko_geometria,
     geometrioiden_srid,

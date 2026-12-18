@@ -42,7 +42,8 @@
 (s/def ::laskettu inst?)
 (s/def ::peittokartta-tunniste
   #{:vaadittu-verkko :tarkastusreitit :tarkka-peitto
-    :toleroitu-peitto :kattamaton-verkko :pois-suljettu-verkko})
+    :toleroitu-peitto :vain-toleranssipeitto :kattamaton-verkko
+    :pois-suljettu-verkko})
 (s/def ::peittokartta-geometria (s/nilable :harja.geo/geometria))
 (s/def ::tunniste ::peittokartta-tunniste)
 (s/def ::geometria ::peittokartta-geometria)
@@ -51,7 +52,7 @@
 (s/def ::peittokarttataso
   (s/keys :req-un [::tunniste ::geometria
                    ::pituus ::lahde ::srid]))
-(s/def ::peittokarttatasot (s/every ::peittokarttataso :min-count 6 :max-count 6))
+(s/def ::peittokarttatasot (s/every ::peittokarttataso :min-count 7 :max-count 7))
 (s/def ::tasot ::peittokarttatasot)
 (s/def ::peittokartta-haku
   (s/keys :req-un [::urakka-id ::jakso-alku]))
@@ -73,6 +74,7 @@
 (s/def ::toleroitu_pois_suljettu_pituus ::ei-negatiivinen-pituus)
 (s/def ::tarkastusreitit_pituus ::ei-negatiivinen-pituus)
 (s/def ::kattamaton_verkko_pituus ::ei-negatiivinen-pituus)
+(s/def ::vain_toleranssipeitto_pituus ::ei-negatiivinen-pituus)
 (s/def ::pois_suljettu_verkko_pituus ::ei-negatiivinen-pituus)
 (s/def ::api_tarkastuksia nat-int?)
 (s/def ::ui_tarkastuksia nat-int?)
@@ -87,7 +89,8 @@
                    ::toleroitu_pois_suljettu_pituus
                    ::tarkastuksia ::api_tarkastuksia ::ui_tarkastuksia
                    ::puutteellisia_tarkastuksia ::laskennan_tila
-                   ::tarkastusreitit_pituus ::kattamaton_verkko_pituus
+                   ::tarkastusreitit_pituus ::vain_toleranssipeitto_pituus
+                   ::kattamaton_verkko_pituus
                    ::pois_suljettu_verkko_pituus ::geometrioiden_srid
                    ::tarkastusten_aikasumma ::verkko_luotu]))
 (s/def ::erittelyrivi
@@ -346,6 +349,10 @@
     :geometria :toleroitu_peitto_geometria
     :pituus :toleroitu_pituus
     :lahde "Toleranssipeitto, 100 metriä"}
+   {:tunniste :vain-toleranssipeitto
+    :geometria :vain_toleranssipeitto_geometria
+    :pituus :vain_toleranssipeitto_pituus
+    :lahde "Peitetty toleranssilla, ei 1 metrin sisällä"}
    {:tunniste :kattamaton-verkko
     :geometria :kattamaton_verkko_geometria
     :pituus :kattamaton_verkko_pituus
@@ -371,13 +378,6 @@
              {:selitys (s/explain-data ::peittokartta-vastaus vastaus)})))
   vastaus)
 
-(defn- normalisoi-vertailuun
-  "Tekee vertailukopiosta sietävän: pituudet kuuden desimaalin metritarkkuuteen.
-   Nil säilyy nilinä eikä vastaa nollaa. Muut kentät palautetaan sellaisenaan.
-   Käytetään vain :poikkeaa?-vertailussa."
-  [kooste]
-  (into {}
-    (map (fn [[avain arvo]]
 (def ^:private +vertailtavat-kentat+
   "Sisältö, jonka muuttuminen tarkoittaa, että tallennettu peitto on vanhentunut.
    Verkon tuontiaika (:verkko-luotu) ei kuulu tähän: verkon uudelleentuonti päivittää sen
@@ -388,6 +388,13 @@
    :tarkastuksia :api-tarkastuksia :ui-tarkastuksia
    :puutteellisia-tarkastuksia :laskennan-tila])
 
+(defn- normalisoi-vertailuun
+  "Tekee vertailukopiosta sietävän: pituudet kuuden desimaalin metritarkkuuteen.
+   Nil säilyy nilinä eikä vastaa nollaa. Muut kentät palautetaan sellaisenaan.
+   Käytetään vain :poikkeaa?-vertailussa."
+  [kooste]
+  (into {}
+    (map (fn [[avain arvo]]
            [avain
             (cond
               (contains? #{:vaadittu-pituus :tarkka-pituus :toleroitu-pituus
