@@ -198,7 +198,7 @@
       (is (u/disabled? :input))
       (is (nil? (u/sel1 :table.pvm-valinta)) "Estäminen sulkee avoimen kalenterin")
       (u/click :.pvm-kentta)
-      (sim/key-down (u/sel1 :.pvm-kentta) {:key "Enter"})
+      (sim/key-down (u/sel1 :input) {:key "Enter"})
       --
       (is (nil? (u/sel1 :table.pvm-valinta)) "Estetty wrapperin pointer- ja näppäinpolku eivät avaa kalenteria")
       (is (pvm/sama-pvm? (pvm/->pvm "7.7.2010") @data))
