@@ -225,7 +225,7 @@
         (is (zero? (:koodi vastaus)) (:tuloste vastaus))
         (is (= [] (:erot raportti)))
         (is (some #(= "oletus-ei-tiedossa" (:koodi %))
-                  (:vertailurajoitteet raportti))))
+              (:vertailurajoitteet raportti))))
       (finally (.delete tiedosto)))))
 
 (deftest puuttuva-tai-virheellinen-tunniste-ei-varmista-yhteytta
@@ -324,8 +324,8 @@
     (is (contains? erot ["asetusarvo" "yhteensopiva" ["pino" "vali" "suuri"]]))
     (is (contains? erot ["vanhempi" "rikkova" ["pino" "laatikko"]]))
     (is (some #(and (= "rikkova" (get % "luokka"))
-                    (= [:pino :laatikko] (get % "tunnukset")))
-              (cli/vertaile nykyinen vanha)))))
+                 (= [:pino :laatikko] (get % "tunnukset")))
+          (cli/vertaile nykyinen vanha)))))
 
 (deftest poistetut-tunnukset-eivat-arvaa-korvaajia
   (let [nykyinen (edn/read-string (get (vienti/edn-tuotokset) vienti/katalogi-polku))

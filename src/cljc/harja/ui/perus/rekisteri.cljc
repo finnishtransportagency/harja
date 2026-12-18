@@ -1710,7 +1710,7 @@
                   (for [[avain {:keys [arvot] :as kentan-design}] (:asetukset design-sopimus)
                         :let [sanasto-id (get sanastot avain)
                               maaritys (when (or (not (:simulaattori-asetus? kentan-design))
-                                                 (contains? (:simulaattori-asetukset komponentti) avain))
+                                               (contains? (:simulaattori-asetukset komponentti) avain))
                                          (get asetukset avain))]
                         virhe [(when-not maaritys
                                  (str id ": design-sopimuksen asetus " avain " puuttuu asetuksista"))

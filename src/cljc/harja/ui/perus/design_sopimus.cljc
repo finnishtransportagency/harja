@@ -171,7 +171,7 @@
             (:vaihtoehdot design)
             {:tyyppi :yksi-naista
              :vaihtoehdot (mapv (fn [vaihtoehto]
-                                   (katalogimaarays (:kuvaus vaihtoehto) nil vaihtoehto avain))
+                                  (katalogimaarays (:kuvaus vaihtoehto) nil vaihtoehto avain))
                             (:vaihtoehdot design))}
 
             (some? sanasto-id)

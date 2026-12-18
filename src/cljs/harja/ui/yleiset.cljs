@@ -392,7 +392,7 @@ joita kutsutaan kun niiden näppäimiä paineetaan."
                                      (reset! term (char kc))
                                      (let [itemi (first (filter (fn [vaihtoehto]
                                                                   (= (.indexOf (.toLowerCase (str (format-fn vaihtoehto)))
-                                                                       (.toLowerCase @term)) 0))
+                                                                               (.toLowerCase @term)) 0))
                                                           vaihtoehdot))
                                            disabled? (contains? disabled-vaihtoehdot itemi)]
                                        ;; Validoinnin vuoksi alasvetovalikkoon ei päästetä nil itemeitä
