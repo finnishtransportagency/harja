@@ -1,6 +1,6 @@
 # Komponenttien vienti design-työkaluun
 
-Työnjako: Cypress käy läpi kaikki rekisterin komponentit oikeassa Harjassa ja ajaa selaimessa yleisen DOM-sarjoittimen (ainoa JS-tiedosto), joka tallentaa jokaisen komponentin raakasnapshotin. Clojure (`harja.tyokalut.design.komponenttivienti`) kirjoittaa komponenttilistan rekisteristä, korvaa ikonit, normalisoi, kokoaa tuloksen ja tarkistaa kattavuuden. Tuloksena on **yksi HTML-tiedosto** (`komponentit.html`), jonka OpenPencil tuo. Vienti **ei tunne yksittäisiä komponentteja**: vietävien joukko on `harja.ui.perus.rekisteri/komponentit`, joten uusi rekisteriin lisätty komponentti tulee mukaan ilman muutoksia, ja puuttuva komponentti pysäyttää ajon.
+Työnjako: Cypress käy läpi kaikki rekisterin komponentit oikeassa Harjassa ja ajaa selaimessa yleisen DOM-sarjoittimen (ainoa JS-tiedosto), joka tallentaa jokaisen komponentin raakasnapshotin. Clojure (`harja.tyokalut.design.komponenttivienti`) kirjoittaa komponenttilistan rekisteristä, korvaa ikonit, normalisoi, kokoaa tuloksen ja tarkistaa kattavuuden. Tuloksena on **yksi HTML-tiedosto** (`komponentit.html`), jonka design-editori voi tuoda. Vienti **ei tunne yksittäisiä komponentteja**: vietävien joukko on `harja.ui.perus.rekisteri/komponentit`, joten uusi rekisteriin lisätty komponentti tulee mukaan ilman muutoksia, ja puuttuva komponentti pysäyttää ajon.
 
 > Tila: ensimmäinen versio. Jokaisesta komponentista vain oletustila (ei hoveria eikä muita tiloja). Avoimet puutteet: grid/table ei ole tuettu, tooltipin kupla ja varjo eivät säily sovelluksessa, fontit korvautuvat Interillä. Yksittäisen komponentin virhe kirjataan manifestiin; se ei pysäytä vientiä mutta antaa poistumiskoodin 1.
 
@@ -12,20 +12,13 @@ Edellytys: Harjan kehitysinstanssi vastaa (oletus `http://localhost:3001`) ja `n
 lein design vie /tmp/harja-komponentit [--url http://localhost:3001]
 ```
 
-Komento siivoaa edellisen ajon tuotokset, kirjoittaa `komponenttilista.json`, ajaa Cypressin ja kokoaa tuloksen. Stdout on JSON (`html`, `manifesti`, `komponentteja`, `tuonti`), diagnostiikka ja Cypressin tuloste menevät stderriin.
+Komento siivoaa edellisen ajon tuotokset, kirjoittaa `komponenttilista.json`, ajaa Cypressin ja kokoaa tuloksen. Stdout on JSON (`html`, `manifesti`, `komponentteja`), diagnostiikka ja Cypressin tuloste menevät stderriin.
 
 | Koodi | Merkitys |
 | --- | --- |
 | 0 | ok |
 | 1 | löydös: Cypress-ajo epäonnistui, komponentti epäonnistui (`manifesti.json`) tai kattavuus ei täsmää (nimetyt id:t) |
 | 2 | käyttövirhe: argumentit, tuloshakemisto repositorion sisällä tai vieraalla sisällöllä, instanssi ei vastaa, Cypress puuttuu |
-
-Tuonti OpenPencilissä (komento tulostuu `vie`-komennon JSON:ssa):
-
-```bash
-openpencil import /tmp/harja-komponentit/komponentit.html --components --no-icon-names -o /tmp/harja-komponentit/komponentit.fig
-open -a OpenPencil /tmp/harja-komponentit/komponentit.fig
-```
 
 ### Vaiheet erikseen (vianetsintään)
 
@@ -66,6 +59,7 @@ Sarjoitin ajetaan selaimessa. Se viittaa vain elementtityyppeihin ja CSS-ominais
 | Pseudoelementit | `::before` ja `::after` materialisoidaan omaksi solmukseen (`data-pseudo`), kun `content` ei ole `none`/`normal`. Tuettu on yksi merkkijono; `counter()`, `url()`, `open-quote` ym. kirjataan varoituksena. `::marker`, `::placeholder` ja muut jäävät tukematta. |
 | Ikonit | Teksti, jonka fontin ensimmäinen perhe on `ikonifontit`-listalla, korvataan glyfeittäin inline-SVG:llä (`komponenttivienti.clj`): sama y-akselin käännös kaikille glyfeille, väri ja koko computed-tyylistä. Tuntematon fontti tai glyfi kirjataan komponentin virheeksi manifestiin. Glyfin sijainti rivilaatikossa on arvio (fontin content area keskitetään). |
 | Natiivi `input` radio/checkbox | `appearance` ≠ `none`: ulkoasu muodostetaan tyypin, koon ja `checked`-tilan perusteella (Chromiumin oletusvärit tai `accent-color`). Arvo kirjataan manifestin `arviot`-listaan, koska computed style ei kerro piirrettyä ulkoasua. `indeterminate` ja `disabled` kirjataan varoituksena. |
+| Tekstin pystysijainti | Blokkitason laatikossa (`block`, `inline-block`, `flow-root`, `list-item`), jonka sisältö on pelkkää tekstiä, tekstin rivin sijainti mitataan selaimesta (`Range`) ja verrataan paddingin ja rivilaatikon antamaan sijaintiin. Jos ero on yli 0,5 px, se siirretään `padding-top`/`padding-bottom`-arvoihin. Syy: selain keskittää natiivin `button`in sisällön pystysuunnassa, mutta computed style ei kerro sitä, joten editori jättäisi tekstin liian ylös. Korjaus kirjataan `arviot`-listaan (`tyyppi: tekstin-pystysijainti`, `ero`). Flex-säiliöiden keskityksen (`align-items`) editori lukee itse, joten ne jätetään koskematta. |
 | Muu `input`/`textarea` | `div`, jossa arvo tai placeholder tekstinä. |
 | Inline-`svg` | Kopioidaan sellaisenaan, koko ja `color` kiinnitetään. |
 | Juuret | Sijoitetaan `position:absolute` yhteisen rajauslaatikon origoon; juuren `transform` kirjataan varoituksena. |

@@ -56,9 +56,6 @@
       (doseq [^File f (reverse (file-seq tiedosto))] (.delete f))
       (.delete tiedosto))))
 
-(defn tuontikomento [polku]
-  (str "openpencil import " polku "/komponentit.html --components --no-icon-names -o " polku "/komponentit.fig"))
-
 (defn cypress-komento
   "Cypress-ajon komento ja ympäristömuuttujat."
   [url polku]
@@ -118,8 +115,7 @@
               (tulos (if (seq loydokset) 1 0)
                 (str (json/generate-string {:html (str polku "/komponentit.html")
                                             :manifesti (str polku "/manifesti.json")
-                                            :komponentteja yhteensa
-                                            :tuonti (tuontikomento polku)})
+                                            :komponentteja yhteensa})
                   "\n")
                 (str/join "\n" (cons (str "Komponentteja " yhteensa ", virheellisiä " virheita) loydokset))))))
         (catch Exception e

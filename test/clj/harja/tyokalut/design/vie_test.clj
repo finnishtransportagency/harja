@@ -43,9 +43,6 @@
     (is (not (.exists (io/file out "raaka"))))
     (is (not (.exists (io/file out "komponentit.html"))))))
 
-(deftest tuonti-vihje-sisaltaa-polut
-  (is (re-find #"openpencil import /tmp/x/komponentit.html --components" (vie/tuontikomento "/tmp/x"))))
-
 (deftest cypress-komento-saa-url-specin-ja-tuloshakemiston
   (let [{:keys [komento ymparisto]} (vie/cypress-komento "http://localhost:3001" "/tmp/x")]
     (is (some #{"--spec"} komento))
