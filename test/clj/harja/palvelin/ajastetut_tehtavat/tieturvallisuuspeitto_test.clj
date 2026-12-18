@@ -891,9 +891,18 @@
         jakso-loppu (java.sql.Timestamp/valueOf "2026-04-15 00:00:00")
         snapshot (urakan-peittotila urakka-id)
         idt [(varaa-tarkastus-id) (varaa-tarkastus-id) (varaa-tarkastus-id)]
-        verkko-sql (str "(SELECT ST_Union(tv.geometria) FROM tieturvallisuusverkko tv
+        verkko-sql (str "(SELECT ST_Union(ST_Intersection(tv.geometria, u.alue)) FROM tieturvallisuusverkko tv
                            JOIN urakka u ON u.id = " urakka-id "
                           WHERE tv.tie BETWEEN 1 AND 19999 AND ST_Intersects(tv.geometria, u.alue))")
+        piste-sql (str "(SELECT ST_LineInterpolatePoint(ST_LineMerge(ST_GeometryN(" verkko-sql ", 1)), 0.5))")
+        pisteen-peitto (fn []
+                         (first (q-map
+                                  (str "SELECT ST_Length(ST_Intersection(verkko.geometria,
+                                            ST_Buffer(piste.geometria, 1, 'quad_segs=64'))) AS tarkka_pituus,
+                                               ST_Length(ST_Intersection(verkko.geometria,
+                                            ST_Buffer(piste.geometria, 100, 'quad_segs=64'))) AS toleroitu_pituus
+                                          FROM (SELECT " verkko-sql " AS geometria) verkko,
+                                               (SELECT sijainti AS geometria FROM tarkastus WHERE id = " (first idt) ") piste"))))
         lisaa-tarkastus! (fn [id sijainti-sql]
                            (u (str "INSERT INTO tarkastus
                                       (id, urakka, aika, tyyppi, lahde, sijainti, poistettu,
@@ -908,12 +917,14 @@
                                                                  :karttageometriat false})))]
     (try
       ;; Pelkät pisteet: ei viivoja, joten ST_LineMerge saa tyhjän syötteen
-      (lisaa-tarkastus! (first idt)
-        (str "(SELECT ST_LineInterpolatePoint(ST_LineMerge(ST_GeometryN(" verkko-sql ", 1)), 0.5))"))
-      (let [tulos (laske)]
+      (lisaa-tarkastus! (first idt) piste-sql)
+      (let [tulos (laske)
+            odotettu (pisteen-peitto)]
         (is (= 1 (:tarkastuksia tulos)))
-        (is (< 0 (:tarkka_pituus tulos) 2.01) "1 m:n puskuri peittää enintään 2 m viivaa")
-        (is (< 100 (:toleroitu_pituus tulos) 201) "100 m:n puskuri peittää noin 200 m viivaa"))
+        (doseq [kentta [:tarkka_pituus :toleroitu_pituus]]
+          (is (pos? (kentta odotettu)))
+          (is (< (Math/abs (- (double (kentta odotettu)) (double (kentta tulos)))) 0.01)
+            (str "Pisteen peitto vastaa verkon ja puskurin leikkausta: " kentta))))
       ;; Koko verkko kahtena päällekkäisenä reittinä: yhdistäminen ei saa pudottaa osuuksia
       (lisaa-tarkastus! (second idt) verkko-sql)
       (lisaa-tarkastus! (nth idt 2) verkko-sql)
