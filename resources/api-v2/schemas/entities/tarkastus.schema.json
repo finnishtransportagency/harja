@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["tunniste", "aika", "alkusijainti"],
+  "properties": {
+    "tunniste": { "$ref": "./tunniste.schema.json" },
+    "tarkastusajo": { "$ref": "./tunniste.schema.json" },
+    "havainnot": { "type": "string", "maxLength": 4096 },
+    "laadunalitus": { "type": "boolean" },
+    "naytetaan-urakoitsijalle": { "type": "boolean" },
+    "liitteet": { "$ref": "./liitteet.schema.json" },
+    "aika": { "type": "string", "format": "date-time" },
+    "tarkastaja": { "$ref": "./henkilo-opt.schema.json" },
+    "alkusijainti": { "$ref": "./koordinaattisijainti.schema.json" },
+    "loppusijainti": { "$ref": "./koordinaattisijainti.schema.json" }
+  }
+}
