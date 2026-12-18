@@ -3,7 +3,7 @@
             [harja.domain.oikeudet :as oikeudet]
             [harja.kyselyt.ajastetut-tehtavat-kyselyt :as ajastetut-tehtavat]
             [harja.kyselyt.lukot :as lukot]
-            [harja.kyselyt.tieturvallisuuspeitto :as peitto-kyselyt]
+            [harja.kyselyt.tieturvallisuuspeitto-kyselyt :as peitto-kyselyt]
             [harja.palvelin.palvelut.hallinta.ajastukset-palvelu :as palvelu]
             [harja.palvelin.tyokalut.lukot :as lukitus]))
 
@@ -30,7 +30,7 @@
                   ajastetut-tehtavat/paivita-jatkuvan-ajon-tila!
                   (fn [_ {:keys [tila]}]
                     (when (= "kaynnissa" tila) (reset! loki-aloitettu true)))
-                  peitto-kyselyt/hae-laskettavat-jaksot
+                  peitto-kyselyt/hae-laskettavat-tieturvallisuuspeiton-jaksot
                   (fn [& _] @vapauta-tyo [])]
       (try
         (is (= {:tila :aloitettu}
@@ -39,7 +39,7 @@
         (is (not (realized? tyo-valmis)))
         (finally
           (deliver vapauta-tyo true)
-          (deref tyo-valmis 5000 nil))))))
+          (is (true? (deref tyo-valmis 5000 nil))))))))
 
 (deftest kaynnistysvirhe-ei-vuoda-teknisia-tietoja
   (with-redefs [lukitus/aja-istuntolukolla (fn [db _ suorita] (suorita db))

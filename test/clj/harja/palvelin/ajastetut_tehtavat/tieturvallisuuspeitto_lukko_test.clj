@@ -5,7 +5,7 @@
             [harja.kyselyt.ajastetut-tehtavat-kyselyt :as ajastetut-tehtavat]
             [harja.kyselyt.kayttajat :as kayttajat]
             [harja.kyselyt.lukot :as lukot]
-            [harja.kyselyt.tieturvallisuuspeitto :as peitto-kyselyt]
+            [harja.kyselyt.tieturvallisuuspeitto-kyselyt :as peitto-kyselyt]
             [harja.palvelin.ajastetut-tehtavat.tieturvallisuuspeitto :as peitto]
             [harja.palvelin.tyokalut.ajastettu-tehtava :as ajastettu-tehtava]
             [harja.palvelin.tyokalut.jatkuva-ajo :as jatkuva-ajo]
@@ -180,10 +180,10 @@
                   ajastetut-tehtavat/aloita-tieturvallisuuspeiton-paivitys<! (fn [& _] {:id 1})
                   ajastetut-tehtavat/paivita-tieturvallisuuspeiton-paivityksen-edistyminen! (fn [& _])
                   ajastetut-tehtavat/paata-tieturvallisuuspeiton-paivitys! (fn [& _])
-                  peitto-kyselyt/hae-laskettavat-jaksot
+                  peitto-kyselyt/hae-laskettavat-tieturvallisuuspeiton-jaksot
                   (fn [_ parametrit]
                     (if (= raja (:yoajon_alku parametrit)) [uusi] [vanha uusi]))
-                  peitto-kyselyt/laske-urakan-jakso (fn [& _] [tulos])
+                  peitto-kyselyt/laske-urakan-tieturvallisuuspeitto (fn [& _] [tulos])
                   peitto-kyselyt/tallenna-urakan-jakso! (fn [_ parametrit] (swap! tallennetut conj (:jakso_alku parametrit)))]
       (let [jarjestelma (component/start (assoc (peitto/->TieturvallisuuspeitonLaskenta) :db {}))]
         (try

@@ -110,7 +110,7 @@ COMMENT ON COLUMN jarjestelman_asetukset.tieturvallisuuspeiton_yoajon_alku IS
 
 -- Tarkastusjoukon sormenjälki vanhentumistarkistusta varten. Tarkastusjoukon säännöt (tyyppi,
 -- lähde, poistettu, 24 h ikkuna ja hoitokauden ensimmäisen jakson poikkeus) on pidettävä
--- synkassa laske-urakan-jakso-kyselyn tarkastusjoukko-CTE:n kanssa.
+-- synkassa laske-urakan-tieturvallisuuspeitto-kyselyn tarkastusjoukko-CTE:n kanssa.
 -- Sovelluksen kaikki tarkastuksen päivitykset asettavat muokattu-ajan, joten lisäys, poisto,
 -- muutos ja aika-siirto muuttavat lukumäärää tai aikasummaa.
 CREATE FUNCTION tieturvallisuuspeiton_tarkastussormenjalki(

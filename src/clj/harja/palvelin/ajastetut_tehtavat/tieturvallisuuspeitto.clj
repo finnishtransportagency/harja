@@ -4,7 +4,7 @@
             [harja.kyselyt.ajastetut-tehtavat-kyselyt :as ajastetut-tehtavat-kyselyt]
             [harja.kyselyt.kayttajat :as kayttajat-kyselyt]
             [harja.kyselyt.lukot :as lukot-kyselyt]
-            [harja.kyselyt.tieturvallisuuspeitto :as q]
+            [harja.kyselyt.tieturvallisuuspeitto-kyselyt :as q]
             [harja.domain.tieturvallisuuspeitto :as peitto-domain]
             [harja.palvelin.tyokalut.ajastettu-tehtava :as ajastettu-tehtava]
             [harja.palvelin.tyokalut.jatkuva-ajo :as jatkuva-ajo]
@@ -101,7 +101,7 @@
              {:tulos tulos})))
   tulos)
 
-(defn- hae-integraatiokayttajan-id! [db]
+(defn- hae-integraatiokayttajan-id [db]
   (let [integraatiokayttaja
         (first
           (kayttajat-kyselyt/hae-kayttaja-kayttajanimella
@@ -113,11 +113,11 @@
           {})))
     (:id integraatiokayttaja)))
 
-(defn- hae-laskettavat-jaksot!
+(defn- hae-laskettavat-jaksot
   [db laskenta-aika
    {:keys [urakka-id evk-id hoitokauden-alkuvuosi yoajon-alku]}]
   (->>
-    (q/hae-laskettavat-jaksot
+    (q/hae-laskettavat-tieturvallisuuspeiton-jaksot
       db
       {:laskenta_aika laskenta-aika
        :yoajon_alku yoajon-alku
@@ -138,7 +138,7 @@
   (try
     (let [tulos (varmista-laskentatulos!
                   (first
-                    (q/laske-urakan-jakso
+                    (q/laske-urakan-tieturvallisuuspeitto
                       db {:urakka_id urakka-id
                           :jakso_alku jakso-alku
                           :jakso_loppu jakso-loppu
@@ -176,8 +176,8 @@
    (when-not (s/valid? ::ajon-rajaus rajaus)
      (throw (ex-info "Tieturvallisuuspeiton ajon rajaus ei vastaa odotettua muotoa"
               {:selitys (s/explain-data ::ajon-rajaus rajaus)})))
-   (let [integraatiokayttajan-id (hae-integraatiokayttajan-id! db)]
-     (let [laskettavat-jaksot (hae-laskettavat-jaksot!
+   (let [integraatiokayttajan-id (hae-integraatiokayttajan-id db)]
+     (let [laskettavat-jaksot (hae-laskettavat-jaksot
                                 db laskenta-aika
                                 {:urakka-id urakka-id
                                  :evk-id evk-id
@@ -291,7 +291,7 @@
   [db rajaus ilmoita-aloituksesta!]
   (let [aloitus (muodosta-historiatayton-aloitus rajaus)
         laskenta-aika (java.util.Date.)
-        integraatiokayttajan-id (delay (hae-integraatiokayttajan-id! db))
+        integraatiokayttajan-id (delay (hae-integraatiokayttajan-id db))
         adapteri
         {:lukon-tunniste +lukon-tunniste+
          :lukon-vanhenemisaika-sekunteina
@@ -299,7 +299,7 @@
          :mittaus? true
          :hae-tyot
          (fn [ajo-db tyorajaus]
-           (hae-laskettavat-jaksot!
+           (hae-laskettavat-jaksot
              ajo-db laskenta-aika tyorajaus))
          :kasittele-tyo
          (fn [ajo-db tyoyksikko]

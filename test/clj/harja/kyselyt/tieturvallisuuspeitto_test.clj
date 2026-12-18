@@ -1,15 +1,26 @@
 (ns harja.kyselyt.tieturvallisuuspeitto-test
   (:require [clojure.java.jdbc :as jdbc]
-            [clojure.test :refer [deftest is]]
+            [clojure.test :refer [deftest is use-fixtures]]
+            [com.stuartsierra.component :as component]
             [harja.domain.tieturvallisuuspeitto :as peitto-domain]
-            [harja.kyselyt.tieturvallisuuspeitto :as peitto]
-            [harja.tyokalut.env :as env]))
+            [harja.kyselyt.tieturvallisuuspeitto-kyselyt :as peitto]
+            [harja.palvelin.komponentit.tietokanta :as tietokanta]
+            [harja.testi :refer [jarjestelma testitietokanta]]))
+
+(defn jarjestelma-fixture [testit]
+  (alter-var-root #'jarjestelma
+    (fn [_]
+      (component/start
+        (component/system-map :db (tietokanta/luo-tietokanta testitietokanta)))))
+  (try
+    (testit)
+    (finally
+      (alter-var-root #'jarjestelma component/stop))))
+
+(use-fixtures :once jarjestelma-fixture)
 
 (deftest yoajon-alku-rajaa-vanhan-historian-kasinajolle
-  (let [db {:subprotocol "postgresql"
-            :subname (str "//" (env/env "HARJA_TIETOKANTA_HOST" "localhost") ":"
-                       (env/env "HARJA_TIETOKANTA_PORTTI" 5432) "/harjatest")
-            :user "harjatest"}
+  (let [db (:db jarjestelma)
         ajankohta #(java.sql.Timestamp/valueOf %)
         parametrit {:laskenta_aika (ajankohta "2023-11-15 00:00:00")
                     :laskentaversio 1
@@ -26,7 +37,7 @@
         (jdbc/execute! yhteys [sql]))
       (let [hae-jaksot (fn [raja]
                          (mapv :jakso-alku
-                           (peitto/hae-laskettavat-jaksot yhteys (assoc parametrit :yoajon_alku raja))))
+                           (peitto/hae-laskettavat-tieturvallisuuspeiton-jaksot yhteys (assoc parametrit :yoajon_alku raja))))
             kaikki [(ajankohta "2023-10-01 00:00:00")
                     (ajankohta "2023-10-15 00:00:00")
                     (ajankohta "2023-10-29 00:00:00")]]

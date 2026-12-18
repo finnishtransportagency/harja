@@ -8,7 +8,7 @@
             [harja.kyselyt.kojelauta :as q]
             [harja.kyselyt.konversio :as konv]
             [harja.kyselyt.paatos-kyselyt :as paatos-kyselyt]
-            [harja.kyselyt.tieturvallisuuspeitto :as tieturvallisuuspeitto-q]
+            [harja.kyselyt.tieturvallisuuspeitto-kyselyt :as tieturvallisuuspeitto-q]
             [harja.domain.oikeudet :as oikeudet]
             [harja.palvelin.palvelut.valikatselmus.valikatselmukset :as v]
             [harja.palvelin.palvelut.budjettisuunnittelu :as budjettisuunnittelu]
@@ -271,7 +271,7 @@
   (when-not (integer? hoitokauden-alkuvuosi)
     (throw (ex-info "Hoitokauden alkuvuosi puuttuu tai on virheellinen"
              {:hoitokauden-alkuvuosi hoitokauden-alkuvuosi})))
-  (let [rivit (tieturvallisuuspeitto-q/hae-erittely
+  (let [rivit (tieturvallisuuspeitto-q/hae-tieturvallisuuspeiton-erittely
                 db
                 {:hoitokauden_alkuvuosi hoitokauden-alkuvuosi
                  :urakat_annettu (boolean (seq urakka-idt))
@@ -424,7 +424,7 @@
     (varmista-peittokartta-jakso! tallennettu-jakso)
     (let [nykyinen-laskenta
           (varmista-peittokartta-laskenta!
-            (first (tieturvallisuuspeitto-q/laske-urakan-jakso
+            (first (tieturvallisuuspeitto-q/laske-urakan-tieturvallisuuspeitto
                      db {:urakka_id urakka-id
                          :jakso_alku (:jakso-alku tallennettu-jakso)
                          :jakso_loppu (:jakso-loppu tallennettu-jakso)

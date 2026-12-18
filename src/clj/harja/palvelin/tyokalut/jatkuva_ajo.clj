@@ -1,4 +1,7 @@
 (ns harja.palvelin.tyokalut.jatkuva-ajo
+  "Käsittelee adapterin hakemia työyksiköitä aikarajan ja pysäytyspyyntöjen mukaan.
+  Ajo käyttää tietokantalukkoa ja tallentaa etenemisen ajolokiin. Mittaustiedot
+  ja aloituksen rajaukset on suunniteltu tieturvallisuuspeiton laskentaa varten."
   (:require [cheshire.core :as cheshire]
             [clojure.spec.alpha :as s]
             [clojure.string :as str]

@@ -7,7 +7,7 @@
             [harja.domain.tieturvallisuuspeitto :as peitto-domain]
             [harja [testi :refer :all]]
             [harja.kyselyt.kojelauta :as kojelauta-kyselyt]
-            [harja.kyselyt.tieturvallisuuspeitto :as tieturvallisuuspeitto-kyselyt]
+            [harja.kyselyt.tieturvallisuuspeitto-kyselyt :as tieturvallisuuspeitto-kyselyt]
             [harja.kyselyt.urakat :as urakka-kyselyt]
             [harja.kyselyt.paatos-kyselyt :as paatos-kyselyt]
             [harja.palvelin.komponentit.tietokanta :as tietokanta]
@@ -592,7 +592,7 @@
         jakso-alku #inst "2025-10-01T00:00:00.000-00:00"
         jakso-loppu #inst "2025-10-15T00:00:00.000-00:00"
         kanoninen (first
-                    (tieturvallisuuspeitto-kyselyt/laske-urakan-jakso
+                    (tieturvallisuuspeitto-kyselyt/laske-urakan-tieturvallisuuspeitto
                       (:db jarjestelma)
                       {:urakka_id urakka-id
                        :jakso_alku jakso-alku
@@ -748,7 +748,7 @@
                       :laskentaversio 1
                       :verkko-luotu nil
                       :laskettu #inst "2025-10-16T00:00:00.000-00:00"}])
-                  tieturvallisuuspeitto-kyselyt/laske-urakan-jakso
+                  tieturvallisuuspeitto-kyselyt/laske-urakan-tieturvallisuuspeitto
                   (fn [_ parametrit]
                     (reset! laskenta-parametrit parametrit)
                     [{:vaadittu_pituus 0M
@@ -835,7 +835,7 @@
   (with-redefs [tieturvallisuuspeitto-kyselyt/hae-peittokartan-jakso
                 (fn [_ _]
                   [(merge peittokartta-tallennettu-perus tallennettu-muutokset)])
-                tieturvallisuuspeitto-kyselyt/laske-urakan-jakso
+                tieturvallisuuspeitto-kyselyt/laske-urakan-tieturvallisuuspeitto
                 (fn [_ _]
                   [(merge peittokartta-laskenta-perus laskenta-muutokset)])]
     (kutsu-palvelua

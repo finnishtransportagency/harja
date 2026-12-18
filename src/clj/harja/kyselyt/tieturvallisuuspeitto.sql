@@ -1,4 +1,4 @@
--- name: hae-laskettavat-jaksot
+-- name: hae-laskettavat-tieturvallisuuspeiton-jaksot
 SELECT
     u.id AS "urakka-id",
     hoitovuosi.vuosi AS "hoitokauden-alkuvuosi",
@@ -42,7 +42,7 @@ WHERE u.tyyppi = 'teiden-hoito'
       OR EXISTS (
           SELECT 1
           FROM tieturvallisuuden_tarkastuspeitto tp
-          -- Sama tarkastusjoukko kuin laske-urakan-jakso (tarkastusjoukko-CTE).
+          -- Sama tarkastusjoukko kuin laske-urakan-tieturvallisuuspeitto (tarkastusjoukko-CTE).
           -- Aikarajat tulevat tallennetulta riviltä tp, jotta sormenjälki vastaa tallennettua jaksoa.
           CROSS JOIN LATERAL tieturvallisuuspeiton_tarkastussormenjalki(
               tp.urakka, tp.jakso_alku, tp.jakso_loppu) sormenjalki
@@ -82,7 +82,7 @@ WHERE u.tyyppi = 'teiden-hoito'
   AND u.poistettu IS NOT TRUE
 ORDER BY "evk-nimi", "urakka-nimi", "hoitokauden-alkuvuosi";
 
--- name: laske-urakan-jakso
+-- name: laske-urakan-tieturvallisuuspeitto
 WITH urakka_verkko AS (
     SELECT
         ST_Union(
@@ -113,7 +113,7 @@ pois_suljettu_verkko AS (
 ),
 -- Kanoninen tarkastusjoukko: tyyppi, lähde, poistettu-suodatus ja 24 h tarkastusikkuna.
 -- Kaikki tarkastusjoukon käyttäjät (tarkastukset ja aikasumma) lukevat tästä CTE:stä.
--- Jakson valmistumisen 24 h viive (hae-laskettavat-jaksot) on eri sääntö eikä kuulu tähän.
+-- Jakson valmistumisen 24 h viive (hae-laskettavat-tieturvallisuuspeiton-jaksot) on eri sääntö eikä kuulu tähän.
 tarkastusjoukko AS MATERIALIZED (
     SELECT
         t.id,
@@ -358,7 +358,7 @@ WHERE tp.urakka = :urakka_id
 ORDER BY tp.laskentaversio DESC
 LIMIT 1;
 
--- name: hae-erittely
+-- name: hae-tieturvallisuuspeiton-erittely
 SELECT
     tp.urakka AS "urakka-id",
     COALESCE(u.lyhyt_nimi, u.nimi) AS "urakka-nimi",

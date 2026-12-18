@@ -16,7 +16,7 @@
             [harja.kyselyt.konversio :as konversio]
             [harja.kyselyt.maksuerat :as maksuerat-kyselyt]
             [harja.kyselyt.kustannussuunnitelmat :as kustannussuunnitelma-kyselyt]
-            [harja.kyselyt.tieturvallisuuspeitto :as tieturvallisuuspeitto-kyselyt]))
+            [harja.kyselyt.tieturvallisuuspeitto-kyselyt :as tieturvallisuuspeitto-kyselyt]))
 
 (s/def ::urakka-id pos-int?)
 (s/def ::evk-id pos-int?)
@@ -90,16 +90,16 @@
                (s/explain-str ::ajon-kysely tiedot)))))
   tiedot)
 
-(defn- varmista-kyselytulos! [spec tulos virheviesti]
+(defn- varmista-kyselytulos [spec tulos virheviesti]
   (when-not (s/valid? spec tulos)
     (throw (ex-info virheviesti {:selitys (s/explain-data spec tulos)})))
   tulos)
 
-(defn- hae-ajon-rajaukset! [db]
+(defn- hae-ajon-rajaukset [db]
   (let [rivit (tieturvallisuuspeitto-kyselyt/hae-ajon-rajaukset
                 db {:peittolaskennan_alkuvuosi peitto-domain/+peittolaskennan-alkuvuosi+
                     :peittolaskennan_kayttoonottopaiva peitto-domain/+peittolaskennan-kayttoonottopaiva+})]
-    (varmista-kyselytulos!
+    (varmista-kyselytulos
       (s/coll-of ::rajausrivi)
       rivit
       "Tieturvallisuuspeiton ajon rajaukset eivät vastaa odotettua muotoa")
@@ -121,7 +121,7 @@
     (sort-by :nimi)
     vec))
 
-(defn- varmista-olemassa-olevat-rajaukset!
+(defn- varmista-olemassa-olevat-rajaukset
   [rajaukset {:keys [urakka-id evk-id hoitokauden-alkuvuosi]}]
   (when (and (or urakka-id evk-id hoitokauden-alkuvuosi)
           (not-any?
@@ -136,7 +136,7 @@
 
 (defn- varmista-ajoloki! [spec rivi virheviesti]
   (when (some? rivi)
-    (varmista-kyselytulos! spec rivi virheviesti))
+    (varmista-kyselytulos spec rivi virheviesti))
   rivi)
 
 (s/def ::historiatayton-lokirivi
@@ -184,7 +184,7 @@
                   :lukon_tunniste tieturvallisuuspeitto/+lukon-tunniste+
                   :lukon_vanhenemisaika
                   tieturvallisuuspeitto/+lukon-vanhenemisaika-sekunteina+}))]
-    (varmista-kyselytulos!
+    (varmista-kyselytulos
       ::historiatayton-lokirivi
       (-> rivi
         (update :rajaus konversio/jsonb->clojuremap)
@@ -200,7 +200,7 @@
 
 (defn- laske-laskettavat-jaksot [db]
   (count
-    (tieturvallisuuspeitto-kyselyt/hae-laskettavat-jaksot
+    (tieturvallisuuspeitto-kyselyt/hae-laskettavat-tieturvallisuuspeiton-jaksot
       db
       {:laskenta_aika (java.util.Date.)
        :yoajon_alku nil
@@ -238,7 +238,7 @@
                                  (ajastetut-tehtavat-kyselyt/hae-viimeisin-onnistunut-tieturvallisuuspeiton-paivitys
                                    db))
                                "Tieturvallisuuspeiton viimeisin onnistunut ajo ei vastaa odotettua muotoa")
-        ajon-rajaukset (hae-ajon-rajaukset! db)]
+        ajon-rajaukset (hae-ajon-rajaukset db)]
     (cond->
       {:urakat (muodosta-urakkavalinnat ajon-rajaukset)
        :elinvoimakeskukset
@@ -262,7 +262,7 @@
 (defn aja-tieturvallisuuspeitto [db kayttaja tiedot]
   (oikeudet/vaadi-kirjoitusoikeus oikeudet/hallinta-toteumatyokalu kayttaja)
   (varmista-ajon-kysely! tiedot)
-  (varmista-olemassa-olevat-rajaukset! (hae-ajon-rajaukset! db) tiedot)
+  (varmista-olemassa-olevat-rajaukset (hae-ajon-rajaukset db) tiedot)
   (try
     (tieturvallisuuspeitto/aja-tieturvallisuuspeitto db tiedot)
     (catch Exception e
@@ -278,7 +278,7 @@
 (defn aja-tieturvallisuuspeiton-historiataytto [db kayttaja tiedot]
   (oikeudet/vaadi-kirjoitusoikeus oikeudet/hallinta-toteumatyokalu kayttaja)
   (tieturvallisuuspeitto/muodosta-historiatayton-aloitus tiedot)
-  (varmista-olemassa-olevat-rajaukset! (hae-ajon-rajaukset! db) tiedot)
+  (varmista-olemassa-olevat-rajaukset (hae-ajon-rajaukset db) tiedot)
   (let [kaynnistys (promise)
         virhe {:tila :virhe
                :viesti "Historiatäytön käynnistys epäonnistui. Tarkista palvelinloki."}]

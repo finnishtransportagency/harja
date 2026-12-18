@@ -4,7 +4,7 @@
             [com.stuartsierra.component :as component]
             [harja.kyselyt.ajastetut-tehtavat-kyselyt :as ajastetut-tehtavat-kyselyt]
             [harja.domain.tieturvallisuuspeitto :as peitto-domain]
-            [harja.kyselyt.tieturvallisuuspeitto :as tieturvallisuuspeitto-kyselyt]
+            [harja.kyselyt.tieturvallisuuspeitto-kyselyt :as tieturvallisuuspeitto-kyselyt]
             [harja.palvelin.ajastetut-tehtavat.tieturvallisuuspeitto :as tieturvallisuuspeitto]
             [harja.palvelin.komponentit.tietokanta :as tietokanta]
             [harja.palvelin.palvelut.hallinta.ajastukset-palvelu :as ajastukset-palvelu]
@@ -491,7 +491,7 @@
                                 (java.time.ZoneId/of "Europe/Helsinki")))))
           alku (suomen-keskiyo (java.time.LocalDate/of 2026 9 1))
           loppu (suomen-keskiyo (java.time.LocalDate/of 2026 9 15))]
-      (with-redefs [tieturvallisuuspeitto/hae-laskettavat-jaksot!
+      (with-redefs [tieturvallisuuspeitto/hae-laskettavat-jaksot
                     (fn [& _]
                       [{:urakka-id 44
                         :jakso-alku alku
@@ -527,7 +527,7 @@
         rajaus {:kohde :elinvoimakeskus
                 :evk-id evk-id
                 :maksimikesto-sekunteina 600}]
-    (with-redefs [tieturvallisuuspeitto/hae-laskettavat-jaksot!
+    (with-redefs [tieturvallisuuspeitto/hae-laskettavat-jaksot
                   (fn [& _]
                     [{:urakka-id 44
                       :jakso-alku "2026-01-01"
@@ -580,7 +580,7 @@
   (u "DELETE FROM ajastetut_tehtavat
       WHERE tyyppi = 'tieturvallisuuspeiton_historiataytto'")
   (try
-    (with-redefs [tieturvallisuuspeitto/hae-laskettavat-jaksot!
+    (with-redefs [tieturvallisuuspeitto/hae-laskettavat-jaksot
                   (fn [& _]
                     [{:urakka-id 44
                       :jakso-alku "2026-01-01"
@@ -616,7 +616,7 @@
   (u "DELETE FROM ajastetut_tehtavat
       WHERE tyyppi = 'tieturvallisuuspeiton_historiataytto'")
   (try
-    (with-redefs [tieturvallisuuspeitto/hae-laskettavat-jaksot!
+    (with-redefs [tieturvallisuuspeitto/hae-laskettavat-jaksot
                   (fn [& _]
                     [{:urakka-id 44
                       :jakso-alku "2026-01-01"
@@ -654,7 +654,7 @@
         rajaus {:kohde :elinvoimakeskus
                 :evk-id evk-id
                 :maksimikesto-sekunteina 600}]
-    (with-redefs [tieturvallisuuspeitto/hae-laskettavat-jaksot!
+    (with-redefs [tieturvallisuuspeitto/hae-laskettavat-jaksot
                   (fn [& _]
                     [{:urakka-id 44
                       :jakso-alku "2026-01-01"
@@ -760,7 +760,7 @@
                    WHERE tyyppi = 'tieturvallisuuspeiton_historiataytto'")
     (try
       (with-redefs
-        [tieturvallisuuspeitto-kyselyt/hae-laskettavat-jaksot
+        [tieturvallisuuspeitto-kyselyt/hae-laskettavat-tieturvallisuuspeiton-jaksot
          (fn [& _] [])]
         (is (= {:tila :aloitettu}
                (kutsu-palvelua

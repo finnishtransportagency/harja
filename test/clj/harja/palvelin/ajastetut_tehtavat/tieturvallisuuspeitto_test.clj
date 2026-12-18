@@ -6,7 +6,7 @@
             [harja.palvelin.ajastetut-tehtavat.tieturvallisuuspeitto :as tieturvallisuuspeitto]
             [harja.palvelin.komponentit.tietokanta :as tietokanta]
             [harja.kyselyt.lukot :as lukot-kyselyt]
-            [harja.kyselyt.tieturvallisuuspeitto :as q]
+            [harja.kyselyt.tieturvallisuuspeitto-kyselyt :as q]
             [harja.testi :refer [hae-kayttajan-id-kayttajanimella
                                  hae-raahen-maanteiden-hoitourakan-2023-2028-id
                                  hae-urakan-id-nimella
@@ -60,6 +60,7 @@
         urakka-id (hae-raahen-maanteiden-hoitourakan-2023-2028-id)
         integraatiokayttaja (hae-kayttajan-id-kayttajanimella "Integraatio")
         alkuperainen-alue (ffirst (q (str "SELECT ST_AsText(alue) FROM urakka WHERE id = " urakka-id)))
+        verkon-pituus 1000M
         laskenta-aika #inst "2023-10-16T00:00:00.000-00:00"]
     (try
       (u (str "UPDATE urakka
@@ -93,9 +94,9 @@
                                    FROM tieturvallisuuden_tarkastuspeitto
                                   WHERE urakka = " urakka-id
                              " AND jakso_alku = DATE '2023-10-01'")))]
-        (is (= 1000M (:vaadittu_pituus tulos)))
+        (is (= verkon-pituus (:vaadittu_pituus tulos)))
         (is (= 0M (:tarkka_pituus tulos)))
-        (is (= 1000M (:toleroitu_pituus tulos)))
+        (is (= verkon-pituus (:toleroitu_pituus tulos)))
         (is (= 1 (:puutteellisia_tarkastuksia tulos)))
         (is (= "puutteellinen" (:laskennan_tila tulos)))
         (is (= 1 (ffirst
@@ -110,7 +111,7 @@
                   'harja-ui', ST_GeomFromText('LINESTRING(0 0, 1000 0)'),
                   FALSE, FALSE, FALSE, " integraatiokayttaja ", NOW())"))
       (tieturvallisuuspeitto/laske-laskettavat-jaksot db laskenta-aika)
-      (is (= 1000M
+      (is (= verkon-pituus
              (ffirst
                (q (str "SELECT tarkka_pituus
                          FROM tieturvallisuuden_tarkastuspeitto
@@ -125,7 +126,7 @@
              AND aosa = 1
              AND ST_Equals(geometria, ST_GeomFromText('LINESTRING(0 0, 1000 0)'))")
       (tieturvallisuuspeitto/laske-laskettavat-jaksot db laskenta-aika)
-      (is (= 1000M
+      (is (= verkon-pituus
              (ffirst
                (q (str "SELECT vaadittu_pituus
                           FROM tieturvallisuuden_tarkastuspeitto
@@ -255,7 +256,7 @@
         tarkastusmaara #(ffirst (q (str "SELECT tarkastuksia FROM tieturvallisuuden_tarkastuspeitto
                                        WHERE urakka = " urakka-id " AND jakso_alku = '2023-10-01'
                                        ORDER BY laskentaversio DESC LIMIT 1")))
-        laske-jakso q/laske-urakan-jakso]
+        laske-jakso q/laske-urakan-tieturvallisuuspeitto]
     (try
       (is (= 1 (tieturvallisuuspeitto/laske-laskettavat-jaksot db laskenta-aika rajaus)))
       (u (str "UPDATE tarkastus SET poistettu = TRUE, muokattu = NOW() WHERE id = " (first idt)))
@@ -266,7 +267,7 @@
       (is (= 1 (tieturvallisuuspeitto/laske-laskettavat-jaksot db laskenta-aika yoajon-rajaus)))
       (is (= 1 (tarkastusmaara)))
       (u (str "UPDATE tarkastus SET poistettu = TRUE, muokattu = NOW() WHERE id = " (second idt)))
-      (with-redefs [q/laske-urakan-jakso
+      (with-redefs [q/laske-urakan-tieturvallisuuspeitto
                     (fn [yhteys parametrit]
                       (let [tulos (laske-jakso yhteys parametrit)]
                         (u (str "UPDATE tarkastus SET poistettu = FALSE, muokattu = NOW() WHERE id = " (first idt)))
@@ -297,11 +298,11 @@
       (is (= [1] (voimassa-tarkastusmaarat urakka-id "2023-10-01")))
       (let [[jakso] (q/hae-peittokartan-jakso db {:urakka_id urakka-id :jakso_alku "2023-10-01"})]
         (is (= 1 (:tarkastuksia jakso))))
-      (let [rivit (q/hae-erittely db {:hoitokauden_alkuvuosi 2023
-                                      :urakat_annettu true
-                                      :urakka_idt [urakka-id]
-                                      :evkt_annettu false
-                                      :evk_idt nil})]
+      (let [rivit (q/hae-tieturvallisuuspeiton-erittely db {:hoitokauden_alkuvuosi 2023
+                                                            :urakat_annettu true
+                                                            :urakka_idt [urakka-id]
+                                                            :evkt_annettu false
+                                                            :evk_idt nil})]
         (is (= [1] (map :tarkastuksia (filter #(= urakka-id (:urakka-id %)) rivit)))))
       (is (zero? (tieturvallisuuspeitto/laske-laskettavat-jaksot db laskenta-aika rajaus)))
       (is (= [2] (historia)) "Muuttumaton uusinta ajo ei tuota historiariviä")
@@ -342,8 +343,8 @@
                :puutteellisia_tarkastuksia 0
                :tarkastusten_aikasumma 0M
                :laskennan_tila "ei-vaadittua-verkkoa"}]
-    (with-redefs [q/hae-laskettavat-jaksot (fn [_db _parametrit] jaksot)
-                  q/laske-urakan-jakso (fn [_db _parametrit] [tulos])
+    (with-redefs [q/hae-laskettavat-tieturvallisuuspeiton-jaksot (fn [_db _parametrit] jaksot)
+                  q/laske-urakan-tieturvallisuuspeitto (fn [_db _parametrit] [tulos])
                   q/tallenna-urakan-jakso!
                   (fn [_db parametrit]
                     (swap! tallennetut conj (:jakso_alku parametrit)))]
@@ -371,8 +372,8 @@
         palautettava (atom nil)
         tallennetut (atom [])
         suorita #(tieturvallisuuspeitto/laske-laskettavat-jaksot db #inst "2023-10-17T00:00:00.000-00:00")]
-    (with-redefs [q/hae-laskettavat-jaksot (fn [& _] [jakso])
-                  q/laske-urakan-jakso (fn [& _] [@palautettava])
+    (with-redefs [q/hae-laskettavat-tieturvallisuuspeiton-jaksot (fn [& _] [jakso])
+                  q/laske-urakan-tieturvallisuuspeitto (fn [& _] [@palautettava])
                   q/tallenna-urakan-jakso! (fn [_ tiedot] (swap! tallennetut conj tiedot))]
       (doseq [virheellinen [nil -1M "1"]]
         (reset! palautettava (assoc tulos :tarkastusten_aikasumma virheellinen))
@@ -392,8 +393,8 @@
         jakso {:urakka-id 1
                :jakso-alku #inst "2023-10-01T00:00:00.000-00:00"
                :jakso-loppu #inst "2023-10-15T00:00:00.000-00:00"}]
-    (with-redefs [q/hae-laskettavat-jaksot (fn [_db _parametrit] [jakso])
-                  q/laske-urakan-jakso
+    (with-redefs [q/hae-laskettavat-tieturvallisuuspeiton-jaksot (fn [_db _parametrit] [jakso])
+                  q/laske-urakan-tieturvallisuuspeitto
                   (fn [_db _parametrit]
                     (throw (Exception. "PostGIS-laskenta epäonnistui")))]
       (try
@@ -480,7 +481,7 @@
 (deftest pysyva-kajaani-fixtuuri-tuottaa-laskettavan-jakson
   (let [urakka-id (hae-urakan-id-nimella "POP MHU Kajaani 2025-2030")
         tulos (first
-                (q/laske-urakan-jakso
+                (q/laske-urakan-tieturvallisuuspeitto
                   (:db jarjestelma)
                   {:urakka_id urakka-id
                    :jakso_alku #inst "2025-10-01T00:00:00.000-00:00"
@@ -513,11 +514,11 @@
         peittokartan-laskettu #(:laskettu (first (q/hae-peittokartan-jakso db {:urakka_id urakka-id
                                                                                :jakso_alku "2023-10-01"})))
         erittelyn-laskettu (fn []
-                             (->> (q/hae-erittely db {:hoitokauden_alkuvuosi 2023
-                                                      :urakat_annettu true
-                                                      :urakka_idt [urakka-id]
-                                                      :evkt_annettu false
-                                                      :evk_idt nil})
+                             (->> (q/hae-tieturvallisuuspeiton-erittely db {:hoitokauden_alkuvuosi 2023
+                                                                            :urakat_annettu true
+                                                                            :urakka_idt [urakka-id]
+                                                                            :evkt_annettu false
+                                                                            :evk_idt nil})
                                (filter (fn [rivi] (= urakka-id (:urakka-id rivi))))
                                first
                                :laskettu))]
@@ -579,10 +580,10 @@
         luoja (hae-kayttajan-id-kayttajanimella "Integraatio")
         jakso-alku #inst "2023-10-01T00:00:00.000-00:00"
         jakso-loppu #inst "2023-10-15T00:00:00.000-00:00"
-        laskettu-tulos (first (q/laske-urakan-jakso db {:urakka_id urakka-id
-                                                        :jakso_alku jakso-alku
-                                                        :jakso_loppu jakso-loppu
-                                                        :karttageometriat false}))
+        laskettu-tulos (first (q/laske-urakan-tieturvallisuuspeitto db {:urakka_id urakka-id
+                                                                        :jakso_alku jakso-alku
+                                                                        :jakso_loppu jakso-loppu
+                                                                        :karttageometriat false}))
         tulos (merge laskettu-tulos
                 {:laskentaversio 1
                  :jakso_alku jakso-alku
@@ -609,10 +610,10 @@
         luoja (hae-kayttajan-id-kayttajanimella "Integraatio")
         jakso-alku #inst "2023-10-01T00:00:00.000-00:00"
         jakso-loppu #inst "2023-10-15T00:00:00.000-00:00"
-        laskettu-tulos (first (q/laske-urakan-jakso db {:urakka_id urakka-id
-                                                        :jakso_alku jakso-alku
-                                                        :jakso_loppu jakso-loppu
-                                                        :karttageometriat false}))
+        laskettu-tulos (first (q/laske-urakan-tieturvallisuuspeitto db {:urakka_id urakka-id
+                                                                        :jakso_alku jakso-alku
+                                                                        :jakso_loppu jakso-loppu
+                                                                        :karttageometriat false}))
         tulos (merge laskettu-tulos
                 {:laskentaversio 1
                  :jakso_alku jakso-alku
@@ -645,10 +646,10 @@
         luoja (hae-kayttajan-id-kayttajanimella "Integraatio")
         jakso-alku #inst "2023-10-01T00:00:00.000-00:00"
         jakso-loppu #inst "2023-10-15T00:00:00.000-00:00"
-        laskettu-tulos (first (q/laske-urakan-jakso db {:urakka_id urakka-id
-                                                        :jakso_alku jakso-alku
-                                                        :jakso_loppu jakso-loppu
-                                                        :karttageometriat false}))
+        laskettu-tulos (first (q/laske-urakan-tieturvallisuuspeitto db {:urakka_id urakka-id
+                                                                        :jakso_alku jakso-alku
+                                                                        :jakso_loppu jakso-loppu
+                                                                        :karttageometriat false}))
         tulos (merge laskettu-tulos
                 {:laskentaversio 1
                  :jakso_alku jakso-alku
@@ -718,10 +719,10 @@
         poistettu-id (varaa-tarkastus-id)
         tarkastus-idt [elossa-id poistettu-id]
         laske (fn []
-                (first (q/laske-urakan-jakso db {:urakka_id urakka-id
-                                                 :jakso_alku jakso-alku
-                                                 :jakso_loppu jakso-loppu
-                                                 :karttageometriat false})))
+                (first (q/laske-urakan-tieturvallisuuspeitto db {:urakka_id urakka-id
+                                                                 :jakso_alku jakso-alku
+                                                                 :jakso_loppu jakso-loppu
+                                                                 :karttageometriat false})))
         aikaleima-kysely (fn [id]
                            (ffirst (q (str "SELECT (EXTRACT(EPOCH FROM muokattu) * 1000000)::BIGINT
                                             FROM tarkastus WHERE id = " id))))]
@@ -768,10 +769,10 @@
                                             FROM tieturvallisuuspeiton_tarkastussormenjalki(?, ?, ?)"
                                            urakka-id alku loppu])))
         laske-sormenjalki (fn [alku loppu]
-                            (let [tulos (first (q/laske-urakan-jakso db {:urakka_id urakka-id
-                                                                         :jakso_alku alku
-                                                                         :jakso_loppu loppu
-                                                                         :karttageometriat false}))]
+                            (let [tulos (first (q/laske-urakan-tieturvallisuuspeitto db {:urakka_id urakka-id
+                                                                                         :jakso_alku alku
+                                                                                         :jakso_loppu loppu
+                                                                                         :karttageometriat false}))]
                               {:lukumaara (:tarkastuksia tulos)
                                :aikasumma (:tarkastusten_aikasumma tulos)}))]
     (try
@@ -817,7 +818,7 @@
         tarkastus-idt (atom [api-id ui-id])
         laskettavat (fn []
                       (set (map :jakso-alku
-                             (q/hae-laskettavat-jaksot
+                             (q/hae-laskettavat-tieturvallisuuspeiton-jaksot
                                db {:laskenta_aika laskenta-aika
                                    :yoajon_alku nil
                                    :laskentaversio laskentaversio
@@ -830,7 +831,7 @@
                                    :peittolaskennan_alkuvuosi peitto-domain/+peittolaskennan-alkuvuosi+
                                    :peittolaskennan_kayttoonottopaiva peitto-domain/+peittolaskennan-kayttoonottopaiva+}))))
         tallenna-sormenjalki! (fn []
-                                (let [tulos (first (q/laske-urakan-jakso
+                                (let [tulos (first (q/laske-urakan-tieturvallisuuspeitto
                                                      db {:urakka_id urakka-id
                                                          :jakso_alku jakso-alku
                                                          :jakso_loppu jakso-loppu
@@ -901,10 +902,10 @@
                                             'tieturvallisuus', 'harja-ui', " sijainti-sql ", FALSE, FALSE, FALSE,
                                             " luoja ", '2026-04-05')")))
         laske (fn []
-                (first (q/laske-urakan-jakso db {:urakka_id urakka-id
-                                                 :jakso_alku jakso-alku
-                                                 :jakso_loppu jakso-loppu
-                                                 :karttageometriat false})))]
+                (first (q/laske-urakan-tieturvallisuuspeitto db {:urakka_id urakka-id
+                                                                 :jakso_alku jakso-alku
+                                                                 :jakso_loppu jakso-loppu
+                                                                 :karttageometriat false})))]
     (try
       ;; Pelkät pisteet: ei viivoja, joten ST_LineMerge saa tyhjän syötteen
       (lisaa-tarkastus! (first idt)
