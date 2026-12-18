@@ -15,6 +15,7 @@
             [harja.views.urakka.kulut-test]
             [harja.ui.historia-test]
             [harja.ui.kentat-test]
+            [harja.ui.valinnat-test]
             [harja.ui.grid-test]
             [harja.ui.yleiset-test]
             [harja.ui.edistymispalkki-test]
@@ -69,6 +70,7 @@
            'harja.views.urakka.kulut-test
            'harja.ui.historia-test
            'harja.ui.kentat-test
+           'harja.ui.valinnat-test
            'harja.ui.grid-test
            'harja.ui.yleiset-test
            'harja.ui.edistymispalkki-test

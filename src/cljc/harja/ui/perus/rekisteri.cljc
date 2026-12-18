@@ -86,7 +86,7 @@
 
 (def asetustyypit
   "Komponentin asetuksen tyyppi. Näytetään sopimusruudussa."
-  #{:merkkijono :numero :boolean :funktio :keyword :map :hiccup :vektori :atomi :muu})
+  #{:merkkijono :numero :boolean :funktio :keyword :map :hiccup :vektori :atomi :muu :yksi-naista})
 
 ;; Molemmat gridit käyttävät samoja saraketyyppejä myös EDN:n validoinnissa
 (def saraketyypit {:string "merkkijono" :numero "numero" :euro "numero"})
@@ -100,6 +100,11 @@
                                                  {:kuvaus {:tyyppi :keyword}}
                                                  {:kuvaus {:tyyppi :numero}}]}
                             :nimi {}}}]})
+
+(def ^:private checkbox-nimen-sopimus
+  {:tyyppi :yksi-naista
+   :vaihtoehdot [{:tyyppi :merkkijono}
+                 {:tyyppi :keyword :arvot #{:kaikki}}]})
 
 (def ^:private perusgridin-varatut-riviavaimet
   #{:rivityyppi :colspan :oikealle? :yhteenveto :yhteenveto-vayla
@@ -171,8 +176,8 @@
     :asetukset {:valinnat {:tyyppi :vektori :pakollinen? true :oletus nil :kuvaus "Vaihtoehdot, joissa on :nimi ja :valittu?. Lisäavaimet säilyvät callbackille."
                            :alkio {:tyyppi :map :dynaaminen? true
                                    :avaimet {:id {:tyyppi :muu}
-                                             :nimi {:tyyppi :merkkijono :pakollinen? true}
-                                             :valittu? {:tyyppi :boolean}}}}
+                                             :nimi (assoc checkbox-nimen-sopimus :pakollinen? true)
+                                             :valittu? {:tyyppi :boolean :pakollinen? true}}}}
                 :valitse-fn {:tyyppi :funktio :pakollinen? true :oletus nil :kuvaus "Kutsutaan valinnan ja valitun tilan kanssa: (fn [valinta valittu?])."}
                 :teksti {:tyyppi :muu :pakollinen? true :oletus nil :kuvaus "Näytettävä teksti. Vektorina [yksikko monikko], jolloin valintojen määrä lisätään eteen."}
                 :asetukset {:tyyppi :map :pakollinen? false :oletus nil :kuvaus "Livi-pudotusvalikon asetukset, esim. :kaikki-valinta-fn, :fmt, :valintojen-maara."}}}

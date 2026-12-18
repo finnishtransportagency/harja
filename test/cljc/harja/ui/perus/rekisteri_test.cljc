@@ -33,12 +33,21 @@
                    :teksti [" valinta" " valintaa"]}
         virheet (asetusvalidointi/virheet :checkbox-pudotusvalikko asetukset)]
     (is (empty? virheet) (pr-str virheet))
+    (is (empty? (asetusvalidointi/virheet :checkbox-pudotusvalikko
+                  (assoc-in asetukset [:valinnat 0 :nimi] :kaikki))))
+    (is (some #(clojure.string/includes? % "nimi")
+          (asetusvalidointi/virheet :checkbox-pudotusvalikko
+            (assoc-in asetukset [:valinnat 0 :nimi] :ei-tuettu)))
+      "Vain tuotannon tukema keyword :kaikki hyväksytään.")
     (is (some #(clojure.string/includes? % "nimi")
           (asetusvalidointi/virheet :checkbox-pudotusvalikko
             (assoc-in asetukset [:valinnat 0 :nimi] 42))))
     (is (some #(clojure.string/includes? % "valittu?")
           (asetusvalidointi/virheet :checkbox-pudotusvalikko
-            (assoc-in asetukset [:valinnat 0 :valittu?] "false"))))))
+            (assoc-in asetukset [:valinnat 0 :valittu?] "false"))))
+    (is (some #(clojure.string/includes? % "valittu?")
+          (asetusvalidointi/virheet :checkbox-pudotusvalikko
+            (update-in asetukset [:valinnat 0] dissoc :valittu?))))))
 
 (deftest virheet-tunnistaa-rakenteelliset-puutteet
   ;; Testaa tyhjä :asetukset ilman katalogin sääntöjä
