@@ -182,9 +182,9 @@
                  asetus (sort (keys (:asetukset komponentti)))
                  :let [vanha-asetus (get-in komponentti [:asetukset asetus])
                        uusi-asetus (get-in uudet [id :asetukset asetus])]
-                 ;; Jos oletus puuttuu molemmista katalogeista, siitä ei tarvitse varoittaa
-                 :when (and uusi-asetus (not= (contains? vanha-asetus :oletus)
-                                          (contains? uusi-asetus :oletus)))]
+                 ;; Puuttuva oletus on epävarma myös silloin, kun se puuttuu molemmista.
+                 :when (and uusi-asetus (or (not (contains? vanha-asetus :oletus))
+                                          (not (contains? uusi-asetus :oletus))))]
              {"koodi" "oletus-ei-tiedossa" "tunnukset" [id asetus]
               "ohje" "Katalogi ei sisällä molempia oletuksia; muutosta ei voi päätellä."})
            (for [komponentti (sort-by :id (:komponentit vanha))

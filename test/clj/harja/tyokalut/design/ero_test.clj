@@ -224,7 +224,8 @@
             raportti (json/parse-string (:tuloste vastaus) true)]
         (is (zero? (:koodi vastaus)) (:tuloste vastaus))
         (is (= [] (:erot raportti)))
-        (is (= [] (:vertailurajoitteet raportti))))
+        (is (some #(= "oletus-ei-tiedossa" (:koodi %))
+                  (:vertailurajoitteet raportti))))
       (finally (.delete tiedosto)))))
 
 (deftest puuttuva-tai-virheellinen-tunniste-ei-varmista-yhteytta
