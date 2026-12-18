@@ -143,7 +143,12 @@
                             (puuttuvat (conj polku :avaimet avain)
                               (get-in a [:avaimet avain])
                               (get-in b [:avaimet avain])))
-                    yhteiset)))))]
+                    yhteiset)))
+              (when (and (sequential? (:vaihtoehdot a)) (sequential? (:vaihtoehdot b)))
+                (mapcat (fn [[indeksi [vanha-vaihtoehto uusi-vaihtoehto]]]
+                          (puuttuvat (conj polku :vaihtoehdot indeksi)
+                            vanha-vaihtoehto uusi-vaihtoehto))
+                  (map-indexed vector (map vector (:vaihtoehdot a) (:vaihtoehdot b)))))))]
     (puuttuvat tunnukset vanha nykyinen)))
 
 (defn- karttaerot [tyyppi tunnukset vanha nykyinen]

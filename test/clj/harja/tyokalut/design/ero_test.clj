@@ -285,6 +285,19 @@
               rajoitteet)
           (pr-str rajoitteet))))))
 
+(deftest vaihtoehdon-puuttuva-oletus-raportoidaan-vakaalla-polulla
+  (let [katalogi (edn/read-string (get (vienti/edn-tuotokset) vienti/katalogi-polku))
+        asetus {:tyyppi :yksi-naista
+                :vaihtoehdot [{:tyyppi :merkkijono}]}
+        oletus (assoc-in asetus [:vaihtoehdot 0 :oletus] "")
+        vanha (assoc-in katalogi [:komponentit pino-indeksi :asetukset :vaihtoehto] asetus)
+        nykyinen (assoc-in katalogi [:komponentit pino-indeksi :asetukset :vaihtoehto] oletus)
+        rajoitteet (cli/vertailurajoitteet vanha nykyinen)]
+    (is (some #(and (= "oletus-ei-tiedossa" (get % "koodi"))
+                 (= [:pino :vaihtoehto :vaihtoehdot 0] (get % "tunnukset")))
+          rajoitteet)
+      (pr-str rajoitteet))))
+
 (deftest turvaportit-pysayttavat-eropolun-sisaltohavainnot
   (doseq [[teksti koodi] [["{:formaattiversio \"9\" :puu []}" "tuntematon-formaattiversio"]
                           ["{:formaattiversio \"1.0.0\" :puu [] :puu []}" "duplikaattiavain"]
