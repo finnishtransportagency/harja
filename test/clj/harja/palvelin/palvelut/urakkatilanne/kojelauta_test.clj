@@ -851,7 +851,7 @@
                   {:vaadittu_pituus 250126.29416966086
                    :verkko_luotu (verkko-aika 74702000)})]
     (is (false? (:poikkeaa? vastaus))
-      "Samat luvut ja sama verkko-aika millisekuntitasolla eivät saa laukaista varoitusta")
+      "Samat luvut eivät saa laukaista varoitusta")
     (is (= 250126.294169661M (get-in vastaus [:tallennettu :vaadittu-pituus]))
       "Tallennettu pituus säilyy alkuperäisenä")
     (is (= 250126.29416966086 (get-in vastaus [:uudelleen-laskettu :vaadittu-pituus]))
@@ -899,21 +899,22 @@
   (is (true? (:poikkeaa? (peittokartan-vastaus-kyselyille {:laskennan-tila "valmis"}
                            {:laskennan_tila "puutteellinen"})))))
 
-(deftest tieturvallisuuspeiton-peittokartta-varoittaa-aidosti-eri-millisekunnista
-  (is (true? (:poikkeaa? (peittokartan-vastaus-kyselyille
-                           {:verkko-luotu (verkko-aika 74000000)}
-                           {:verkko_luotu (verkko-aika 75000000)}))))
-  (is (true? (:poikkeaa? (peittokartan-vastaus-kyselyille
-                           {:verkko-luotu (verkko-aika 74702000)}
-                           {:verkko_luotu (verkko-aika 75000000)})))))
+(deftest tieturvallisuuspeiton-peittokartta-ei-varoita-pelkasta-verkon-tuontiajasta
+  (testing "Verkon uudelleentuonti muuttaa vain aikaleimaa, jolloin luvut ovat samat"
+    (is (false? (:poikkeaa? (peittokartan-vastaus-kyselyille
+                              {:verkko-luotu (verkko-aika 74000000)}
+                              {:verkko_luotu (verkko-aika 75000000)}))))
+    (is (false? (:poikkeaa? (peittokartan-vastaus-kyselyille
+                              {:verkko-luotu nil}
+                              {:verkko_luotu (verkko-aika 74000000)}))))
+    (is (false? (:poikkeaa? (peittokartan-vastaus-kyselyille
+                              {:verkko-luotu (verkko-aika 74000000)}
+                              {:verkko_luotu nil}))))))
 
-(deftest tieturvallisuuspeiton-peittokartta-varoittaa-nil-ja-aikaleimasta
+(deftest tieturvallisuuspeiton-peittokartta-varoittaa-verkkomuutoksesta-pituuden-kautta
   (is (true? (:poikkeaa? (peittokartan-vastaus-kyselyille
-                           {:verkko-luotu nil}
-                           {:verkko_luotu (verkko-aika 74000000)}))))
-  (is (true? (:poikkeaa? (peittokartan-vastaus-kyselyille
-                           {:verkko-luotu (verkko-aika 74000000)}
-                           {:verkko_luotu nil})))))
+                           {:verkko-luotu (verkko-aika 74000000) :vaadittu-pituus 1000M}
+                           {:verkko_luotu (verkko-aika 75000000) :vaadittu_pituus 1200M})))))
 
 (deftest tieturvallisuuspeiton-peittokartta-pyoristaa-puolivalin-half-up-kuudennessa-desimaalissa
   (testing "Puoliväli pyöristyy ylöspäin molemmin puolin 6. desimaalin rajaa"
@@ -948,26 +949,6 @@
                              {:toleroitu-pituus 12.123457M}
                              {:toleroitu_pituus 12.123456M})))
       "Yhden kuudennen desimaalin aito muutos (12.123457 → 12.123456) varoittaa")))
-
-(deftest tieturvallisuuspeiton-peittokartta-ei-varoita-saman-millisekunnin-sisaisesta-aikaerosta
-  (testing "Verkon tuontiaika katkaistaan millisekuntiin, joten saman ms:n sisäinen ero ei varoita"
-    (is (false? (:poikkeaa? (peittokartan-vastaus-kyselyille
-                              {:verkko-luotu (verkko-aika 74000000)}
-                              {:verkko_luotu (verkko-aika 74999999)})))
-      "74,000000 ja 74,999999 ms ovat molemmat millisekunnissa 74")
-    (is (false? (:poikkeaa? (peittokartan-vastaus-kyselyille
-                              {:verkko-luotu (verkko-aika 74999999)}
-                              {:verkko_luotu (verkko-aika 74000000)})))
-      "Sama tulos myös toisin päin")))
-
-(deftest tieturvallisuuspeiton-peittokartta-varoittaa-eri-millisekunnin-rajalla
-  (testing "Yhden nanosekunnin ero millisekuntirajan yli on eri millisekunti"
-    (is (true? (:poikkeaa? (peittokartan-vastaus-kyselyille
-                             {:verkko-luotu (verkko-aika 74999999)}
-                             {:verkko_luotu (verkko-aika 75000000)}))))
-    (is (true? (:poikkeaa? (peittokartan-vastaus-kyselyille
-                             {:verkko-luotu (verkko-aika 73999999)}
-                             {:verkko_luotu (verkko-aika 74000000)}))))))
 
 (deftest oulun-mhu-kojelautaan-aloittamatta
   (let [urakka-id (hae-urakan-id-nimella "Oulun MHU 2019-2024")
