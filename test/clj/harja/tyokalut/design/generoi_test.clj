@@ -111,7 +111,7 @@
             [arvo-id token-id] (get-in sanasto/sanastot [sanasto-id :sidonnat])]
       (is (= (ratkaistu token-id) (arvo (str "ui-" (name sanasto-id) "-" (name arvo-id)) muuttuja))
         (str sanasto-id " " arvo-id)))
-    
+
     (let [{:keys [tausta teksti]} (get-in sanasto/sanastot [:savy :sidonnat :neutraali])]
       (is (= (ratkaistu tausta) (arvo "ui-savy-neutraali" "--ui-pinta")))
       (is (= (ratkaistu teksti) (arvo "ui-savy-neutraali" "--ui-pinta-teksti"))))))

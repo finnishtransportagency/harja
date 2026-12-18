@@ -41,6 +41,6 @@
 ## Harja component system
 
 When modifying or using shared components, read the [component system guide](skills/komponenttijarjestelma/SKILL.md).
-The parent element determines the spacing between its children. 
+The parent element determines the spacing between its children.
 
 Select the spacing value from the defined set so that the same component remains functional in other layouts as well.

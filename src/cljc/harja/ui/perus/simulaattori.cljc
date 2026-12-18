@@ -56,8 +56,8 @@
   Esimerkiksi paneelin sisältö tulee sen alta löytyvistä komponenteista."
   [avain {:keys [tyyppi]}]
   (or (contains? #{:funktio :atomi} tyyppi)
-      (= :tyyppi avain)
-      (and (= :sisalto avain) (= :hiccup tyyppi))))
+    (= :tyyppi avain)
+    (and (= :sisalto avain) (= :hiccup tyyppi))))
 
 (defn- sallitut-suojatut-asetukset [kuvaus]
   (cond-> suojatut-asetukset
@@ -137,10 +137,10 @@
         ["perusgrid: :vetolaatikko :sarakkeet pitää olla ei-tyhjä vektori"])
       (for [sarake (when (vector? sarakkeet) sarakkeet)
             :when (not (and (map? sarake)
-                            (keyword? (:nimi sarake))
-                            (contains? rekisteri/saraketyypit (:tyyppi sarake))
-                            (or (not (contains? sarake :muokattava?))
-                                (boolean? (:muokattava? sarake)))))]
+                         (keyword? (:nimi sarake))
+                         (contains? rekisteri/saraketyypit (:tyyppi sarake))
+                         (or (not (contains? sarake :muokattava?))
+                           (boolean? (:muokattava? sarake)))))]
         "perusgrid: :vetolaatikko-sarakkeella pitää olla :nimi, tuettu :tyyppi ja boolean :muokattava?")
       (for [avain [:otsikko :tyhja]
             :when (and (contains? vetolaatikko avain)
@@ -198,7 +198,7 @@
                       (or (not (string? (:teksti rivi)))
                         (str/blank? (:teksti rivi))))
                     [(str nimi ": :otsikko-riviltä puuttuu :teksti")]))))
-            (when (vector? (:rivit asetukset)) (:rivit asetukset)))))
+      (when (vector? (:rivit asetukset)) (:rivit asetukset)))))
 
 (defn- sivutusvirheet [id asetukset]
   (let [sivuta (:sivuta asetukset)]

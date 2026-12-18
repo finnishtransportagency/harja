@@ -87,7 +87,7 @@
        {:aria-pressed valittu?
         :variantti (if valittu? :ensisijainen :reunaton)
         :data-cy (ankkuri komponentti "-valinta")}]
-      
+
       (when nayta-elinkaaripaatos?
         [legacy-paatos-merkki komponentti true])])])
 

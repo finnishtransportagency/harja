@@ -34,7 +34,7 @@
 
 (defn- vaihda-valinta! [valinnat valinta valittu?]
   ;; Samannimisiä valintoja voi olla useampi
-  ;; Päivitä vain klikattu 
+  ;; Päivitä vain klikattu
   (swap! valinnat
     (fn [vaihtoehdot]
       (mapv #(if (identical? % valinta)
@@ -44,7 +44,7 @@
   (r/with-let [valinnat (r/atom esimerkkivalinnat)]
     [kehys/kortti komponentti
      [:p
-      "Valinnat välitetään :valitse-fn-funktiolle valinnan ja valitun tilan kanssa. 
+      "Valinnat välitetään :valitse-fn-funktiolle valinnan ja valitun tilan kanssa.
      Komponentti renderöi .checkbox-pudotusvalikko-rakenteen."]
 
      [valinnat/checkbox-pudotusvalikko
@@ -70,7 +70,7 @@
   (r/with-let [valittu (r/atom (second esikatselun-hoitokaudet))]
     [kehys/kortti komponentti
      [:p
-      "Hoitokauden valinta välitetään valitse-fn-funktiolle. 
+      "Hoitokauden valinta välitetään valitse-fn-funktiolle.
      Komponentti ei lue urakkaa, vaan saa hoitokaudet parametrina."]
 
      [:div {:data-cy (kehys/ankkuri komponentti "-valikko")}

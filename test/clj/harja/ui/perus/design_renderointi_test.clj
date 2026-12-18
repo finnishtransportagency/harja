@@ -25,7 +25,7 @@
 
 (deftest design-tuki-on-rekisterin-merkinta
   (is (= (set (map :id (filter :design-sopimus rekisteri/komponentit)))
-        (design-tuetut-katalogissa))
+         (design-tuetut-katalogissa))
     "katalogin designTuki poikkeaa rekisterin :design-sopimus-merkinnöistä"))
 
 (deftest tekstikentta-toimii-pinon-lapsena-design-polussa
@@ -36,7 +36,7 @@
     (is (empty? (:virheet tulos)) (pr-str (:virheet tulos)))
     (is (= {:komponentti :tekstikentta
             :asetukset {:placeholder "Kirjoita" :disabled? true}}
-          (get-in tulos [:puu 0 :lapset 0])))))
+           (get-in tulos [:puu 0 :lapset 0])))))
 
 (deftest kenttaryhma-ja-tekstikentta-toimivat-lomakkeessa
   (let [puu [{:komponentti :lomake :asetukset {:data-cy "lomake"}
@@ -46,7 +46,7 @@
         tulos (ds/tarkista (pr-str {:formaattiversio "1.0.0" :puu puu}))]
     (is (empty? (:virheet tulos)) (pr-str (:virheet tulos)))
     (is (= "Kirjoita nimi"
-          (get-in tulos [:puu 0 :lapset 0 :lapset 0 :asetukset :placeholder])))))
+           (get-in tulos [:puu 0 :lapset 0 :lapset 0 :asetukset :placeholder])))))
 
 (deftest muokkausgrid-varoittaa-paallekkaisista-rivitunnisteista
   (let [puu [{:komponentti :muokkausgrid

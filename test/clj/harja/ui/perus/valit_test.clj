@@ -135,36 +135,36 @@
 (deftest tekstityyli-ja-kortin-reuna-ovat-nimettyja-sanastoarvoja
   ;; Fonttikokoa voi muuttaa yhdessä paikassa, kun testi tarkistaa vain muuttujan nimen
   (is (= "@ui-teksti-alaotsikko"
-        (get (:ilmoitukset (first (saannot-valitsimelle ".ui-tekstityyli-alaotsikko")))
-          "--ui-teksti-koko")))
+         (get (:ilmoitukset (first (saannot-valitsimelle ".ui-tekstityyli-alaotsikko")))
+           "--ui-teksti-koko")))
   (is (= "@green-dark"
-        (get (:ilmoitukset (first (saannot-valitsimelle ".ui-reuna-onnistui")))
-          "--ui-reuna-vari"))))
+         (get (:ilmoitukset (first (saannot-valitsimelle ".ui-reuna-onnistui")))
+           "--ui-reuna-vari"))))
 
 (deftest laatikon-reuna-on-nimetty-sanastoarvo
   (is (= "transparent"
-        (get (:ilmoitukset (first (saannot-valitsimelle ".ui-laatikko.ui-reuna-ei")))
-          "--ui-reuna-vari")))
+         (get (:ilmoitukset (first (saannot-valitsimelle ".ui-laatikko.ui-reuna-ei")))
+           "--ui-reuna-vari")))
   (is (= "transparent"
-        (get (:ilmoitukset (first (saannot-valitsimelle ".ui-laatikko.ui-reuna-neutraali")))
-          "--ui-reuna-vari")))
+         (get (:ilmoitukset (first (saannot-valitsimelle ".ui-laatikko.ui-reuna-neutraali")))
+           "--ui-reuna-vari")))
   (is (= "@red-dark"
-        (get (:ilmoitukset (first (saannot-valitsimelle ".ui-reuna-virhe")))
-          "--ui-reuna-vari"))))
+         (get (:ilmoitukset (first (saannot-valitsimelle ".ui-reuna-virhe")))
+           "--ui-reuna-vari"))))
 
 (deftest merkki-muoto-maarittaa-badge-mitat
   (let [saanto (comp :ilmoitukset
                  #(first (saannot-valitsimelle %)))]
     (is (= "@valistys-6 @valistys-12"
-          (get (saanto ".ui-merkki-muoto-tunniste") "--ui-merkki-sisareuna")))
+           (get (saanto ".ui-merkki-muoto-tunniste") "--ui-merkki-sisareuna")))
     (is (= "@ui-reunasade-pieni"
-          (get (saanto ".ui-merkki-muoto-tunniste") "--ui-merkki-reunasade")))
+           (get (saanto ".ui-merkki-muoto-tunniste") "--ui-merkki-reunasade")))
     (is (= "@ui-teksti-pieni"
-          (get (saanto ".ui-merkki-muoto-tunniste") "--ui-merkki-tekstikoko")))
+           (get (saanto ".ui-merkki-muoto-tunniste") "--ui-merkki-tekstikoko")))
     (is (= "400"
-          (get (saanto ".ui-merkki-muoto-tunniste") "--ui-merkki-paino")))
+           (get (saanto ".ui-merkki-muoto-tunniste") "--ui-merkki-paino")))
     (is (= "1"
-          (get (saanto ".ui-merkki-muoto-tunniste") "--ui-merkki-rivikorkeus")))))
+           (get (saanto ".ui-merkki-muoto-tunniste") "--ui-merkki-rivikorkeus")))))
 
 (deftest otsikoton-suodatin-kohdistaa-kontrollin-syoteriville
   (let [saanto (first (saannot-valitsimelle ".ui-suodatin-ilman-otsikkoa > *"))]

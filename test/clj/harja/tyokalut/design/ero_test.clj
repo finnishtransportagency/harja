@@ -281,7 +281,7 @@
             nykyinen (assoc-in katalogi [:komponentit pino-indeksi :asetukset :sisakkainen] nykyinen-asetus)
             rajoitteet (cli/vertailurajoitteet vanha nykyinen)]
         (is (some #(and (= "oletus-ei-tiedossa" (get % "koodi"))
-                        (= [:pino :sisakkainen :alkio :avaimet :koodi] (get % "tunnukset")))
+                     (= [:pino :sisakkainen :alkio :avaimet :koodi] (get % "tunnukset")))
               rajoitteet)
           (pr-str rajoitteet))))))
 

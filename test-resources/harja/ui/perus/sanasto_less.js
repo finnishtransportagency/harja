@@ -14,15 +14,15 @@ function lueCssEscape(teksti, escapeIndeksi) {
     const alku = escapeIndeksi + 1;
     let loppu = alku;
 
-    while (loppu < teksti.length 
-    && loppu < alku + 6 
+    while (loppu < teksti.length
+    && loppu < alku + 6
     && /[0-9a-f]/i.test(teksti[loppu])) {
         loppu++;
     }
 
     if (loppu === alku) {
-        return { 
-            merkki: teksti[alku] || '', seuraavaIndeksi: alku + 1 
+        return {
+            merkki: teksti[alku] || '', seuraavaIndeksi: alku + 1
         };
     }
 
@@ -62,7 +62,7 @@ function lueLuokanNimi(selector, pisteenIndeksi) {
             continue;
         }
 
-        if (!/[a-z0-9_-]/i.test(merkki) 
+        if (!/[a-z0-9_-]/i.test(merkki)
             && selector.charCodeAt(indeksi) < 128) {
             break;
         }
@@ -71,8 +71,8 @@ function lueLuokanNimi(selector, pisteenIndeksi) {
         indeksi++;
     }
 
-    return { 
-        nimi, seuraavaIndeksi: indeksi 
+    return {
+        nimi, seuraavaIndeksi: indeksi
     };
 }
 
@@ -85,12 +85,12 @@ function lueLuokanNimi(selector, pisteenIndeksi) {
  * @returns {{ilmanKommentteja: string, saantojenHakuun: string}} Selectorien ja sääntöjen lukemiseen käytettävät tekstit
  */
 function peitaKommentitJaTekstinSulut(css) {
-    
+
     let lainausmerkki = '';
     const saantojenHakuun = css.split('');
     const ilmanKommentteja = css.split('');
 
-    for (let indeksi = 0; indeksi < css.length; indeksi++) 
+    for (let indeksi = 0; indeksi < css.length; indeksi++)
     {
         const merkki = css[indeksi];
 
@@ -152,12 +152,12 @@ function* lueSelectorit(selectorLista) {
 
     let luokat = [];
     let lainausmerkki = '';
-    
+
     let selectorAlku = 0;
     let sulkujenSyvyys = 0;
     let attribuutinSyvyys = 0;
-    
-    for (let indeksi = 0; indeksi < selectorLista.length; indeksi++) 
+
+    for (let indeksi = 0; indeksi < selectorLista.length; indeksi++)
     {
         const merkki = selectorLista[indeksi];
 
@@ -244,7 +244,7 @@ function* lueLuokat(css) {
         const headerinLoppu = saannonAlku + osuma[1].length;
         const selectorLista = ilmanKommentteja.slice(saannonAlku, headerinLoppu);
 
-        for (const { teksti, alku, luokat } of lueSelectorit(selectorLista)) 
+        for (const { teksti, alku, luokat } of lueSelectorit(selectorLista))
         {
             const selector = teksti.trim().replace(/\s+/g, ' ');
 
@@ -273,9 +273,9 @@ function* lueLuokat(css) {
  */
 function riviJaSarake(teksti, indeksi) {
     const rivit = teksti.slice(0, indeksi).split('\n');
-    
+
     return [
-        rivit.length, 
+        rivit.length,
         rivit[rivit.length - 1].length
     ];
 }
@@ -291,7 +291,7 @@ function riviJaSarake(teksti, indeksi) {
 function lueSaannonLuokat(selectors, lessTeksti) {
     const luokat = new Map();
 
-    for (const { elements, _index } of selectors) 
+    for (const { elements, _index } of selectors)
     {
         const selector = elements[0]?.value;
         const yksiLuokka = elements.length === 1
@@ -317,15 +317,15 @@ function lueSaannonLuokat(selectors, lessTeksti) {
  * @param {Map<string, [number, number]>} [parentLuokat] - Ylemmän säännön luokat ja niiden sijainnit
  */
 function lisaaMediaAlkuperat(
-    alkuperat, 
-    solmu, 
-    tiedosto, 
-    lessTeksti, 
-    parentLuokat = new Map()) 
+    alkuperat,
+    solmu,
+    tiedosto,
+    lessTeksti,
+    parentLuokat = new Map())
 {
     let luokat = parentLuokat;
 
-    if (solmu.type === 'Ruleset' && solmu.selectors) 
+    if (solmu.type === 'Ruleset' && solmu.selectors)
     {
         const pelkatParentSelectorit = solmu.selectors.every(({ elements }) => {
             return elements.length === 1 && elements[0].value === '&';
@@ -361,13 +361,13 @@ function lisaaMediaAlkuperat(
  * @returns {Promise<Map<string, [number, number]>>} Alkuperäinen rivi ja sarake kullekin @media-toistolle
  */
 async function lueMediaAlkuperat(
-    less, 
-    sourceMapData, 
-    sanastonTiedostot) 
+    less,
+    sourceMapData,
+    sanastonTiedostot)
 {
     const alkuperat = new Map();
 
-    for (const [indeksi, lahdepolku] of sourceMapData.sources.entries()) 
+    for (const [indeksi, lahdepolku] of sourceMapData.sources.entries())
     {
         const tiedosto = path.relative(process.cwd(), lahdepolku);
 
@@ -402,14 +402,14 @@ async function lueMediaAlkuperat(
  * @returns {Promise<void>} Valmistuu, kun tulos on kirjoitettu stdoutiin
  */
 async function tulostaAlkuperat(
-    lessTeksti, 
-    tiedostopolku, 
-    luokkalista, 
-    tiedostolista) 
+    lessTeksti,
+    tiedostopolku,
+    luokkalista,
+    tiedostolista)
 {
     const less = require('less');
     const { SourceMapConsumer } = require('source-map');
-    
+
     const haettavatLuokat = new Set(luokkalista.split('\n'));
     const sanastonTiedostot = new Set(tiedostolista.split('\n'));
 
@@ -420,18 +420,18 @@ async function tulostaAlkuperat(
 
     const sourceMapData = JSON.parse(tulos.map);
     const sourceMap = new SourceMapConsumer(sourceMapData);
-    
+
     const mediaAlkuperat = await lueMediaAlkuperat(less, sourceMapData, sanastonTiedostot);
 
-    for (const luokka of lueLuokat(tulos.css)) 
+    for (const luokka of lueLuokat(tulos.css))
     {
-        const { 
+        const {
             nimi,
-            selector, 
+            selector,
             saantoStack,
-            saannonAlku, 
+            saannonAlku,
             selectorAlku,
-            cssIndeksi 
+            cssIndeksi
         } = luokka;
 
         if (!haettavatLuokat.has(nimi)) {
