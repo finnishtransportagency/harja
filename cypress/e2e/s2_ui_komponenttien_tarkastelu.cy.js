@@ -32,12 +32,17 @@ function asetaTodennusHeaderit(testiprofiili, verkkovirheet = []) {
       pyynto.headers[avain.toLowerCase()] = arvo;
     });
     pyynto.on('response', (vastaus) => {
-      if (vastaus.statusCode >= 400 && pyynto.url.includes('/_/')) {
+      if (vastaus.statusCode >= 400) {
         verkkovirheet.push(`${vastaus.statusCode} ${pyynto.url}`);
       }
     });
     pyynto.continue();
   });
+}
+
+function odotaKayttajaValmiiksi(testiprofiili) {
+  cy.get('#kayttajatiedot-linkki')
+    .should('contain', testiprofiili.headers.OAM_USER_FIRST_NAME);
 }
 
 function vieraileTarkastelussa(testiprofiili) {
@@ -52,6 +57,7 @@ function vieraileTarkastelussa(testiprofiili) {
   cy.get('#app').should(($app) => {
     expect($app.children(), 'sovellus on renderöity').to.have.length.greaterThan(0);
   });
+  odotaKayttajaValmiiksi(testiprofiili);
   return verkkovirheet;
 }
 
@@ -145,6 +151,7 @@ function avaaTarkastelu(nakyma, visitOptions = {}) {
   cy.get('#app').should(($app) => {
     expect($app.children(), 'sovellus on renderöity').to.have.length.greaterThan(0);
   });
+  odotaKayttajaValmiiksi(aktiivinenProfiili);
   cy.get(`[data-cy=ui-komponenttien-tarkastelu-${nakyma}-valinta]`, { timeout: 120000 }).click();
 }
 
@@ -222,6 +229,7 @@ describe('UI-komponenttien sivusimulaattori', () => {
     verkkovirheet.length = 0;
 
     avaaTarkastelu('simulaattori', {
+      profiili: testiprofiilit.jvh,
       verkkovirheet,
       onBeforeLoad(win) {
         cy.stub(win.console, 'error').as('konsolivirhe');
