@@ -1,4 +1,5 @@
 (ns harja.ui.ajon-hallinta
+  "Yhteiset käyttöliittymäkomponentit ajojen tilan ja edistymisen näyttämiseen sekä käynnistämiseen ja pysäyttämiseen."
   (:require [harja.ui.napit :as napit]))
 
 (defn- tila-avain [tila]

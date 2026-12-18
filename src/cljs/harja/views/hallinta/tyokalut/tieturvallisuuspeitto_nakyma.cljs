@@ -117,10 +117,7 @@
            {:data-cy "tieturvallisuuspeiton-jaljella"
             :otsikko "Seuraaviin ajoihin jäi: "}
            laskettavia-jaljella])])
-     [:div {:style {:display "flex"
-                    :flex-wrap "wrap"
-                    :align-items "flex-end"
-                    :gap "1rem"}}
+     [:div {:class "tieturvallisuuspeiton-paivityksen-rajaukset"}
       [:div {:data-cy "tieturvallisuuspeiton-urakkarajaus"}
        [:label {:style {:display "block"}} "Urakka"]
        [livi-pudotusvalikko
