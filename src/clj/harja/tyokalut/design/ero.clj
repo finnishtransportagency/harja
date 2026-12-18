@@ -125,6 +125,27 @@
 (defn- avaimet [a b]
   (sort (set/union (set (keys a)) (set (keys b)))))
 
+(defn- puuttuvat-oletukset [tunnukset vanha nykyinen]
+  (letfn [(puuttuvat [polku a b]
+            (concat
+              (when (and (map? a) (map? b)
+                      (or (not (contains? a :oletus))
+                        (not (contains? b :oletus))))
+                [{"koodi" "oletus-ei-tiedossa"
+                  "tunnukset" polku
+                  "ohje" "Katalogi ei sisällä molempia oletuksia; muutosta ei voi päätellä."}])
+              (when (and (map? (:alkio a)) (map? (:alkio b)))
+                (puuttuvat (conj polku :alkio) (:alkio a) (:alkio b)))
+              (when (and (map? (:avaimet a)) (map? (:avaimet b)))
+                (let [yhteiset (sort (set/intersection (set (keys (:avaimet a)))
+                                                        (set (keys (:avaimet b)))))]
+                  (mapcat (fn [avain]
+                            (puuttuvat (conj polku :avaimet avain)
+                              (get-in a [:avaimet avain])
+                              (get-in b [:avaimet avain])))
+                    yhteiset)))))]
+    (puuttuvat tunnukset vanha nykyinen)))
+
 (defn- karttaerot [tyyppi tunnukset vanha nykyinen]
   (for [id (avaimet vanha nykyinen)
         :let [a (get vanha id) b (get nykyinen id)]
@@ -177,16 +198,16 @@
 (defn vertailurajoitteet [vanha nykyinen]
   (let [uudet (komponentit-tunnuksittain nykyinen)]
     (vec (concat
-           (for [komponentti (sort-by :id (:komponentit vanha))
-                 :let [id (:id komponentti)]
-                 asetus (sort (keys (:asetukset komponentti)))
-                 :let [vanha-asetus (get-in komponentti [:asetukset asetus])
-                       uusi-asetus (get-in uudet [id :asetukset asetus])]
-                 ;; Puuttuva oletus on epävarma myös silloin, kun se puuttuu molemmista.
-                 :when (and uusi-asetus (or (not (contains? vanha-asetus :oletus))
-                                          (not (contains? uusi-asetus :oletus))))]
-             {"koodi" "oletus-ei-tiedossa" "tunnukset" [id asetus]
-              "ohje" "Katalogi ei sisällä molempia oletuksia; muutosta ei voi päätellä."})
+           (mapcat (fn [komponentti]
+                     (let [id (:id komponentti)
+                           uusi-komponentti (get uudet id)]
+                       (mapcat (fn [asetus]
+                                 (when-let [uusi-asetus (get-in uusi-komponentti [:asetukset asetus])]
+                                   (puuttuvat-oletukset [id asetus]
+                                     (get-in komponentti [:asetukset asetus])
+                                     uusi-asetus)))
+                         (sort (keys (:asetukset komponentti))))))
+             (sort-by :id (:komponentit vanha)))
            (for [komponentti (sort-by :id (:komponentit vanha))
                  :let [id (:id komponentti) uusi (get uudet id)]
                  :when uusi

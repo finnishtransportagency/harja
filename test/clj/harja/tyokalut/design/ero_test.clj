@@ -268,6 +268,23 @@
     (is (seq (:vertailurajoitteet raportti)))
     (is (not-any? #(and (= "oletus" (:tyyppi %)) (= ["pino" "vali" "oletus"] (:tunnukset %))) (:erot raportti)))))
 
+(deftest sisakkaisen-oletuksen-puuttuminen-raportoidaan-vakaalla-polulla
+  (let [katalogi (edn/read-string (get (vienti/edn-tuotokset) vienti/katalogi-polku))
+        asetus {:tyyppi :vektori
+                :alkio {:tyyppi :map
+                        :avaimet {:koodi {:tyyppi :merkkijono}}}}
+        oletus (assoc-in asetus [:alkio :avaimet :koodi :oletus] "")]
+    (doseq [[vanha-asetus nykyinen-asetus] [[asetus asetus]
+                                            [asetus oletus]
+                                            [oletus asetus]]]
+      (let [vanha (assoc-in katalogi [:komponentit pino-indeksi :asetukset :sisakkainen] vanha-asetus)
+            nykyinen (assoc-in katalogi [:komponentit pino-indeksi :asetukset :sisakkainen] nykyinen-asetus)
+            rajoitteet (cli/vertailurajoitteet vanha nykyinen)]
+        (is (some #(and (= "oletus-ei-tiedossa" (get % "koodi"))
+                        (= [:pino :sisakkainen :alkio :avaimet :koodi] (get % "tunnukset")))
+              rajoitteet)
+          (pr-str rajoitteet))))))
+
 (deftest turvaportit-pysayttavat-eropolun-sisaltohavainnot
   (doseq [[teksti koodi] [["{:formaattiversio \"9\" :puu []}" "tuntematon-formaattiversio"]
                           ["{:formaattiversio \"1.0.0\" :puu [] :puu []}" "duplikaattiavain"]
