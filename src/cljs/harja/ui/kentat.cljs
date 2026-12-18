@@ -1,37 +1,33 @@
 (ns harja.ui.kentat
   "UI-input kenttien muodostaminen tyypin perusteella, esim. grid ja lomake komponentteihin."
-  (:require [reagent.core :refer [atom] :as r]
+  (:require [clojure.string :as str]
             [reagent.ratom :as ratom]
-            [harja.pvm :as pvm]
-            [harja.ui.dom :as dom]
-            [harja.ui.pvm :as pvm-valinta]
-            [harja.ui.protokollat :refer [hae]]
-            [harja.ui.komponentti :as komp]
-            [harja.ui.ikonit :as ikonit]
-            [harja.ui.tierekisteri :as tr]
-            [harja.ui.sijaintivalitsin :as sijaintivalitsin]
-            [harja.ui.yleiset :refer [linkki ajax-loader livi-pudotusvalikko nuolivalinta valinta-ul-max-korkeus-px] :as yleiset]
-            [harja.ui.napit :as napit]
-            [harja.loki :refer [log logt tarkkaile!] :as loki]
-            [harja.tiedot.sijaintivalitsin :as sijaintivalitsin-tiedot]
-            [clojure.string :as str]
+            [reagent.core :refer [atom] :as r]
             [cljs.core.async :refer [<! >! chan] :as async]
 
-            [harja.tiedot.kartta :as kartta]
-            [harja.ui.kartta.esitettavat-asiat :refer [maarittele-feature]]
-            [harja.views.kartta.tasot :as tasot]
-            [harja.geo :as geo]
-
-    ;; Tierekisteriosoitteen muuntaminen sijainniksi tarvii tämän
-            [harja.tyokalut.vkm :as vkm]
-            [harja.atom :refer [paivittaja]]
             [harja.fmt :as fmt]
-            [harja.asiakas.kommunikaatio :as k]
+            [harja.geo :as geo]
+            [harja.pvm :as pvm]
+            [harja.ui.dom :as dom]
+            [harja.ui.napit :as napit]
+            [harja.tyokalut.vkm :as vkm]
+            [harja.ui.ikonit :as ikonit]
+            [harja.ui.tierekisteri :as tr]
+            [harja.ui.pvm :as pvm-valinta]
+            [harja.ui.komponentti :as komp]
+            [harja.ui.protokollat :refer [hae]]
+            [harja.ui.sijaintivalitsin :as sijaintivalitsin]
             [harja.ui.kartta.asioiden-ulkoasu :as asioiden-ulkoasu]
-            [harja.ui.yleiset :as y]
+            [harja.ui.kartta.esitettavat-asiat :refer [maarittele-feature]]
+            [harja.ui.yleiset :refer [linkki ajax-loader livi-pudotusvalikko nuolivalinta valinta-ul-max-korkeus-px] :as yleiset]
+
+            [harja.tyokalut.big :as big]
+            [harja.views.kartta.tasot :as tasot]
+            [harja.loki :refer [log] :as loki]
+            [harja.tiedot.kartta :as kartta]
+            [harja.asiakas.kommunikaatio :as k]
             [harja.domain.tierekisteri :as trd]
-            [harja.views.kartta.tasot :as karttatasot]
-            [harja.tyokalut.big :as big])
+            [harja.tiedot.sijaintivalitsin :as sijaintivalitsin-tiedot])
   (:require-macros [cljs.core.async.macros :refer [go go-loop]]
                    [harja.tyokalut.ui :refer [for*]]
                    [harja.makrot :refer [nappaa-virhe]]))
@@ -112,7 +108,7 @@
         [:div.hakukentta.dropdown {:ref #(vreset! juuri %)
                                    :class (when (some? @tulokset) "open")}
 
-         [:input {:class (y/luokat
+         [:input {:class (yleiset/luokat
                            (if lomake?
                              (str "form-control")
                              (str "input-default komponentin-input"))
@@ -644,7 +640,7 @@
     [:div
      [:input
       {:id input-id
-       :class (y/luokat
+       :class (yleiset/luokat
                 (if piilota-checkbox? "piilotettu-checkbox" "vayla-checkbox")
                 "check"
                 (when lukutila? "lukutila"))
@@ -658,7 +654,7 @@
                          (reset! data valittu?))))}]
      [:label.checkbox-label {:on-click #(.stopPropagation %)
                              :id label-id
-                             :class (y/luokat
+                             :class (yleiset/luokat
                                       label-luokka
                                       (when disabled? "disabled")
                                       (when indeterminate "indeterminate")
@@ -686,7 +682,7 @@
                        :ikoni ikonit/harja-icon-status-denied}]
          on-click identity}}
    data]
-  [y/himmennys {:himmenna? disabled?}
+  [yleiset/himmennys {:himmenna? disabled?}
    [:div.ke-valinta
     (for [{:keys [vastaus valittu-luokka valitsematta-luokka ikoni]} vaihtoehdot]
       (let [valittu? (= vastaus data)
@@ -697,7 +693,7 @@
          ;; Näytä joko spinner tai ikoni
          ;; Ei poisteta elementtejä DOMista, koska muuten klikattu-ulkopuolelle ei toimi oikein
          [:div {:class (when-not nayta-spinner? "hidden")}
-          [y/ajax-loader-pieni]]
+          [yleiset/ajax-loader-pieni]]
          [:div {:class (when nayta-spinner? "hidden")}
           [ikoni]]]))]])
 
@@ -904,7 +900,7 @@
                                              :radio-luokka radio-luokka
                                              :nayta-rivina? nayta-rivina?}]
                                ^{:key elementin-id}
-                               [:div {:class (y/luokat "radio" radio-luokka)}
+                               [:div {:class (yleiset/luokat "radio" radio-luokka)}
                                 [:label
                                  [:input {:type "radio"
                                           ;; Samoin asetetaan checkbox valituksi luontivaiheessa,
@@ -959,7 +955,7 @@
          valinta (when valinta-arvo
                    (some #(when (= (valinta-arvo %) nykyinen-arvo) %) valinnat))
          opts (merge
-                {:class (y/luokat "alasveto-gridin-kentta" alasveto-luokka (y/tasaus-luokka tasaa)
+                {:class (yleiset/luokat "alasveto-gridin-kentta" alasveto-luokka (yleiset/tasaus-luokka tasaa)
                           (when (and linkki-fn linkki-icon)
                             "linkin-vieressa"))
                  :valinta (if valinta-arvo
@@ -1837,7 +1833,7 @@
                       (if (nil? @data)
                         (reset! sijaintivalitsin-tiedot/valittu-sijainti nil)
                         (reset! sijaintivalitsin-tiedot/valittu-sijainti {:sijainti @data}))))
-      (komp/ulos #(karttatasot/taso-pois! :sijaintivalitsin))
+      (komp/ulos #(tasot/taso-pois! :sijaintivalitsin))
       (fn [{disabled? :disabled?} data]
         (let [vanha-sijainti (:sijainti @data)
               paikannus-onnistui-fn (or paikannus-onnistui-fn
@@ -1860,7 +1856,7 @@
                                  (geo/nykyinen-geolokaatio
                                    #(do (lopeta-paikannus)
                                       (when (not= vanha-sijainti %)
-                                        (karttatasot/taso-paalle! :sijaintivalitsin))
+                                        (tasot/taso-paalle! :sijaintivalitsin))
                                       (paikannus-onnistui-fn %))
                                    #(do (lopeta-paikannus)
                                       (paikannus-epaonnistui-fn %))))
@@ -1890,7 +1886,7 @@
                                                    :kun-valmis #(do
                                                                   (lopeta-karttavalinta)
                                                                   (when (not= vanha-sijainti %)
-                                                                    (karttatasot/taso-paalle! :sijaintivalitsin))
+                                                                    (tasot/taso-paalle! :sijaintivalitsin))
                                                                   (if (= :kayta-lomakkeen-atomia karttavalinta-tehty-fn)
                                                                     (reset! data {:type :point :coordinates %})
                                                                     (karttavalinta-tehty-fn

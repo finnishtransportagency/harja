@@ -1,19 +1,18 @@
 (ns harja.ui.napit
   (:require [clojure.string :as str]
+            [cljs.core.async :refer [<!]]
+            [reagent.core :refer [atom] :as r]
+            [goog.events.EventType :as EventType]
+
+            [harja.loki :refer [log]]
+            [harja.asiakas.kommunikaatio :as k]
+
+            [harja.ui.dom :as dom]
+            [harja.ui.modal :as modal]
             [harja.ui.ikonit :as ikonit]
             [harja.ui.viesti :as viesti]
-            [harja.ui.modal :as modal]
-            [harja.ui.yleiset :as y]
-            [goog.events.EventType :as EventType]
-            [reagent.core :refer [atom] :as r]
-            [harja.asiakas.kommunikaatio :as k]
-            [harja.loki :refer [log]]
-
-            [cljs.core.async :refer [<!]]
-            [harja.ui.komponentti :as komp]
-            [harja.ui.dom :as dom]
-            [harja.loki :as loki]
-            [harja.ui.yleiset :as yleiset])
+            [harja.ui.yleiset :as yleiset]
+            [harja.ui.komponentti :as komp])
   (:require-macros [cljs.core.async.macros :refer [go]]))
 
 (defn palvelinkutsu-nappi
@@ -90,7 +89,7 @@
             (when data-cy
               {:data-cy data-cy}))
 
-          (if (and @kysely-kaynnissa? ikoni) [y/ajax-loader nil {:luokka (:ajax-luokka asetukset)}] ikoni) (when ikoni (str " ")) teksti]
+          (if (and @kysely-kaynnissa? ikoni) [yleiset/ajax-loader nil {:luokka (:ajax-luokka asetukset)}] ikoni) (when ikoni (str " ")) teksti]
          (when (and @nayta-virheviesti? asetukset-nayta-virheviesti?)
            (case virheen-esitystapa
              :flash (do
@@ -177,7 +176,7 @@
                                          (keys data-attributes)))
               data-attributes))
           (when tallennus-kaynnissa?
-            [y/ajax-loader])
+            [yleiset/ajax-loader])
           (when tallennus-kaynnissa?
             " ")
 

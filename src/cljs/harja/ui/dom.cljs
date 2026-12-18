@@ -1,13 +1,13 @@
 (ns harja.ui.dom
   "Yleisiä apureita DOMin ja selaimen hallintaan"
   (:require [reagent.core :as r]
-            [harja.asiakas.tapahtumat :as t]
-            [harja.loki :refer [log]]
-            [cljs.core.async :refer [<! timeout] :as async]
+            [clojure.set :as set]
             [clojure.string :as str]
-            [clojure.set :as set])
+            [cljs.core.async :refer [<! timeout]]
+
+            [harja.asiakas.tapahtumat :as t])
   (:require-macros [cljs.core.async.macros :refer [go]]
-                   [reagent.ratom :refer [reaction run!]]))
+                   [reagent.ratom :refer [reaction]]))
 
 (defn sisalla?
   "Onko kohde elementin sisällä? Klikkaus itse elementtiin ei kuulu mukaan."

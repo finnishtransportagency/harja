@@ -6,10 +6,9 @@
             [harja.loki :refer [log]]
             [cljs.core.async :refer [<! >! chan timeout] :as async]
 
-            [harja.ui.openlayers.featuret :refer [aseta-tyylit] :as featuret]
+            [harja.ui.openlayers.featuret :as featuret]
             [harja.ui.openlayers.taso :as taso]
             [harja.ui.openlayers.geometriataso]
-            [harja.ui.dom :as dom]
             [harja.ui.animaatio :as animaatio]
             [harja.asiakas.tapahtumat :as tapahtumat]
             [harja.geo :as geo]
@@ -31,19 +30,15 @@
             [ol.interaction :as ol-interaction]
 
             [ol.Overlay] ;; popup
-            [harja.virhekasittely :as vk]
             [harja.asiakas.tapahtumat :as t]
             [harja.ui.openlayers.kuvataso :as kuvataso]
-            [harja.ui.ikonit :as ikonit]
-            [taoensso.timbre :as log]
             [harja.ui.openlayers.tasovalinta :as tasovalinta]
             [harja.ui.openlayers.projektiot :refer [projektio suomen-extent]]
             [harja.ui.openlayers.taustakartta :as taustakartta])
 
   (:require-macros [cljs.core.async.macros :refer [go go-loop]]
                    [harja.makrot :refer [nappaa-virhe]]
-                   [harja.loki :refer [mittaa-aika]]
-                   [harja.ui.openlayers :refer [disable-rendering]]))
+                   [harja.loki :refer [mittaa-aika]]))
 
 (def ^{:doc "Odotusaika millisekunteina, joka odotetaan että
  kartan animoinnit on valmistuneet." :const true}

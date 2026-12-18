@@ -1,35 +1,36 @@
 (ns harja.ui.grid.perus
   "Harjan käyttöön soveltuva geneerinen muokattava ruudukkokomponentti."
-  (:require [reagent.core :refer [atom] :as r]
-            [harja.loki :refer [log tarkkaile! logt] :refer-macros [mittaa-aika]]
-            [harja.ui.yleiset :refer [ajax-loader linkki livi-pudotusvalikko virheen-ohje vihje] :as y]
-            [harja.ui.ikonit :as ikonit]
-            [harja.ui.kentat :refer [tee-kentta nayta-arvo vain-luku-atomina]]
-            [harja.ui.validointi :as validointi]
-            [harja.ui.skeema :as skeema]
-            [goog.events :as events]
+  (:require [clojure.string :as str]
+            [cljs.core.async :refer [<!]]
+            [reagent.core :refer [atom] :as r]
             [goog.events.EventType :as EventType]
 
-            [cljs.core.async :refer [<! put! chan]]
-            [clojure.string :as str]
-            [harja.ui.komponentti :as komp]
-            [harja.ui.grid.protokollat :refer
-             [Grid avattavat-rivit-auki? sulje-avattavat-rivit! vetolaatikko-auki? sulje-vetolaatikko!
-              muokkauksessa-olevat-gridit seuraava-grid-id
-              avaa-vetolaatikko! muokkaa-rivit! otsikko?
-              lisaa-rivi! vetolaatikko-rivi vetolaatikon-tila avattavat-rivi-tila
-              aseta-grid +rivimaara-jonka-jalkeen-napit-alaskin+]]
+            [harja.transit :as tr]
             [harja.ui.dom :as dom]
-            [harja.ui.grid.yleiset :as grid-yleiset]
-            [harja.ui.yleiset :as yleiset]
-            [harja.ui.ikonit :as ui-ikonit]
-            [cljs-time.core :as t]
+            [harja.loki :refer [log]]
             [harja.ui.napit :as napit]
-            [harja.ui.kentat :as kentat]
+            [harja.ui.skeema :as skeema]
+            [harja.ui.komponentti :as komp]
+            [harja.ui.ikonit :as ui-ikonit]
+            [harja.ui.grid.yleiset :as grid-y]
             [harja.asiakas.kommunikaatio :as k]
-            [harja.transit :as tr])
+            [harja.ui.validointi :as validointi]
+            [harja.ui.yleiset :refer [ajax-loader virheen-ohje] :as y]
+            [harja.ui.kentat :refer [tee-kentta nayta-arvo vain-luku-atomina] :as kentat]
+
+            [harja.ui.grid.protokollat :refer
+             [Grid
+              avattavat-rivit-auki?
+              muokkauksessa-olevat-gridit
+              seuraava-grid-id
+              otsikko?
+              lisaa-rivi!
+              vetolaatikko-rivi
+              vetolaatikon-tila
+              avattavat-rivi-tila
+              aseta-grid
+              +rivimaara-jonka-jalkeen-napit-alaskin+]])
   (:require-macros [cljs.core.async.macros :refer [go]]
-                   [reagent.ratom :refer [reaction]]
                    [harja.makrot :refer [fnc]]
                    [harja.tyokalut.ui :refer [for*]]))
 
@@ -81,7 +82,7 @@
                    :class (y/luokat "muokattava"
                             tasaus-luokka
                             (when solun-luokka (solun-luokka arvo rivi))
-                            (grid-yleiset/tiivis-tyyli skeema esta-tiivis-grid?)
+                            (grid-y/tiivis-tyyli skeema esta-tiivis-grid?)
                             (cond
                               (not (empty? kentan-virheet)) " sisaltaa-virheen"
                               (not (empty? kentan-varoitukset)) " sisaltaa-varoituksen"
@@ -113,11 +114,11 @@
                 [:span.grid-kentta-wrapper (when tayta-alas {:style {:position "relative"}})
 
                  (when tayta-alas
-                   (grid-yleiset/tayta-alas-nappi {:fokus? (= fokus fokus-id)
-                                                   :arvo arvo :tayta-alas tayta-alas
-                                                   :rivi-index rivi-index
-                                                   :tulevat-elementit (map hae tulevat-rivit)
-                                                   :sarake sarake :ohjaus ohjaus :rivi rivi}))
+                   (grid-y/tayta-alas-nappi {:fokus? (= fokus fokus-id)
+                                             :arvo arvo :tayta-alas tayta-alas
+                                             :rivi-index rivi-index
+                                             :tulevat-elementit (map hae tulevat-rivit)
+                                             :sarake sarake :ohjaus ohjaus :rivi rivi}))
 
                  [tee-kentta (assoc sarake
                                :focus (= fokus fokus-id)
@@ -132,7 +133,7 @@
                                        (aseta rivi uusi)))
                         (muokkaa! id assoc nimi uusi))))]])]
 
-             [:td {:class (y/luokat "ei-muokattava" tasaus-luokka (grid-yleiset/tiivis-tyyli skeema esta-tiivis-grid?)
+             [:td {:class (y/luokat "ei-muokattava" tasaus-luokka (grid-y/tiivis-tyyli skeema esta-tiivis-grid?)
                             (when solun-luokka (solun-luokka arvo rivi)))}
               ((or fmt str) (hae rivi))])))})))
 
@@ -173,7 +174,7 @@
               [vetolaatikon-tila ohjaus vetolaatikot id (y/luokat "vetolaatikon-tila"
                                                           luokka
                                                           (when solun-luokka (solun-luokka (get rivi nimi) rivi))
-                                                          (grid-yleiset/tiivis-tyyli skeema esta-tiivis-grid?))]
+                                                          (grid-y/tiivis-tyyli skeema esta-tiivis-grid?))]
               ^{:key (str nimi)}
               [muokkauselementti sarake asetukset skeema rivi index esta-tiivis-grid?])))
    (when-not piilota-toiminnot?
@@ -192,7 +193,7 @@
                 (not (nil? edellinen-input)) (.focus edellinen-input)
                 (not (nil? seuraava-input)) (.focus seuraava-input)
                 ;; Jos rivejä ei ole, niin myös tyhjä taulukko voidaan tallentaa
-                :else (yleiset/fn-viiveella (fn [] (some-> tallenna-nappi .focus)) 250)))
+                :else (y/fn-viiveella (fn [] (some-> tallenna-nappi .focus)) 250)))
 
 
            {:teksti-nappi? false
@@ -284,13 +285,13 @@
                     ^{:key (str "avattava-rivi-tila" id)}
                     [avattavat-rivi-tila ohjaus avattavat-rivit id (y/luokat "vetolaatikon-tila"
                                                                      (when solun-luokka (solun-luokka (get rivi nimi) rivi))
-                                                                     (grid-yleiset/tiivis-tyyli skeema esta-tiivis-grid?))]
+                                                                     (grid-y/tiivis-tyyli skeema esta-tiivis-grid?))]
 
                     (= :vetolaatikon-tila tyyppi)
                     ^{:key (str "vetolaatikontila" id)}
                     [vetolaatikon-tila ohjaus vetolaatikot id (y/luokat "vetolaatikon-tila"
                                                                 (when solun-luokka (solun-luokka (get rivi nimi) rivi))
-                                                                (grid-yleiset/tiivis-tyyli skeema esta-tiivis-grid?))]
+                                                                (grid-y/tiivis-tyyli skeema esta-tiivis-grid?))]
                     :else
                     ^{:key (str i nimi)}
                     ;; Solu
@@ -306,7 +307,7 @@
                                    (y/tasaus-luokka tasaa)
                                    (when pakota-rivitys? "grid-pakota-rivitys")
                                    (when solu-klikattu "klikattava")
-                                   (grid-yleiset/tiivis-tyyli skeema esta-tiivis-grid?)
+                                   (grid-y/tiivis-tyyli skeema esta-tiivis-grid?)
                                    (case reunus
                                      :ei "grid-reunus-ei"
                                      :vasen "grid-reunus-vasen"
@@ -318,7 +319,7 @@
                                      (luokka rivi)
                                      luokka))}
                      ;; Solun sisältö
-                     [yleiset/tooltip tooltip-params
+                     [y/tooltip tooltip-params
                       [:div (when (and (:oikealle? rivi) ((:oikealle? rivi) nimi)) {:style {:float "right"}})
                        ;; Sijoitetaan infolaatikko suhteessa viimeiseen soluun.
                        ;; Semanttisesti sen kuuluisi olla suhteessa riviin (koska laatikko kuvaa rivin lisätietoa).
@@ -348,10 +349,10 @@
                                          (ui-ikonit/livicon-info))
                                  teksti (:teksti huomion-tiedot)]
                              (when teksti
-                               [yleiset/tooltip {} [:span {:style {:margin-left "3px"}
-                                                           :class (str "grid-huomio-"
-                                                                    (name (:tyyppi huomion-tiedot)))}
-                                                    ikoni]
+                               [y/tooltip {} [:span {:style {:margin-left "3px"}
+                                                     :class (str "grid-huomio-"
+                                                              (name (:tyyppi huomion-tiedot)))}
+                                              ikoni]
                                 teksti]))))]
                       (when solun-tooltip
                         (when-let [solun-tooltip-tiedot (solun-tooltip rivi)]
@@ -416,12 +417,12 @@
 
               ;; Älä aseta olemassa olevia ID:itä napeille
               excel-nappi (if muokkauspaneeli-alhaalla?
-                            (yleiset/tallenna-excel-nappi (k/excel-url :raportointi) "raporttixls-alhaalla")
-                            (yleiset/tallenna-excel-nappi (k/excel-url :raportointi)))
+                            (y/tallenna-excel-nappi (k/excel-url :raportointi) "raporttixls-alhaalla")
+                            (y/tallenna-excel-nappi (k/excel-url :raportointi)))
 
               pdf-nappi (if muokkauspaneeli-alhaalla?
-                          (yleiset/tallenna-pdf-nappi (k/pdf-url :raportointi) "raporttipdf-alhaalla")
-                          (yleiset/tallenna-pdf-nappi (k/pdf-url :raportointi)))
+                          (y/tallenna-pdf-nappi (k/pdf-url :raportointi) "raporttipdf-alhaalla")
+                          (y/tallenna-pdf-nappi (k/pdf-url :raportointi)))
 
               valitut-raportin-vientimuodot (sorted-set
                                               (when (raporttivienti :excel)
@@ -478,7 +479,7 @@
           (when (and tallenna (not (nil? tiedot)))
             (if (and (= :ei-mahdollinen tallenna)
                   tallennus-ei-mahdollinen-tooltip)
-              [yleiset/tooltip {} muokkaa-nappi tallennus-ei-mahdollinen-tooltip]
+              [y/tooltip {} muokkaa-nappi tallennus-ei-mahdollinen-tooltip]
               muokkaa-nappi))))
       (when-not paneelikomponentit-ennen-muokkausta?
         (paneelin-komponentit paneelikomponentit))]
@@ -589,7 +590,7 @@
             [:th {:scope "col"
                   :class (y/luokat otsikkorivi-luokka
                            (y/tasaus-luokka tasaa)
-                           (grid-yleiset/tiivis-tyyli skeema esta-tiivis-grid?))
+                           (grid-y/tiivis-tyyli skeema esta-tiivis-grid?))
                   :width (or leveys "5%")
                   :tabIndex (when otsikkorivi-klikattu "0")
                   :on-key-down #(when (and otsikkorivi-klikattu (dom/enter-nappain? %)) (otsikkorivi-klikattu s-opts))

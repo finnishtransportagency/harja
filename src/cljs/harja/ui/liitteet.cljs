@@ -1,18 +1,20 @@
 (ns harja.ui.liitteet
   "Yleisiä UI-komponentteja liitteiden lataamisen hoitamiseksi."
-  (:require [harja.ui.napit :as napit]
-            [reagent.core :refer [atom]]
+  (:require [reagent.core :refer [atom]]
             [cljs.core.async :refer [<!]]
-            [harja.asiakas.kommunikaatio :as k]
-            [harja.ui.modal :as modal]
+
             [harja.loki :refer [log]]
+            [harja.asiakas.kommunikaatio :as k]
+            [harja.domain.oikeudet :as oikeudet]
+
+            [harja.ui.napit :as napit]
+            [harja.ui.modal :as modal]
             [harja.ui.dom :as harja-dom]
             [harja.ui.ikonit :as ikonit]
-            [harja.domain.oikeudet :as oikeudet]
-            [harja.ui.img-with-exif :refer [img-with-exif]]
+            [harja.ui.viesti :as viesti]
             [harja.ui.komponentti :as komp]
-            [harja.ui.varmista-kayttajalta :as varmista-kayttajalta]
-            [harja.ui.viesti :as viesti])
+            [harja.ui.img-with-exif :refer [img-with-exif]]
+            [harja.ui.varmista-kayttajalta :as varmista-kayttajalta])
   (:require-macros [cljs.core.async.macros :refer [go]]))
 
 (defn poista-liite-kannasta-kysely

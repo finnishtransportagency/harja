@@ -1,15 +1,15 @@
 (ns harja.ui.komponentti
   "Apureita, joilla voi kasata komponentteja mixin osista."
-  (:require [reagent.core :as r :refer [atom]]
-            [harja.asiakas.tapahtumat :as t]
-            [harja.tiedot.muokkauslukko :as lukko]
-            [harja.tiedot.istunto :as istunto]
-            [harja.ui.dom :as dom]
-            [harja.loki :refer [log error]]
+  (:require [reagent.core :as r]
             [goog.events :as events]
-            [harja.virhekasittely :as virhekasittely]
-            [goog.events.EventType :as EventType]
-            [harja.tiedot.kartta :as kartta-tiedot]))
+
+            [harja.ui.dom :as dom]
+            [harja.loki :refer [error]]
+            [harja.asiakas.tapahtumat :as t]
+            [harja.tiedot.istunto :as istunto]
+            [harja.tiedot.muokkauslukko :as lukko]
+            [harja.tiedot.kartta :as kartta-tiedot]
+            [harja.virhekasittely :as virhekasittely]))
 
 (defn luo
   "Luo uuden komponentin instanssin annetuista toteutuksista.

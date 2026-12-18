@@ -1,8 +1,7 @@
 (ns harja.ui.leijuke
   "Yleinen leijuke -komponentti. Leijuke on muun sisällön päälle tuleva absoluuttisesti
   positioitu pieni elementti, esim. lyhyt lomake."
-  (:require [reagent.core :as r]
-            [reagent.core :refer [atom] :as r]
+  (:require [reagent.core :refer [atom] :as r]
             [goog.events.EventType :as EventType]
 
             [harja.ui.dom :as dom]

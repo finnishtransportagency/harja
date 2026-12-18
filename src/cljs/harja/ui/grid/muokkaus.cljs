@@ -1,23 +1,27 @@
 (ns harja.ui.grid.muokkaus
   "Harjan käyttöön soveltuva geneerinen jatkuvassa
    muokkaustilassa oleva ruudukkokomponentti."
-  (:require [reagent.core :refer [atom] :as r]
-            [harja.ui.yleiset :refer [virheen-ohje] :as y]
-            [harja.ui.ikonit :as ikonit]
-            [harja.ui.kentat :refer [tee-kentta nayta-arvo vain-luku-atomina]]
-            [harja.ui.validointi :as validointi]
-            [harja.ui.skeema :as skeema]
-            [harja.ui.dom :as dom]
+  (:require [clojure.string :as str]
+            [reagent.core :refer [atom] :as r]
             [goog.events.EventType :as EventType]
 
-            [clojure.string :as str]
-            [harja.ui.yleiset :as yleiset]
-            [harja.ui.grid.protokollat :refer
-             [Grid aseta-grid vetolaatikko-rivi lisaa-rivi!
-              vetolaatikko-rivi vetolaatikon-tila validoi-grid]]
-            [harja.ui.grid.yleiset :as grid-yleiset]
+            [harja.fmt :as fmt]
+            [harja.ui.dom :as dom]
             [harja.ui.napit :as napit]
-            [harja.fmt :as fmt])
+            [harja.ui.skeema :as skeema]
+            [harja.ui.ikonit :as ikonit]
+            [harja.ui.grid.yleiset :as grid-y]
+            [harja.ui.validointi :as validointi]
+            [harja.ui.yleiset :refer [virheen-ohje] :as y]
+            [harja.ui.kentat :refer [tee-kentta nayta-arvo vain-luku-atomina]]
+
+            [harja.ui.grid.protokollat :refer
+             [Grid
+              aseta-grid
+              vetolaatikko-rivi
+              lisaa-rivi!
+              vetolaatikon-tila
+              validoi-grid]])
   (:require-macros [harja.tyokalut.ui :refer [for*]]))
 
 (defn- validointi-ilmoitus [virheet tyyppi otsikko max-width]
@@ -27,7 +31,7 @@
       [:div {:class (case tyyppi
                       :virhe "virheet"
                       :varoitus "varoitukset")}
-       [yleiset/info-laatikko
+       [y/info-laatikko
         :vahva-ilmoitus
         otsikko
         (str/join "\n" (distinct virheet))
@@ -218,7 +222,7 @@
                             "muokattava"
                             (when solun-luokka-fn (solun-luokka-fn rivi))
                             tasaus-luokka
-                            (grid-yleiset/tiivis-tyyli skeema)
+                            (grid-y/tiivis-tyyli skeema)
                             (cond
                               (not (empty? kentan-virheet)) " sisaltaa-virheen"
                               (not (empty? kentan-varoitukset)) " sisaltaa-varoituksen"
@@ -290,11 +294,11 @@
 
                                    (when (and tayta-alas voi-muokata?)
                                      ^{:key tayta-alas-key}
-                                     [grid-yleiset/tayta-alas-nappi {:fokus? @fokus? :fokus-atom fokus?
-                                                                     :arvo arvo :tayta-alas tayta-alas
-                                                                     :rivi-index rivi-index
-                                                                     :tulevat-elementit tulevat-elementit
-                                                                     :sarake sarake :ohjaus ohjaus :rivi rivi}])
+                                     [grid-y/tayta-alas-nappi {:fokus? @fokus? :fokus-atom fokus?
+                                                               :arvo arvo :tayta-alas tayta-alas
+                                                               :rivi-index rivi-index
+                                                               :tulevat-elementit tulevat-elementit
+                                                               :sarake sarake :ohjaus ohjaus :rivi rivi}])
                                    (if kentta-arity-3?
                                      ^{:key kentan-key}
                                      [tee-kentta (assoc sarake :on-focus fokus-elementille
@@ -318,7 +322,7 @@
                [:td {:class (y/luokat
                               "ei-muokattava"
                               tasaus-luokka
-                              (grid-yleiset/tiivis-tyyli skeema))}
+                              (grid-y/tiivis-tyyli skeema))}
                 (apply komponentti rivi {:index i :muokataan? false} komponentti-args)]
 
                ;; POT2 myötä tullut uusi komponentti "linkki ja alasvetovalinta" halusi pitää linkin
@@ -341,7 +345,7 @@
                                           "ei-muokattava"
                                           (when solun-luokka-fn (solun-luokka-fn rivi))
                                           tasaus-luokka
-                                          (grid-yleiset/tiivis-tyyli skeema))
+                                          (grid-y/tiivis-tyyli skeema))
                 fmt
                 tyyppi
                 (cond
@@ -362,7 +366,7 @@
       ^{:key (str "vetolaatikontila" id)}
       [vetolaatikon-tila ohjaus vetolaatikot id (y/luokat "vetolaatikon-tila"
                                                   "ei-muokattava"
-                                                  (grid-yleiset/tiivis-tyyli skeema))]
+                                                  (grid-y/tiivis-tyyli skeema))]
       ^{:keys (str i "-" nimi)}
       [muokkauselementin-tila sarake elementin-asetukset rivi-disabloitu? kentan-virheet
        kentan-varoitukset kentan-huomautukset tulevat-elementit])))
@@ -391,8 +395,8 @@
                                 (.stopPropagation %)
                                 (reset! blurred-from-idx rivi-grid-tunniste)
                                 (reset! on-blur-fn
-                                  (yleiset/fn-viiveella (fn []
-                                                          (on-rivi-blur rivi id)))))
+                                  (y/fn-viiveella (fn []
+                                                    (on-rivi-blur rivi id)))))
                     :on-focus #(when (or on-rivi-focus on-rivi-blur)
                                  (do
                                    (.stopPropagation %)
@@ -400,7 +404,7 @@
                                    (when (= rivi-grid-tunniste @blurred-from-idx)
                                      (.clearTimeout js/window @on-blur-fn)
                                      (reset! on-blur-fn nil))))}
-     (when rivinumerot? [:td.rivinumero.ei-muokattava {:class (y/luokat (grid-yleiset/tiivis-tyyli skeema))}
+     (when rivinumerot? [:td.rivinumero.ei-muokattava {:class (y/luokat (grid-y/tiivis-tyyli skeema))}
                          (+ i 1)])
      (doall
        (map-indexed
@@ -567,7 +571,7 @@
         [:th {:scope "col"
               :width (or leveys "5%")
               :class (y/luokat (y/tasaus-luokka tasaa)
-                       (grid-yleiset/tiivis-tyyli skeema))}
+                       (grid-y/tiivis-tyyli skeema))}
          otsikko
          (when yksikko
            [:span.kentan-yksikko yksikko])
