@@ -190,22 +190,22 @@
         kentan-asetukset (r/atom {:tyyppi :pvm :disabled? false})]
     (komponenttitesti
       [(fn [] [kentat/tee-kentta @kentan-asetukset data])]
-      (u/click :input)
+      (u/click :.pvm-kentta)
       --
       (is (some? (u/sel1 :table.pvm-valinta)) "Kalenteri avautuu käytössä")
       (swap! kentan-asetukset assoc :disabled? true)
       --
       (is (u/disabled? :input))
       (is (nil? (u/sel1 :table.pvm-valinta)) "Estäminen sulkee avoimen kalenterin")
-      (.click (u/sel1 :input))
-      (sim/key-down (u/sel1 :input) {:key "Enter"})
+      (u/click :.pvm-kentta)
+      (sim/key-down (u/sel1 :.pvm-kentta) {:key "Enter"})
       --
-      (is (nil? (u/sel1 :table.pvm-valinta)) "Estetty pointer- ja näppäinpolku eivät avaa kalenteria")
+      (is (nil? (u/sel1 :table.pvm-valinta)) "Estetty wrapperin pointer- ja näppäinpolku eivät avaa kalenteria")
       (is (pvm/sama-pvm? (pvm/->pvm "7.7.2010") @data))
       (swap! kentan-asetukset assoc :disabled? false)
       --
       (is (u/enabled? :input))
-      (u/click :input)
+      (u/click :.pvm-kentta)
       --
       (is (some? (u/sel1 :table.pvm-valinta)) "Uudelleen käytetty kenttä avautuu")
       (u/click :.pvm-seuraava-kuukausi)
