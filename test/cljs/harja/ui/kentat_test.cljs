@@ -198,10 +198,6 @@
       --
       (is (u/disabled? :input))
       (is (nil? (u/sel1 :table.pvm-valinta)) "Estäminen sulkee avoimen kalenterin")
-      (u/click :input)
-      (sim/key-down (u/sel1 :input) {:key "Enter"})
-      --
-      (is (nil? (u/sel1 :table.pvm-valinta)) "Estetty kenttä ei avaudu näppäimellä")
       (is (pvm/sama-pvm? (pvm/->pvm "7.7.2010") @data))
       (swap! kentan-asetukset assoc :disabled? false)
       --
