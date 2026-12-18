@@ -1,5 +1,64 @@
 const kelvollinenEdn = '{:formaattiversio "1.0.0" :puu [{:komponentti :pino :lapset [{:komponentti :nappi :asetukset {:teksti "Tallenna"}}]}]}';
 const virheellinenEdn = '{:formaattiversio "1.0.0" :puu [{:komponentti :pino :lapset [{:komponentti :ei-tuettu}]}]}';
+const testiprofiilit = {
+  jvh: {
+    headers: {
+      OAM_REMOTE_USER: 'jvh',
+      OAM_GROUPS: 'Jarjestelmavastaava',
+      OAM_ORGANIZATION: 'Liikennevirasto',
+      OAM_USER_FIRST_NAME: 'Jalmari',
+      OAM_USER_LAST_NAME: 'Järjestelmävastuuhenkilö',
+      OAM_USER_MAIL: 'jalmari@example.com',
+      OAM_USER_MOBILE: '040123456789',
+    },
+  },
+  ilmanJvhOikeutta: {
+    headers: {
+      OAM_REMOTE_USER: 'tero',
+      OAM_GROUPS: 'ELY_Urakanvalvoja',
+      OAM_ORGANIZATION: 'Pohjois-Pohjanmaa',
+      OAM_USER_FIRST_NAME: 'Tero',
+      OAM_USER_LAST_NAME: 'Toripolliisi',
+      OAM_USER_MAIL: 'tero.toripolliisi@example.com',
+      OAM_USER_MOBILE: '0405127232',
+    },
+  },
+};
+
+function asetaTodennusHeaderit(testiprofiili) {
+  cy.intercept({ url: '**', middleware: true }, (pyynto) => {
+    Object.entries(testiprofiili.headers).forEach(([avain, arvo]) => {
+      pyynto.headers[avain.toLowerCase()] = arvo;
+    });
+    pyynto.continue();
+  });
+}
+
+function vieraileTarkastelussa(testiprofiili) {
+  const verkkovirheet = [];
+  asetaTodennusHeaderit(testiprofiili);
+  cy.intercept('/_/*', (pyynto) => {
+    pyynto.on('response', (vastaus) => {
+      if (vastaus.statusCode >= 400) {
+        verkkovirheet.push(`${vastaus.statusCode} ${pyynto.url}`);
+      }
+    });
+  });
+  cy.visit('/#hallinta/hallinta-tyokalut/ui-komponenttien-tarkastelu?', {
+    headers: testiprofiili.headers,
+    onBeforeLoad(win) {
+      cy.stub(win.console, 'error').as('konsolivirhe');
+    },
+  });
+  return verkkovirheet;
+}
+
+function varmistaLatausOnnistui(verkkovirheet) {
+  cy.get('@konsolivirhe').should('not.have.been.called');
+  cy.then(() => {
+    expect(verkkovirheet, 'odottamattomat HTTP-virheet').to.deep.equal([]);
+  });
+}
 
 function kirjoitaEdn(edn) {
   cy.get('[data-cy=ui-simulaattori-syote]')
@@ -69,9 +128,34 @@ function painaJaTarkistaValinta(valinta, teksti, vaylaTyyli = false) {
 }
 
 function avaaTarkastelu(nakyma, visitOptions = {}) {
-  cy.visit('/#hallinta/hallinta-tyokalut/ui-komponenttien-tarkastelu?', visitOptions);
+  const { profiili = testiprofiilit.jvh, headers, ...cypressOptions } = visitOptions;
+  const aktiivinenProfiili = headers ? { headers } : profiili;
+  asetaTodennusHeaderit(aktiivinenProfiili);
+  cy.visit('/#hallinta/hallinta-tyokalut/ui-komponenttien-tarkastelu?', {
+    ...cypressOptions,
+    headers: headers || profiili.headers,
+  });
   cy.get(`[data-cy=ui-komponenttien-tarkastelu-${nakyma}-valinta]`, { timeout: 120000 }).click();
 }
+
+describe('UI-komponenttien tarkastelun käyttöoikeudet', () => {
+  it('näyttää sivun järjestelmävastaavalle ja seuraa suoraa reittiä ennen navigointia', () => {
+    const verkkovirheet = vieraileTarkastelussa(testiprofiilit.jvh);
+    cy.get('[data-cy=ui-komponenttien-tarkastelu-simulaattori-valinta]')
+      .should('be.visible')
+      .click();
+    cy.get('[data-cy=ui-simulaattori-esikatselu]').should('be.visible');
+    varmistaLatausOnnistui(verkkovirheet);
+  });
+
+  it('ei näytä sivua käyttäjälle ilman järjestelmävastaavan oikeutta', () => {
+    const verkkovirheet = vieraileTarkastelussa(testiprofiilit.ilmanJvhOikeutta);
+    cy.get('[data-cy=ui-komponenttien-tarkastelu-sivu]').should('not.exist');
+    cy.get('[data-cy=ui-komponenttien-tarkastelu-simulaattori-valinta]').should('not.exist');
+    cy.contains('UI-komponenttien tarkastelu').should('not.exist');
+    varmistaLatausOnnistui(verkkovirheet);
+  });
+});
 
 describe('UI-komponenttien sanastot', () => {
   it('näyttää kortin ja laatikon, kun sivusisennyksiä ei ole asetettu', () => {
