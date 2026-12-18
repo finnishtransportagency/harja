@@ -300,6 +300,8 @@
     (or (not (contains? x :alkio)) (asetus? (:alkio x)))
     (or (not (contains? x :avaimet))
       (and (map? (:avaimet x)) (every? asetus? (vals (:avaimet x)))))
+    (or (not (contains? x :vaihtoehdot))
+      (and (vector? (:vaihtoehdot x)) (every? asetus? (:vaihtoehdot x))))
     (or (not (contains? x :sanasto)) (keyword? (:sanasto x)))
     (or (not (contains? x :oletus)) (nil? (:oletus x))
       (keyword? (:oletus x)) (string? (:oletus x))

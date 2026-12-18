@@ -86,6 +86,19 @@
         (is (not= 2 (:koodi vastaus)) (:tuloste vastaus)))
       (finally (.delete tiedosto)))))
 
+(deftest vertailukatalogi-hylkaa-virheellisen-sisaisen-vaihtoehdon-arvot
+  (let [katalogi (edn/read-string (get (vienti/edn-tuotokset) vienti/katalogi-polku))
+        vanha (assoc-in katalogi [:komponentit pino-indeksi :asetukset :vaihtoehto]
+                {:tyyppi :yksi-naista
+                 :vaihtoehdot [{:tyyppi :numero :arvot 17}]})
+        tiedosto (valiaikainen-tiedosto (vienti/edn-teksti vanha))]
+    (try
+      (let [vastaus (cli/suorita ["ero" "-" (.getPath tiedosto)] (constantly kelvollinen))
+            raportti (json/parse-string (:tuloste vastaus) true)]
+        (is (= 2 (:koodi vastaus)) (:tuloste vastaus))
+        (is (= "vaara-formaatti" (:koodi raportti)) (:tuloste vastaus)))
+      (finally (.delete tiedosto)))))
+
 (deftest vertailukatalogi-hyvaksyy-sanaston-null-oletuksen
   (let [katalogi (edn/read-string (get (vienti/edn-tuotokset) vienti/katalogi-polku))
         vanha (assoc-in katalogi [:sanastot :testisanasto] {:arvot [:x] :oletus nil})
