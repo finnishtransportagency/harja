@@ -12,6 +12,7 @@
             [harja.kyselyt.paatos-kyselyt :as paatos-kyselyt]
             [harja.palvelin.komponentit.tietokanta :as tietokanta]
             [harja.palvelin.palvelut.urakkatilanne.kojelauta :as kojelauta]
+            [harja.palvelin.palvelut.budjettisuunnittelu :as budjettisuunnittelu]
             [harja.palvelin.palvelut.valikatselmus.paatos-apurit :as paatos-apurit]))
 
 
@@ -325,6 +326,54 @@
         (u (str "DELETE FROM tieturvallisuuden_tarkastuspeitto
                  WHERE urakka = " urakka-id
              " AND jakso_alku IN (TIMESTAMP '2024-10-01', TIMESTAMP '2024-10-15')"))))))
+
+(deftest kojelaudan-mittaririvien-liiketoimintasaannot
+  (let [rivi {:id 123
+              :valitavoitteet_eraantyneet 2
+              :valitavoitteet_toteutuneet 2
+              :tieturvallisuuspeitto_vaatimus true
+              :tieturvallisuuspeitto_vaadittu_pituus 100M
+              :tieturvallisuuspeitto_tarkka_pituus 50M
+              :tieturvallisuuspeitto_toleroitu_pituus 75M
+              :tieturvallisuuspeitto_tila "valmis"
+              :tieturvallisuuspeitto_jaksoja 1}
+        kutsu (fn [] (kojelauta/hae-urakat-kojelautaan
+                       nil +kayttaja-jvh+ {:urakkatyyppi :hoito :hoitokauden-alkuvuosi 2024}))]
+    (doseq [[virheellinen viesti data]
+            [[(assoc rivi :valitavoitteet_toteutuneet 3)
+              "Kojelaudan välitavoitemäärät ovat epäloogiset"
+              {:eraantyneet 2 :toteutuneet 3 :urakka 123}]
+             [(assoc rivi :tieturvallisuuspeitto_tila nil)
+              "Kojelaudan tieturvallisuuspeiton pituusjoukko on puutteellinen"
+              {:rivi (assoc rivi :tieturvallisuuspeitto_tila nil)}]
+             [(assoc rivi :tieturvallisuuspeitto_jaksoja 0)
+              "Kojelaudan tieturvallisuuspeiton jaksolukumäärä on virheellinen"
+              {:jaksoja 0 :urakka 123}]
+             [(assoc rivi :tieturvallisuuspeitto_tarkka_pituus 76M)
+              "Kojelaudan tieturvallisuuspeiton invariantti rikkoutui"
+              {:rivi (assoc rivi :tieturvallisuuspeitto_tarkka_pituus 76M)}]
+             [(assoc rivi :tieturvallisuuspeitto_toleroitu_pituus 101M)
+              "Kojelaudan tieturvallisuuspeiton invariantti rikkoutui"
+              {:rivi (assoc rivi :tieturvallisuuspeitto_toleroitu_pituus 101M)}]]]
+      (with-redefs [kojelauta-kyselyt/hae-hoidon-urakat-kojelautaan (fn [& _] [virheellinen])]
+        (let [virhe (try (kutsu) nil (catch clojure.lang.ExceptionInfo e e))]
+          (is (= viesti (some-> virhe ex-message)))
+          (is (= data (ex-data virhe))))))
+    (testing "Muotovirhe tarkistetaan kaikkien rivien osalta ennen liiketoimintasääntöjä"
+      (with-redefs [kojelauta-kyselyt/hae-hoidon-urakat-kojelautaan
+                    (fn [& _] [(assoc rivi :valitavoitteet_toteutuneet 3)
+                               (dissoc rivi :tieturvallisuuspeitto_tila)])]
+        (is (thrown-with-msg? clojure.lang.ExceptionInfo #"mittaririvi ei vastaa" (kutsu)))))
+    (testing "Yhtäsuuret määrät ja puuttuva peitto hyväksytään"
+      (let [puuttuva-peitto (assoc rivi :tieturvallisuuspeitto_vaadittu_pituus nil
+                              :tieturvallisuuspeitto_tarkka_pituus nil
+                              :tieturvallisuuspeitto_toleroitu_pituus nil
+                              :tieturvallisuuspeitto_tila nil
+                              :tieturvallisuuspeitto_jaksoja nil)]
+        (with-redefs [kojelauta-kyselyt/hae-hoidon-urakat-kojelautaan (fn [& _] [rivi puuttuva-peitto])
+                      budjettisuunnittelu/hae-urakoiden-indeksikertoimet (fn [& _] {})
+                      kojelauta/hae-kaikki-mahdolliset-ja-tehdyt-paatokset-urakkatilanteeseen (fn [& _] {})]
+          (is (= 2 (count (kutsu)))))))))
 
 (deftest kojelauta-hylkaa-virheellisen-mittaririvin
   (with-redefs [kojelauta-kyselyt/hae-hoidon-urakat-kojelautaan

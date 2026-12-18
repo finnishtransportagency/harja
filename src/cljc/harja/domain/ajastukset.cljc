@@ -1,4 +1,20 @@
-(ns harja.domain.ajastukset)
+(ns harja.domain.ajastukset
+  (:require [clojure.spec.alpha :as s]))
+
+(s/def ::id pos-int?)
+(s/def ::kaynnistetty inst?)
+(s/def ::valmistunut (s/nilable inst?))
+(s/def ::kasitelty-maara (s/nilable nat-int?))
+(s/def ::onnistunut (s/nilable boolean?))
+(s/def ::virheviesti (s/nilable string?))
+;; Ajolokin tila on merkkijono, vaikka ajonaikainen tila on avainsana.
+(s/def ::tila
+  #{"aloitettu" "kaynnissa" "budjetti-taynna" "pysaytetty" "valmis" "virhe"})
+(s/def ::rajaus map?)
+(s/def ::virhe-tiedot (s/nilable map?))
+
+(def +minimi-aikabudjetti-sekunteina+ 60)
+(def +maksimi-aikabudjetti-sekunteina+ (* 24 60 60))
 
 (def +historiatayton-kohteet+
   [{:id :kaikki :nimi "Kaikki"}

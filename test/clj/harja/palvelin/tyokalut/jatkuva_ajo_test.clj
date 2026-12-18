@@ -160,6 +160,26 @@
            :urakka-id 10
            :maksimikesto-sekunteina 600}))))
 
+(deftest historiatayton-rajaus-hyvaksyy-aikarajat-ja-hylkaa-virheelliset-tiedot
+  (doseq [aika [60 86400]]
+    (is (= {:kohde :urakka :urakka-id 42 :hoitokauden-alkuvuosi 2023}
+           (:rajaus (tieturvallisuuspeitto/muodosta-historiatayton-aloitus
+                      {:kohde :urakka :urakka-id 42 :hoitokauden-alkuvuosi 2023
+                       :maksimikesto-sekunteina aika})))))
+  (doseq [rajaus [{:kohde :kaikki :maksimikesto-sekunteina 59}
+                  {:kohde :kaikki :maksimikesto-sekunteina 86401}
+                  {:kohde :kaikki :maksimikesto-sekunteina "600"}
+                  {:kohde :kaikki}
+                  {:kohde :urakka :urakka-id 42 :evk-id 10 :maksimikesto-sekunteina 600}
+                  {:kohde :urakka :urakka-id {:id 42} :maksimikesto-sekunteina 600}
+                  {:kohde :kaikki :hoitokauden-alkuvuosi 2022 :maksimikesto-sekunteina 600}
+                  {:kohde :kaikki :ylimaarainen true :maksimikesto-sekunteina 600}]]
+    (is (thrown-with-msg?
+          clojure.lang.ExceptionInfo
+          #"Tieturvallisuuspeiton historiatäytön rajaus ei vastaa sopimusta"
+          (tieturvallisuuspeitto/muodosta-historiatayton-aloitus rajaus))
+      (str "Virheellinen rajaus: " rajaus))))
+
 (deftest elinkaaren-tilat-etenevat-valvottuna
   (let [aloitettu (jatkuva-ajo/muodosta-aloitus
                     {:ajotyyppi "testi_ajo"

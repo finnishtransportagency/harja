@@ -5,13 +5,14 @@
   (:require [cheshire.core :as cheshire]
             [clojure.spec.alpha :as s]
             [clojure.string :as str]
+            [harja.domain.ajastukset :as ajastukset]
             [harja.kyselyt.ajastetut-tehtavat-kyselyt :as ajastetut-tehtavat-kyselyt]
             [harja.kyselyt.lukot :as lukot-kyselyt]
             [harja.palvelin.tyokalut.lukot :as lukitus]
             [taoensso.timbre :as log]))
 
-(def +minimi-aikabudjetti-sekunteina+ 60)
-(def +maksimi-aikabudjetti-sekunteina+ (* 24 60 60))
+(def +minimi-aikabudjetti-sekunteina+ ajastukset/+minimi-aikabudjetti-sekunteina+)
+(def +maksimi-aikabudjetti-sekunteina+ ajastukset/+maksimi-aikabudjetti-sekunteina+)
 
 (def +elinkaaren-tilat+
   #{:aloitettu :kaynnissa :budjetti-taynna :pysaytetty :valmis :virhe})

@@ -6,6 +6,7 @@
             [harja.palvelin.ajastetut-tehtavat.tieturvallisuuspeitto :as tieturvallisuuspeitto]
             [harja.domain.oikeudet :as oikeudet]
             [harja.domain.tieturvallisuuspeitto :as peitto-domain]
+            [harja.domain.tieturvallisuuspeiton-ajoloki :as peitto-ajoloki]
             [harja.palvelin.integraatiot.sampo.kasittely.maksuerat :as kasittely-maksuerat]
             [harja.palvelin.komponentit.http-palvelin :refer [julkaise-palvelu poista-palvelut]]
             [harja.palvelin.tyokalut.jatkuva-ajo :as jatkuva-ajo]
@@ -18,76 +19,11 @@
             [harja.kyselyt.kustannussuunnitelmat :as kustannussuunnitelma-kyselyt]
             [harja.kyselyt.tieturvallisuuspeitto-kyselyt :as tieturvallisuuspeitto-kyselyt]))
 
-(s/def ::urakka-id pos-int?)
-(s/def ::evk-id pos-int?)
-(s/def ::hoitokauden-alkuvuosi
-  (s/and int? #(>= % peitto-domain/+peittolaskennan-alkuvuosi+)))
-(s/def ::erankoko (s/and pos-int? #(<= % 1000)))
-(s/def ::ajon-kysely
-  (s/keys :opt-un [::urakka-id ::evk-id ::hoitokauden-alkuvuosi ::erankoko]))
-(s/def ::laskettavat? boolean?)
-(s/def ::ajotietojen-kysely
-  (s/nilable (s/keys :opt-un [::laskettavat?])))
-(s/def ::urakka-nimi string?)
-(s/def ::evk-nimi string?)
-(s/def ::rajausrivi
-  (s/keys :req-un [::urakka-id ::urakka-nimi ::evk-id ::evk-nimi
-                   ::hoitokauden-alkuvuosi]))
-(s/def ::kaynnistetty inst?)
-(s/def ::valmistunut (s/nilable inst?))
-(s/def ::kasitelty-maara (s/nilable nat-int?))
-(s/def ::onnistunut (s/nilable boolean?))
-(s/def ::virheviesti (s/nilable string?))
-(s/def ::tila
-  #{"aloitettu" "kaynnissa" "budjetti-taynna" "pysaytetty" "valmis" "virhe"})
-(s/def ::rajaus map?)
-(s/def ::virhe-tiedot (s/nilable map?))
-(s/def ::kasitellyt-jaksot nat-int?)
-(s/def ::jaljella-olevat-jaksot (s/nilable nat-int?))
-(s/def ::tarkastuksia nat-int?)
-(s/def ::kesto-ms nat-int?)
-(s/def ::jakso-alku string?)
-(s/def ::jakso-loppu string?)
-(s/def ::viimeisin-jakso
-  (s/nilable
-    (s/and
-      (s/keys :req-un [::urakka-id ::jakso-alku ::jakso-loppu ::kesto-ms])
-      #(string? (:tila %)))))
-(s/def ::viimeisin-virhe (s/nilable map?))
-(s/def ::mittaus
-  (s/nilable
-    (s/keys :req-un [::kasitellyt-jaksot ::jaljella-olevat-jaksot
-                     ::tarkastuksia ::kesto-ms ::viimeisin-jakso
-                     ::viimeisin-virhe])))
-(s/def ::id pos-int?)
-(s/def ::maksimikesto-sekunteina pos-int?)
-
-(defn- ajolokin-rajaus-validoitu? [rivi]
-  (and (contains? rivi :urakka-id)
-    (contains? rivi :evk-id)
-    (contains? rivi :hoitokauden-alkuvuosi)
-    (or (nil? (:urakka-id rivi)) (pos-int? (:urakka-id rivi)))
-    (or (nil? (:evk-id rivi)) (pos-int? (:evk-id rivi)))
-    (or (nil? (:hoitokauden-alkuvuosi rivi))
-      (and (int? (:hoitokauden-alkuvuosi rivi))
-        (>= (:hoitokauden-alkuvuosi rivi)
-            peitto-domain/+peittolaskennan-alkuvuosi+)))))
-
-(s/def ::yritysrivi
-  (s/and
-    (s/keys :req-un [::onnistunut ::kaynnistetty ::valmistunut
-                     ::kasitelty-maara ::virheviesti])
-    ajolokin-rajaus-validoitu?))
-(s/def ::onnistumisrivi
-  (s/and
-    (s/keys :req-un [::kaynnistetty ::valmistunut ::kasitelty-maara])
-    ajolokin-rajaus-validoitu?))
-
 (defn- varmista-ajon-kysely! [tiedot]
-  (when-not (s/valid? ::ajon-kysely tiedot)
+  (when-not (s/valid? ::peitto-domain/ajon-kysely tiedot)
     (throw (IllegalArgumentException.
              (str "Tieturvallisuuspeiton ajon rajaus ei ole kelvollinen: "
-               (s/explain-str ::ajon-kysely tiedot)))))
+               (s/explain-str ::peitto-domain/ajon-kysely tiedot)))))
   tiedot)
 
 (defn- varmista-kyselytulos [spec tulos virheviesti]
@@ -100,7 +36,7 @@
                 db {:peittolaskennan_alkuvuosi peitto-domain/+peittolaskennan-alkuvuosi+
                     :peittolaskennan_kayttoonottopaiva peitto-domain/+peittolaskennan-kayttoonottopaiva+})]
     (varmista-kyselytulos
-      (s/coll-of ::rajausrivi)
+      (s/coll-of ::peitto-domain/rajausrivi)
       rivit
       "Tieturvallisuuspeiton ajon rajaukset eivät vastaa odotettua muotoa")
     rivit))
@@ -121,16 +57,8 @@
     (sort-by :nimi)
     vec))
 
-(defn- varmista-olemassa-olevat-rajaukset
-  [rajaukset {:keys [urakka-id evk-id hoitokauden-alkuvuosi]}]
-  (when (and (or urakka-id evk-id hoitokauden-alkuvuosi)
-          (not-any?
-            (fn [rivi]
-              (and (or (nil? urakka-id) (= urakka-id (:urakka-id rivi)))
-                (or (nil? evk-id) (= evk-id (:evk-id rivi)))
-                (or (nil? hoitokauden-alkuvuosi)
-                  (= hoitokauden-alkuvuosi (:hoitokauden-alkuvuosi rivi)))))
-            rajaukset))
+(defn- varmista-olemassa-olevat-rajaukset [rajaukset rajaus]
+  (when-not (peitto-domain/rajaus-vastaa-laskettavia-jaksoja? rajaukset rajaus)
     (throw (IllegalArgumentException.
              "Tieturvallisuuspeiton ajon rajaus ei vastaa laskettavaa urakkaa tai hoitovuotta."))))
 
@@ -138,12 +66,6 @@
   (when (some? rivi)
     (varmista-kyselytulos spec rivi virheviesti))
   rivi)
-
-(s/def ::historiatayton-lokirivi
-  (s/keys :req-un [::id ::tila ::kaynnistetty ::valmistunut
-                   ::kasitelty-maara ::maksimikesto-sekunteina
-                   ::onnistunut ::rajaus
-                   ::virhe-tiedot ::mittaus]))
 
 (defn- rikasta-historiatayton-mittaus [mittaus]
   (if (and mittaus
@@ -185,7 +107,7 @@
                   :lukon_vanhenemisaika
                   tieturvallisuuspeitto/+lukon-vanhenemisaika-sekunteina+}))]
     (varmista-kyselytulos
-      ::historiatayton-lokirivi
+      ::peitto-ajoloki/historiatayton-lokirivi
       (-> rivi
         (update :rajaus konversio/jsonb->clojuremap)
         (update :virhe-tiedot konversio/jsonb->clojuremap)
@@ -219,12 +141,12 @@
    koska sen laskenta tarkistaa kaikkien tallennettujen jaksojen tarkastusten sormenjäljet."
   [db kayttaja tiedot]
   (oikeudet/vaadi-kirjoitusoikeus oikeudet/hallinta-toteumatyokalu kayttaja)
-  (when-not (s/valid? ::ajotietojen-kysely tiedot)
+  (when-not (s/valid? ::peitto-domain/ajotietojen-kysely tiedot)
     (throw (IllegalArgumentException.
              (str "Tieturvallisuuspeiton ajotietojen kysely ei ole kelvollinen: "
-               (s/explain-str ::ajotietojen-kysely tiedot)))))
+               (s/explain-str ::peitto-domain/ajotietojen-kysely tiedot)))))
   (let [viimeisin-yritys (varmista-ajoloki!
-                           ::yritysrivi
+                           ::peitto-ajoloki/yritysrivi
                            (first
                              (ajastetut-tehtavat-kyselyt/hae-viimeisin-tieturvallisuuspeiton-yritys
                                db
@@ -233,7 +155,7 @@
                                 tieturvallisuuspeitto/+lukon-vanhenemisaika-sekunteina+}))
                            "Tieturvallisuuspeiton viimeisin yritys ei vastaa odotettua muotoa")
         viimeisin-onnistunut (varmista-ajoloki!
-                               ::onnistumisrivi
+                               ::peitto-ajoloki/onnistumisrivi
                                (first
                                  (ajastetut-tehtavat-kyselyt/hae-viimeisin-onnistunut-tieturvallisuuspeiton-paivitys
                                    db))
@@ -351,17 +273,17 @@
     (julkaise-palvelu http-palvelin :hae-tieturvallisuuspeiton-ajotiedot
       (fn [kayttaja tiedot]
         (hae-tieturvallisuuspeiton-ajotiedot db kayttaja tiedot))
-      {:kysely-spec ::ajotietojen-kysely})
+      {:kysely-spec ::peitto-domain/ajotietojen-kysely})
     (julkaise-palvelu http-palvelin :aja-tieturvallisuuspeitto
       (fn [kayttaja tiedot]
         (aja-tieturvallisuuspeitto db kayttaja tiedot))
-      {:kysely-spec ::ajon-kysely})
+      {:kysely-spec ::peitto-domain/ajon-kysely})
     (julkaise-palvelu
       http-palvelin
       :aja-tieturvallisuuspeiton-historiataytto
       (fn [kayttaja tiedot]
         (aja-tieturvallisuuspeiton-historiataytto db kayttaja tiedot))
-      {:kysely-spec ::tieturvallisuuspeitto/historiatayton-rajaus})
+      {:kysely-spec ::peitto-domain/historiatayton-rajaus})
     (julkaise-palvelu
       http-palvelin
       :pysayta-tieturvallisuuspeiton-historiataytto

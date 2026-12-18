@@ -5,6 +5,8 @@
 
             [harja.geo :as geo]
             [harja.domain.tieturvallisuuspeitto :as peitto-domain]
+            [harja.domain.tieturvallisuuspeiton-kojelauta :as peiton-kojelauta]
+            [harja.domain.urakkatilanne :as urakkatilanne]
             [harja.kyselyt.kojelauta :as q]
             [harja.kyselyt.konversio :as konv]
             [harja.kyselyt.paatos-kyselyt :as paatos-kyselyt]
@@ -14,173 +16,12 @@
             [harja.palvelin.palvelut.budjettisuunnittelu :as budjettisuunnittelu]
             [harja.palvelin.komponentit.http-palvelin :refer [julkaise-palvelu poista-palvelut]]))
 
-(s/def ::pituus (s/nilable number?))
-(s/def ::prosentti (s/nilable number?))
-(s/def ::ei-negatiivinen-pituus (s/and number? #(<= 0 %)))
-(s/def ::urakka-id pos-int?)
-(s/def ::evk-id pos-int?)
-(s/def ::urakka-nimi string?)
-(s/def ::evk-nimi string?)
-(s/def ::jakso-alku inst?)
-(s/def ::jakso-loppu inst?)
-(s/def ::vaadittu-pituus ::pituus)
-(s/def ::tarkka-pituus ::pituus)
-(s/def ::toleroitu-pituus ::pituus)
-(s/def ::tarkka-prosentti ::prosentti)
-(s/def ::toleroitu-prosentti ::prosentti)
-(s/def ::pois-suljettu-tarkka-pituus ::pituus)
-(s/def ::pois-suljettu-toleroitu-pituus ::pituus)
-(s/def ::tarkastuksia nat-int?)
-(s/def ::api-tarkastuksia nat-int?)
-(s/def ::ui-tarkastuksia nat-int?)
-(s/def ::puutteellisia-tarkastuksia nat-int?)
-(s/def ::laskennan-tila
-  #{"valmis" "puutteellinen" "ei-vaadittua-verkkoa" "ei-tarkastuksia"})
-(s/def ::laskentaversio pos-int?)
-(s/def ::verkko-luotu (s/nilable inst?))
-(s/def ::edellinen-verkko-luotu (s/nilable inst?))
-(s/def ::laskettu inst?)
-(s/def ::peittokartta-tunniste
-  #{:vaadittu-verkko :tarkastusreitit :tarkka-peitto
-    :toleroitu-peitto :vain-toleranssipeitto :kattamaton-verkko
-    :pois-suljettu-verkko})
-(s/def ::peittokartta-geometria (s/nilable :harja.geo/geometria))
-(s/def ::tunniste ::peittokartta-tunniste)
-(s/def ::geometria ::peittokartta-geometria)
-(s/def ::lahde string?)
-(s/def ::srid #(= 3067 %))
-(s/def ::peittokarttataso
-  (s/keys :req-un [::tunniste ::geometria
-                   ::pituus ::lahde ::srid]))
-(s/def ::peittokarttatasot (s/every ::peittokarttataso :min-count 7 :max-count 7))
-(s/def ::tasot ::peittokarttatasot)
-(s/def ::peittokartta-haku
-  (s/keys :req-un [::urakka-id ::jakso-alku]))
-(s/def ::tarkka-pois-suljettu-pituus ::ei-negatiivinen-pituus)
-(s/def ::toleroitu-pois-suljettu-pituus ::ei-negatiivinen-pituus)
-(s/def ::peittokartta-jakso-rivi
-  (s/keys :req-un [::urakka-id ::urakka-nimi ::evk-id ::evk-nimi
-                   ::jakso-alku ::jakso-loppu ::vaadittu-pituus
-                   ::tarkka-pituus ::toleroitu-pituus
-                   ::tarkka-pois-suljettu-pituus
-                   ::toleroitu-pois-suljettu-pituus
-                   ::tarkastuksia ::api-tarkastuksia ::ui-tarkastuksia
-                   ::puutteellisia-tarkastuksia ::laskennan-tila
-                   ::laskentaversio ::verkko-luotu ::laskettu]))
-(s/def ::vaadittu_pituus ::ei-negatiivinen-pituus)
-(s/def ::tarkka_pituus ::ei-negatiivinen-pituus)
-(s/def ::toleroitu_pituus ::ei-negatiivinen-pituus)
-(s/def ::tarkka_pois_suljettu_pituus ::ei-negatiivinen-pituus)
-(s/def ::toleroitu_pois_suljettu_pituus ::ei-negatiivinen-pituus)
-(s/def ::tarkastusreitit_pituus ::ei-negatiivinen-pituus)
-(s/def ::kattamaton_verkko_pituus ::ei-negatiivinen-pituus)
-(s/def ::vain_toleranssipeitto_pituus ::ei-negatiivinen-pituus)
-(s/def ::pois_suljettu_verkko_pituus ::ei-negatiivinen-pituus)
-(s/def ::api_tarkastuksia nat-int?)
-(s/def ::ui_tarkastuksia nat-int?)
-(s/def ::puutteellisia_tarkastuksia nat-int?)
-(s/def ::laskennan_tila ::laskennan-tila)
-(s/def ::tarkastusten_aikasumma (s/and number? (complement neg?)))
-(s/def ::verkko_luotu (s/nilable inst?))
-(s/def ::geometrioiden_srid ::srid)
-(s/def ::peittokartta-laskenta
-  (s/keys :req-un [::vaadittu_pituus ::tarkka_pituus ::toleroitu_pituus
-                   ::tarkka_pois_suljettu_pituus
-                   ::toleroitu_pois_suljettu_pituus
-                   ::tarkastuksia ::api_tarkastuksia ::ui_tarkastuksia
-                   ::puutteellisia_tarkastuksia ::laskennan_tila
-                   ::tarkastusreitit_pituus ::vain_toleranssipeitto_pituus
-                   ::kattamaton_verkko_pituus
-                   ::pois_suljettu_verkko_pituus ::geometrioiden_srid
-                   ::tarkastusten_aikasumma ::verkko_luotu]))
-(s/def ::erittelyrivi
-  (s/keys :req-un [::urakka-id ::evk-id ::urakka-nimi ::evk-nimi
-                   ::jakso-alku ::jakso-loppu ::vaadittu-pituus
-                   ::tarkka-pituus ::toleroitu-pituus ::tarkka-prosentti
-                   ::toleroitu-prosentti ::pois-suljettu-tarkka-pituus
-                   ::pois-suljettu-toleroitu-pituus ::tarkastuksia
-                   ::api-tarkastuksia ::ui-tarkastuksia
-                   ::puutteellisia-tarkastuksia ::laskennan-tila
-                   ::laskentaversio ::laskettu]
-    :opt-un [::verkko-luotu ::edellinen-verkko-luotu]))
-(s/def ::valitavoitteet_eraantyneet nat-int?)
-(s/def ::valitavoitteet_toteutuneet nat-int?)
-(s/def ::tieturvallisuuspeitto_vaatimus boolean?)
-(s/def ::tieturvallisuuspeitto_vaadittu_pituus (s/nilable ::ei-negatiivinen-pituus))
-(s/def ::tieturvallisuuspeitto_tarkka_pituus (s/nilable ::ei-negatiivinen-pituus))
-(s/def ::tieturvallisuuspeitto_toleroitu_pituus (s/nilable ::ei-negatiivinen-pituus))
-(s/def ::tieturvallisuuspeitto_tila
-  (s/nilable #{"valmis" "puutteellinen" "ei-vaadittua-verkkoa" "ei-tarkastuksia"}))
-(s/def ::tieturvallisuuspeitto_tyhjia_jaksoja (s/nilable nat-int?))
-(s/def ::tieturvallisuuspeitto_jaksoja (s/nilable nat-int?))
-(s/def ::mittaririvi
-  (s/keys :req-un [::valitavoitteet_eraantyneet
-                   ::valitavoitteet_toteutuneet
-                   ::tieturvallisuuspeitto_vaatimus
-                   ::tieturvallisuuspeitto_vaadittu_pituus
-                   ::tieturvallisuuspeitto_tarkka_pituus
-                   ::tieturvallisuuspeitto_toleroitu_pituus
-                   ::tieturvallisuuspeitto_tila
-                   ::tieturvallisuuspeitto_jaksoja]
-    :opt-un [::tieturvallisuuspeitto_tyhjia_jaksoja]))
-(s/def ::tarkka-prosentti ::prosentti)
-(s/def ::toleroitu-prosentti ::prosentti)
-(s/def ::peittokartta-kooste
-  (s/keys :req-un [::vaadittu-pituus ::tarkka-pituus ::toleroitu-pituus
-                   ::tarkka-prosentti ::toleroitu-prosentti
-                   ::tarkka-pois-suljettu-pituus ::toleroitu-pois-suljettu-pituus
-                   ::tarkastuksia ::api-tarkastuksia ::ui-tarkastuksia
-                   ::puutteellisia-tarkastuksia ::laskennan-tila
-                   ::verkko-luotu]
-    :opt-un [::laskettu]))
-(s/def ::urakka (s/keys :req-un [::urakka-id ::urakka-nimi ::evk-id ::evk-nimi]))
-(s/def ::jakso (s/keys :req-un [::jakso-alku ::jakso-loppu]))
-(s/def ::tallennettu ::peittokartta-kooste)
-(s/def ::uudelleen-laskettu ::peittokartta-kooste)
-(s/def ::poikkeaa? boolean?)
-(s/def ::peittokartta-vastaus
-  (s/keys :req-un [::urakka ::jakso ::laskentaversio
-                   ::tallennettu ::uudelleen-laskettu ::tasot ::srid ::poikkeaa?]))
-
 (defn- varmista-mittaririvit [rivit]
   (when-let [virheellinen-rivi
-             (first (remove #(s/valid? ::mittaririvi %) rivit))]
+             (first (remove #(s/valid? ::urakkatilanne/mittaririvi %) rivit))]
     (throw (ex-info "Kojelaudan mittaririvi ei vastaa odotettua muotoa"
-             {:selitys (s/explain-data ::mittaririvi virheellinen-rivi)})))
-  (doseq [{:keys [valitavoitteet_eraantyneet
-                  valitavoitteet_toteutuneet
-                  tieturvallisuuspeitto_vaadittu_pituus
-                  tieturvallisuuspeitto_tarkka_pituus
-                  tieturvallisuuspeitto_toleroitu_pituus
-                  tieturvallisuuspeitto_tila
-                  tieturvallisuuspeitto_jaksoja] :as rivi}
-          rivit]
-    (when (> valitavoitteet_toteutuneet valitavoitteet_eraantyneet)
-      (throw (ex-info "Kojelaudan välitavoitemäärät ovat epäloogiset"
-               {:eraantyneet valitavoitteet_eraantyneet
-                :toteutuneet valitavoitteet_toteutuneet
-                :urakka (:id rivi)})))
-    (when (not= (some? tieturvallisuuspeitto_vaadittu_pituus)
-            (some? tieturvallisuuspeitto_tarkka_pituus)
-            (some? tieturvallisuuspeitto_toleroitu_pituus)
-            (some? tieturvallisuuspeitto_tila)
-            (some? tieturvallisuuspeitto_jaksoja))
-      (throw (ex-info "Kojelaudan tieturvallisuuspeiton pituusjoukko on puutteellinen"
-               {:rivi rivi})))
-    (when (and tieturvallisuuspeitto_jaksoja
-            (zero? tieturvallisuuspeitto_jaksoja))
-      (throw (ex-info "Kojelaudan tieturvallisuuspeiton jaksolukumäärä on virheellinen"
-               {:jaksoja tieturvallisuuspeitto_jaksoja
-                :urakka (:id rivi)})))
-    (when (and tieturvallisuuspeitto_vaadittu_pituus
-            (or (> tieturvallisuuspeitto_tarkka_pituus
-                   tieturvallisuuspeitto_vaadittu_pituus)
-              (> tieturvallisuuspeitto_toleroitu_pituus
-                 tieturvallisuuspeitto_vaadittu_pituus)
-              (> tieturvallisuuspeitto_tarkka_pituus
-                 tieturvallisuuspeitto_toleroitu_pituus)))
-      (throw (ex-info "Kojelaudan tieturvallisuuspeiton invariantti rikkoutui"
-               {:rivi rivi}))))
+             {:selitys (s/explain-data ::urakkatilanne/mittaririvi virheellinen-rivi)})))
+  (urakkatilanne/varmista-mittaririvien-liiketoimintasaannot rivit)
   rivit)
 
 (defn- liita-indeksikertoimet
@@ -278,28 +119,28 @@
                  :urakka_idt urakka-idt
                  :evkt_annettu (boolean (seq evk-idt))
                  :evk_idt evk-idt})]
-    (when-let [virheellinen-rivi (first (remove #(s/valid? ::erittelyrivi %) rivit))]
+    (when-let [virheellinen-rivi (first (remove #(s/valid? ::peiton-kojelauta/erittelyrivi %) rivit))]
       (throw (ex-info "Tieturvallisuuspeiton erittelyrivi ei vastaa odotettua muotoa"
-               {:selitys (s/explain-data ::erittelyrivi virheellinen-rivi)})))
+               {:selitys (s/explain-data ::peiton-kojelauta/erittelyrivi virheellinen-rivi)})))
     rivit))
 
 (defn- varmista-peittokartta-jakso [jakso]
   (doseq [kentta [:vaadittu-pituus :tarkka-pituus :toleroitu-pituus]
           :let [arvo (get jakso kentta)]]
-    (when-not (s/valid? ::ei-negatiivinen-pituus arvo)
+    (when-not (s/valid? ::peiton-kojelauta/ei-negatiivinen-pituus arvo)
       (throw (ex-info "Tieturvallisuuspeiton peittokartan pituus ei ole kelvollinen"
                {:kentta kentta
                 :odotettu :ei-negatiivinen-luku
                 :tyyppi (type arvo)}))))
-  (when-not (s/valid? ::peittokartta-jakso-rivi jakso)
+  (when-not (s/valid? ::peiton-kojelauta/peittokartta-jakso-rivi jakso)
     (throw (ex-info "Tieturvallisuuspeiton peittokartan jakso ei vastaa odotettua muotoa"
-             {:selitys (s/explain-data ::peittokartta-jakso-rivi jakso)})))
+             {:selitys (s/explain-data ::peiton-kojelauta/peittokartta-jakso-rivi jakso)})))
   jakso)
 
 (defn- varmista-peittokartta-laskenta [laskenta]
-  (when-not (s/valid? ::peittokartta-laskenta laskenta)
+  (when-not (s/valid? ::peiton-kojelauta/peittokartta-laskenta laskenta)
     (throw (ex-info "Tieturvallisuuspeiton peittokartan laskenta ei vastaa odotettua muotoa"
-             {:selitys (s/explain-data ::peittokartta-laskenta laskenta)})))
+             {:selitys (s/explain-data ::peiton-kojelauta/peittokartta-laskenta laskenta)})))
   laskenta)
 
 (defn- peittoprosentti [pituus vaadittu-pituus]
@@ -380,9 +221,9 @@
     +peittokarttatasot+))
 
 (defn- varmista-peittokartan-vastaus [vastaus]
-  (when-not (s/valid? ::peittokartta-vastaus vastaus)
+  (when-not (s/valid? ::peiton-kojelauta/peittokartta-vastaus vastaus)
     (throw (ex-info "Tieturvallisuuspeiton peittokartan vastaus ei vastaa odotettua muotoa"
-             {:selitys (s/explain-data ::peittokartta-vastaus vastaus)})))
+             {:selitys (s/explain-data ::peiton-kojelauta/peittokartta-vastaus vastaus)})))
   vastaus)
 
 (def ^:private +vertailtavat-kentat+
@@ -416,9 +257,9 @@
 (defn hae-tieturvallisuuspeiton-karttatiedot
   [db kayttaja tiedot]
   (oikeudet/vaadi-lukuoikeus oikeudet/urakkatilanne kayttaja)
-  (when-not (s/valid? ::peittokartta-haku tiedot)
+  (when-not (s/valid? ::peiton-kojelauta/peittokartta-haku tiedot)
     (throw (ex-info "Tieturvallisuuspeiton karttatietohaku ei vastaa odotettua muotoa"
-             {:selitys (s/explain-data ::peittokartta-haku tiedot)})))
+             {:selitys (s/explain-data ::peiton-kojelauta/peittokartta-haku tiedot)})))
   (let [{:keys [urakka-id jakso-alku]} tiedot
         tallennettu-jakso
         (first (tieturvallisuuspeitto-q/hae-peittokartan-jakso

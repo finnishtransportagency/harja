@@ -134,6 +134,35 @@
              :hoitokauden-alkuvuosi 2025
              :erankoko -1})))))
 
+(deftest ajon-rajaus-validoidaan-ennen-tietokantahakua-ja-ajoa
+  (let [haut (atom 0)
+        ajot (atom [])
+        rivi {:urakka-id 7 :urakka-nimi "Testiurakka" :evk-id 8
+              :evk-nimi "Testialue" :hoitokauden-alkuvuosi 2023}
+        rajaus {:urakka-id 7 :hoitokauden-alkuvuosi 2023 :erankoko 1000}]
+    (with-redefs [tieturvallisuuspeitto-kyselyt/hae-ajon-rajaukset
+                  (fn [& _] (swap! haut inc) [rivi])
+                  tieturvallisuuspeitto/aja-tieturvallisuuspeitto
+                  (fn [_db saatu-rajaus]
+                    (swap! ajot conj saatu-rajaus)
+                    {:tila :ok :kasitelty-maara 1})]
+      (doseq [virheellinen [{:urakka-id {:id 7}}
+                            {:urakka-id 7 :erankoko 1001}]]
+        (is (thrown? Exception
+              (kutsu-palvelua (:http-palvelin jarjestelma)
+                :aja-tieturvallisuuspeitto +kayttaja-jvh+ virheellinen))))
+      (is (zero? @haut))
+      (is (empty? @ajot))
+      (is (= {:tila :ok :kasitelty-maara 1}
+             (kutsu-palvelua (:http-palvelin jarjestelma)
+               :aja-tieturvallisuuspeitto +kayttaja-jvh+ rajaus)))
+      (is (= [rajaus] @ajot))
+      (is (thrown? Exception
+            (kutsu-palvelua (:http-palvelin jarjestelma)
+              :aja-tieturvallisuuspeitto +kayttaja-jvh+
+              (assoc rajaus :evk-id 9))))
+      (is (= [rajaus] @ajot)))))
+
 (deftest onnistuneen-ajon-tiedot-palautuvat-lokin-haussa
   (let [urakka-id (hae-urakan-id-nimella "POP MHU Kajaani 2025-2030")
         rajaus {:urakka-id urakka-id :hoitokauden-alkuvuosi 2025}]
@@ -292,6 +321,29 @@
                +kayttaja-jvh+
                {})))
       (is (= 55 @pysaytetty-id)))))
+
+(deftest historiatayton-lokirivin-validointi-sailyttaa-vanhat-tietomuodot
+  (let [rivi {:id 55 :tila "valmis" :kaynnistetty (java.util.Date.)
+              :valmistunut nil :kasitelty-maara nil :maksimikesto-sekunteina 1
+              :onnistunut nil :rajaus {} :virhe-tiedot nil :mittaus nil}
+        loki (atom rivi)
+        kutsu (fn []
+                (kutsu-palvelua (:http-palvelin jarjestelma)
+                  :hae-tieturvallisuuspeiton-ajotiedot +kayttaja-jvh+ {}))]
+    (with-redefs [ajastetut-tehtavat-kyselyt/hae-viimeisin-jatkuva-ajo
+                  (fn [& _] [@loki])]
+      (let [vastaus (kutsu)]
+        (is (= 1 (get-in vastaus [:viimeisin-historiataytto :maksimikesto-sekunteina])))
+        (is (nil? (get-in vastaus [:viimeisin-historiataytto :mittaus]))))
+      (reset! loki (assoc rivi :maksimikesto-sekunteina 0))
+      (is (thrown? clojure.lang.ExceptionInfo (kutsu)))
+      (reset! loki (assoc rivi :mittaus {:kasitellyt-jaksot 0 :jaljella-olevat-jaksot nil
+                                         :tarkastuksia 0 :kesto-ms 0
+                                         :viimeisin-jakso {:urakka-id 7 :jakso-alku 2025
+                                                           :jakso-loppu "2025-10-15"
+                                                           :kesto-ms 0 :tila "valmis"}
+                                         :viimeisin-virhe nil}))
+      (is (thrown? clojure.lang.ExceptionInfo (kutsu))))))
 
 (deftest historiatayton-virhe-ei-vuoda-teknisia-tietoja
   (let [evk-id (:evk-id

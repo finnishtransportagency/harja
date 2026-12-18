@@ -17,63 +17,10 @@
 (def +oletus-erankoko+ 25)
 (def +historiatayton-ajotyyppi+ "tieturvallisuuspeiton_historiataytto")
 
-(s/def ::pituus (s/and number? #(<= 0 %)))
-(s/def ::maara nat-int?)
-(s/def ::vaadittu_pituus ::pituus)
-(s/def ::tarkka_pituus ::pituus)
-(s/def ::toleroitu_pituus ::pituus)
-(s/def ::tarkka_pois_suljettu_pituus ::pituus)
-(s/def ::toleroitu_pois_suljettu_pituus ::pituus)
-(s/def ::tarkastuksia ::maara)
-(s/def ::api_tarkastuksia ::maara)
-(s/def ::ui_tarkastuksia ::maara)
-(s/def ::puutteellisia_tarkastuksia ::maara)
-(s/def ::laskennan_tila
-  #{"valmis" "puutteellinen" "ei-vaadittua-verkkoa" "ei-tarkastuksia"})
-(s/def ::tarkastusten_aikasumma (s/and number? (complement neg?)))
-(s/def ::verkko_luotu (s/nilable inst?))
-(s/def ::urakka-id pos-int?)
-(s/def ::evk-id pos-int?)
-(s/def ::hoitokauden-alkuvuosi
-  (s/and int? #(>= % peitto-domain/+peittolaskennan-alkuvuosi+)))
-(s/def ::erankoko (s/and pos-int? #(<= % 1000)))
-(s/def ::yoajon-alku inst?)
-(s/def ::jakso-alku inst?)
-(s/def ::jakso-loppu inst?)
-(s/def ::kohde #{:kaikki :urakka :elinvoimakeskus})
-(s/def ::maksimikesto-sekunteina
-  (s/and int?
-    #(<= jatkuva-ajo/+minimi-aikabudjetti-sekunteina+
-         %
-         jatkuva-ajo/+maksimi-aikabudjetti-sekunteina+)))
-(s/def ::ajon-rajaus
-  (s/keys :opt-un [::urakka-id ::evk-id ::hoitokauden-alkuvuosi ::erankoko ::yoajon-alku]))
-(s/def ::historiatayton-rajaus
-  (s/and
-    (s/keys :req-un [::kohde ::maksimikesto-sekunteina]
-      :opt-un [::urakka-id ::evk-id ::hoitokauden-alkuvuosi])
-    (fn [{:keys [kohde urakka-id evk-id] :as tiedot}]
-      (and (every? #{:kohde :maksimikesto-sekunteina :urakka-id :evk-id
-                     :hoitokauden-alkuvuosi}
-             (keys tiedot))
-        (case kohde
-          :kaikki (and (nil? urakka-id) (nil? evk-id))
-          :urakka (and (pos-int? urakka-id) (nil? evk-id))
-          :elinvoimakeskus (and (pos-int? evk-id) (nil? urakka-id))
-          false)))))
-(s/def ::laskentatulos
-  (s/keys :req-un [::vaadittu_pituus ::tarkka_pituus ::toleroitu_pituus
-                   ::tarkka_pois_suljettu_pituus ::toleroitu_pois_suljettu_pituus
-                   ::tarkastuksia ::api_tarkastuksia ::ui_tarkastuksia
-                   ::puutteellisia_tarkastuksia ::laskennan_tila ::tarkastusten_aikasumma]
-    :opt-un [::verkko_luotu]))
-(s/def ::laskettava-jakso
-  (s/keys :req-un [::urakka-id ::jakso-alku ::jakso-loppu]))
-
 (defn muodosta-historiatayton-aloitus [rajaus]
-  (when-not (s/valid? ::historiatayton-rajaus rajaus)
+  (when-not (s/valid? ::peitto-domain/historiatayton-rajaus rajaus)
     (throw (ex-info "Tieturvallisuuspeiton historiatäytön rajaus ei vastaa sopimusta"
-             {:selitys (s/explain-data ::historiatayton-rajaus rajaus)})))
+             {:selitys (s/explain-data ::peitto-domain/historiatayton-rajaus rajaus)})))
   (jatkuva-ajo/muodosta-aloitus
     {:ajotyyppi +historiatayton-ajotyyppi+
      :suoritustapa :historiataytto
@@ -81,22 +28,21 @@
      :rajaus (dissoc rajaus :maksimikesto-sekunteina)}))
 
 (defn- varmista-laskettava-jakso! [jakso]
-  (when-not (s/valid? ::laskettava-jakso jakso)
+  (when-not (s/valid? ::peitto-domain/laskettava-jakso jakso)
     (throw (ex-info "Tieturvallisuuspeiton laskettava jakso ei vastaa odotettua muotoa"
-             {:selitys (s/explain-data ::laskettava-jakso jakso)})))
+             {:selitys (s/explain-data ::peitto-domain/laskettava-jakso jakso)})))
   jakso)
 
 (defn- varmista-laskentatulos! [tulos]
-  (when-not (s/valid? ::tarkastusten_aikasumma (:tarkastusten_aikasumma tulos))
+  (when-not (s/valid? ::peitto-domain/tarkastusten_aikasumma (:tarkastusten_aikasumma tulos))
     (throw (ex-info "Tarkastusten aikasumman on oltava ei-negatiivinen luku"
              {:kentta :tarkastusten_aikasumma
               :saatu-tyyppi (some-> (:tarkastusten_aikasumma tulos) type str)})))
-  (when-not (s/valid? ::laskentatulos tulos)
+  (when-not (s/valid? ::peitto-domain/laskentatulos tulos)
     (throw (ex-info "Tieturvallisuuspeiton laskentatulos ei vastaa odotettua muotoa"
-             {:selitys (s/explain-data ::laskentatulos tulos)})))
-  (when (or (> (:tarkka_pituus tulos) (:vaadittu_pituus tulos))
-          (> (:toleroitu_pituus tulos) (:vaadittu_pituus tulos))
-          (> (:tarkka_pituus tulos) (:toleroitu_pituus tulos)))
+             {:selitys (s/explain-data ::peitto-domain/laskentatulos tulos)})))
+  (when-not (peitto-domain/peittopituudet-jarjestyksessa?
+              (:vaadittu_pituus tulos) (:tarkka_pituus tulos) (:toleroitu_pituus tulos))
     (throw (ex-info "Tieturvallisuuspeiton laskennan invariantti rikkoutui"
              {:tulos tulos})))
   tulos)
@@ -173,9 +119,9 @@
     edistyminen-fn]
    (when-not (instance? java.util.Date laskenta-aika)
      (throw (ex-info "Laskenta-aika ei ole päivämäärä" {:laskenta-aika laskenta-aika})))
-   (when-not (s/valid? ::ajon-rajaus rajaus)
+   (when-not (s/valid? ::peitto-domain/ajon-rajaus rajaus)
      (throw (ex-info "Tieturvallisuuspeiton ajon rajaus ei vastaa odotettua muotoa"
-              {:selitys (s/explain-data ::ajon-rajaus rajaus)})))
+              {:selitys (s/explain-data ::peitto-domain/ajon-rajaus rajaus)})))
    (let [integraatiokayttajan-id (hae-integraatiokayttajan-id db)]
      (let [laskettavat-jaksot (hae-laskettavat-jaksot
                                 db laskenta-aika
@@ -281,9 +227,9 @@
   ([db]
    (aja-tieturvallisuuspeitto db {}))
   ([db rajaus]
-   (when-not (s/valid? ::ajon-rajaus rajaus)
+   (when-not (s/valid? ::peitto-domain/ajon-rajaus rajaus)
      (throw (ex-info "Tieturvallisuuspeiton ajon rajaus ei vastaa odotettua muotoa"
-              {:selitys (s/explain-data ::ajon-rajaus rajaus)})))
+              {:selitys (s/explain-data ::peitto-domain/ajon-rajaus rajaus)})))
    (lukitus/aja-istuntolukolla
      db +lukon-tunniste+ #(aja-tieturvallisuuspeitto-lukittuna % rajaus))))
 

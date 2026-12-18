@@ -1,4 +1,26 @@
-(ns harja.domain.urakkatilanne)
+(ns harja.domain.urakkatilanne
+  (:require [clojure.spec.alpha :as s]
+            [harja.domain.tieturvallisuuspeitto :as peitto-domain]))
+
+(s/def ::valitavoitteet_eraantyneet nat-int?)
+(s/def ::valitavoitteet_toteutuneet nat-int?)
+(s/def ::tieturvallisuuspeitto_vaatimus boolean?)
+(s/def ::tieturvallisuuspeitto_vaadittu_pituus (s/nilable ::peitto-domain/pituus))
+(s/def ::tieturvallisuuspeitto_tarkka_pituus (s/nilable ::peitto-domain/pituus))
+(s/def ::tieturvallisuuspeitto_toleroitu_pituus (s/nilable ::peitto-domain/pituus))
+(s/def ::tieturvallisuuspeitto_tila (s/nilable ::peitto-domain/laskennan_tila))
+(s/def ::tieturvallisuuspeitto_tyhjia_jaksoja (s/nilable nat-int?))
+(s/def ::tieturvallisuuspeitto_jaksoja (s/nilable nat-int?))
+(s/def ::mittaririvi
+  (s/keys :req-un [::valitavoitteet_eraantyneet
+                   ::valitavoitteet_toteutuneet
+                   ::tieturvallisuuspeitto_vaatimus
+                   ::tieturvallisuuspeitto_vaadittu_pituus
+                   ::tieturvallisuuspeitto_tarkka_pituus
+                   ::tieturvallisuuspeitto_toleroitu_pituus
+                   ::tieturvallisuuspeitto_tila
+                   ::tieturvallisuuspeitto_jaksoja]
+    :opt-un [::tieturvallisuuspeitto_tyhjia_jaksoja]))
 
 (defn- summaa-maarat [urakat avain]
   (let [arvot (map avain urakat)]
@@ -89,3 +111,40 @@
               :tyyppi (type poikkeaa?)})))
   {:muutosilmoitus-nakyvilla? poikkeaa?
    :vertailu-auki? poikkeaa?})
+
+(defn varmista-mittaririvien-liiketoimintasaannot
+  "Tarkistaa muodoltaan validoitujen kojelaudan mittaririvien keskinäiset ehdot."
+  [rivit]
+  (doseq [{:keys [valitavoitteet_eraantyneet
+                  valitavoitteet_toteutuneet
+                  tieturvallisuuspeitto_vaadittu_pituus
+                  tieturvallisuuspeitto_tarkka_pituus
+                  tieturvallisuuspeitto_toleroitu_pituus
+                  tieturvallisuuspeitto_tila
+                  tieturvallisuuspeitto_jaksoja] :as rivi}
+          rivit]
+    (when (> valitavoitteet_toteutuneet valitavoitteet_eraantyneet)
+      (throw (ex-info "Kojelaudan välitavoitemäärät ovat epäloogiset"
+               {:eraantyneet valitavoitteet_eraantyneet
+                :toteutuneet valitavoitteet_toteutuneet
+                :urakka (:id rivi)})))
+    (when (not= (some? tieturvallisuuspeitto_vaadittu_pituus)
+            (some? tieturvallisuuspeitto_tarkka_pituus)
+            (some? tieturvallisuuspeitto_toleroitu_pituus)
+            (some? tieturvallisuuspeitto_tila)
+            (some? tieturvallisuuspeitto_jaksoja))
+      (throw (ex-info "Kojelaudan tieturvallisuuspeiton pituusjoukko on puutteellinen"
+               {:rivi rivi})))
+    (when (and tieturvallisuuspeitto_jaksoja
+            (zero? tieturvallisuuspeitto_jaksoja))
+      (throw (ex-info "Kojelaudan tieturvallisuuspeiton jaksolukumäärä on virheellinen"
+               {:jaksoja tieturvallisuuspeitto_jaksoja
+                :urakka (:id rivi)})))
+    (when (and tieturvallisuuspeitto_vaadittu_pituus
+            (not (peitto-domain/peittopituudet-jarjestyksessa?
+                   tieturvallisuuspeitto_vaadittu_pituus
+                   tieturvallisuuspeitto_tarkka_pituus
+                   tieturvallisuuspeitto_toleroitu_pituus)))
+      (throw (ex-info "Kojelaudan tieturvallisuuspeiton invariantti rikkoutui"
+               {:rivi rivi}))))
+  rivit)
