@@ -492,10 +492,11 @@ joita kutsutaan kun niiden näppäimiä paineetaan."
   (r/with-let [oletus-id (pudotusvalikon-oletus-id)]
     (let [id (or (:elementin-id optiot) oletus-id)]
       [:div {:class (or (:wrap-luokka optiot) "label-ja-alasveto")}
-       [:label.alasvedon-otsikko {:id (str id "-label")} otsikko]
-       [livi-pudotusvalikko (assoc optiot
-                              :elementin-id id
-                              :aria-labelledby (str id "-label " id "-value"))
+       [:label.alasvedon-otsikko {:id (str id "-label") :for id} otsikko]
+       [livi-pudotusvalikko (cond-> (assoc optiot :elementin-id id)
+                              ;; Kutsujan antama nimi ohittaa otsikosta muodostetun
+                              (not (or (:aria-label optiot) (:aria-labelledby optiot)))
+                              (assoc :aria-labelledby (str id "-label " id "-value")))
         valinnat]])))
 
 (defn alasveto-toiminnolla

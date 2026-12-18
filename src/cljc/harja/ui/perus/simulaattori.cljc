@@ -35,7 +35,7 @@
 (def ^:private suojatut-asetukset
   "Renderer antaa nämä avaimet itse, paitsi komponentin sopimuksen salliman legacy-luokan."
   ;; Esikatselu päättää itse esimerkiksi CSS-luokat ja sen, mitä valinnan vaihdosta seuraa.
-  ;; Julkisessa design-sopimuksessa säilytetty :luokka poistetaan suojauksesta kohdekomponentille.
+  ;; Julkisessa design-sopimuksessa säilytetty :luokka tai :classes poistetaan suojauksesta kohdekomponentille.
   #{:id :arvo :vaihda-fn :luokka :classes :class :style})
 
 (defn komponentin-kuvaus [id]
@@ -60,9 +60,9 @@
     (and (= :sisalto avain) (= :hiccup tyyppi))))
 
 (defn- sallitut-suojatut-asetukset [kuvaus]
-  (cond-> suojatut-asetukset
-    (contains? (get-in kuvaus [:design-sopimus :asetukset]) :luokka)
-    (disj :luokka)))
+  (apply disj suojatut-asetukset
+    (filter (set (keys (get-in kuvaus [:design-sopimus :asetukset])))
+      [:luokka :classes])))
 
 (defn- asetusvirheet
   "Asetusten tyyppi-, arvo- ja pakollisuussäännöt tulevat rekisteristä jaetun sopimuksen kautta.

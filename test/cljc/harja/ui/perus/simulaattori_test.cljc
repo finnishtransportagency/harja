@@ -22,6 +22,12 @@
         [{:komponentti :ruudukko
           :asetukset {:luokka "vanha-ruudukko"}}])))
 
+(deftest vanha-classes-sailyy-tabs-komponentissa
+  (is (simulaattori/kelvollinen?
+        [{:komponentti :tabs
+          :asetukset {:classes "vanha-tabs"
+                      :valilehdet [{:otsikko "A" :teksti "Teksti"}]}}])))
+
 (deftest luokka-sailyy-simulaattorin-tuetuissa-komponenteissa
   (doseq [[vanhempi komponentti asetukset]
           [[:sivu :pino {:luokka "pino-luokka"}]

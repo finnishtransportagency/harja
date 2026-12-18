@@ -197,11 +197,7 @@
 (defn sivu [koko-levea?]
   (r/with-let [tila (r/atom :normaali)
                sivutila (r/atom :normaali)
-               tila-atomi {:tila tila :sivutila sivutila :arvot (r/atom {})}
-               edellisen-esikatselun-avain (r/atom @esikatselu-avain)]
-    (when-not (= @edellisen-esikatselun-avain @esikatselu-avain)
-      (reset! edellisen-esikatselun-avain @esikatselu-avain)
-      (reset! (:arvot tila-atomi) {}))
+               tila-atomi {:tila tila :sivutila sivutila :arvot (r/atom {})}]
     [:div {:data-cy "ui-komponenttien-sivusimulaattori"}
      [ui/sailio {:leveys (if @koko-levea? :taysi :suuri)}
       [ui/pino {:data-cy "ui-simulaattori"}
@@ -209,7 +205,6 @@
         [sivutilavalinta sivutila]
         [koko-levea-tila-nappi koko-levea?]]
        [ui/pino {:vali :suuri :data-cy "ui-simulaattori-tyopoyta"}
-        ^{:key @esikatselu-avain}
         [puu tila-atomi]
         [validointi]]
        (when-not @koko-levea?

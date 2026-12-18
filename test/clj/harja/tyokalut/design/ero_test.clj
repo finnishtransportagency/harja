@@ -227,7 +227,7 @@
     (is (= ["/puu/0/asetukset/rivit/1/sisennys"]
            (mapv #(get % "polku") (cli/dokumentin-vaikutukset vanha nykyinen dokumentti))))))
 
-(deftest generoitu-katalogi-kelpaa-vertailupohjaksi-ilman-rajoitteita
+(deftest generoitu-katalogi-kelpaa-vertailupohjaksi-ja-sailyttaa-puuttuvat-oletukset-rajoitteina
   (let [sisalto (get (vienti/edn-tuotokset) vienti/katalogi-polku)
         tiedosto (valiaikainen-tiedosto sisalto)
         dokumentti (pr-str (assoc (edn/read-string kelvollinen)
