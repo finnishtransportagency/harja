@@ -726,6 +726,21 @@
     (is (str/includes? tietolista-less "grid-template-columns: var(--ui-tietolista-otsikkoleveys);")
       "tietolista käyttää otsikkoleveyden custom propertya")))
 
+(deftest ruudukko-sallii-pitkan-sanan-rivittamisen
+  (let [sanasto-less (slurp (first (tiedosto-nimella "sanasto.less")))
+        ruudukko-less (slurp (first (tiedosto-nimella "ruudukko.less")))]
+    (is (str/includes? sanasto-less
+          "--ui-ruudukko-palstat: minmax(0, 1fr) minmax(0, 4fr);")
+      "1-4-jaon molemmat palstat saavat jakaa kapean sisäsäiliön")
+    (is (re-find #"(?s)\.ui-ruudukko > \* \{\s*min-width: 0;\s*overflow-wrap: anywhere;\s*\}"
+          ruudukko-less)
+      "ruudukon palstan pitkä sana rivittyy eikä aiheuta vaakaylivuotoa")
+    (doseq [palstat ["minmax(0, 2fr) minmax(0, 1fr)"
+                     "minmax(0, 5fr) minmax(0, 7fr)"
+                     "minmax(0, 7fr) minmax(0, 5fr)"]]
+      (is (str/includes? sanasto-less (str "--ui-ruudukko-palstat: " palstat ";"))
+        (str "jaon säilyminen: " palstat)))))
+
 (deftest tekstivari-kayttaa-tekstivarin-custom-propertya
   (let [sanasto-less (slurp (first (tiedosto-nimella "sanasto.less")))]
     (is (str/includes? (slurp (first (tiedosto-nimella "tekstirooli.less")))
