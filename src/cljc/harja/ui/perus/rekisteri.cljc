@@ -168,10 +168,11 @@
     :bootstrap-tila :riippuvainen
     :kuvaus "Pudotusvalikko, jossa on monivalinta-checkboxit. Rakentuu livi-pudotusvalikon päälle, joten käyttää .dropdown- ja .dropdown-menu-rakennetta."
     :funktio "harja.ui.valinnat/checkbox-pudotusvalikko"
-    :asetukset {:valinnat {:tyyppi :vektori :pakollinen? true :oletus nil :kuvaus "Vaihtoehdot, joissa on :nimi ja :valittu?."
-                           :alkio {:tyyppi :map :avaimet {:id {:tyyppi :muu}
-                                                          :nimi {:tyyppi :merkkijono :pakollinen? true}
-                                                          :valittu? {:tyyppi :boolean}}}}
+    :asetukset {:valinnat {:tyyppi :vektori :pakollinen? true :oletus nil :kuvaus "Vaihtoehdot, joissa on :nimi ja :valittu?. Lisäavaimet säilyvät callbackille."
+                           :alkio {:tyyppi :map :dynaaminen? true
+                                   :avaimet {:id {:tyyppi :muu}
+                                             :nimi {:tyyppi :merkkijono :pakollinen? true}
+                                             :valittu? {:tyyppi :boolean}}}}
                 :valitse-fn {:tyyppi :funktio :pakollinen? true :oletus nil :kuvaus "Kutsutaan valinnan ja valitun tilan kanssa: (fn [valinta valittu?])."}
                 :teksti {:tyyppi :muu :pakollinen? true :oletus nil :kuvaus "Näytettävä teksti. Vektorina [yksikko monikko], jolloin valintojen määrä lisätään eteen."}
                 :asetukset {:tyyppi :map :pakollinen? false :oletus nil :kuvaus "Livi-pudotusvalikon asetukset, esim. :kaikki-valinta-fn, :fmt, :valintojen-maara."}}}

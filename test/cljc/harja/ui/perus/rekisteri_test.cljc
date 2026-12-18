@@ -2,6 +2,7 @@
   (:require [clojure.set]
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
+            [harja.ui.perus.asetusvalidointi :as asetusvalidointi]
             [harja.ui.perus.sanasto :as sanasto]
             [harja.ui.perus.rekisteri :as rekisteri]))
 
@@ -24,6 +25,20 @@
                           (rest rekisteri/komponentit)))))))
     (testing "puuttuva kuvaus"
       (is (seq (rekisteri/virheet rekisteri/ryhmat [(dissoc ok :kuvaus)]))))))
+
+(deftest checkbox-pudotusvalikon-vaihtoehdot-sailyttavat-metadatan
+  (let [asetukset {:valinnat [{:id 1 :arvo :hoito :evknumero 123
+                                :nimi "Hoito" :valittu? false}]
+                   :valitse-fn identity
+                   :teksti [" valinta" " valintaa"]}
+        virheet (asetusvalidointi/virheet :checkbox-pudotusvalikko asetukset)]
+    (is (empty? virheet) (pr-str virheet))
+    (is (some #(clojure.string/includes? % "nimi")
+          (asetusvalidointi/virheet :checkbox-pudotusvalikko
+            (assoc-in asetukset [:valinnat 0 :nimi] 42))))
+    (is (some #(clojure.string/includes? % "valittu?")
+          (asetusvalidointi/virheet :checkbox-pudotusvalikko
+            (assoc-in asetukset [:valinnat 0 :valittu?] "false"))))))
 
 (deftest virheet-tunnistaa-rakenteelliset-puutteet
   ;; Testaa tyhjä :asetukset ilman katalogin sääntöjä
