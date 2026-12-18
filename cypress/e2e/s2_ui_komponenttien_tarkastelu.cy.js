@@ -68,8 +68,8 @@ function painaJaTarkistaValinta(valinta, teksti, vaylaTyyli = false) {
   });
 }
 
-function avaaTarkastelu(nakyma) {
-  cy.visit('/#hallinta/hallinta-tyokalut/ui-komponenttien-tarkastelu?');
+function avaaTarkastelu(nakyma, visitOptions = {}) {
+  cy.visit('/#hallinta/hallinta-tyokalut/ui-komponenttien-tarkastelu?', visitOptions);
   cy.get(`[data-cy=ui-komponenttien-tarkastelu-${nakyma}-valinta]`, { timeout: 120000 }).click();
 }
 
@@ -125,17 +125,19 @@ describe('UI-komponenttien sivusimulaattori', () => {
 
   beforeEach(() => {
     verkkovirheet.length = 0;
-    avaaTarkastelu('simulaattori');
 
-    // Seurataan virheitä vasta tarkastelusivun avaamisen jälkeen
-    cy.window().then((win) => cy.stub(win.console, 'error').as('konsolivirhe'));
-
+    // Aloita seuranta ennen sovelluksen navigaatiota, jotta latauksen aikaiset virheet eivät katoa.
     cy.intercept('/_/*', (pyynto) => {
       pyynto.on('response', (vastaus) => {
         if (vastaus.statusCode >= 400) {
           verkkovirheet.push(`${vastaus.statusCode} ${pyynto.url}`);
         }
       });
+    });
+    avaaTarkastelu('simulaattori', {
+      onBeforeLoad(win) {
+        cy.stub(win.console, 'error').as('konsolivirhe');
+      },
     });
   });
 
