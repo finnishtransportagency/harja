@@ -322,7 +322,7 @@
         raportti (-> (cli/suorita ["ero" "-" (.getPath tiedosto)] (constantly kelvollinen)) :tuloste (json/parse-string true))
         erot (set (map (juxt :tyyppi :luokka :tunnukset) (:erot raportti)))]
     (is (contains? erot ["asetusarvo" "yhteensopiva" ["pino" "vali" "suuri"]]))
-    (is (contains? erot ["vanhempi" "yhteensopiva" ["pino" "laatikko"]]))
+    (is (contains? erot ["vanhempi" "rikkova" ["pino" "laatikko"]]))
     (is (some #(and (= "rikkova" (get % "luokka"))
                     (= [:pino :laatikko] (get % "tunnukset")))
               (cli/vertaile nykyinen vanha)))))

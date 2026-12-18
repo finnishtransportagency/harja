@@ -203,7 +203,13 @@
       (when-not (or (false? (:designTuki x)) (false? (:designTuki y)))
         (concat
           (asetus-erot id (:asetukset x) (:asetukset y))
-          (joukkoerot "vanhempi" [id] (:sallitutVanhemmat x) (:sallitutVanhemmat y)))))
+          (let [vanhat (set (:sallitutVanhemmat x))
+                uudet (set (:sallitutVanhemmat y))]
+            (concat
+              (for [vanhempi (sort (set/difference vanhat uudet))]
+                (ero "vanhempi" "rikkova" [id vanhempi] vanhempi nil))
+              (for [vanhempi (sort (set/difference uudet vanhat))]
+                (ero "vanhempi" "rikkova" [id vanhempi] nil vanhempi)))))))
     [(ero "komponentti" (if x "rikkova" "yhteensopiva") [id] x y)]))
 
 (defn vertaile
