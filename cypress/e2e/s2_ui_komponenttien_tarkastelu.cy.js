@@ -165,9 +165,10 @@ describe('UI-komponenttien tarkastelun käyttöoikeudet', () => {
     varmistaLatausOnnistui(verkkovirheet);
   });
 
-  it('ei näytä sivua käyttäjälle ilman järjestelmävastaavan oikeutta', () => {
+  it('piilottaa tarkasteluvälilehden ja suoran reitin sisällön ilman JVH-oikeutta', () => {
     const verkkovirheet = vieraileTarkastelussa(testiprofiilit.ilmanJvhOikeutta);
-    cy.get('.ei-kayttooikeutta').should('be.visible');
+    cy.get('[data-cy="tabs-taso2-UI-komponenttien tarkastelu"]').should('not.exist');
+    cy.contains('Ei käyttöoikeutta.').should('be.visible');
     cy.get('[data-cy=ui-komponenttien-tarkastelu-sivu]').should('not.exist');
     cy.get('[data-cy=ui-komponenttien-tarkastelu-simulaattori-valinta]').should('not.exist');
     cy.contains('UI-komponenttien tarkastelu').should('not.exist');
