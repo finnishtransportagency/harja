@@ -3,6 +3,7 @@
             [harja.ui.ikonit :as ikonit]
             [harja.ui.viesti :as viesti]
             [harja.ui.modal :as modal]
+            [harja.ui.perus.sanasto :as sanasto]
             [harja.ui.yleiset :as y]
             [goog.events.EventType :as EventType]
             [reagent.core :refer [atom] :as r]
@@ -109,11 +110,14 @@
    ikoninappi?                Jos true, nappi piirretään pienenä ja siihen mahtuu yksi ikoni
    disabled                   boolean. Jos true, nappi on disabloitu.
    luokka                     Luokka napille (string, erota välilyönnillä jos useita).
+   variantti                  Valitsee napin tyylin :nappivariantti-sanastosta
+                              Ilman varianttia nappi käyttää aiempaa tyyliään
    ikoni                      Nappiin piirrettävä ikonikomponentti.
    sticky?                    Jos true, nappi naulataan selaimen yläreunaan scrollatessa alas.
    title                      Nappiin liitettävä title-teksti (tooltip)
    style                      Nappiin liitettävä style
    tallennus-kaynnissa?       Jos true, piirretään ajax-loader.
+   aria-pressed               Kertoo ruudunlukijalle, onko nappi valittu
    data-cy                   data-cy tunniste helpompaan e2e testaukseen.
 
    Näitä käytetään alemmissa tarkemmin määritellyissä napeissa alla
@@ -149,15 +153,19 @@
          (komp/piirretty #(reset! napin-etaisyys-ylareunaan
                                   (dom/elementin-etaisyys-dokumentin-ylareunaan
                                     (rdom/dom-node %)))))
-       (fn [teksti toiminto {:keys [disabled luokka ikoni tallennus-kaynnissa? toiminto-args data-attributes tabindex type
-                                    ikoni-oikealle? esta-prevent-default?] :as optiot}]
+       (fn [teksti toiminto {:keys [disabled luokka variantti ikoni tallennus-kaynnissa? toiminto-args data-attributes tabindex type
+                                    ikoni-oikealle? esta-prevent-default? aria-pressed] :as optiot}]
          [:button
           (merge
             {:class     (str (when disabled "disabled ")
                              (when @naulattu? "nappi-naulattu ")
                              (when ikoninappi? "nappi-ikoni ")
+                             (when variantti
+                               (str (sanasto/nappi-luokka variantti) " "))
                              luokka)
              :tab-index tabindex
+             ;; false pitää välittää, jotta ruudunlukija voi kertoa, ettei nappia ole valittu
+             :aria-pressed (when (some? aria-pressed) (str aria-pressed))
              :aria-label (or aria-label
                            teksti)
              :data-cy data-cy
@@ -176,7 +184,7 @@
                                                (keys data-attributes)))
               data-attributes))
           (when tallennus-kaynnissa?
-            [y/ajax-loader])
+            [y/ajax-loader nil {:luokka "poista-ajax-loader-valistykset"}])
           (when tallennus-kaynnissa?
             " ")
 

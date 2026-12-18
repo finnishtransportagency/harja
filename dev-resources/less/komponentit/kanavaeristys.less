@@ -1,0 +1,69 @@
+// Sidottujen sanastojen ja komponentin omat kanavat. :where ei kilpaile tokenluokkien kanssa.
+:where(.ui-pino) { --ui-vali: initial; }
+:where(.ui-osio) { --ui-vali: initial; }
+:where(.ui-lomake) { --ui-vali: initial; }
+:where(.ui-vaaka) {
+  --ui-vali: initial;
+  --ui-paatasaus: initial;
+  --ui-ristitasaus: initial;
+}
+:where(.ui-sailio) {
+  --ui-vali: initial;
+  --ui-sailio-leveys: initial;
+}
+:where(.ui-suodatin) { --ui-leveys: initial; }
+:where(.ui-kenttaryhma) { --ui-leveys: initial; }
+:where(.ui-tekstirooli) {
+  --ui-teksti-koko: initial;
+  --ui-teksti-paino: initial;
+  --ui-teksti-rivikorkeus: initial;
+  --ui-teksti-vari: initial;
+}
+:where(.ui-laatikko) {
+  --ui-vali: initial;
+  --ui-sisennys: initial;
+  --ui-ylasisennys: initial;
+  --ui-oikeasisennys: initial;
+  --ui-alasisennys: initial;
+  --ui-vasensisennys: initial;
+  --ui-leveys: initial;
+  --ui-pinta: initial;
+  --ui-pinta-teksti: initial;
+  --ui-reuna-vari: initial;
+}
+:where(.ui-kortti) {
+  --ui-vali: initial;
+  --ui-sisennys: initial;
+  --ui-ylasisennys: initial;
+  --ui-oikeasisennys: initial;
+  --ui-alasisennys: initial;
+  --ui-vasensisennys: initial;
+  --ui-pinta: initial;
+  --ui-pinta-teksti: initial;
+  --ui-reuna-vari: initial;
+}
+:where(.ui-laatikko),
+:where(.ui-kortti) {
+  --ui-ylasisennys: var(--ui-sisennys, 0);
+  --ui-oikeasisennys: var(--ui-sisennys, 0);
+  --ui-vasensisennys: var(--ui-sisennys, 0);
+}
+:where(.ui-merkki) {
+  --ui-pinta: initial;
+  --ui-pinta-teksti: initial;
+  --ui-merkki-sisareuna: initial;
+  --ui-merkki-reunasade: initial;
+  --ui-merkki-tekstikoko: initial;
+  --ui-merkki-paino: initial;
+  --ui-merkki-rivikorkeus: initial;
+}
+:where(.ui-ruudukko) {
+  --ui-vali: initial;
+  --ui-ruudukko-palstat: initial;
+  --ui-ruudukko-palstat-tasainen: initial;
+}
+:where(.ui-tietolista) {
+  --ui-tietolista-otsikkoleveys: initial;
+  --ui-tekstintasaus: initial;
+  // Rivien sisennys asettaa välin itse; muut jälkeläiset perivät sen vanhemmalta.
+}

@@ -1,0 +1,24 @@
+@import (reference) "muuttujat";
+
+// Lihavoi vain ryhmän oma label, jotta esim. radio buttonien tekstit eivät lihavoidu
+.ui-kenttaryhma > label {
+  font-weight: 700;
+}
+
+.ui-pakollinen {
+  color: @red-dark;
+}
+
+.ui-ohje,
+.ui-virhe {
+  margin: 0;
+  font-size: @ui-teksti-ohje;
+}
+
+.ui-ohje {
+  color: @gray100;
+}
+
+.ui-virhe {
+  color: @red-dark;
+}

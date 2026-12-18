@@ -1,0 +1,59 @@
+{:id :pilotti-tilannekuva
+ :nimi "Pilotti: tilannekuva"
+ :kuvaus "Karttanäkymä, välilehdet ja sivupaneeli. Testaa päällekkäisen paneelin, pitkän sisällön ja rajatun leveysmallin."
+ :pilottisivu {:tyyppi :kartta-paneeli
+               :lahde "src/cljs/harja/views/tilannekuva/tilannekuva.cljs"
+               :less "dev-resources/less/pages/tilannekuva.less"}
+ :puu [{:komponentti :tabs
+        :asetukset {:valilehdet [{:otsikko "Nykyhetki" :teksti "Ajantasaiset havainnot"}
+                                {:otsikko "Historia" :teksti "Menneet tapahtumat"}
+                                {:otsikko "Ennuste" :teksti "Tulevat tiedot"}]}}
+       {:komponentti :sailio
+        :asetukset {:leveys :suuri
+                    :sisareuna :pieni
+                    :data-cy "pilotti-tilannekuva-sailio"}
+        :lapset [{:komponentti :osio
+                  :asetukset {:otsikko "Tilannekuva"
+                              :otsikkotaso 1
+                              :vali :pieni
+                              :data-cy "pilotti-tilannekuva-otsikko"}
+                  :lapset [{:komponentti :ruudukko
+                            :asetukset {:palstoja 2
+                                        :vali :pieni
+                                        :data-cy "pilotti-tilannekuva-layout"}
+                            :lapset [{:komponentti :kortti
+                                      :asetukset {:data-cy "pilotti-tilannekuva-kartta-kortti"
+                                                  :otsikko "Kartta-alue"
+                                                  :otsikkotaso 2}
+                                      :lapset [{:komponentti :tietolista
+                                                :asetukset {:viivat? false
+                                                            :rivit [{:otsikko "Karttataso" :arvo "Tapahtumat ja ilmoitukset"}
+                                                                    {:otsikko "Alue" :arvo "Lapin elinvoimakeskus"}
+                                                                    {:otsikko "Aikaväli" :arvo "24 h"}
+                                                                    {:otsikko "Näkyvät kohteet" :arvo "18"}]}}]}
+                                     {:komponentti :kortti
+                                      :asetukset {:data-cy "pilotti-tilannekuva-tiedot-kortti"
+                                                  :otsikko "Tiedot ja suodattimet"
+                                                  :otsikkotaso 2}
+                                      :lapset [{:komponentti :pino
+                                                :lapset [{:komponentti :kenttaryhma
+                                                          :asetukset {:otsikko "Urakkatyyppi"
+                                                                      :data-cy "pilotti-tilannekuva-urakkatyyppi"}
+                                                          :lapset [{:komponentti :livi-pudotusvalikko
+                                                                    :asetukset {:otsikko "Urakkatyyppi"
+                                                                                :valinnat ["Hoito" "Päällystys" "Kanavat"]
+                                                                                :optiot {}}}]}
+                                                         {:komponentti :tietolista
+                                                          :asetukset {:rivit [{:otsikko "Auki olevat poikkeamat" :arvo "6"}
+                                                                              {:otsikko "Viimeisin päivitys" :arvo "26.11.2026 klo 10.15"}
+                                                                              {:otsikko "Kartan tila" :arvo "Paneeli auki"}]}}
+                                                         {:komponentti :toimintoryhma
+                                                          :asetukset {:data-cy "pilotti-tilannekuva-toiminnot"}
+                                                          :lapset [{:komponentti :nappi
+                                                                    :asetukset {:teksti "Sulje paneeli"
+                                                                                :variantti :toissijainen}}
+                                                                   {:komponentti :nappi
+                                                                    :asetukset {:teksti "Keskitä kartta"
+                                                                                :variantti :ensisijainen}}]}]}]}]}
+                           {:komponentti :vihje
+                            :asetukset {:teksti "Yhtään aluetta ei ole valittu."}}]}]}]}

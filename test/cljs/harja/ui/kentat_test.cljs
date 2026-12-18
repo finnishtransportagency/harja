@@ -177,6 +177,42 @@
      (is (= "15.08.2010" (val)))
      (is (pvm/sama-pvm? (pvm/->pvm "15.8.2010") @data)))))
 
+(deftest pvm-estetty
+  (let [data (r/atom (pvm/->pvm "7.7.2010"))]
+    (komponenttitesti
+      [kentat/tee-kentta {:tyyppi :pvm :disabled? true} data]
+      (is (.hasAttribute (u/sel1 :input) "disabled"))
+      (is (nil? (u/sel1 :table.pvm-valinta)))
+      (is (pvm/sama-pvm? (pvm/->pvm "7.7.2010") @data)))))
+
+(deftest pvm-avoin-disabled-enabled
+  (let [data (r/atom (pvm/->pvm "7.7.2010"))
+        kentan-asetukset (r/atom {:tyyppi :pvm :disabled? false})]
+    (komponenttitesti
+      [(fn [] [kentat/tee-kentta @kentan-asetukset data])]
+      (u/click :.pvm-kentta)
+      --
+      (is (some? (u/sel1 :table.pvm-valinta)) "Kalenteri avautuu käytössä")
+      (swap! kentan-asetukset assoc :disabled? true)
+      --
+      (is (u/disabled? :input))
+      (is (nil? (u/sel1 :table.pvm-valinta)) "Estäminen sulkee avoimen kalenterin")
+      (u/click :.pvm-kentta)
+      (sim/key-down (u/sel1 :input) {:key "Enter"})
+      --
+      (is (nil? (u/sel1 :table.pvm-valinta)) "Estetty wrapperin pointer- ja näppäinpolku eivät avaa kalenteria")
+      (is (pvm/sama-pvm? (pvm/->pvm "7.7.2010") @data))
+      (swap! kentan-asetukset assoc :disabled? false)
+      --
+      (is (u/enabled? :input))
+      (u/click :.pvm-kentta)
+      --
+      (is (some? (u/sel1 :table.pvm-valinta)) "Uudelleen käytetty kenttä avautuu")
+      (u/click :.pvm-seuraava-kuukausi)
+      --
+      (u/click ".pvm-paivat tr:nth-child(3) td:nth-child(7)")
+      --
+      (is (pvm/sama-pvm? (pvm/->pvm "15.8.2010") @data)))))
 
 (deftest pvm-aika
   (let [data (r/atom nil)

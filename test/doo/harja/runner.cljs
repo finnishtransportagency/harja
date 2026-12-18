@@ -2,6 +2,9 @@
   (:require [doo.runner :refer-macros [doo-tests]]
             [harja.pvm-test]
             [harja.ui.dom-test]
+            [harja.ui.perus.edn-lukija-test]
+            [harja.ui.perus.design-sopimus-test]
+            [harja.ui.perus.design-esimerkkisivut-test]
             [harja.tiedot.urakka.toteumat.tiemerkinta-muut-kustannukset-test]
             [harja.tiedot.urakka.suunnittelu-test]
             [harja.tiedot.muokkauslukko-test]
@@ -12,7 +15,9 @@
             [harja.views.urakka.kulut-test]
             [harja.ui.historia-test]
             [harja.ui.kentat-test]
+            [harja.ui.valinnat-test]
             [harja.ui.grid-test]
+            [harja.ui.yleiset-test]
             [harja.ui.edistymispalkki-test]
             [harja.fmt-test]
             [harja.tiedot.urakka.siirtymat-test]
@@ -45,12 +50,16 @@
             [harja.tiedot.kanavat.urakka.toimenpiteet.muutos-ja-lisatyot-test]
             [harja.tiedot.kanavat.urakka.liikenne-test]
             [harja.views.urakka.jarjestelma-asetukset-test]
+            [harja.views.hallinta.ui-komponenttien-tarkastelu-nakyma-test]
             [harja.tiedot.kanavat.kohteet-kartalla-test]
             [harja.tiedot.tieluvat.tieluvat-test]
             [harja.tyokalut.predikaatti-test]))
 
 (doo-tests 'harja.pvm-test
            'harja.ui.dom-test
+           'harja.ui.perus.edn-lukija-test
+           'harja.ui.perus.design-sopimus-test
+           'harja.ui.perus.design-esimerkkisivut-test
            'harja.tiedot.urakka.toteumat.tiemerkinta-muut-kustannukset-test
            'harja.tiedot.urakka.suunnittelu-test
            'harja.tiedot.muokkauslukko-test
@@ -61,7 +70,9 @@
            'harja.views.urakka.kulut-test
            'harja.ui.historia-test
            'harja.ui.kentat-test
+  'harja.ui.valinnat-test
            'harja.ui.grid-test
+  'harja.ui.yleiset-test
            'harja.ui.edistymispalkki-test
            'harja.fmt-test
            'harja.tiedot.urakka.siirtymat-test
@@ -94,6 +105,7 @@
            'harja.tiedot.kanavat.urakka.toimenpiteet.muutos-ja-lisatyot-test
            'harja.tiedot.kanavat.urakka.liikenne-test
            'harja.views.urakka.jarjestelma-asetukset-test
+  'harja.views.hallinta.ui-komponenttien-tarkastelu-nakyma-test
            'harja.tiedot.kanavat.kohteet-kartalla-test
            'harja.tiedot.tieluvat.tieluvat-test
            'harja.tyokalut.predikaatti-test
