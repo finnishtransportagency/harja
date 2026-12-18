@@ -7,18 +7,31 @@
 
 (t/use-fixtures :each u/komponentti-fixture)
 
-(deftest omaan-sisaltoon-siirtyminen-sailyttaa-syotteen
+(deftest omaan-sisaltoon-siirtyminen-sailyttaa-kayttajan-tilan
   (simulaattori/valitse-esimerkki! :lomake-perus)
-  (let [muokattu "{:oma-syote true}"]
+  (let [oma-syote "{:formaattiversio \"1.0.0\"
+ :puu [{:komponentti :pino
+        :lapset [{:komponentti :livi-pudotusvalikko
+                  :asetukset {:otsikko \"Valinta\"
+                              :valinnat [{:arvo :a :nimi \"A\"}
+                                         {:arvo :b :nimi \"B\"}
+                                         {:arvo :c :nimi \"C\"}]
+                              :valinta {:arvo :a :nimi \"A\"}
+                              :optiot {:data-cy \"oma-valinta\"}}}]}]}"
+        valinta #(u/text "[data-cy='oma-valinta'] .valittu")]
     (komponenttitesti
       [nakyma/ui-komponenttien-tarkastelu]
       (u/click "[data-cy='ui-komponenttien-tarkastelu-simulaattori-valinta']")
       --
-      (u/change "#ui-simulaattori-syote" muokattu)
+      (u/change "#ui-simulaattori-syote" oma-syote)
       --
+      (u/click "[data-cy='oma-valinta'] button")
+      (u/click "[data-cy='oma-valinta'] .harja-alasvetolistaitemi:nth-child(3) > span > a")
+      --
+      (is (= "C" (valinta)))
       (u/click "[data-cy='ui-komponenttien-tarkastelu-oma-syote-valinta']")
       --
-      (is (= muokattu (.-value (u/sel1 "#ui-simulaattori-syote")))))))
+      (is (= "C" (valinta))))))
 
 (deftest data-cy-ttomat-kenttaryhmat-saavat-yksilolliset-idt
   (let [syote "{:formaattiversio \"1.0.0\" :puu [{:komponentti :pino :lapset [{:komponentti :kenttaryhma :asetukset {:otsikko \"A\" :ohje \"Ohje A\"} :lapset [{:komponentti :tekstikentta}]} {:komponentti :kenttaryhma :asetukset {:otsikko \"B\" :ohje \"Ohje B\"} :lapset [{:komponentti :tekstikentta}]}]}]}"
