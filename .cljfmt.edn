@@ -1,6 +1,4 @@
-;; Generoidut EDN-tiedostot validoidaan omalla generaattorillaan, ei cljfmtillä.
-{:file-pattern #re "\\.(?:clj[csx]?|bb)$"
- :remove-surrounding-whitespace? true
+{:remove-surrounding-whitespace? true
  :remove-trailing-whitespace? true
  :remove-consecutive-blank-lines? false
  :insert-missing-whitespace? false

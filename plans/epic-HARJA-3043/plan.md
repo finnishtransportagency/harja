@@ -56,12 +56,12 @@ Tiketit 01–09 voidaan aloittaa rinnakkain, ellei tiketti ilmaise päätösriip
 
 - Status: approved
 - Canonical contracts: käyttöliittymätikettien `ui-spec.md`-tiedostot.
-- Evidence: uudet Cypress- ja CLI-regressiot on lisätty; ei-JVH-polku tarkistaa toteutuvan `Viestitestaus`-tabin sekä puuttuvan JVH-tarkastelusisällön. `.cljfmt.edn` rajaa generoidun EDN:n cljfmtin ulkopuolelle eksplisiittisellä file-patternilla, ja katalogi tarkistetaan deterministisellä generaattorilla. `lein design generoi` kirjoitti kahdesti tyhjän listan ja `lein design generoi --tarkista` läpäisi.
-- Open review item: selainajo on edelleen ympäristöstä riippuvana avoin Warn; toimivaa Harja-instanssia ja PhantomJS:ää ei ole käytettävissä.
+- Evidence: uudet Cypress- ja CLI-regressiot on lisätty; ei-JVH-polku tarkistaa toteutuvan `Viestitestaus`-tabin sekä puuttuvan JVH-tarkastelusisällön. Katalogi tarkistetaan deterministisellä generaattorilla; `lein design generoi` kirjoitti kahdesti tyhjän listan ja `lein design generoi --tarkista` läpäisi.
+- Open review items: suora `cljfmt check resources/design-sopimus/katalogi.edn` tuottaa saman koko tiedoston normalisointidiffin sekä base- että head-versiolle. Poikkeama on tunnettu ja pohjasta periytyvä Warn, ei tämän PR:n uusi lähdekoodin formatointivirhe. Selainajo on ympäristöstä riippuvana avoin Warn; toimivaa Harja-instanssia ja PhantomJS:ää ei ole käytettävissä.
 - Design Contract: Impact: smoke; Source: ticket UI specs.
 
 ## Ticket Gate
 
 - Status: approved
 - Epic: `plans/epic-HARJA-3043/`
-- Decision: reviewn uudet Blockit on korjattu task-commiteissa. Generated-EDN:n hyväksytty formaattikäytäntö on dokumentoitu `.cljfmt.edn`:ssä: katalogi validoidaan generaattorilla, ei cljfmtin suoralla tiedostotarkistuksella. Task 10:n base/head-rajaus, generaattorin determinismi ja kohdennetut tarkistukset on kirjattu Validation-osaan. Tikettien Validation-tekstit ovat paikallisesti päivitettyjä; ticket/task-tiedostot ovat repositoryn ignore-säännön vuoksi untracked.
+- Decision: reviewn uudet toiminnalliset Blockit on korjattu task-commiteissa. Task 10:n suora katalogin cljfmt-poikkeama on dokumentoitu base/head-vertailulla Warniksi käyttäjän päätöksen mukaisesti; formaattikonfiguraatio ei sulje EDN-tiedostoja yleisesti pois. Generaattorin determinismi ja kohdennetut tarkistukset on kirjattu Validation-osaan. Selainajoa ei ole tehty eikä tätä gatea kuvata selainajon hyväksynnäksi. Tikettien Validation-tekstit ovat paikallisesti päivitettyjä; ticket/task-tiedostot ovat repositoryn ignore-säännön vuoksi untracked.
