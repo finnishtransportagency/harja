@@ -203,8 +203,12 @@
           " (API " (:api-tarkastuksia laskenta)
           ", UI " (:ui-tarkastuksia laskenta) ")"))
       (peittokartta-yhteenvetokentta
-        "Puutteellisia tarkastuksia"
-        (str (:puutteellisia-tarkastuksia laskenta)))]]))
+        "Tarkastuksia ilman alkuperäistä reittiä"
+        (str (:puutteellisia-tarkastuksia laskenta) " / " (:tarkastuksia laskenta)
+          " (API " (:api-tarkastuksia laskenta) ")"))]]))
+
+(defn- laskennan-tila-teksti [tila]
+  (if (= "puutteellinen" tila) "Likimääräinen" tila))
 
 (defn- peittokartta-vertailu [e! {:keys [vastaus vertailu-auki?]}]
   (let [{:keys [tallennettu uudelleen-laskettu]} vastaus
@@ -245,13 +249,13 @@
          (str (:tarkastuksia tallennettu))
          (str (:tarkastuksia uudelleen-laskettu)))
        (peittokartta-vertailurivi
-         "Puutteelliset tarkastukset"
+         "Ilman alkuperäistä reittiä"
          (str (:puutteellisia-tarkastuksia tallennettu))
          (str (:puutteellisia-tarkastuksia uudelleen-laskettu)))
        (peittokartta-vertailurivi
          "Laskennan tila"
-         (:laskennan-tila tallennettu)
-         (:laskennan-tila uudelleen-laskettu))]]]))
+         (laskennan-tila-teksti (:laskennan-tila tallennettu))
+         (laskennan-tila-teksti (:laskennan-tila uudelleen-laskettu)))]]]))
 
 (defn- taso-ilman-osuuksia?
   "Tason pituus on 0 m, joten geometriaa ei ole, koska piirrettävää ei ole. Tämä ei ole virhe."
@@ -320,6 +324,12 @@
         {:role "status"}
         "Kaikkia karttatasoja ei voida piirtää. Taso, jonka geometria puuttuu, on poistettu kartalta ja merkitty luettelossa ”Geometria puuttuu”. "
         "Puuttuva geometria ei tarkoita, että tason pituus olisi nolla."])
+     (when (pos? (or (get-in vastaus [:uudelleen-laskettu :puutteellisia-tarkastuksia]) 0))
+       [:div.kojelauta-peittokartta-varoitus
+        {:role "status"
+         :data-cy "peittokartta-ilman-alkuperaista-reittia"}
+        "Joidenkin tarkastusten alkuperäistä reittiä ei ole tallennettu. "
+        "Peitto on laskettu verkolle leikatusta reitistä, joten tulos voi poiketa todellisesta."])
      [peittokartta-peiton-tilanne vastaus]
      [:div.kojelauta-peittokartta-lisatiedot
       [peittokarttatasot e! peittokartta]

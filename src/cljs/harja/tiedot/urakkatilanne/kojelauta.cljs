@@ -337,7 +337,7 @@
    ["Tarkastuksia" :tarkastuksia]
    ["API-tarkastuksia" :api-tarkastuksia]
    ["UI-tarkastuksia" :ui-tarkastuksia]
-   ["Puutteellisia tarkastuksia" :puutteellisia-tarkastuksia]
+   ["Tarkastuksia ilman alkuperäistä reittiä" :puutteellisia-tarkastuksia]
    ["Laskennan tila" :laskennan-tila]
    ["Laskentaversio" :laskentaversio]
    ["Verkko tuotu" :verkko-luotu pvm/pvm-opt]
