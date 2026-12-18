@@ -21,6 +21,31 @@
 (defn keskita-kartta-alueeseen! [alue]
   (reset! nav/kartan-extent alue))
 
+(defn avaa-valiaikainen-karttanakyma! [tason-tunnisteet]
+  (assert (set? tason-tunnisteet) "Karttatasojen tunnisteiden tulee olla set")
+  (let [tila {:kartan-koko @nav/kartan-koko
+              :kartan-extent @nav/kartan-extent
+              :tason-tunnisteet tason-tunnisteet
+              :vanhat-geometriat
+              (select-keys @tasot/nakyman-geometriat tason-tunnisteet)}]
+    (doseq [tunniste tason-tunnisteet]
+      (tasot/poista-geometria! tunniste))
+    tila))
+
+(defn sulje-valiaikainen-karttanakyma! [tila]
+  (when tila
+    (assert (map? tila) "Karttatilan tulee olla mäppi")
+    (let [{:keys [kartan-koko kartan-extent tason-tunnisteet vanhat-geometriat]} tila]
+      (assert (set? tason-tunnisteet) "Karttatasojen tunnisteiden tulee olla set")
+      (assert (map? vanhat-geometriat) "Edellisten geometrioiden tulee olla mäppi")
+      (doseq [tunniste tason-tunnisteet]
+        (tasot/poista-geometria! tunniste))
+      (swap! tasot/nakyman-geometriat merge vanhat-geometriat)
+      (when (some? kartan-koko)
+        (nav/vaihda-kartan-koko! kartan-koko))
+      (when (some? kartan-extent)
+        (reset! nav/kartan-extent kartan-extent)))))
+
 (defn piilota-infopaneeli! []
   (paneelin-tila/piilota-infopaneeli!))
 
@@ -74,13 +99,13 @@
     ;; Näin näkymissä, missä karttataso on palvelimella piirretty kuva, ei zoomia
     ;; resetoida koko ajan näyttämään urakka.
     (let [extent (reduce geo/yhdista-extent
-                         (keep #(-> % meta :extent) (vals @tasot/geometriat-kartalle)))]
+                   (keep #(-> % meta :extent) (vals @tasot/geometriat-kartalle)))]
       (log "EXTENT TASOISTA: " (pr-str extent))
       (if (not-empty (tasot/aktiiviset-nakymien-tasot))
         (when extent (keskita-kartta-alueeseen! (-> extent
-                                                    geo/laajenna-extent-prosentilla
-                                                    (geo/laajenna-pinta-alaan (apurit/min-pinta-ala-automaattiselle-zoomille
-                                                                                @nav/valittu-urakka)))))
+                                                  geo/laajenna-extent-prosentilla
+                                                  (geo/laajenna-pinta-alaan (apurit/min-pinta-ala-automaattiselle-zoomille
+                                                                              @nav/valittu-urakka)))))
         (zoomaa-valittuun-hallintayksikkoon-tai-urakkaan)))))
 
 (defn kuuntele-valittua! [atomi]
@@ -121,8 +146,8 @@
         poista-hover-kasittelija! (aseta-hover-kasittelija! kasittelija)]
 
     #(do (poista-klik-kasittelija!)
-         (poista-hover-kasittelija!)
-         (async/close! kanava))))
+       (poista-hover-kasittelija!)
+       (async/close! kanava))))
 
 (defn nayta-kartan-kontrollit!
   "Näyttää kartan päällä annetut kontrollit. Nimi on nämä kontrollit yksilöivä
