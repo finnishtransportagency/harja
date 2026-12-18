@@ -149,7 +149,7 @@
                  [org.apache.commons/commons-compress "1.28.0"]
 
                  ;; Apache POI wrapper (Excel yms lukemiseen)
-                 [dk.ative/docjure "1.22.0"]
+                 [dk.ative/docjure "1.23.0"]
 
                  ;; -- Front-end tilan hallinta
                  [webjure/tuck "20181204"]

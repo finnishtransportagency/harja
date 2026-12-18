@@ -1,0 +1,37 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "otsikko",
+    "tunniste",
+    "alkusijainti",
+    "kohde",
+    "kuvaus",
+    "kirjaaja",
+    "aika"
+  ],
+  "properties": {
+    "otsikko": { "$ref": "./entities/otsikko.schema.json" },
+    "tunniste": { "$ref": "./entities/tunniste.schema.json" },
+    "alkusijainti": { "$ref": "./entities/koordinaattisijainti.schema.json" },
+    "loppusijainti": { "$ref": "./entities/koordinaattisijainti.schema.json" },
+    "kohde": { "type": "string" },
+    "kuvaus": { "type": "string", "maxLength": 4096 },
+    "kirjaaja": { "$ref": "./entities/henkilo.schema.json" },
+    "aika": { "type": "string", "format": "date-time" },
+    "sisaltaa-poikkeamaraportin": { "type": "boolean" },
+    "liitteet": { "$ref": "./entities/liitteet.schema.json" },
+    "kommentit": {
+      "type": "array",
+      "maxItems": 1000,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "kommentti": { "type": "string" }
+        }
+      }
+    }
+  }
+}
