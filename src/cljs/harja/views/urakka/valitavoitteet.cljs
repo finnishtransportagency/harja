@@ -41,6 +41,11 @@
             (and takaraja (pos? (compare takaraja hoitokausi-loppu))))
       urakan-valitavoitteet)))
 
+(defn- takaraja-myohassa-luokka
+  [_ rivi]
+  (when (vt-domain/myohastynyt? rivi)
+    "grid-solu-varoitus"))
+
 (defn sarake-yllapitokohde [urakka yllapitokohteet]
   {:otsikko (case (:tyyppi urakka)
               :paallystys "Pääl\u00ADlystys\u00ADkohde"
@@ -103,6 +108,7 @@
                  (pvm/pvm-opt %)
                  "Ei takarajaa")
          :validoi [[:urakan-aikana]]
+         :solun-luokka takaraja-myohassa-luokka
          :tyyppi :pvm}
         {:otsikko "Tila" :leveys 20 :tyyppi :string :muokattava? (constantly false)
          :nimi :valmiustila :hae identity :fmt vt-domain/valmiustilan-kuvaus}
@@ -160,6 +166,7 @@
                                           (pvm/pvm-opt %)
                                           "Ei takarajaa")
        :validoi [[:urakan-aikana]]
+       :solun-luokka takaraja-myohassa-luokka
        :tyyppi :pvm}
       {:otsikko "Tila"
        :muokattava? (constantly false)
@@ -204,7 +211,8 @@
 (defn ainakin-yksi-tavoite-muutettu-urakkaan? [rivit]
   (boolean (some #(or (takaraja-poikkeaa-valtakunnallisesta? %)
                     ;; Välitavoitteen nimi poikkeaa
-                    (not= (:valtakunnallinen-nimi %) (:nimi %)))
+                    (not= (:valtakunnallinen-nimi %) (:nimi %))
+                    (vt-domain/myohastynyt? %))
              rivit)))
 
 (defn valtakunnalliset-valitavoitteet-grid
@@ -265,9 +273,9 @@
         :fmt pvm/pvm-opt
         :solun-luokka
         (fn [_ rivi]
-          (let [poikkeava "grid-solu-varoitus"]
-            (when (takaraja-poikkeaa-valtakunnallisesta? rivi)
-              poikkeava)))
+          (when (or (takaraja-poikkeaa-valtakunnallisesta? rivi)
+                  (vt-domain/myohastynyt? rivi))
+            "grid-solu-varoitus"))
         :tyyppi :pvm
         :muokattava? (constantly voi-tehda-tarkennuksen?)}
        {:otsikko "Tila" :leveys 20 :tyyppi :string :muokattava? (constantly false)
@@ -289,7 +297,7 @@
 
      (when (ainakin-yksi-tavoite-muutettu-urakkaan? valtakunnalliset-valitavoitteet)
        [yleiset/vihje-elementti [:span
-                                 [:span "Urakkakohtaisten tarkennukset värjätty "]
+                                 [:span "Urakkakohtaiset tarkennukset ja myöhästyneet välitavoitteet värjätty "]
                                  [:span.grid-solu-varoitus "punaisella"]
                                  [:span "."]]])]))
 
