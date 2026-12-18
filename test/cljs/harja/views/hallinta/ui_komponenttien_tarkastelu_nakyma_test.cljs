@@ -55,10 +55,16 @@
       (is (= 2 (count (set (kenttaryhma-idt))))))))
 
 (deftest muuttunut-edn-resetoi-komponentin-alkuarvon
-  (let [syote-a "{:formaattiversio \"1.0.0\" :puu [{:komponentti :radio-group :asetukset {:vaihtoehdot [:a :b] :oletusarvo :b}}]}"
-        syote-b "{:formaattiversio \"1.0.0\" :puu [{:komponentti :radio-group :asetukset {:vaihtoehdot [:a :b] :oletusarvo :a}}]}"
-        radiot #(u/sel "[data-cy='ui-simulaattori-radio-group'] input[type='radio']")
-        valittu? (fn [indeksi] (.-checked (nth (radiot) indeksi)))]
+  (let [syote-a "{:formaattiversio \"1.0.0\" :puu [{:komponentti :pino :lapset [{:komponentti :livi-pudotusvalikko :asetukset {:otsikko \"Valinta\" :valinnat [{:arvo :a :nimi \"A\"} {:arvo :b :nimi \"B\"} {:arvo :c :nimi \"C\"}] :valinta {:arvo :a :nimi \"A\"} :optiot {:data-cy \"simulaattori-valinta\"}}}]}]}"
+        syote-a-uudelleenmuotoiltu "{:formaattiversio \"1.0.0\"
+ :puu [{:komponentti :pino
+        :lapset [{:komponentti :livi-pudotusvalikko
+                  :asetukset {:otsikko \"Valinta\"
+                              :valinnat [{:arvo :a :nimi \"A\"} {:arvo :b :nimi \"B\"} {:arvo :c :nimi \"C\"}]
+                              :valinta {:arvo :a :nimi \"A\"}
+                              :optiot {:data-cy \"simulaattori-valinta\"}}}]}]}"
+        syote-b "{:formaattiversio \"1.0.0\" :puu [{:komponentti :pino :lapset [{:komponentti :livi-pudotusvalikko :asetukset {:otsikko \"Valinta\" :valinnat [{:arvo :a :nimi \"A\"} {:arvo :b :nimi \"B\"} {:arvo :c :nimi \"C\"}] :valinta {:arvo :b :nimi \"B\"} :optiot {:data-cy \"simulaattori-valinta\"}}}]}]}"
+        valinta #(u/text "[data-cy='simulaattori-valinta'] .valittu")]
     (simulaattori/valitse-esimerkki! :oma-syote)
     (komponenttitesti
       [nakyma/ui-komponenttien-tarkastelu]
@@ -66,13 +72,17 @@
       --
       (u/change "#ui-simulaattori-syote" syote-a)
       --
-      (is (valittu? 1))
-      (u/click "[data-cy='ui-simulaattori-radio-group'] input[type='radio']:nth-of-type(1)")
+      (is (= "A" (valinta)))
+      (u/click "[data-cy='simulaattori-valinta'] button")
+      (u/click "[data-cy='simulaattori-valinta'] .harja-alasvetolistaitemi:nth-child(3) > span > a")
       --
-      (is (valittu? 0))
+      (is (= "C" (valinta)))
+      (u/change "#ui-simulaattori-syote" syote-a-uudelleenmuotoiltu)
+      --
+      (is (= "C" (valinta)))
       (u/change "#ui-simulaattori-syote" syote-b)
       --
-      (is (valittu? 0)))))
+      (is (= "B" (valinta))))))
 
 (deftest simulaattori-valittaa-tuotannon-luokat
   (let [syote "{:formaattiversio \"1.0.0\" :puu [{:komponentti :pino :asetukset {:luokka \"simulaattori-pino\"} :lapset [{:komponentti :vaaka :asetukset {:luokka \"simulaattori-vaaka\"} :lapset [{:komponentti :tietolista :asetukset {:rivit [{:otsikko \"Nimi\" :arvo \"Arvo\"}] :luokka \"simulaattori-tietolista\"}} {:komponentti :nappi :asetukset {:teksti \"Tallenna\" :luokka \"simulaattori-nappi\"}}]}]}]}"]
