@@ -881,3 +881,44 @@
       (is (contains? (laskettavat) jakso-alku))
       (finally
         (siivoa-testirivit! db urakka-id @tarkastus-idt snapshot)))))
+
+(deftest puskurointi-sailyttaa-peiton-yhdistetylla-reitilla-ja-pelkilla-pisteilla
+  (let [db (:db jarjestelma)
+        urakka-id (hae-urakan-id-nimella "POP MHU Kajaani 2025-2030")
+        luoja (hae-kayttajan-id-kayttajanimella "Integraatio")
+        jakso-alku (java.sql.Timestamp/valueOf "2026-04-01 00:00:00")
+        jakso-loppu (java.sql.Timestamp/valueOf "2026-04-15 00:00:00")
+        snapshot (urakan-peittotila urakka-id)
+        idt [(varaa-tarkastus-id) (varaa-tarkastus-id) (varaa-tarkastus-id)]
+        verkko-sql (str "(SELECT ST_Union(tv.geometria) FROM tieturvallisuusverkko tv
+                           JOIN urakka u ON u.id = " urakka-id "
+                          WHERE tv.tie BETWEEN 1 AND 19999 AND ST_Intersects(tv.geometria, u.alue))")
+        lisaa-tarkastus! (fn [id sijainti-sql]
+                           (u (str "INSERT INTO tarkastus
+                                      (id, urakka, aika, tyyppi, lahde, sijainti, poistettu,
+                                       laadunalitus, nayta_urakoitsijalle, luoja, luotu)
+                                    VALUES (" id ", " urakka-id ", TIMESTAMP '2026-04-05 10:00:00',
+                                            'tieturvallisuus', 'harja-ui', " sijainti-sql ", FALSE, FALSE, FALSE,
+                                            " luoja ", '2026-04-05')")))
+        laske (fn []
+                (first (q/laske-urakan-jakso db {:urakka_id urakka-id
+                                                 :jakso_alku jakso-alku
+                                                 :jakso_loppu jakso-loppu
+                                                 :karttageometriat false})))]
+    (try
+      ;; Pelkät pisteet: ei viivoja, joten ST_LineMerge saa tyhjän syötteen
+      (lisaa-tarkastus! (first idt)
+        (str "(SELECT ST_LineInterpolatePoint(ST_LineMerge(ST_GeometryN(" verkko-sql ", 1)), 0.5))"))
+      (let [tulos (laske)]
+        (is (= 1 (:tarkastuksia tulos)))
+        (is (< 0 (:tarkka_pituus tulos) 2.01) "1 m:n puskuri peittää enintään 2 m viivaa")
+        (is (< 100 (:toleroitu_pituus tulos) 201) "100 m:n puskuri peittää noin 200 m viivaa"))
+      ;; Koko verkko kahtena päällekkäisenä reittinä: yhdistäminen ei saa pudottaa osuuksia
+      (lisaa-tarkastus! (second idt) verkko-sql)
+      (lisaa-tarkastus! (nth idt 2) verkko-sql)
+      (let [tulos (laske)]
+        (is (= 3 (:tarkastuksia tulos)))
+        (is (< (Math/abs (- (double (:vaadittu_pituus tulos)) (double (:tarkka_pituus tulos)))) 0.01))
+        (is (< (Math/abs (- (double (:vaadittu_pituus tulos)) (double (:toleroitu_pituus tulos)))) 0.01)))
+      (finally
+        (siivoa-testirivit! db urakka-id idt snapshot)))))

@@ -162,16 +162,23 @@ tarkastusreitit AS (
         COUNT(*) FILTER (WHERE lahde = 'harja-api' AND alkuperainen_puuttuu) AS puutteellisia_tarkastuksia
     FROM tarkastukset
 ),
+-- Puskurointi tehdään yhdistetyistä viivoista (ST_LineMerge) ja erillisistä pisteistä.
+-- ST_Union pilkkoo reitin risteyksissä tuhansiin osiin, mikä hidastaa ST_Bufferia moninkertaisesti.
+-- Puskurin tarkkuus (quad_segs=64) säilytetään: pienempi arvo aliarvioisi peittoa systemaattisesti.
 puskurit AS MATERIALIZED (
     SELECT
         r.geometria AS reitti,
-        ST_Buffer(r.geometria, 1, 'quad_segs=64') AS tarkka_puskuri,
-        ST_Buffer(r.geometria, 100, 'quad_segs=64') AS toleranssipuskuri,
+        ST_Buffer(p.geometria, 1, 'quad_segs=64') AS tarkka_puskuri,
+        ST_Buffer(p.geometria, 100, 'quad_segs=64') AS toleranssipuskuri,
         r.tarkastuksia,
         r.api_tarkastuksia,
         r.ui_tarkastuksia,
         r.puutteellisia_tarkastuksia
     FROM tarkastusreitit r
+    CROSS JOIN LATERAL (
+        SELECT ST_Collect(ST_LineMerge(ST_CollectionExtract(r.geometria, 2)),
+                          ST_CollectionExtract(r.geometria, 1)) AS geometria
+    ) p
 ),
 geometriat AS (
     SELECT
