@@ -246,7 +246,7 @@
     :slotit #{:toiminto}
     :tilat #{:normaali :estetty :lataus}
     :sallitut-vanhemmat #{:pino :suodatinrivi :toimintoryhma :vaaka :osio :ruudukko}
-    :design-sopimus {:asetukset {:teksti {} :disabled {} :variantti {} :ikoni {:simulaattori-asetus? true}
+    :design-sopimus {:asetukset {:teksti {} :disabled {} :luokka {} :variantti {} :ikoni {:simulaattori-asetus? true}
                                  :data-cy {} :tallennus-kaynnissa? {}}}
     :bootstrap-tila :osittain-riippuvainen
     :funktio "harja.ui.napit/nappi"
@@ -635,7 +635,7 @@
     :slotit #{:lapset}
     :tilat #{:normaali}
     :sallitut-vanhemmat #{:sivu}
-    :design-sopimus {:asetukset {:leveys {} :sisareuna {} :keskita? {} :data-cy {}}}
+    :design-sopimus {:asetukset {:leveys {} :sisareuna {} :keskita? {} :data-cy {} :luokka {}}}
     :bootstrap-tila :ei-riippuvuutta
     :kuvaus "Rajoittaa sivusisällön leveyden ja vaakasuuntaisen sisäreunan nimettyjen tokenien avulla. Oletuksena ei aseta ulkomarginaaleja. Valinnainen keskitys vaakasuunnassa."
     :funktio "harja.ui.perus.layout.sailio/sailio"
@@ -767,7 +767,7 @@
     :slotit #{:lapset}
     :tilat #{:normaali}
     :sallitut-vanhemmat #{:sivu :pino :vaaka :panel :kortti :sailio :osio :laatikko}
-    :design-sopimus {:asetukset {:palstoja {} :jako {} :vali {} :data-cy {}}}
+    :design-sopimus {:asetukset {:palstoja {} :jako {} :vali {} :data-cy {} :luokka {}}}
     :bootstrap-tila :ei-riippuvuutta
     :kuvaus "Rajattu 1–6-palstainen grid, joka tukee nimettyjä epäsymmetrisiä jakoja ja käyttää yhtä palstaa kapealla näytöllä."
     :funktio "harja.ui.perus.layout.ruudukko/ruudukko"
@@ -859,7 +859,7 @@
     :slotit #{:suodattimet}
     :tilat #{:normaali}
     :sallitut-vanhemmat #{:sivu :pino :vaaka :osio :ruudukko}
-    :design-sopimus {:asetukset {:data-cy {}}}
+    :design-sopimus {:asetukset {:data-cy {} :luokka {}}}
     :bootstrap-tila :ei-riippuvuutta
     :kuvaus "Rivittyvä rivi suodattimille."
     :funktio "harja.ui.perus.lomakkeet.suodatinrivi/suodatinrivi"
@@ -875,7 +875,7 @@
     :slotit #{:toiminnot}
     :tilat #{:normaali}
     :sallitut-vanhemmat #{:lomake :sivu :pino :vaaka :osio :ruudukko :kortti :laatikko}
-    :design-sopimus {:asetukset {:data-cy {}}}
+    :design-sopimus {:asetukset {:data-cy {} :luokka {}}}
     :bootstrap-tila :ei-riippuvuutta
     :kuvaus "Ryhmittelee käyttöpaikan toimintopainikkeet. Painikkeet tulevat käyttöpaikalta."
     :funktio "harja.ui.perus.toiminnot.toimintoryhma/toimintoryhma"
@@ -894,7 +894,7 @@
     :bootstrap-tila :ei-riippuvuutta
     :kuvaus "Lataus-, onnistumis- tai virhetila käyttöpaikan antamalla viestillä. Säiliö näkyy aina, tyhjä viesti ei näy."
     :funktio "harja.ui.perus.palaute.tilaviesti/tilaviesti"
-    :design-sopimus {:asetukset {:tila {} :viesti {} :data-cy {}}}
+    :design-sopimus {:asetukset {:tila {} :viesti {} :data-cy {} :luokka {}}}
     :asetukset {:tila {:tyyppi :keyword :arvot #{:lataus :onnistui :virhe} :pakollinen? true :oletus nil :kuvaus "Tila: :lataus, :onnistui tai :virhe."}
                 :viesti {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "Näytettävä viesti."}
                 :data-cy {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "E2E-testien tunniste."}
@@ -1073,7 +1073,8 @@
     :kuvaus "Aktiivinen välilehtikomponentti, joka käyttää edelleen Bootstrapin nav-, tab- ja active-luokkia."
     :funktio "harja.ui.bootstrap/tabs"
     ;; Design-sopimus: välilehdet datana [{:otsikko :teksti}], sama muoto kuin simulaattorissa.
-    :design-sopimus {:asetukset {:valilehdet {:alkio {:avaimet {:otsikko {} :teksti {}}}}}}
+    :design-sopimus {:asetukset {:classes {}
+                                 :valilehdet {:alkio {:avaimet {:otsikko {} :teksti {}}}}}}
     :asetukset {:active {:tyyppi :muu :pakollinen? false :oletus nil :kuvaus "Aktiivisen välilehden avain."}
                 :style {:tyyppi :map :pakollinen? false :oletus nil :kuvaus "Tyylit."}
                 :classes {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "CSS-luokat."}
@@ -1355,6 +1356,7 @@
                                                            :korostettu? {}}}}
                                  :otsikkoleveys {}
                                  :arvojen-tasaus {}
+                                 :luokka {}
                                  :tiivis? {}
                                  :viivat? {}
                                  :data-cy {}}}
