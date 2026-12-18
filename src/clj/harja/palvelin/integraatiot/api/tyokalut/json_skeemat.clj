@@ -1,5 +1,6 @@
 (ns harja.palvelin.integraatiot.api.tyokalut.json-skeemat
-  (:require [harja.tyokalut.json-validointi :refer [tee-validaattori]]))
+  (:require [harja.tyokalut.json-validointi :refer [tee-validaattori]]
+            [harja.tyokalut.json-validointi-v2 :as json-v2]))
 
 (def +onnistunut-kirjaus+ "api/schemas/kirjaus-response.schema.json")
 (def onnistunut-kirjaus (tee-validaattori "api/schemas/kirjaus-response.schema.json"))
@@ -81,6 +82,14 @@
 (def siltatarkastuksen-kirjaus (tee-validaattori "api/schemas/siltatarkastuksen-kirjaus-request.schema.json"))
 (def +siltatarkastuksen-poisto+ "api/schemas/tarkastuksen-poisto-request.schema.json")
 (def siltatarkastuksen-poisto (tee-validaattori "api/schemas/tarkastuksen-poisto-request.schema.json"))
+
+(def siltatarkastuksen-kirjaus-v2
+  (json-v2/tee-validaattori "api-v2/schemas/siltatarkastuksen-kirjaus-request.schema.json"))
+(def siltatarkastuksen-poisto-v2
+  (json-v2/tee-validaattori "api-v2/schemas/tarkastuksen-poisto-request.schema.json"))
+(def siltatarkastuksen-kirjausvastaus-v2
+  (json-v2/tee-validaattori "api-v2/schemas/kirjaus-response.schema.json"))
+
 (def +tiestotarkastuksen-kirjaus+ "api/schemas/tiestotarkastuksen-kirjaus-request.schema.json")
 (def tiestotarkastuksen-kirjaus (tee-validaattori "api/schemas/tiestotarkastuksen-kirjaus-request.schema.json"))
 (def +tiestotarkastuksen-poisto+ "api/schemas/tarkastuksen-poisto-request.schema.json")
