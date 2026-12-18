@@ -172,7 +172,7 @@
       http :api-lisaa-siltatarkastus
       (POST "/api/urakat/:id/tarkastus/siltatarkastus" request
         (kasittele-kutsu db integraatioloki :lisaa-siltatarkastus request
-                         json-skeemat/siltatarkastuksen-kirjaus json-skeemat/kirjausvastaus
+                         json-skeemat/siltatarkastuksen-kirjaus-v2 json-skeemat/siltatarkastuksen-kirjausvastaus-v2
                          (fn [parametrit data kayttaja db]
                            (lisaa-siltatarkastus parametrit data kayttaja db liitteiden-hallinta))
           :kirjoitus)))
@@ -180,7 +180,7 @@
       http :api-poista-siltatarkastus
       (DELETE "/api/urakat/:id/tarkastus/siltatarkastus" request
         (kasittele-kutsu db integraatioloki :poista-siltatarkastus request
-                         json-skeemat/siltatarkastuksen-poisto json-skeemat/kirjausvastaus
+                         json-skeemat/siltatarkastuksen-poisto-v2 json-skeemat/siltatarkastuksen-kirjausvastaus-v2
                          (fn [parametrit data kayttaja db]
                            (poista-siltatarkastus parametrit data kayttaja db))
           :kirjoitus)))
