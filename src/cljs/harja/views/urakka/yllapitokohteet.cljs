@@ -362,16 +362,16 @@
                                 :tr-ajorata (:tr-ajorata yllapitokohde)
                                 :tr-kaista (:tr-kaista yllapitokohde))))
         hae-fn (fn [rivi]
-                 (let [tr-osien-pituudet (-> @paallystys-tiedot/tila :paallystysilmoitus-lomakedata :tr-osien-pituudet)]
-                   (tr/laske-tien-pituus (into {}
-                                               (map (juxt key (comp :pituus val)))
-                                               (get tr-osien-pituudet (:tr-numero rivi)))
-                                         rivi)))
+                 (let [{:keys [tr-osien-pituudet perustiedot]} (:paallystysilmoitus-lomakedata @paallystys-tiedot/tila)]
+                   (tr/laske-ilmoituksen-tien-pituus (into {}
+                                                      (map (juxt key (comp :pituus val)))
+                                                      (get tr-osien-pituudet (:tr-numero rivi)))
+                     rivi (:tila perustiedot))))
         pituus (fn [osan-pituus tieosa]
-                 (tr/laske-tien-pituus (into {}
-                                             (map (juxt key (comp :pituus val)))
-                                             osan-pituus)
-                                       tieosa))
+                 (tr/laske-ilmoituksen-tien-pituus (into {}
+                                                    (map (juxt key (comp :pituus val)))
+                                                    osan-pituus)
+                   tieosa (get-in @paallystys-tiedot/tila [:paallystysilmoitus-lomakedata :perustiedot :tila])))
         kirjoitusoikeus?
         (case (:tyyppi urakka)
           :paallystys

@@ -135,39 +135,43 @@
        (on-loppu? tie)))
 
 (defn laske-tien-pituus
-  "Laskee tieosoitteen pituuden, osien pituudet sisään mäppinä muodossa  {1 7041, 2 3827, ... n 2343}"
+  "Palauttaa jäädytetyn pituuden tai laskee sen osien pituuksista, esim. {1 7041, 2 3827}."
   ([tie] (laske-tien-pituus {} tie))
   ([osien-pituudet {:keys [tr-alkuosa tr-alkuetaisyys tr-loppuosa tr-loppuetaisyys] :as tie}]
    (assert (or (map? osien-pituudet)
                (nil? osien-pituudet)) "osien-pituudet oltava map tai nil")
-   (when (on-alku-ja-loppu? tie)
-     (let [{aosa :tr-alkuosa
-            alkuet :tr-alkuetaisyys
-            losa :tr-loppuosa
-            loppuet :tr-loppuetaisyys} (nouseva-jarjestys tie)]
-       (if (not-empty osien-pituudet)
-         (let [a-pituus (get osien-pituudet aosa)
-               l-pituus (get osien-pituudet losa)]
-           (when (and (some? a-pituus)
-                      (some? l-pituus)
-                      (>= a-pituus alkuet)
-                      (>= l-pituus loppuet))
-             (if (= aosa losa)
-               (- loppuet alkuet)
-               (reduce-kv (fn [pituus osa osan-pituus]
-                            (let [p (cond
-                                      (or (< osa aosa)
-                                          (< losa osa)) 0
+   (if (:pituus-jaadytetty? tie)
+     (:hyvaksytty-pituus tie)
+     (when (on-alku-ja-loppu? tie)
+       (let [{aosa :tr-alkuosa
+              alkuet :tr-alkuetaisyys
+              losa :tr-loppuosa
+              loppuet :tr-loppuetaisyys} (nouseva-jarjestys tie)
+             osien-pituudet (into {} (filter (fn [[osa _]] (<= aosa osa losa))) osien-pituudet)]
+         (if (not-empty osien-pituudet)
+           (let [a-pituus (get osien-pituudet aosa)
+                 l-pituus (get osien-pituudet losa)]
+             (when (and (some? a-pituus)
+                        (some? l-pituus)
+                        (>= a-pituus alkuet)
+                        (>= l-pituus loppuet))
+               (if (= aosa losa)
+                 (- loppuet alkuet)
+                 (reduce-kv (fn [pituus osa osan-pituus]
+                              (let [p (cond
+                                        (or (< osa aosa)
+                                            (< losa osa)) 0
+                                        (= aosa osa) (- osan-pituus alkuet)
+                                        (= losa osa) loppuet
+                                        :else osan-pituus)]
+                                (+ pituus p)))
+                            0 osien-pituudet))))
+           (when (= aosa losa)
+             (Math/abs (- loppuet alkuet)))))))))
 
-                                      (= aosa osa) (- osan-pituus alkuet)
-
-                                      (= losa osa) loppuet
-
-                                      :else osan-pituus)]
-                              (+ pituus p)))
-                          0 osien-pituudet))))
-         (when (= aosa losa)
-           (Math/abs (- loppuet alkuet))))))))
+(defn laske-ilmoituksen-tien-pituus [osien-pituudet tie tila]
+  (laske-tien-pituus osien-pituudet
+    (if (= :lukittu tila) tie (dissoc tie :pituus-jaadytetty?))))
 
 (defn validi-osoite? [osoite]
   (let [osoite (normalisoi osoite)]

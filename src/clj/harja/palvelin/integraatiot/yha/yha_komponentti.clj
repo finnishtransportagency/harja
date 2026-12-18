@@ -131,9 +131,14 @@
                                  (clj-str/join ", " (map :selite (filter #(nil? (:kohde-yha-id %)) virheet)))))]
 
           (if kohteen-lahetys-onnistunut?
-            (q-paallystys/lukitse-paallystysilmoitus! db {:yllapitokohde_id kohde-id})
+            (let [ilmoitus (first (q-paallystys/hae-paallystysilmoitus-paallystyskohteella
+                                    db {:paallystyskohde kohde-id}))]
+              (q-paallystys/lukitse-paallystysilmoitus! db {:yllapitokohde_id kohde-id})
+              (when ilmoitus
+                (q-paallystys/jaadyta-pituudet-hyvaksyttaessa
+                  db (:id user) kohde-id ilmoitus (assoc ilmoitus :tila :lukittu))))
             (do (log/error (format "Kohteen (id: %s) lähetys epäonnistui. Virhe: \"%s\"" kohde-id virhe-viesti))
-                (q-paallystys/avaa-paallystysilmoituksen-lukko! db {:yllapitokohde_id kohde-id})))
+                (q-paallystys/avaa-paallystysilmoituksen-lukko! db {:yllapitokohde_id kohde-id :muokkaaja (:id user)})))
 
           (q-yllapitokohteet/merkitse-kohteen-lahetystiedot!
             db
@@ -308,7 +313,7 @@
               (Thread/sleep 1000))))) ;; Rajoitetaan YHAan lähetysten nopeutta jos kyseessä on massalähetys
       {:virhekasittelija (fn [konteksti e]
                            (doseq [kohde-id kohde-idt]
-                             (q-paallystys/avaa-paallystysilmoituksen-lukko! db {:yllapitokohde_id kohde-id})
+                             (q-paallystys/avaa-paallystysilmoituksen-lukko! db {:yllapitokohde_id kohde-id :muokkaaja (:id user)})
                              (q-yllapitokohteet/merkitse-kohteen-lahetystiedot!
                                db
                                {:lahetetty (pvm/nyt)

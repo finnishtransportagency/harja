@@ -55,6 +55,12 @@ Tarkistus ei estä kahden rinnakkaisen PR:n kilpailutilannetta.
 Se ajetaan PR:n ja sen hetkisen base-branchin merge-commitille, joten develop-haaran muututtua PR on päivitettävä, 
 jotta tarkistus ajetaan uudelleen.
 
+## Päällystyskohteiden hyväksytyt pituudet
+
+Päällystysilmoituksen teknisen osan hyväksynnässä kohteen ja sen kohdeosien pituudet tallennetaan erikseen. Lukituksen avaamisen jälkeen pituudet lasketaan jälleen nykyisestä tieverkosta, ja uudessa hyväksynnässä ne tallennetaan uudelleen. Puutteellisen osoitteen pituus voi olla `NULL` myös hyväksytyssä ilmoituksessa.
+
+Migraatio `V1_1318` täydentää vanhojen hyväksyttyjen ilmoitusten pituudet kerran migraatiohetken tieverkosta. Ne eivät välttämättä vastaa alkuperäisen hyväksyntähetken tieverkkoa. Täydennys päivittää kohteiden ja kohdeosien muokkausajat, joten ne tulevat uudelleen mukaan analytiikan muutoshakuun. Migraation ajan tieosan pituuksien päivitykset odottavat lukituksen vapautumista.
+
 ## Tietokantojen salasanat
 
 Kyselepä tiimiläisiltä.

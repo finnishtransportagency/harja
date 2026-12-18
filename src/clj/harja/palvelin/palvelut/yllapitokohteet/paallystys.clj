@@ -234,7 +234,8 @@
                                              :tunnus :tr-alkuosa :tr-loppuetaisyys
                                              :nimi :tr-alkuetaisyys :tr-numero
                                              :toimenpide :massamaara :raekoko
-                                             :paallystetyyppi :tyomenetelma)))
+                                             :paallystetyyppi :tyomenetelma
+                                             :hyvaksytty-pituus :pituus-jaadytetty?)))
                                (:osoitteet ilmoitustiedot))]
     (assoc ilmoitustiedot :osoitteet paivitetyt-osoitteet)))
 
@@ -253,7 +254,8 @@
 (def pot2-paallystekerroksen-avaimet
   #{:kohdeosa-id :tr-kaista :tr-ajorata :tr-loppuosa :tr-alkuosa :tr-loppuetaisyys :nimi
     :tr-alkuetaisyys :tr-numero :materiaali :toimenpide :piennar :kokonaismassamaara
-    :leveys :pinta_ala :massamenekki :jarjestysnro :pot2p_id :rc-prosentti})
+    :leveys :pinta_ala :massamenekki :jarjestysnro :pot2p_id :rc-prosentti
+    :hyvaksytty-pituus :pituus-jaadytetty?})
 
 (defn laske-kulutuskerroksen-hypyt
   "Laskee ja palauttaa kulutuskerroksessa hyppyjen määrän integerinä"
@@ -973,6 +975,8 @@
               tuore-paallystysilmoitus (hae-paallystysilmoitus paallystyskohde-id)]
 
 
+          (q/jaadyta-pituudet-hyvaksyttaessa db (:id user) paallystyskohde-id
+                                               vanha-paallystysilmoitus tuore-paallystysilmoitus)
           (tallenna-paallystysilmoituksen-kommentti db user paallystysilmoitus paallystysilmoitus-id)
           (laheta-paallystysilmoitussahkoposti-tarvittaessa {:db db :fim fim :email email :urakka-id urakka-id
                                                              :paallystyskohde-id paallystyskohde-id
@@ -1047,7 +1051,7 @@
   (jdbc/with-db-transaction [db db]
     (cond
       (= tila :valmis)
-      (q/avaa-paallystysilmoituksen-lukko! db {:yllapitokohde_id kohde-id})
+      (q/avaa-paallystysilmoituksen-lukko! db {:yllapitokohde_id kohde-id :muokkaaja (:id user)})
 
       :else
       (log/warn "Aseta päällystysilmoituksen tila kutsuttiin odottamattomilla parametreilla kohde-id: " kohde-id " uusi tila: " tila))

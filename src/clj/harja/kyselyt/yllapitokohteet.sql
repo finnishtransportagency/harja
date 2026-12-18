@@ -216,6 +216,8 @@ SELECT
   ypk.muokattu,
   pi.id                                 AS "paallystysilmoitus-id",
   pi.tila                               AS "paallystysilmoitus-tila",
+  ypk.hyvaksytty_pituus                 AS "hyvaksytty-pituus",
+  (pi.tila = 'lukittu' AND pi.paatos_tekninen_osa = 'hyvaksytty') IS TRUE AS "pituus-jaadytetty?",
   ypk.kohdenumero,
   ypk.nimi,
   ypk.tunnus,
@@ -276,6 +278,10 @@ GROUP BY ypk.id, pi.id, o.nimi, u.nimi, u.id,
 -- name: hae-tiemerkintaurakalle-osoitetut-yllapitokohteet
 SELECT
   ypk.id,
+  ypk.hyvaksytty_pituus AS "hyvaksytty-pituus",
+  (pi.tila = 'lukittu' AND pi.paatos_tekninen_osa = 'hyvaksytty') IS TRUE AS "pituus-jaadytetty?",
+  ypko.hyvaksytty_pituus AS "kohdeosa_hyvaksytty-pituus",
+  (pi.tila = 'lukittu' AND pi.paatos_tekninen_osa = 'hyvaksytty') IS TRUE AS "kohdeosa_pituus-jaadytetty?",
   ypk.kohdenumero,
   ypk.nimi,
   ypk.tr_numero         AS "tr-numero",
@@ -300,6 +306,7 @@ SELECT
 FROM yllapitokohde ypk
   LEFT JOIN yllapitokohdeosa ypko ON ypko.yllapitokohde = ypk.id
                                      AND ypko.poistettu IS NOT TRUE
+  LEFT JOIN paallystysilmoitus pi ON pi.paallystyskohde = ypk.id AND pi.poistettu IS NOT TRUE
 WHERE
   ypk.suorittava_tiemerkintaurakka = :urakka
   AND (:vuosi :: INTEGER IS NULL OR (cardinality(vuodet) = 0
@@ -330,6 +337,8 @@ ORDER BY tr_numero, tr_alkuosa, tr_alkuetaisyys;
 -- Hakee urakan ylläpitokohdeosat ylläpitokohteen id:llä.
 SELECT
   ypko.id,
+  ypko.hyvaksytty_pituus AS "hyvaksytty-pituus",
+  (pi.tila = 'lukittu' AND pi.paatos_tekninen_osa = 'hyvaksytty') IS TRUE AS "pituus-jaadytetty?",
   ypko.nimi,
   ypko.tr_numero        AS "tr-numero",
   ypko.tr_alkuosa       AS "tr-alkuosa",
@@ -349,6 +358,7 @@ SELECT
 FROM yllapitokohdeosa ypko
   JOIN yllapitokohde ypk ON ypko.yllapitokohde = ypk.id
                             AND ypk.poistettu IS NOT TRUE
+  LEFT JOIN paallystysilmoitus pi ON pi.paallystyskohde = ypk.id AND pi.poistettu IS NOT TRUE
 WHERE yllapitokohde = :yllapitokohde
       AND ypko.poistettu IS NOT TRUE;
 
@@ -365,6 +375,8 @@ SELECT
   ypko.tr_loppuetaisyys AS "tr-loppuetaisyys",
   ypko.tr_ajorata       AS "tr-ajorata",
   ypko.tr_kaista        AS "tr-kaista",
+  ypko.hyvaksytty_pituus AS "hyvaksytty-pituus",
+  (pi.tila = 'lukittu' AND pi.paatos_tekninen_osa = 'hyvaksytty') IS TRUE AS "pituus-jaadytetty?",
   ypko.yllapitoluokka,
   ypko.massamenekki          AS "massamenekki",
   ypko.keskimaarainen_vuorokausiliikenne AS "keskimaarainen-vuorokausiliikenne",
@@ -377,6 +389,7 @@ SELECT
 FROM yllapitokohdeosa ypko
   JOIN yllapitokohde ypk ON ypko.yllapitokohde = ypk.id
                             AND ypk.poistettu IS NOT TRUE
+  LEFT JOIN paallystysilmoitus pi ON pi.paallystyskohde = ypk.id AND pi.poistettu IS NOT TRUE
 WHERE yllapitokohde IN (:idt)
       AND ypko.poistettu IS NOT TRUE;
 
@@ -384,6 +397,8 @@ WHERE yllapitokohde IN (:idt)
 -- Hakee urakan ylläpitokohdeosat ylläpitokohteen id:llä.
 SELECT
   ypko.id,
+  ypko.hyvaksytty_pituus AS "hyvaksytty-pituus",
+  (pi.tila = 'lukittu' AND pi.paatos_tekninen_osa = 'hyvaksytty') IS TRUE AS "pituus-jaadytetty?",
   ypk.id                             AS "yllapitokohde-id",
   ypko.nimi,
   ypko.tr_numero                     AS "tr-numero",
@@ -405,6 +420,7 @@ SELECT
 FROM yllapitokohdeosa ypko
   JOIN yllapitokohde ypk ON ypko.yllapitokohde = ypk.id
                             AND ypk.poistettu IS NOT TRUE
+  LEFT JOIN paallystysilmoitus pi ON pi.paallystyskohde = ypk.id AND pi.poistettu IS NOT TRUE
 WHERE yllapitokohde IN (:idt)
       AND ypko.poistettu IS NOT TRUE
       AND ST_Intersects(ST_MakeEnvelope(:xmin, :ymin, :xmax, :ymax), ypko.sijainti);
@@ -595,6 +611,8 @@ WHERE yllapitokohde = :yllapitokohde
 -- Hakee päällystysurakan kohteiden aikataulutiedot
 SELECT
   ypk.id,
+  ypk.hyvaksytty_pituus AS "hyvaksytty-pituus",
+  (pi.tila = 'lukittu' AND pi.paatos_tekninen_osa = 'hyvaksytty') IS TRUE AS "pituus-jaadytetty?",
   ypk.muokattu,
   ypk.kohdenumero,
   ypk.nimi,
@@ -631,6 +649,7 @@ FROM yllapitokohde ypk
   LEFT JOIN yllapitokohteen_tarkka_aikataulu ypkya ON ypk.id = ypkya.yllapitokohde
                                                                  AND ypkya.poistettu IS NOT TRUE
   LEFT JOIN tietyoilmoitus tti ON (ypk.id = tti.yllapitokohde AND tti."urakka-id" = :urakka)
+  LEFT JOIN paallystysilmoitus pi ON pi.paallystyskohde = ypk.id AND pi.poistettu IS NOT TRUE
 WHERE
   ypk.urakka = :urakka
   AND ypk.sopimus = :sopimus
@@ -643,6 +662,8 @@ ORDER BY ypka.kohde_alku;
 -- Hakee tiemerkintäurakan kohteiden aikataulutiedot
 SELECT
   ypk.id,
+  ypk.hyvaksytty_pituus AS "hyvaksytty-pituus",
+  (pi.tila = 'lukittu' AND pi.paatos_tekninen_osa = 'hyvaksytty') IS TRUE AS "pituus-jaadytetty?",
   ypk.muokattu,
   ypk.kohdenumero,
   ypk.nimi,
@@ -690,6 +711,7 @@ FROM yllapitokohde ypk
   LEFT JOIN tietyoilmoitus tti ON (ypk.id = tti.yllapitokohde AND tti."urakka-id" = :suorittava_tiemerkintaurakka)
   LEFT JOIN urakka paallystysurakka ON ypk.urakka = paallystysurakka.id
   LEFT JOIN yllapitokohteen_sahkopostitiedot sposti ON sposti.yllapitokohde_id = ypk.id
+  LEFT JOIN paallystysilmoitus pi ON pi.paallystyskohde = ypk.id AND pi.poistettu IS NOT TRUE
 
 WHERE
   ypk.suorittava_tiemerkintaurakka = :suorittava_tiemerkintaurakka

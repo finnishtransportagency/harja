@@ -354,6 +354,8 @@ SELECT ypko.id,
        ypk.tr_alkuetaisyys as "yllapitokohde_tr-alkuetaisyys",
        ypk.tr_loppuosa as "yllapitokohde_tr-loppuosa",
        ypk.tr_loppuetaisyys as "yllapitokohde_tr-loppuetaisyys",
+       ypk.hyvaksytty_pituus AS "yllapitokohde_hyvaksytty-pituus",
+       (pi.tila = 'lukittu' AND pi.paatos_tekninen_osa = 'hyvaksytty') IS TRUE AS "yllapitokohde_pituus-jaadytetty?",
        ypko.nimi,
        ypko.tr_numero AS "tr-numero",
        ypko.tr_alkuosa AS "tr-alkuosa",
@@ -374,6 +376,7 @@ SELECT ypko.id,
        ypk.id AS "yllapitokohde-id"
   FROM yllapitokohdeosa ypko
        JOIN yllapitokohde ypk ON ypk.id = ypko.yllapitokohde
+       LEFT JOIN paallystysilmoitus pi ON pi.paallystyskohde = ypk.id AND pi.poistettu IS NOT TRUE
        LEFT JOIN yllapitokohteen_aikataulu ypka ON ypka.yllapitokohde = ypk.id
        JOIN urakka u ON ypk.urakka = u.id
        JOIN organisaatio o ON u.urakoitsija = o.id

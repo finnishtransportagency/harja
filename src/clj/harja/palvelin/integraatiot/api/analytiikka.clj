@@ -719,7 +719,8 @@
                                       :losa (:tr-loppuosa kohde)
                                       :let (:tr-loppuetaisyys kohde)})
       (assoc :pituus pituus)
-      (dissoc :tr-numero :tr-alkuosa :tr-alkuetaisyys :tr-loppuosa :tr-loppuetaisyys :karttapaivamaara))))
+      (dissoc :tr-numero :tr-alkuosa :tr-alkuetaisyys :tr-loppuosa :tr-loppuetaisyys :karttapaivamaara
+              :hyvaksytty-pituus :pituus-jaadytetty?))))
 
 (defn- muodosta-alikohdesanoma [alikohde osien-pituudet]
   (-> alikohde
@@ -740,10 +741,10 @@
   (let [paallystyskohteet (paallystys-kyselyt/hae-paallystyskohteet-analytiikalle db
                             {:alku (pvm/rajapinta-str-aika->sql-timestamp alkuaika)
                              :loppu (pvm/rajapinta-str-aika->sql-timestamp loppuaika)})
-        osien-pituudet (yllapitokohteet-yleiset/laske-osien-pituudet db paallystyskohteet)
         alikohteet (paallystys-kyselyt/hae-paallystyksen-alikohteet-analytiikalle db
                      {:alku (pvm/rajapinta-str-aika->sql-timestamp alkuaika)
                       :loppu (pvm/rajapinta-str-aika->sql-timestamp loppuaika)})
+        osien-pituudet (yllapitokohteet-yleiset/laske-osien-pituudet db (concat paallystyskohteet alikohteet))
         paallystyskohteet (map (fn [kohde]
                                  (assoc (muodosta-paallystyskohdesanoma kohde osien-pituudet)
                                    :alikohteet (map #(muodosta-alikohdesanoma % osien-pituudet)

@@ -96,6 +96,10 @@ SELECT
   ypko.tyomenetelma             AS "kohdeosa_tyomenetelma",
   ypko.massamaara               AS "kohdeosa_massamaara",
   ypko.toimenpide               AS "kohdeosa_toimenpide",
+  ypko.hyvaksytty_pituus        AS "kohdeosa_hyvaksytty-pituus",
+  (pi.tila = 'lukittu' AND pi.paatos_tekninen_osa = 'hyvaksytty') IS TRUE AS "kohdeosa_pituus-jaadytetty?",
+  ypk.hyvaksytty_pituus         AS "hyvaksytty-pituus",
+  (pi.tila = 'lukittu' AND pi.paatos_tekninen_osa = 'hyvaksytty') IS TRUE AS "pituus-jaadytetty?",
   ypk.tr_numero                 AS "tr-numero",
   ypk.tr_alkuosa                AS "tr-alkuosa",
   ypk.tr_alkuetaisyys           AS "tr-alkuetaisyys",
@@ -362,7 +366,8 @@ SELECT
   asiatarkastus_lisatiedot   AS "asiatarkastus_lisatiedot"
 FROM paallystysilmoitus pi
 WHERE paallystyskohde = :paallystyskohde
-  AND NOT poistettu;
+  AND NOT poistettu
+FOR UPDATE;
 
 -- name: paivita-paallystysilmoitus<!
 -- Päivittää päällystysilmoituksen tiedot (ei käsittelyä tai asiatarkastusta, päivitetään erikseen)
@@ -540,10 +545,50 @@ DELETE FROM yllapitokohteen_maaramuutos
 WHERE yllapitokohde = :yllapitokohdeid AND
       jarjestelma = :jarjestelma;
 
+-- name: jaadyta-paallystyskohteen-pituudet!
+WITH kohde AS (
+  UPDATE yllapitokohde ypk
+     SET hyvaksytty_pituus = paallystyskohteen_tieosoitteen_pituus(ypk.tr_numero, ypk.tr_alkuosa,
+                                                                    ypk.tr_alkuetaisyys, ypk.tr_loppuosa,
+                                                                    ypk.tr_loppuetaisyys),
+         muokkaaja = :muokkaaja,
+         muokattu = CURRENT_TIMESTAMP
+   WHERE ypk.id = :yllapitokohde_id
+     AND EXISTS (SELECT 1 FROM paallystysilmoitus pi
+                  WHERE pi.paallystyskohde = ypk.id
+                    AND pi.poistettu IS NOT TRUE
+                    AND pi.tila = 'lukittu'
+                    AND pi.paatos_tekninen_osa = 'hyvaksytty')
+  RETURNING ypk.id
+)
+UPDATE yllapitokohdeosa osa
+   SET hyvaksytty_pituus = paallystyskohteen_tieosoitteen_pituus(osa.tr_numero, osa.tr_alkuosa,
+                                                                  osa.tr_alkuetaisyys, osa.tr_loppuosa,
+                                                                  osa.tr_loppuetaisyys),
+       muokkaaja = :muokkaaja,
+       muokattu = CURRENT_TIMESTAMP
+ WHERE osa.yllapitokohde IN (SELECT id FROM kohde);
+
 -- name: avaa-paallystysilmoituksen-lukko!
-UPDATE paallystysilmoitus
-SET tila = 'valmis' :: PAALLYSTYSTILA
-WHERE paallystyskohde = :yllapitokohde_id;
+WITH vanha AS (
+  SELECT id, paallystyskohde, tila, paatos_tekninen_osa
+    FROM paallystysilmoitus
+   WHERE paallystyskohde = :yllapitokohde_id
+   FOR UPDATE
+), paivitetty AS (
+  UPDATE paallystysilmoitus pi
+     SET tila = 'valmis' :: PAALLYSTYSTILA
+    FROM vanha
+   WHERE pi.id = vanha.id
+  RETURNING vanha.paallystyskohde, vanha.tila, vanha.paatos_tekninen_osa
+)
+UPDATE yllapitokohde kohde
+   SET muokattu = CURRENT_TIMESTAMP,
+       muokkaaja = :muokkaaja
+  FROM paivitetty
+ WHERE kohde.id = paivitetty.paallystyskohde
+   AND paivitetty.tila = 'lukittu'
+   AND paivitetty.paatos_tekninen_osa = 'hyvaksytty';
 
 -- name: lukitse-paallystysilmoitus!
 UPDATE paallystysilmoitus
@@ -950,6 +995,8 @@ SELECT ypk.id,
        ypk.tr_alkuetaisyys        AS "tr-alkuetaisyys",
        ypk.tr_loppuosa            AS "tr-loppuosa",
        ypk.tr_loppuetaisyys       AS "tr-loppuetaisyys",
+       ypk.hyvaksytty_pituus      AS "hyvaksytty-pituus",
+       (pi.tila = 'lukittu' AND pi.paatos_tekninen_osa = 'hyvaksytty') IS TRUE AS "pituus-jaadytetty?",
        ypk.karttapaivamaara,
        (COALESCE(k.sopimuksen_mukaiset_tyot, 0) +
         COALESCE(k.maaramuutokset, 0) +
@@ -958,6 +1005,7 @@ SELECT ypk.id,
         COALESCE(k.maku_paallysteet, 0)) AS kokonaishinta
 FROM yllapitokohde ypk
          LEFT JOIN yllapitokohteen_kustannukset k ON ypk.id = k.yllapitokohde
+         LEFT JOIN paallystysilmoitus pi ON pi.paallystyskohde = ypk.id AND pi.poistettu IS NOT TRUE
 WHERE ypk.luotu BETWEEN :alku AND :loppu
    OR ypk.muokattu BETWEEN :alku AND :loppu
    OR k.muokattu BETWEEN :alku AND :loppu
@@ -980,6 +1028,8 @@ SELECT osa.yllapitokohde,
        osa.tr_loppuetaisyys    AS "tr-loppuetaisyys",
        osa.tr_kaista           AS "tr-kaista",
        osa.tr_ajorata          AS "tr-ajorata",
+       osa.hyvaksytty_pituus   AS "hyvaksytty-pituus",
+       (pi.tila = 'lukittu' AND pi.paatos_tekninen_osa = 'hyvaksytty') IS TRUE AS "pituus-jaadytetty?",
        osa.karttapaivamaara,
        osa.paallystetyyppi     AS uusi_paallyste,
        osa.raekoko,
@@ -988,6 +1038,7 @@ SELECT osa.yllapitokohde,
        osa.tyomenetelma
 FROM yllapitokohdeosa osa
          LEFT JOIN yllapitokohde kohde ON osa.yllapitokohde = kohde.id
+         LEFT JOIN paallystysilmoitus pi ON pi.paallystyskohde = kohde.id AND pi.poistettu IS NOT TRUE
 WHERE osa.muokattu BETWEEN :alku AND :loppu
    OR osa.luotu BETWEEN :alku AND :loppu
    OR kohde.muokattu BETWEEN :alku AND :loppu

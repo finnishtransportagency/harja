@@ -11,7 +11,15 @@
   hae-paallystysilmoitukset-analytiikalle hae-paallystysilmoitusten-kulutuskerroksen-toimenpiteet-analytiikalle
   hae-paallystysilmoitusten-alustan-toimenpiteet-analytiikalle hae-yllapitokohteen-maaramuutokset
   hae-yllapitokohteiden-maaramuutokset luo-yllapitokohteen-maaramuutos<!
-  poista-yllapitokohteen-jarjestelman-kirjaamat-maaramuutokset!)
+  poista-yllapitokohteen-jarjestelman-kirjaamat-maaramuutokset! jaadyta-paallystyskohteen-pituudet!
+  hae-paallystysilmoitus-paallystyskohteella)
+
+(defn jaadyta-pituudet-hyvaksyttaessa [db kayttaja-id kohde-id vanha uusi]
+  (when (and (= :lukittu (some-> (:tila uusi) keyword))
+             (= :hyvaksytty (some-> (:tekninen-osa_paatos uusi) keyword))
+             (not= :lukittu (some-> (:tila vanha) keyword)))
+    (jaadyta-paallystyskohteen-pituudet! db {:yllapitokohde_id kohde-id
+                                              :muokkaaja kayttaja-id})))
 
 (defn onko-olemassa-paallystysilmoitus? [db yllapitokohde-id]
   (:exists (first (yllapitokohteella-paallystysilmoitus

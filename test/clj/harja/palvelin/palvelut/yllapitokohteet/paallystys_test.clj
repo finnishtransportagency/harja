@@ -680,7 +680,7 @@
         (is (= (:tila paallystysilmoitus-kannassa) :valmis))
         (is (= (:kokonaishinta-ilman-maaramuutoksia paallystysilmoitus-kannassa) 4753.95M))
         (is (= (update-in (:ilmoitustiedot paallystysilmoitus-kannassa) [:osoitteet 0] (fn [osoite]
-                                                                                         (dissoc osoite :kohdeosa-id)))
+                                                                                         (dissoc osoite :kohdeosa-id :hyvaksytty-pituus :pituus-jaadytetty?)))
                {:alustatoimet [{:kasittelymenetelma 1
                                 :paksuus 1234
                                 :tekninen-toimenpide 1
@@ -1728,8 +1728,9 @@
                   (get-in paallystysilmoitus-kannassa [:ilmoitustiedot :osoitteet])))
         (is (not (some #(= (:nimi %) "Tie 20")
                        (get-in paallystysilmoitus-kannassa [:ilmoitustiedot :osoitteet]))))
+        (is (true? (get-in paallystysilmoitus-kannassa [:ilmoitustiedot :osoitteet 0 :pituus-jaadytetty?])))
         (is (= (update-in (:ilmoitustiedot paallystysilmoitus-kannassa) [:osoitteet 0] (fn [osoite]
-                                                                                         (dissoc osoite :kohdeosa-id)))
+                                                                                         (dissoc osoite :kohdeosa-id :hyvaksytty-pituus :pituus-jaadytetty?)))
                {:alustatoimet [{:kasittelymenetelma 1
                                 :paksuus 1234
                                 :tekninen-toimenpide 1

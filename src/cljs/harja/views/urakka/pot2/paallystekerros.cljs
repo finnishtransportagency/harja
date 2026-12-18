@@ -108,10 +108,10 @@
         kokpituus (reduce
                     (fn [acc data]
                       (when-let
-                        [pituus (tr/laske-tien-pituus (into {}
-                                                        (map (juxt key (comp :pituus val)))
-                                                        (get tr-osien-pituudet (:tr-numero (second data))))
-                                  (second data))]
+                        [pituus (tr/laske-ilmoituksen-tien-pituus (into {}
+                                                                   (map (juxt key (comp :pituus val)))
+                                                                   (get tr-osien-pituudet (:tr-numero (second data))))
+                                  (second data) (:tila perustiedot))]
                         (+ acc pituus)))
                     0
                     @kohdeosat-atom)
@@ -350,10 +350,10 @@
         :tasaa :oikea
         :muokattava? (constantly false)
         :hae (fn [rivi]
-               (tr/laske-tien-pituus (into {}
-                                       (map (juxt key (comp :pituus val)))
-                                       (get tr-osien-pituudet (:tr-numero rivi)))
-                 rivi))}
+               (tr/laske-ilmoituksen-tien-pituus (into {}
+                                                  (map (juxt key (comp :pituus val)))
+                                                  (get tr-osien-pituudet (:tr-numero rivi)))
+                 rivi (:tila perustiedot)))}
 
        {:otsikko "Pääl\u00ADlyste"
         :elementin-id #(uniikki-id %)
@@ -425,10 +425,10 @@
         :muokattava? (constantly false)
         :fmt #(fmt/desimaaliluku-opt % 1)
         :hae (fn [rivi]
-               (when-let [pituus (tr/laske-tien-pituus (into {}
-                                                         (map (juxt key (comp :pituus val)))
-                                                         (get tr-osien-pituudet (:tr-numero rivi)))
-                                   rivi)]
+               (when-let [pituus (tr/laske-ilmoituksen-tien-pituus (into {}
+                                                                    (map (juxt key (comp :pituus val)))
+                                                                    (get tr-osien-pituudet (:tr-numero rivi)))
+                                   rivi (:tila perustiedot))]
                  (when (:leveys rivi)
                    (* (:leveys rivi) pituus))))
         :leveys (:perusleveys pot2-yhteiset/gridin-leveydet)}
