@@ -9,7 +9,7 @@ const testiprofiilit = {
       OAM_USER_FIRST_NAME: 'Jalmari',
       OAM_USER_LAST_NAME: 'Järjestelmävastuuhenkilö',
       OAM_USER_MAIL: 'jalmari@example.com',
-      OAM_USER_MOBILE: '040123456789',
+      OAM_USER_MOBILE: '0400000000',
     },
   },
   ilmanJvhOikeutta: {
@@ -20,7 +20,7 @@ const testiprofiilit = {
       OAM_USER_FIRST_NAME: 'Tero',
       OAM_USER_LAST_NAME: 'Toripolliisi',
       OAM_USER_MAIL: 'tero.toripolliisi@example.com',
-      OAM_USER_MOBILE: '0405127232',
+      OAM_USER_MOBILE: '0400000001',
     },
   },
 };
@@ -49,6 +49,9 @@ function vieraileTarkastelussa(testiprofiili) {
     onBeforeLoad(win) {
       cy.stub(win.console, 'error').as('konsolivirhe');
     },
+  });
+  cy.get('#app').should(($app) => {
+    expect($app.children(), 'sovellus on renderöity').to.have.length.greaterThan(0);
   });
   return verkkovirheet;
 }
@@ -134,6 +137,9 @@ function avaaTarkastelu(nakyma, visitOptions = {}) {
   cy.visit('/#hallinta/hallinta-tyokalut/ui-komponenttien-tarkastelu?', {
     ...cypressOptions,
     headers: headers || profiili.headers,
+  });
+  cy.get('#app').should(($app) => {
+    expect($app.children(), 'sovellus on renderöity').to.have.length.greaterThan(0);
   });
   cy.get(`[data-cy=ui-komponenttien-tarkastelu-${nakyma}-valinta]`, { timeout: 120000 }).click();
 }
