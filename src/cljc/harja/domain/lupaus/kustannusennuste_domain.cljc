@@ -14,7 +14,7 @@
 (defn kustannusennuste->ennuste
   "Laskee kustannusennusteen ennusteen kuukausittaisten kustannusennusteiden perusteella.
    Jos kaikki kuukaudet eivät ole täytetty, palauttaa viimeisimmän annetun ennusteen.
-   Jos dataa ei löydy, palauttaa 0."
+   Jos dataa ei löydy, palauttaa maksimipisteet ennusteeksi, kuten muutkin lupaukset."
   [{:keys [lupaus-kuukaudet pisteet]}]
   (let [;; Hae kaikki kuukaudet, joissa on kustannusennusteita
         kuukaudet-pisteilla (->> lupaus-kuukaudet
