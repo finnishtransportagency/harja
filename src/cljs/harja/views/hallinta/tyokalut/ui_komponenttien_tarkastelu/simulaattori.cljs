@@ -22,6 +22,8 @@
                  :puu (:puu (esimerkkisivut/hae (or id oletusesimerkki)))}))
 
 (defonce valittu-esimerkki (r/atom oletusesimerkki))
+;; Oma sisältö käyttää samaa renderöijän identiteettiä kuin juuri muokattu esimerkki.
+(defonce esikatselu-avain (r/atom oletusesimerkki))
 (defonce ^:private syote (r/atom (esimerkin-teksti oletusesimerkki)))
 
 ;; Samaa katalogia voi käyttää jokaisella näppäinpainalluksella
@@ -50,6 +52,7 @@
   (let [esimerkki-id (when-not (= :oma-syote id) id)]
     (reset! valittu-esimerkki esimerkki-id)
     (when esimerkki-id
+      (reset! esikatselu-avain esimerkki-id)
       (reset! syote (esimerkin-teksti esimerkki-id)))))
 
 (defn- syotekentta

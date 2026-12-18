@@ -73,8 +73,8 @@
                          :kuvaus (or (:kuvaus (esimerkkisivut/hae @simulaattori/valittu-esimerkki))
                                    "Muokkaa omaa EDN-lähdettä.")}
           "Työkalut"
-          ;; Uuden esimerkin valinta nollaa syötteet ja tallennusviestin
-          ^{:key @simulaattori/valittu-esimerkki}
+          ;; Uuden esimerkin valinta nollaa tilan, Oma sisältö jatkaa samaa muokkausta.
+          ^{:key @simulaattori/esikatselu-avain}
           [simulaattori/sivu simulaattori-koko-levea?]]
 
          sanastot?
