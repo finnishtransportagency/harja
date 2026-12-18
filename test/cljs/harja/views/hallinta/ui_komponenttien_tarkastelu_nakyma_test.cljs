@@ -21,8 +21,11 @@
       (is (= muokattu (.-value (u/sel1 "#ui-simulaattori-syote")))))))
 
 (deftest data-cy-ttomat-kenttaryhmat-saavat-yksilolliset-idt
-  (let [syote "{:formaattiversio \"1.0.0\" :puu [{:komponentti :pino :lapset [{:komponentti :kenttaryhma :asetukset {:otsikko \"A\"} :lapset [{:komponentti :tekstikentta}]} {:komponentti :kenttaryhma :asetukset {:otsikko \"B\"} :lapset [{:komponentti :tekstikentta}]}]}]}"
-        idt (fn [] (map #(.getAttribute % "data-cy") (u/sel ".ui-kenttaryhma")))]
+  (let [syote "{:formaattiversio \"1.0.0\" :puu [{:komponentti :pino :lapset [{:komponentti :kenttaryhma :asetukset {:otsikko \"A\" :ohje \"Ohje A\"} :lapset [{:komponentti :tekstikentta}]} {:komponentti :kenttaryhma :asetukset {:otsikko \"B\" :ohje \"Ohje B\"} :lapset [{:komponentti :tekstikentta}]}]}]}"
+        idt (fn [] (map #(.getAttribute % "data-cy") (u/sel ".ui-kenttaryhma")))
+        input-idt (fn [] (map #(.getAttribute % "id") (u/sel ".ui-kenttaryhma input")))
+        label-forit (fn [] (map #(.getAttribute % "for") (u/sel ".ui-kenttaryhma label")))
+        aria-describedby (fn [] (map #(.getAttribute % "aria-describedby") (u/sel ".ui-kenttaryhma input")))]
     (komponenttitesti
       [nakyma/ui-komponenttien-tarkastelu]
       (u/click "[data-cy='ui-komponenttien-tarkastelu-simulaattori-valinta']")
@@ -30,7 +33,10 @@
       (u/change "#ui-simulaattori-syote" syote)
       --
       (is (= 2 (count (u/sel ".ui-kenttaryhma"))))
-      (is (= 2 (count (set (idt))))))))
+      (is (= 2 (count (set (idt)))))
+      (is (= 2 (count (set (input-idt)))))
+      (is (= 2 (count (set (label-forit)))))
+      (is (= 2 (count (set (aria-describedby))))))))
 
 (deftest simulaattori-valittaa-tuotannon-luokat
   (let [syote "{:formaattiversio \"1.0.0\" :puu [{:komponentti :pino :asetukset {:luokka \"simulaattori-pino\"} :lapset [{:komponentti :vaaka :asetukset {:luokka \"simulaattori-vaaka\"} :lapset [{:komponentti :tietolista :asetukset {:rivit [{:otsikko \"Nimi\" :arvo \"Arvo\"}] :luokka \"simulaattori-tietolista\"}} {:komponentti :nappi :asetukset {:teksti \"Tallenna\" :luokka \"simulaattori-nappi\"}}]}]}]}"]
