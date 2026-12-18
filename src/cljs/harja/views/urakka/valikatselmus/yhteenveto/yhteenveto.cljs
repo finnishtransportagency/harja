@@ -136,6 +136,9 @@
         ;; Välikatselmuksessa käytetyt Hankintakustannukset ovat eri asia kuin Kustannusten Seurannan Hankintakustannukset/Suunnitellut Hankinnat.
         ;; Välikatselmuksessa Hankintakustannuksiin lisätään toteutuneet Rahavaraukset.
         muutokset-toteutunut (or (get-in yhteenvedon-tiedot [:kustannukset :muutokset-toteutunut]) 0)
+
+        ;; Irrotetaan siirron summa, jotta se voidaan kommunikoida käyttäjälle
+        siirrot-edelliselta-vuodelta (or (get-in yhteenvedon-tiedot [:kustannukset :siirto :siirto-toteutunut]) 0)
         hankintakustannukset (or
                                (+ (get-in yhteenvedon-tiedot [:kustannukset :hankintakustannukset-toteutunut])
                                  (get-in yhteenvedon-tiedot [:kustannukset :rahavaraukset-toteutunut]))
@@ -151,6 +154,7 @@
         johto-ja-hallintokorvaus (+ johto-ja-hallintokorvaus jjh-muutokset)
         hoidonjohtopalkkio (or (get-in yhteenvedon-tiedot [:kustannukset :hoidonjohdonpalkkio-toteutunut]) 0)
         muut-kulut (or (get-in yhteenvedon-tiedot [:kustannukset :muukulu-tavoitehintainen-toteutunut]) 0)
+
         toteuma-yht (or (get-in yhteenvedon-tiedot [:kustannukset-yhteensa :yht-toteutunut-summa]) 0)
 
         ;; Alitukset ja ylitykset
@@ -215,6 +219,11 @@
      [:div.flex-row.summa-rivi-ylin
       [:span "Hankintakustannukset"]
       [:span (fmt/euro-opt false hankintakustannukset)]]
+
+     (when (not= siirrot-edelliselta-vuodelta 0)
+       [:div.flex-row.summa-rivi
+        [:span.sisennys "• Siirto edelliseltä vuodelta"]
+        [:span (fmt/euro-opt false siirrot-edelliselta-vuodelta)]])
 
      [:div.flex-row.summa-rivi
       [:span "Erillishankinnat"]

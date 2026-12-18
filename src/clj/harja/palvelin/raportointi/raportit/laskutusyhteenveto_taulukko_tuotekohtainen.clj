@@ -215,7 +215,12 @@
         taulukko-rivit (tee-taulukko-rivit data
                          {:kyseessa-kk-vali? kyseessa-kk-vali?
                           :tyhja-arvo (yhteiset/summa-fmt 0.00M)}
-                         (tuotekohtainen-rivit data hoitokauden-alkuvuosi urakan-alkuvuosi))
+                         (if (= "Siirrot" otsikko)
+                           [{:lihavoi? false
+                             :otsikko "Siirto edelliseltä vuodelta"
+                             :avain_yht :hk_siirrot_ed_vuodelta_val_aika_yht
+                             :avain_hoitokausi :hk_valikatselmus_siirrot_ed_vuodelta}]
+                           (tuotekohtainen-rivit data hoitokauden-alkuvuosi urakan-alkuvuosi)))
 
         rahavaraus-rivit (rahavaraus-rivit
                            kyseessa-kk-vali?
@@ -234,9 +239,11 @@
                           :avain_hoitokausi :kaikki_laskutettu}])]
 
     ;; Mergetä ja palauta rivit
-    (if (or (= "MHU hoidon johto" otsikko) (= "MHU ja HJU hoidon johto" otsikko))
+    (cond
+      (= "Siirrot" otsikko) (vec taulukko-rivit)
+      (or (= "MHU hoidon johto" otsikko) (= "MHU ja HJU hoidon johto" otsikko))
       (vec (concat (mhu-hju-rivit data kyseessa-kk-vali?) rahavaraus-rivit yhteensa-rivi))
-      (vec (concat taulukko-rivit rahavaraus-rivit yhteensa-rivi)))))
+      :else (vec (concat taulukko-rivit rahavaraus-rivit yhteensa-rivi)))))
 
 
 (defn taulukko-tuotekohtainen

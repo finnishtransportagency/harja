@@ -402,7 +402,6 @@
                        (luo-excel-rivit kustannusdata "arvonvahennykset" "Arvonvahennykset" true))
                      (luo-excel-rivit kustannusdata "tavoitehinnanoikaisu" "Tavoitehinnan muutokset" false)
                      (luo-excel-rivit kustannusdata "muukulu-tavoitehintainen" "Muut kulut" false)
-                     (luo-excel-rivit kustannusdata "siirto" "Siirto edelliseltä vuodelta" false)
                      (luo-excel-rivi-yhteensa kustannusdata muutosten-hallinta-kaytossa?)
                      [{:rivi [nil nil nil nil nil nil nil nil]}]
                      (luo-excel-rivit kustannusdata "bonukset" "Bonukset" false)
