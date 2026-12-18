@@ -33,6 +33,19 @@
       (is (= 1 (:koodi duplikaatti)))
       (is (= :duplikaattiavain (:koodi (first (:virheet duplikaatti))))))))
 
+(deftest vanha-lomake-ja-kenttaryhma-ilman-data-cy-validioituvat-cli:ssa
+  (let [teksti (pr-str {:formaattiversio "1.0.0"
+                        :puu [{:komponentti :lomake
+                               :asetukset {:otsikko "Vanha lomake"}
+                               :lapset [{:komponentti :kenttaryhma
+                                         :asetukset {:otsikko "Nimi"}
+                                         :lapset [{:komponentti :tekstikentta}]}]}
+                              {:komponentti :ruudukko
+                               :asetukset {:luokka "vanha-ruudukko"}}]})
+        vastaus (cli/suorita ["-"] (constantly teksti))]
+    (is (= 0 (:koodi vastaus)) (:tuloste vastaus))
+    (is (empty? (:virheet vastaus)) (:tuloste vastaus))))
+
 (deftest validointi-kutsuu-samaa-validaattoria
   (let [polku (valiaikainen-tiedosto kelvollinen)
         vastaus (cli/suorita [(.getPath polku)] (constantly nil))]
@@ -88,3 +101,9 @@
         vastaus (cli/suorita [(.getPath polku)] (constantly nil))]
     (is (= 1 (:koodi vastaus)))
     (is (= :liian-suuri (:koodi (first (:virheet vastaus)))))))
+
+(deftest vakiosyotetta-ei-lueta-loppuun-kokorajan-ylityttya
+  (let [virta (java.io.ByteArrayInputStream. (byte-array (+ (:tavut ds/rajat) 2)))
+        vastaus (cli/suorita ["-"] (constantly virta))]
+    (is (= :liian-suuri (get-in vastaus [:virheet 0 :koodi])))
+    (is (= 1 (.available virta)))))

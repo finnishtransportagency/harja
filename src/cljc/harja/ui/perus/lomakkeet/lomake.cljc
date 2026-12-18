@@ -5,9 +5,7 @@
 
 (defn lomake
   "Kokoaa rekisteröidyt lomakelapset lomakkeeksi ja delegoi submitin käyttöpaikalle."
-  [{:keys [id otsikko submit-fn data-cy luokka vali]
-    :or {vali :keski}
-    :as asetukset} & lapset]
+  [{:keys [id otsikko submit-fn data-cy luokka vali] :as asetukset} & lapset]
   (asetusvalidointi/varmista! :lomake asetukset)
   (let [otsikko-id (when otsikko (str id "-otsikko"))
         alku [:form {:id id

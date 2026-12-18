@@ -1,8 +1,10 @@
 (ns harja.views.hallinta.tyokalut.ui-komponenttien-tarkastelu.gridit
-  (:require [clojure.string :as str]
-            [reagent.core :as r]
+  (:require [reagent.core :as r]
+            [clojure.string :as str]
+
             [harja.ui.grid :as grid]
             [harja.ui.yleiset :as yleiset]
+            [harja.ui.perus.rekisteri :as rekisteri]
             [harja.views.hallinta.tyokalut.ui-komponenttien-tarkastelu.kehys :as kehys]
             [harja.views.hallinta.tyokalut.ui-komponenttien-tarkastelu.rekisterointi :refer [register!]]))
 
@@ -116,11 +118,10 @@
       (mapv simulaattorin-sarake sarakkeet)
       (mapv simulaattorin-rivi (range) naytettavat-rivit)]]))
 
-(def ^:private muokkausgridin-tyypit #{:string :numero :euro})
-
 (defn- muokkausgridin-sarake [sarake]
   (cond-> (select-keys sarake [:otsikko :nimi :leveys :desimaalien-maara])
-    (muokkausgridin-tyypit (:tyyppi sarake)) (assoc :tyyppi (:tyyppi sarake))
+    ;; EDN-tarkistus ja esikatselu käyttävät samaa saraketyyppien listaa
+    (contains? rekisteri/saraketyypit (:tyyppi sarake)) (assoc :tyyppi (:tyyppi sarake))
     (contains? sarake :muokattava?) (assoc :muokattava? (constantly (:muokattava? sarake)))))
 
 (defn- suodatin-osuu? [rivi {:keys [tyyppi tila-avain rivi-avain]} arvot]
@@ -139,7 +140,7 @@
 
 (defn- suodatetut-rivit [rivit suodattimet tila]
   (if (seq suodattimet)
-    (let [arvot @(get tila :arvot (r/atom {}))]
+    (let [arvot @(:arvot tila)]
       (loop [jaljella rivit
              odottava-otsikko nil
              tulos []]
@@ -177,4 +178,3 @@
                        :renderoi perusgrid-simulaattorissa})
 (register! :muokkausgrid {:esikatselu muokkausgrid
                           :renderoi muokkausgrid-simulaattorissa})
-

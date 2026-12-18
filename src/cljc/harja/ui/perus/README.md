@@ -1,11 +1,8 @@
 # Komponenttijärjestelmä (`harja.ui.perus`)
 
-Harjan uusi UI rakennetaan shared-komponenteista. Tämä dokumentti on
-järjestelmän pysyvä sopimus ja review-portti. Se ei toista komponenttien
-luetteloa tai branch- tai viipalekohtaista tilaa.
-
-Komponentit, rekisteri ja simulaattori ovat tässä hakemistossa. Tarkastelusivu
-löytyy sovelluksesta: Hallinta → Työkalut → "UI-komponenttien tarkastelu".
+Käytä yhteisiä komponentteja uusissa näkymissä ja korvaa vanhoja osia vähitellen.
+Järjestelmävastaava voi kokeilla komponentteja Hallinnan Työkalut-välilehdellä
+kohdassa **UI-komponenttien tarkastelu**.
 
 ## Mistä tieto löytyy
 
@@ -40,10 +37,9 @@ tuotantonäkymän Hiccupiksi:
               :data-cy "urakka-yhteenveto-sailio"}
    [ui/osio {:id "urakka-yhteenveto"
              :otsikko "Urakan yhteenveto"}
-    [ui/pino {:vali :keski}
-     [ui/kortti {:id "urakka-yhteenveto-tila"
-                 :otsikko "Tila"}
-      [:div (str "Toteumia: " (:toteumien-maara data))]]]]])
+    [ui/kortti {:id "urakka-yhteenveto-tila"
+                :otsikko "Tila"}
+     [ui/tekstirooli {:teksti (str "Toteumia: " (:toteumien-maara data))}]]]])
 ```
 
 Näkymä omistaa datan `data`-parametrina eikä siirrä sitä shared-komponenttiin.
@@ -66,13 +62,18 @@ simulaattoridataa. Älä kopioi sitä sellaisenaan ClojureScript-näkymään.
   asetuksena.
 - Käyttöpaikka antaa komponentille vakaan `:id`:n, kun komponentin API sisältää
   sen.
+- Vanha design-dokumentti saa jättää lomakkeen tai kenttäryhmän `:data-cy`-asetuksen
+  pois. Sivusimulaattori käyttää silloin vakioankkuria (`ui-simulaattori-lomake`
+  tai `ui-simulaattori-kenttaryhma`); uuden dokumentin kannattaa antaa oma tunniste.
+- Katalogissa edelleen sallitut legacy-`:luokka`-asetukset säilyvät simulaattorissa
+  ja välittyvät renderöijälle. Muut suojatut CSS-asetukset eivät kuulu simulaattorin
+  syötteeseen.
 
 ## Nimiavaruudet
 
-Shared-komponentit ovat nimiavaruuksia `harja.ui.perus.<ryhma>.<komponentti>`,
-ja `harja.ui.perus` on niiden yhteinen facade. Älä sekoita sitä
-`harja.ui.komponentti`-nimiavaruuteen (komponentin elinkaari, `komp/luo`), jota
-käyttää yli 160 tiedostoa ja joka ei muutu tässä.
+Uudet komponentit löytyvät nimiavaruuksista `harja.ui.perus.<ryhma>.<komponentti>`.
+Näkymä voi käyttää niitä yhteisen `harja.ui.perus`-nimiavaruuden kautta.
+`harja.ui.komponentti` sisältää Reagent-komponentin elinkaaren apufunktiot, kuten `komp/luo`.
 
 ## Käsitteet
 
@@ -86,41 +87,23 @@ Design-dokumentti ja generoitu katalogi ovat EDN-muodossa. CLI ja Sivusimulaatto
 
 ## Asetussopimus
 
-Rekisterin `:asetukset` on ajettava totuuslähde. `asetusvalidointi.cljc` validoi sen
-perusteella sekä komponenttien sisääntulon (`asetusvalidointi/varmista!`) että
-simulaattorin EDN-puun, joten sama asetus ei ole kuvattu kahdessa paikassa.
-Sopimusavaimet (`:tyyppi`, `:pakollinen?`, `:pakollinen-kun`, `:ei-tyhja?`,
-`:sanasto`, `:avaimet`, `:alkio`) on kuvattu `rekisteri.cljc`:n ns-docstringissä.
-`komponenttisopimus_test.clj` varmistaa, että jokainen rekisterin sallittu arvo
-renderöityy ja että rekisterin ulkopuolinen tai väärätyyppinen asetus
-hylätään. Uusi asetus lisätään ensin rekisteriin; komponentin `:or`-oletus
-pidetään rekisterin `:oletus`-arvon mukaisena (tätä ei vielä testata).
+Kuvaa komponentin asetukset tiedostossa [rekisteri.cljc](rekisteri.cljc).
+`asetusvalidointi/varmista!` tarkistaa tuotantokutsun, kun assertit ovat käytössä.
+Sivusimulaattori tarkistaa syötteen aina ennen esikatselua.
 
-## v1:n takuu
+- `:asetukset` kuvaa tuotantokutsua. Rekisteri täydentää sanastoihin sidottujen asetusten arvot.
+- `:simulaattori-asetukset` kertoo, mikä muuttuu esikatselussa. Esimerkiksi muokkausgridille
+  annetaan rivit datana. Renderöijä luo niistä atomin.
+- `:simulaattori-asettaa` estää esikatselun käyttäjää syöttämästä renderöijän omia arvoja.
+- `:design-sopimus` rajaa, mitä asetuksia [EDN-esimerkissä](esimerkkisivut/README.md#esimerkkisivu-design-dokumenttina) voi käyttää.
 
-v1 takaa rekisteröidyn API:n, DOM-ankkurit, tarkastelukortin ja validointipolun
-uusille käyttöpaikoille. Se ei takaa kaikkien legacy-komponenttien porttausta,
-Bootstrapin poistoa tuotannosta tai kaikkien vanhojen komponenttien
-saavutettavuussopimusta.
+## Mitä tarkistaa muutoksessa
 
-## Review-portti
-
-Muutos hyväksytään, kun:
-
-- muutos käsittelee yhden komponenttisopimuksen tai yhden tuotantokäyttöpaikan
-- public API ja vastuunjako näkyvät rekisterissä ja tarkastelusivulla
-- domain-tila pysyy näkymässä
-- normaali- ja olennaiset rajatilat sekä saavutettavuusankkurit on validoitu
-- rakennetestit (mukaan lukien `komponenttisopimus_test.clj`), editoridiagnostiikka ja tarvittava selainpassi ovat vihreitä
-- uusi käyttöpaikka ei lisää suoraa Bootstrap-markupia.
-
-## Rajauksen ulkopuolella
-
-Olemassa olevien Bootstrap-käyttöpaikkojen yleinen porttaus, laaja
-nimeämisremontti, tuotantokäyttöpaikan erillinen korjaus sekä
-domain-kytkeytyvän komponentin arkkitehtuurimuutos vaativat oman muutoksensa.
-Tuotantokomponentteja (`src/cljs/harja/ui/`, `src/cljs/harja/views/`) ei
-muokata komponenttijärjestelmän muutoksen yhteydessä.
+Tarkista, että komponentin esimerkki toimii ja sen ohje vastaa todellista kutsua.
+Kokeile myös tyhjää sisältöä, virhetilaa ja näppäimistökäyttöä. Kun muutat vanhaa
+komponenttia, tarkista myös nykyinen käyttöpaikka ilman uusia asetuksia.
+Rekisterissä on edelleen Bootstrapia käyttäviä komponentteja. Tarkista kunkin
+komponentin tila erikseen.
 
 ## Design-työkalut: `lein design`
 

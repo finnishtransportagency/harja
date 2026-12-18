@@ -192,12 +192,12 @@
                                                 :class (when (or
                                                                (and haetaan? piilota-haetaan-teksti-ja-spinner?)
                                                                (and
-                                                                ;; Kun sallitaan oman selitteen asetus, "Ei tuloksia" ei tarvitse näyttää
-                                                                salli-kirjoitus?
-                                                                (not haetaan?)
-                                                                (or
-                                                                  (empty? nykyiset-tulokset)
-                                                                  (nil? nykyiset-tulokset))))
+                                                                 ;; Kun sallitaan oman selitteen asetus, "Ei tuloksia" ei tarvitse näyttää
+                                                                 salli-kirjoitus?
+                                                                 (not haetaan?)
+                                                                 (or
+                                                                   (empty? nykyiset-tulokset)
+                                                                   (nil? nykyiset-tulokset))))
                                                          "piilotettu-elementti")}
 
             (if haetaan?
@@ -241,11 +241,11 @@
     (and placeholder-fn (placeholder-fn rivi))))
 
 (defn- aria-attribuutit [kentta]
-  (select-keys kentta [:aria-describedby :aria-invalid :aria-required]))
+  (select-keys kentta [:aria-label :aria-describedby :aria-invalid :aria-required]))
 
 (defmethod tee-kentta :string [{:keys [nimi pituus-max vayla-tyyli? pituus-min virhe?
                                        aputeksti regex focus on-focus on-blur lomake?
-                                       toiminta-f  disabled? vihje elementin-id muokattu?] :as kentta}
+                                       toiminta-f disabled? vihje elementin-id muokattu?] :as kentta}
                                data]
 
   [:input (merge
@@ -278,7 +278,7 @@
 ;; Pitkä tekstikenttä käytettäväksi lomakkeissa, ei sovellu hyvin gridiin
 ;; pituus-max oletusarvo on 256, koska se on toteuman lisätiedon tietokantasarakkeissa
 (defmethod tee-kentta :text [{:keys [placeholder nimi koko on-focus on-blur lomake?
-                                     disabled? pituus-max toiminta-f aputeksti elementin-id aria-label]} data]
+                                     disabled? pituus-max toiminta-f aputeksti elementin-id]} data]
   (let [[koko-sarakkeet koko-rivit] koko
         rivit (atom (if (= :auto koko-rivit)
                       1
@@ -312,7 +312,7 @@
                (swap! rivit + (/ erotus 19)))))})
 
       (fn [{:keys [nimi koko on-focus on-blur lomake? disabled?
-                   aputeksti elementin-id aria-label] :as kentta} data]
+                   aputeksti elementin-id] :as kentta} data]
         [:span.kentta-text
          [:textarea (merge
                       {:value @data
@@ -327,8 +327,6 @@
                                 lomake? (str "form-control ")
                                 disabled? (str "disabled"))
                        :placeholder placeholder}
-                      (when aria-label
-                        {:aria-label aria-label})
                       (aria-attribuutit kentta))]
          (when aputeksti [:div.aputeksti aputeksti])
          ;; näytetään laskuri kun merkkejä on jäljellä alle 25%
@@ -375,7 +373,7 @@
 ;; ks. harja.fmt/desimaali-fmt
 (defmethod tee-kentta :numero [{:keys [elementin-id oletusarvo validoi-kentta-fn koko input-luokka
                                        desimaalien-maara min-desimaalit max-desimaalit on-key-down
-                                       veda-oikealle? luokka teksti-oikealla data-cy aria-label]
+                                       veda-oikealle? luokka teksti-oikealla data-cy]
                                 :as kentta} data]
   (let [fmt-fn (or (numero-fmt kentta) str)
         teksti (atom nil)
@@ -491,7 +489,6 @@
                                                     (reset! data numero)
                                                     (when toiminta-f (toiminta-f numero)))))))))}
                      (when data-cy {:data-cy data-cy})
-                     (when aria-label {:aria-label aria-label})
                      (aria-attribuutit kentta))]
            (when (and yksikko vayla-tyyli?)
              [:span.sisainen-label.black-lighter {:style
@@ -562,36 +559,36 @@
 (defmethod nayta-arvo :big [{:keys [desimaalien-maara]} data]
   [:span (some-> @data (big/fmt desimaalien-maara))])
 
-(defmethod tee-kentta :email [{:keys [on-focus on-blur lomake? placeholder disabled?] :as kentta} data]
-  [:input {:class (cond-> nil
-                    lomake? (str "form-control ")
-                    disabled? (str "disabled"))
-           :type "email"
-           :value @data
-           :disabled disabled?
-           :on-focus on-focus
-           :on-blur on-blur
-           :placeholder placeholder
-           :on-change #(reset! data (-> % .-target .-value))}])
+(defn- yhteystietokentan-attribuutit [{:keys [elementin-id rivi disabled?] :as kentta}]
+  ;; Lomakkeessa label osoittaa inputin id:hen
+  ;; Vanha grid antaa saman id:n rivin jokaiselle solulle, joten id jätetään pois gridissä
+  (merge (aria-attribuutit kentta)
+    (select-keys kentta [:on-focus :on-blur :placeholder])
+    {:id (when-not rivi elementin-id)
+     :disabled disabled?}))
 
+(defmethod tee-kentta :email [{:keys [lomake? disabled?] :as kentta} data]
+  [:input (merge (yhteystietokentan-attribuutit kentta)
+            {:class (cond-> nil
+                      lomake? (str "form-control ")
+                      disabled? (str "disabled"))
+             :type "email"
+             :value @data
+             :on-change #(reset! data (-> % .-target .-value))})])
 
-
-(defmethod tee-kentta :puhelin [{:keys [on-focus on-blur pituus lomake? placeholder disabled? vayla-tyyli? muokattu? virhe?] :as kentta} data]
-  [:input {:class (cond-> nil
-                    (and lomake?
-                      (not vayla-tyyli?)) (str "form-control ")
-                    vayla-tyyli? (str "input-" (if (and muokattu? virhe?) "error-" "") "default komponentin-input ")
-                    disabled? (str "disabled"))
-           :type "tel"
-           :value @data
-           :max-length pituus
-           :disabled disabled?
-           :on-focus on-focus
-           :on-blur on-blur
-           :placeholder placeholder
-           :on-change #(let [uusi (-> % .-target .-value)]
-                         (when (re-matches #"\+?(\s|\d)*" uusi)
-                           (reset! data uusi)))}])
+(defmethod tee-kentta :puhelin [{:keys [pituus lomake? disabled? vayla-tyyli? muokattu? virhe?] :as kentta} data]
+  [:input (merge (yhteystietokentan-attribuutit kentta)
+            {:class (cond-> nil
+                      (and lomake?
+                        (not vayla-tyyli?)) (str "form-control ")
+                      vayla-tyyli? (str "input-" (if (and muokattu? virhe?) "error-" "") "default komponentin-input ")
+                      disabled? (str "disabled"))
+             :type "tel"
+             :value @data
+             :max-length pituus
+             :on-change #(let [uusi (-> % .-target .-value)]
+                           (when (re-matches #"\+?(\s|\d)*" uusi)
+                             (reset! data uusi)))})])
 
 
 (defmethod tee-kentta :radio [{:keys [valinta-nayta valinta-arvo valinnat on-focus on-blur disabled?]} data]
@@ -934,7 +931,7 @@
             valinnat valinnat-fn rivi on-focus on-blur jos-tyhja
             jos-tyhja-fn disabled? fokus-klikin-jalkeen? virhe?
             nayta-ryhmat ryhmittely ryhman-otsikko vayla-tyyli? elementin-id pitka-teksti?
-            pakollinen? tarkenne muokattu? valitse-oletus? data-cy aria-label nil-valinta]} data]
+            pakollinen? tarkenne muokattu? valitse-oletus? data-cy nil-valinta] :as kentta} data]
    ;; valinta-arvo: funktio rivi -> arvo, jolla itse lomakken data voi olla muuta kuin valinnan koko item
    ;; esim. :id
    (assert (or valinnat valinnat-fn) "Anna joko valinnat tai valinnat-fn")
@@ -992,8 +989,7 @@
                  :pitka-teksti? pitka-teksti?
                  :tarkenne tarkenne
                  :data-cy (or data-cy (str "valinta-" elementin-id))}
-                (when aria-label
-                  {:aria-label aria-label}))]
+                (aria-attribuutit kentta))]
      (if-not (and linkki-fn nykyinen-arvo linkki-icon)
        [livi-pudotusvalikko opts
         valinnat]
@@ -1015,7 +1011,7 @@
      (fn [{:keys [alasveto-luokka valinta-nayta valinta-arvo data-cy
                   valinnat valinnat-fn rivi on-focus on-blur jos-tyhja
                   jos-tyhja-fn disabled? fokus-klikin-jalkeen? virhe?
-                  nayta-ryhmat ryhmittely ryhman-otsikko vayla-tyyli? elementin-id pitka-teksti? aria-label]} data data-muokkaus-fn]
+                  nayta-ryhmat ryhmittely ryhman-otsikko vayla-tyyli? elementin-id pitka-teksti?] :as kentta} data data-muokkaus-fn]
        (assert (not (satisfies? IDeref data)) "Jos käytät tee-kentta 3 aritylla, data ei saa olla derefable. Tämä sen takia, ettei React turhaan renderöi elementtiä")
        (assert (fn? data-muokkaus-fn) "Data-muokkaus-fn pitäisi olla funktio, joka muuttaa näytettävää dataa jotenkin")
        (assert (or valinnat valinnat-fn) "Anna joko valinnat tai valinnat-fn")
@@ -1039,10 +1035,8 @@
                                       :data-cy data-cy
                                       :vayla-tyyli? vayla-tyyli?
                                       :pitka-teksti? pitka-teksti?
-                                      :elementin-id elementin-id
-                                      :aria-label aria-label}
-                                (when aria-label
-                                  {:aria-label aria-label}))
+                                      :elementin-id elementin-id}
+                                (aria-attribuutit kentta))
           valinnat])))))
 
 (defn- nayta-arvo-valinta-tai-radio-group
@@ -1158,6 +1152,8 @@
                        true))
         ;; picker auki?
         auki (atom false)
+        ;; Pidetään sama id, jotta kalenteri löytää kentän vielä päivämäärän vaihdon jälkeen
+        generoitu-id (str (gensym "pvm-input"))
 
         teksti-paivamaaraksi! (fn [validoi-fn data t]
                                 (let [d (pvm/->pvm t)
@@ -1176,7 +1172,9 @@
     (komp/luo
       (komp/klikattu-ulkopuolelle #(reset! auki false))
       {:component-will-receive-props
-       (fn [this _ {:keys [focus] :as s} data]
+       (fn [_this _ {:keys [disabled?]} data]
+         ;; Sulje kalenteri heti kun kenttä disabloidaan, jotta päivää ei voi enää valita
+         (when disabled? (reset! auki false))
          (let [p @data]
            (reset! teksti (if p
                             (pvm/pvm p)
@@ -1197,47 +1195,45 @@
                                 (pvm/->pvm nykyinen-teksti)
                                 nykyinen-pvm
                                 (pvm-tyhjana rivi))
-               elementin-id (cond
-                              elementin-id elementin-id
-                              elementin-nimi elementin-nimi
-                              :else (str (gensym "pvm-input")))
+               elementin-id (or elementin-id elementin-nimi generoitu-id)
                input-komponentti [:input (merge
-                                          {:class (yleiset/luokat (when-not (or kentan-tyylit vayla-tyyli?) "pvm")
-                                                    (cond
-                                                      kentan-tyylit (apply str kentan-tyylit)
-                                                      vayla-tyyli? (str "input-" (if (and muokattu? virhe?) "error-" "") "default ")
-                                                      lomake? "form-control"))
-                                           :placeholder (or placeholder "pp.kk.vvvv")
-                                           :value nykyinen-teksti
-                                           :disabled disabled?
-                                           :on-focus #(when on-focus (on-focus))
-                                           :on-change #(muuta! data (-> % .-target .-value))
-                                           ;; Suljetaan datepicker kun painetaan tab + shift tai esc. Enterillä datepickerin saa auki/kiinni.
-                                           :on-key-down #(do
-                                                           (when (or (dom/tab+shift-nappaimet? %) (dom/esc-nappain? %))
-                                                             (teksti-paivamaaraksi! validoi data nykyinen-teksti)
-                                                             (reset! auki false))
-                                                           (when (dom/enter-nappain? %)
-                                                             (teksti-paivamaaraksi! validoi data nykyinen-teksti)
-                                                             (reset! auki (not @auki))))
-                                           :on-blur #(let [arvo (.. % -target -value)
-                                                           pvm (pvm/->pvm arvo)]
-                                                       (when on-blur
-                                                         (on-blur %))
-                                                       (if (and pvm (not (validoi pvm)))
-                                                         (do (muuta-data! nil)
-                                                           (reset! teksti ""))
-                                                         (teksti-paivamaaraksi! validoi data arvo)))
-                                           :aria-label "päiväys"
-                                           :id elementin-id}
-                                          (aria-attribuutit kentta))]]
+                                           {:class (yleiset/luokat (when-not (or kentan-tyylit vayla-tyyli?) "pvm")
+                                                     (cond
+                                                       kentan-tyylit (apply str kentan-tyylit)
+                                                       vayla-tyyli? (str "input-" (if (and muokattu? virhe?) "error-" "") "default ")
+                                                       lomake? "form-control"))
+                                            :placeholder (or placeholder "pp.kk.vvvv")
+                                            :value nykyinen-teksti
+                                            :disabled disabled?
+                                            :on-focus #(when on-focus (on-focus))
+                                            :on-change #(muuta! data (-> % .-target .-value))
+                                            ;; Suljetaan datepicker kun painetaan tab + shift tai esc. Enterillä datepickerin saa auki/kiinni.
+                                            :on-key-down #(when-not disabled?
+                                                            (when (or (dom/tab+shift-nappaimet? %) (dom/esc-nappain? %))
+                                                              (teksti-paivamaaraksi! validoi data nykyinen-teksti)
+                                                              (reset! auki false))
+                                                            (when (dom/enter-nappain? %)
+                                                              (teksti-paivamaaraksi! validoi data nykyinen-teksti)
+                                                              (reset! auki (not @auki))))
+                                            :on-blur #(let [arvo (.. % -target -value)
+                                                            pvm (pvm/->pvm arvo)]
+                                                        (when on-blur
+                                                          (on-blur %))
+                                                        (if (and pvm (not (validoi pvm)))
+                                                          (do (muuta-data! nil)
+                                                            (reset! teksti ""))
+                                                          (teksti-paivamaaraksi! validoi data arvo)))
+                                            ;; Kutsuja voi antaa :aria-label nil, jotta ruudunlukija lukee näkyvän labelin
+                                            :aria-label "päiväys"
+                                            :id elementin-id}
+                                           (aria-attribuutit kentta))]]
            (swap! vanha-data assoc :data nykyinen-pvm :muokattu-tassa? false)
            [:span.pvm-kentta
             {:on-click #(when-not disabled?
-                         (.stopPropagation %)
-                         (.preventDefault %)
-                         (reset! auki true)
-                         nil)}
+                          (.stopPropagation %)
+                          (.preventDefault %)
+                          (reset! auki true)
+                          nil)}
             [:div.pvm-ikoni input-komponentti
              [:span.ikoni-osio
               (ikonit/calendar)]]
@@ -1698,7 +1694,7 @@
                (tasot/poista-geometria! :tr-valittu-osoite)
                (do (reset! alkuperainen-sijainti @sijainti)
                  (vreset! sijainti-atom sijainti)
-                 (nayta-kartalla @sijainti))) 
+                 (nayta-kartalla @sijainti)))
             0)))
       (when voi-valita-kartalta?
         (komp/kuuntelija :kartan-koko-vaihdettu #(when-let [sijainti-atom @sijainti-atom]
@@ -1942,7 +1938,7 @@
 
 (defn tee-otsikko-ja-kentat [{:keys [otsikko luokka kentat otsikon-luokka]}]
   [:span {:class (or luokka "label-ja-kentta")}
-   [:label {:class (or otsikon-luokka "kentan-otsikko")}  otsikko]
+   [:label {:class (or otsikon-luokka "kentan-otsikko")} otsikko]
    [:span
     (for* [{:keys [kentta-params arvo-atom] :as kentta} kentat]
       [:div.kentta

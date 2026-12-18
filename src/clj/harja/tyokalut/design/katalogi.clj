@@ -69,4 +69,4 @@
         (Files/write (.toPath (io/file polku)) (.getBytes ^String sisalto StandardCharsets/UTF_8)
           (make-array java.nio.file.OpenOption 0))
         {:koodi 0 :viesti (str "Katalogi kirjoitettu: " polku)})
-      {:koodi 0 :viesti sisalto :json? true})))
+      {:koodi 0 :viesti sisalto :stdout? true})))

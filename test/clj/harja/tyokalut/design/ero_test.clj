@@ -86,6 +86,19 @@
         (is (not= 2 (:koodi vastaus)) (:tuloste vastaus)))
       (finally (.delete tiedosto)))))
 
+(deftest vertailukatalogi-hylkaa-virheellisen-sisaisen-vaihtoehdon-arvot
+  (let [katalogi (edn/read-string (get (vienti/edn-tuotokset) vienti/katalogi-polku))
+        vanha (assoc-in katalogi [:komponentit pino-indeksi :asetukset :vaihtoehto]
+                {:tyyppi :yksi-naista
+                 :vaihtoehdot [{:tyyppi :numero :arvot 17}]})
+        tiedosto (valiaikainen-tiedosto (vienti/edn-teksti vanha))]
+    (try
+      (let [vastaus (cli/suorita ["ero" "-" (.getPath tiedosto)] (constantly kelvollinen))
+            raportti (json/parse-string (:tuloste vastaus) true)]
+        (is (= 2 (:koodi vastaus)) (:tuloste vastaus))
+        (is (= "vaara-formaatti" (:koodi raportti)) (:tuloste vastaus)))
+      (finally (.delete tiedosto)))))
+
 (deftest vertailukatalogi-hyvaksyy-sanaston-null-oletuksen
   (let [katalogi (edn/read-string (get (vienti/edn-tuotokset) vienti/katalogi-polku))
         vanha (assoc-in katalogi [:sanastot :testisanasto] {:arvot [:x] :oletus nil})
@@ -205,6 +218,29 @@
     (is (= "poikkeaa" (get-in raportti [:sisaltotunniste :tila])))
     (is (some #(and (= "tokenimuutos" (:koodi %)) (= "/puu/0" (:polku %))) (:havainnot raportti)))))
 
+(deftest rivin-tokenimuutos-kohdistuu-vain-arvoa-kayttavaan-riviin
+  (let [nykyinen (ds/katalogi)
+        vanha (assoc-in nykyinen [:tokenit :mitta-8 :arvo] "2")
+        dokumentti {:puu [{:komponentti :tietolista
+                           :asetukset {:rivit [{:otsikko "A" :arvo "1" :sisennys :suuri}
+                                               {:otsikko "B" :arvo "2" :sisennys :pieni}]}}]}]
+    (is (= ["/puu/0/asetukset/rivit/1/sisennys"]
+           (mapv #(get % "polku") (cli/dokumentin-vaikutukset vanha nykyinen dokumentti))))))
+
+(deftest generoitu-katalogi-kelpaa-vertailupohjaksi-ja-sailyttaa-puuttuvat-oletukset-rajoitteina
+  (let [sisalto (get (vienti/edn-tuotokset) vienti/katalogi-polku)
+        tiedosto (valiaikainen-tiedosto sisalto)
+        dokumentti (pr-str (assoc (edn/read-string kelvollinen)
+                             :sisaltotunniste (vienti/sisaltotunniste (edn/read-string sisalto))))]
+    (try
+      (let [vastaus (cli/suorita ["ero" "-" (.getPath tiedosto)] (constantly dokumentti))
+            raportti (json/parse-string (:tuloste vastaus) true)]
+        (is (zero? (:koodi vastaus)) (:tuloste vastaus))
+        (is (= [] (:erot raportti)))
+        (is (some #(= "oletus-ei-tiedossa" (:koodi %))
+              (:vertailurajoitteet raportti))))
+      (finally (.delete tiedosto)))))
+
 (deftest puuttuva-tai-virheellinen-tunniste-ei-varmista-yhteytta
   (let [katalogi (edn/read-string (get (vienti/edn-tuotokset) vienti/katalogi-polku))
         tiedosto (valiaikainen-tiedosto (vienti/edn-teksti katalogi))]
@@ -244,6 +280,109 @@
         raportti (-> (cli/suorita ["ero" "-" (.getPath tiedosto)] (constantly kelvollinen)) :tuloste (json/parse-string true))]
     (is (seq (:vertailurajoitteet raportti)))
     (is (not-any? #(and (= "oletus" (:tyyppi %)) (= ["pino" "vali" "oletus"] (:tunnukset %))) (:erot raportti)))))
+
+(deftest sisakkaisen-oletuksen-puuttuminen-raportoidaan-vakaalla-polulla
+  (let [katalogi (edn/read-string (get (vienti/edn-tuotokset) vienti/katalogi-polku))
+        asetus {:tyyppi :vektori
+                :alkio {:tyyppi :map
+                        :avaimet {:koodi {:tyyppi :merkkijono}}}}
+        oletus (assoc-in asetus [:alkio :avaimet :koodi :oletus] "")]
+    (doseq [[vanha-asetus nykyinen-asetus] [[asetus asetus]
+                                            [asetus oletus]
+                                            [oletus asetus]]]
+      (let [vanha (assoc-in katalogi [:komponentit pino-indeksi :asetukset :sisakkainen] vanha-asetus)
+            nykyinen (assoc-in katalogi [:komponentit pino-indeksi :asetukset :sisakkainen] nykyinen-asetus)
+            rajoitteet (cli/vertailurajoitteet vanha nykyinen)]
+        (is (some #(and (= "oletus-ei-tiedossa" (get % "koodi"))
+                     (= [:pino :sisakkainen :alkio :avaimet :koodi] (get % "tunnukset")))
+              rajoitteet)
+          (pr-str rajoitteet))))))
+
+(deftest vaihtoehdon-puuttuva-oletus-raportoidaan-vakaalla-polulla
+  (let [katalogi (edn/read-string (get (vienti/edn-tuotokset) vienti/katalogi-polku))
+        asetus {:tyyppi :yksi-naista
+                :vaihtoehdot [{:tyyppi :merkkijono}]}
+        oletus (assoc-in asetus [:vaihtoehdot 0 :oletus] "")
+        vanha (assoc-in katalogi [:komponentit pino-indeksi :asetukset :vaihtoehto] asetus)
+        nykyinen (assoc-in katalogi [:komponentit pino-indeksi :asetukset :vaihtoehto] oletus)
+        rajoitteet (cli/vertailurajoitteet vanha nykyinen)]
+    (is (some #(and (= "oletus-ei-tiedossa" (get % "koodi"))
+                 (= [:pino :vaihtoehto :vaihtoehdot 0] (get % "tunnukset")))
+          rajoitteet)
+      (pr-str rajoitteet))))
+
+(deftest vaihtoehdon-puuttuva-oletus-ei-ole-varma-rikkova-muutos
+  (let [katalogi (edn/read-string (get (vienti/edn-tuotokset) vienti/katalogi-polku))
+        asetus {:tyyppi :yksi-naista
+                :vaihtoehdot [{:tyyppi :merkkijono}]}
+        oletus (assoc-in asetus [:vaihtoehdot 0 :oletus] "")
+        vanha (assoc-in katalogi [:komponentit pino-indeksi :asetukset :vaihtoehto] asetus)
+        nykyinen (assoc-in katalogi [:komponentit pino-indeksi :asetukset :vaihtoehto] oletus)
+        erot (cli/vertaile vanha nykyinen)]
+    (is (not-any? #(and (= "rikkova" (get % "luokka"))
+                     (= [:pino :vaihtoehto :vaihtoehdot] (get % "tunnukset")))
+          erot))))
+
+(deftest vaihtoehdon-puuttuva-oletus-cli-on-rajoite
+  (let [katalogi (edn/read-string (get (vienti/edn-tuotokset) vienti/katalogi-polku))
+        asetus {:tyyppi :yksi-naista
+                :vaihtoehdot [{:tyyppi :merkkijono}]}
+        oletus (assoc-in asetus [:vaihtoehdot 0 :oletus] "")
+        vanha (assoc-in katalogi [:komponentit pino-indeksi :asetukset :vaihtoehto] asetus)
+        nykyinen (assoc-in katalogi [:komponentit pino-indeksi :asetukset :vaihtoehto] oletus)
+        tuotokset (assoc (vienti/edn-tuotokset)
+                    vienti/katalogi-polku (vienti/edn-teksti nykyinen))
+        tiedosto (valiaikainen-tiedosto (vienti/edn-teksti vanha))]
+    (try
+      (with-redefs [vienti/edn-tuotokset (constantly tuotokset)
+                    ds/katalogi (constantly nykyinen)]
+        (let [vastaus (cli/suorita ["ero" "-" (.getPath tiedosto)] (constantly kelvollinen))
+              raportti (json/parse-string (:tuloste vastaus) true)]
+          (is (= 0 (:koodi vastaus)) (:tuloste vastaus))
+          (is (some #(and (= "oletus-ei-tiedossa" (:koodi %))
+                       (= ["pino" "vaihtoehto" "vaihtoehdot" 0] (:tunnukset %)))
+                (:vertailurajoitteet raportti))
+            (:tuloste vastaus))
+          (is (not-any? #(and (= "rikkova" (:luokka %))
+                           (= ["pino" "vaihtoehto" "vaihtoehdot"] (:tunnukset %)))
+                (:erot raportti)))))
+      (finally (.delete tiedosto)))))
+
+(deftest livi-vaihtoehdon-tyyppimuutos-sailyy-puuttuvan-oletuksen-rinnalla
+  (let [katalogi (edn/read-string (get (vienti/edn-tuotokset) vienti/katalogi-polku))
+        polku [:komponentit
+               (first (keep-indexed #(when (= :livi-pudotusvalikko (get %2 :id)) %1)
+                        (:komponentit katalogi)))
+               :asetukset :valinnat :alkio :vaihtoehdot 1 :avaimet :arvo :vaihtoehdot 2]
+        vanha (-> katalogi
+                (update-in polku dissoc :oletus)
+                (assoc-in (conj polku :tyyppi) :numero))
+        nykyinen (assoc-in katalogi (conj polku :tyyppi) :merkkijono)
+        tuotokset (assoc (vienti/edn-tuotokset)
+                    vienti/katalogi-polku (vienti/edn-teksti nykyinen))
+        tiedosto (valiaikainen-tiedosto (vienti/edn-teksti vanha))]
+    (try
+      (is (= :numero (get-in vanha (conj polku :tyyppi))))
+      (is (= :merkkijono (get-in nykyinen (conj polku :tyyppi))))
+      (with-redefs [vienti/edn-tuotokset (constantly tuotokset)
+                    ds/katalogi (constantly nykyinen)]
+        (let [vastaus (cli/suorita ["ero" "-" (.getPath tiedosto)] (constantly kelvollinen))
+              raportti (json/parse-string (:tuloste vastaus) true)]
+          (is (= 0 (:koodi vastaus)) (:tuloste vastaus))
+          (is (some #(and (= "asetusmaaritys" (:tyyppi %))
+                       (= "rikkova" (:luokka %))
+                       (= ["livi-pudotusvalikko" "valinnat" "alkio" "vaihtoehdot"
+                           1 "avaimet" "arvo" "vaihtoehdot" 2 "tyyppi"] (:tunnukset %))
+                       (= "numero" (:vanha %))
+                       (= "merkkijono" (:nykyinen %)))
+                (:erot raportti))
+            (:tuloste vastaus))
+          (is (some #(and (= "oletus-ei-tiedossa" (:koodi %))
+                       (= ["livi-pudotusvalikko" "valinnat" "alkio" "vaihtoehdot"
+                           1 "avaimet" "arvo" "vaihtoehdot" 2] (:tunnukset %)))
+                (:vertailurajoitteet raportti))
+            (:tuloste vastaus))))
+      (finally (.delete tiedosto)))))
 
 (deftest turvaportit-pysayttavat-eropolun-sisaltohavainnot
   (doseq [[teksti koodi] [["{:formaattiversio \"9\" :puu []}" "tuntematon-formaattiversio"]
@@ -299,7 +438,10 @@
         raportti (-> (cli/suorita ["ero" "-" (.getPath tiedosto)] (constantly kelvollinen)) :tuloste (json/parse-string true))
         erot (set (map (juxt :tyyppi :luokka :tunnukset) (:erot raportti)))]
     (is (contains? erot ["asetusarvo" "yhteensopiva" ["pino" "vali" "suuri"]]))
-    (is (contains? erot ["vanhempi" "rikkova" ["pino" "laatikko"]]))))
+    (is (contains? erot ["vanhempi" "rikkova" ["pino" "laatikko"]]))
+    (is (some #(and (= "rikkova" (get % "luokka"))
+                 (= [:pino :laatikko] (get % "tunnukset")))
+          (cli/vertaile nykyinen vanha)))))
 
 (deftest poistetut-tunnukset-eivat-arvaa-korvaajia
   (let [nykyinen (edn/read-string (get (vienti/edn-tuotokset) vienti/katalogi-polku))
@@ -326,8 +468,6 @@
     (is (= "vertailupohja-puuttuu" (get-in raportti [:vertailurajoitteet 0 :koodi])))
     (is (= "/puu/0/asetukset/vali" (get-in raportti [:havainnot 0 :polku])))))
 
-;; Task 05: laajennetun metadatan erot (slotit, designTuki)
-
 (deftest slottimuutos-on-rakenteellinen-ero
   (let [vanha (update (ds/katalogi) :komponentit
                 (fn [ks] (mapv #(if (= :pino (get % :id)) (assoc % :slotit [:a]) %) ks)))
@@ -348,3 +488,9 @@
         erot (cli/vertaile vanha nykyinen)]
     (is (some #(and (= :designTuki (get-in % ["tunnukset" 1])) (= "rikkova" (get % "luokka"))) erot)
       "designTuki poistuu → rikkova")))
+
+(deftest uuden-design-tuen-pakolliset-asetukset-eivat-riko-vanhoja-dokumentteja
+  (let [vanha {:komponentit [{:id :esimerkki :designTuki false :asetukset {}}]}
+        uusi {:komponentit [{:id :esimerkki :designTuki true
+                             :asetukset {:teksti {:tyyppi :merkkijono :pakollinen true}}}]}]
+    (is (= ["yhteensopiva"] (mapv #(get % "luokka") (cli/vertaile vanha uusi))))))

@@ -1,8 +1,6 @@
 (ns harja.ui.perus.simulaattori-sivu-test
-  "Ticket 34: sivusimulaattorin rakenne on shared-komponenttien varassa.
-
-  Raakakontrollit ovat rajattu poikkeus: vain EDN-lähteen textarea ja koko leveän tilan
-  aria-pressed-nappi. Sivu-LESS ei omista simulaattorin asettelua, pintaa tai responsive-sääntöjä."
+  "Simulaattori käyttää yhteisiä komponentteja
+  EDN-editorissa käytetään textarea-elementtiä, koska lähdeteksti voi olla pitkä"
   (:require [clojure.string :as str]
             [clojure.edn :as edn]
             [clojure.test :refer [deftest is testing]]
@@ -42,10 +40,8 @@
   (let [lahde (simulaattori-lahde)]
     (testing "EDN-lähteen textarea on ainoa raaka textarea"
       (is (= 1 (count (esiintymat lahde #"\[:textarea\b")))))
-    (testing "koko leveän tilan aria-pressed-nappi on ainoa raaka button"
-      (is (= 1 (count (esiintymat lahde #"\[:button\b")))))
     (testing "muita raakoja kontrolleja ei ole"
-      (is (empty? (esiintymat lahde #"\[:(input|select|a)\b"))))))
+      (is (empty? (esiintymat lahde #"\[:(button|input|select|a)\b"))))))
 
 (deftest simulaattorilla-ei-ole-sivukohtaisia-luokkia
   (let [lahde (simulaattori-lahde)]
@@ -59,7 +55,7 @@
     (doseq [polku shared-polut]
       (is (str/includes? lahde (str "[" polku)) (str "puuttuu shared-polku " polku)))))
 
-(deftest data-cy-ankkurit-ssailyvat
+(deftest data-cy-ankkurit-sailyvat
   (let [lahde (simulaattori-lahde)]
     (doseq [ankkuri data-cy-ankkurit]
       (is (str/includes? lahde (str "\"" ankkuri "\"")) (str "puuttuu data-cy " ankkuri)))))
@@ -86,7 +82,7 @@
     (is (empty? (esiintymat lahde #"role \"alert\""))
         "alert-rooli tulee shared tilaviestistä")
     (is (str/includes? lahde "[ui/laatikko") "validoinnin wrapper on shared laatikko")
-    (is (str/includes? lahde "(design-sopimus/tarkista teksti)")
+    (is (str/includes? lahde "(design-sopimus/tarkista @katalogi teksti)")
       "renderöitävä puu saadaan design-validoinnista")))
 
 (defn- rakenne

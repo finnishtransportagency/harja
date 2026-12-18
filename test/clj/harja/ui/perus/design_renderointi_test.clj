@@ -1,25 +1,13 @@
 (ns harja.ui.perus.design-renderointi-test
-  "Design-tuki on sidottu renderöintiin koneellisesti: jokainen design-tuettu komponentti on
-  renderöitävä cljs-puolella, ja design-tuki tulee rekisterin `:design-sopimus`-merkinnästä.
-  Renderöinti luetaan cljs-lähdekoodista `:renderoi`-rekisteröinnistä, ei käsin ylläpidetystä listasta."
-  (:require [clojure.java.io :as io]
-            [clojure.set :as set]
-            [clojure.string :as str]
-            [clojure.test :refer [deftest is testing]]
+  "Simulaattorin pitää pystyä näyttämään kaikki EDN-katalogin tukemat komponentit
+  Testi tarkistaa simulaattorin tuen komponentin register!-kutsun :renderoi-kentästä"
+  (:require [clojure.set :as set]
+            [clojure.test :refer [deftest is]]
+
             [harja.ui.perus.design-sopimus :as ds]
             [harja.ui.perus.rekisteri :as rekisteri]
+            [harja.ui.perus.esikatselut :as esikatselut]
             [harja.ui.perus.simulaattori :as simulaattori]))
-
-(def ^:private cljs-lahdekoodit
-  (->> (file-seq (io/file "src/cljs"))
-    (filter #(str/ends-with? (str %) ".cljs"))
-    (map slurp)))
-
-(defn- renderoitavat-komponentit []
-  (->> cljs-lahdekoodit
-    (mapcat #(re-seq #"(?s)\(register!\s+:([\w?!-]+)\s+\{[^}]*:renderoi\b" %))
-    (map (comp keyword second))
-    set))
 
 (defn- design-tuetut-katalogissa []
   (->> (:komponentit (ds/katalogi))
@@ -29,7 +17,7 @@
 
 (deftest design-tuetut-ovat-renderoitavia
   (let [tuetut (design-tuetut-katalogissa)
-        renderoitavat (renderoitavat-komponentit)]
+        renderoitavat esikatselut/renderoitavat]
     (is (seq tuetut) "design-tuki on tyhjä")
     (is (empty? (set/difference tuetut renderoitavat))
       (str "design-tuettu komponentti ei ole renderöitävissä: "

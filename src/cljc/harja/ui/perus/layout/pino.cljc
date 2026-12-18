@@ -4,12 +4,8 @@
             [harja.ui.perus.asetusvalidointi :as asetusvalidointi]))
 
 (defn pino
-  "Pystysuuntainen asettelu, joka omistaa lasten väliset välit.
-
-  Väli on nimetty tokeni `:pieni`, `:keski` tai `:suuri`."
-  [{:keys [data-cy luokka vali]
-    :or {vali :keski}
-    :as asetukset} & lapset]
+  "Asettaa elementit allekkain ja hakee niiden oletusvälin :vali-sanastosta"
+  [{:keys [data-cy luokka vali] :as asetukset} & lapset]
   (asetusvalidointi/varmista! :pino asetukset)
   (into [:div {:class (apurit/luokat "ui-pino" (sanasto/luokka :vali vali) luokka)
                :data-cy data-cy}]

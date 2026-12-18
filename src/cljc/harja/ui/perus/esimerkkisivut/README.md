@@ -65,11 +65,9 @@ vain renderöidyn esikatselun sisällön. Lataus ja tyhjä käyttävät
 
 ## Tuotantonäkymän replikointi
 
-Kun esimerkki toistaa tuotantonäkymää, mittaa tuotanto ja pilotti samassa viewportissa. Vertaa vakaiden `data-cy`-ankkureiden
-`getBoundingClientRect`-mittoja ja kontrollien näkyviä syöte-elementtejä; yksin
-`scrollWidth === viewport` ei hyväksy leveyttä tai rivitystä. Samalla rivillä
-olleiden kontrollien pystysuuntaisten keskipisteiden ero saa olla korkeintaan
-4 px. Tarkempi mittausohje on skillin [selainvalidoinnissa](../../../../../../.github/skills/komponenttijarjestelma/references/validation.md).
+Vertaa esimerkkiä ja tuotantonäkymää samalla näytön leveydellä.
+Tarkista kenttien rivitys ja välit myös kapealla näytöllä.
+Katso [selainvalidointi](../../../../../../.github/skills/komponenttijarjestelma/references/validation.md).
 
 ## Tarkastelusivun omat kontrollit
 

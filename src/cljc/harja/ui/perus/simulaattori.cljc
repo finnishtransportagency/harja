@@ -33,8 +33,10 @@
   (some #(when (= id (:id %)) %) sivutilat))
 
 (def ^:private suojatut-asetukset
-  "Renderer antaa nämä avaimet itse, joten syöte ei saa asettaa niitä."
-  #{:id :arvo :vaihda-fn})
+  "Renderer antaa nämä avaimet itse, paitsi komponentin sopimuksen salliman legacy-luokan."
+  ;; Esikatselu päättää itse esimerkiksi CSS-luokat ja sen, mitä valinnan vaihdosta seuraa.
+  ;; Julkisessa design-sopimuksessa säilytetty :luokka tai :classes poistetaan suojauksesta kohdekomponentille.
+  #{:id :arvo :vaihda-fn :luokka :classes :class :style})
 
 (defn komponentin-kuvaus [id]
   (rekisteri/hae id))
@@ -49,21 +51,18 @@
     (symbol? x) "symboli"
     (tagattu? x) "tagattu literaali"))
 
-(def ^:private simulaattorin-omistamat-asetustyypit
-  #{:funktio :atomi :hiccup})
-
-(def ^:private tarkistettavat-ilman-asetuksia
-  "Komponentit, joiden pakolliset asetukset tarkistetaan myös silloin, kun solmulla ei ole :asetukset-avainta.
-  Muilla komponenteilla puuttuva :asetukset sallii rakennetestien kevyen, asetuksettoman solmun."
-  #{:kenttaryhma :kortti :merkki :tietolista})
-
 (defn- ohita-pakollinen?
-  "Simulaattori rakentaa funktiot, atomit ja hiccupin itse. Ehdollinen pakollisuus
-  (`:pakollinen-kun`) koskee silti syötettä, esim. avattavan kortin otsikkoa."
-  [avain {:keys [tyyppi pakollinen-kun]}]
-  (or (= :tyyppi avain)
-    (and (nil? pakollinen-kun)
-      (contains? simulaattorin-omistamat-asetustyypit tyyppi))))
+  "Ohittaa pakolliset asetukset, jotka simulaattori lisää itse.
+  Esimerkiksi paneelin sisältö tulee sen alta löytyvistä komponenteista."
+  [avain {:keys [tyyppi]}]
+  (or (contains? #{:funktio :atomi} tyyppi)
+    (= :tyyppi avain)
+    (and (= :sisalto avain) (= :hiccup tyyppi))))
+
+(defn- sallitut-suojatut-asetukset [kuvaus]
+  (apply disj suojatut-asetukset
+    (filter (set (keys (get-in kuvaus [:design-sopimus :asetukset])))
+      [:luokka :classes])))
 
 (defn- asetusvirheet
   "Asetusten tyyppi-, arvo- ja pakollisuussäännöt tulevat rekisteristä jaetun sopimuksen kautta.
@@ -75,10 +74,13 @@
       (asetusvalidointi/asetusvirheet-polulla nimi
         (rekisteri/simulaattori-asetukset kuvaus)
         asetukset
-        {:suojatut suojatut-asetukset
+        {:suojatut (into (sallitut-suojatut-asetukset kuvaus) (:simulaattori-asettaa kuvaus))
          :ohita-pakollinen? ohita-pakollinen?
          :ohita-arvo? kielletty-tyyppi
-         :ohita-tyypit #{:funktio}})
+         ;; Otsikko ja alatunniste luetaan tekstinä, vaikka tuotannossa niihin voi antaa Hiccupia
+         :tyyppitarkistukset (cond-> {:hiccup string? :atomi (constantly false)}
+                               ;; Tietolistan rivin arvo voi esikatselussa olla vain teksti tai numero
+                               (= id :tietolista) (assoc :muu #(or (string? %) (number? %))))})
       (for [[avain arvo] (sort-by (comp str key) asetukset)
             osa (tree-seq coll? seq arvo)
             :let [tyyppi (kielletty-tyyppi osa)]
@@ -104,7 +106,7 @@
 
 (defn- solutyyppivirheet [id asetukset]
   (let [nimi (name id)]
-    (for [sarake (get asetukset :sarakkeet)
+    (for [sarake (when (vector? (:sarakkeet asetukset)) (:sarakkeet asetukset))
           :when (map? sarake)
           :let [solu (:solu sarake)]
           :when (and (some? solu)
@@ -118,9 +120,6 @@
 
 (def ^:private muokkausvetolaatikko-avaimet
   #{:tyyppi :rivit-avain :otsikko :tyhja :voi-muokata? :voi-lisata? :sarakkeet})
-
-(def ^:private muokkausvetolaatikko-saraketyypit
-  #{:string :numero :euro})
 
 (defn- muokkausvetolaatikkovirheet [asetukset vetolaatikko]
   (let [rivit-avain (:rivit-avain vetolaatikko)
@@ -139,7 +138,7 @@
       (for [sarake (when (vector? sarakkeet) sarakkeet)
             :when (not (and (map? sarake)
                          (keyword? (:nimi sarake))
-                         (contains? muokkausvetolaatikko-saraketyypit (:tyyppi sarake))
+                         (contains? rekisteri/saraketyypit (:tyyppi sarake))
                          (or (not (contains? sarake :muokattava?))
                            (boolean? (:muokattava? sarake)))))]
         "perusgrid: :vetolaatikko-sarakkeella pitää olla :nimi, tuettu :tyyppi ja boolean :muokattava?")
@@ -172,7 +171,7 @@
 
 (defn- perusgrid-suodatinvirheet [id asetukset]
   (let [nimi (name id)]
-    (for [suodatin (:suodattimet asetukset)
+    (for [suodatin (when (vector? (:suodattimet asetukset)) (:suodattimet asetukset))
           :let [tyyppi (:tyyppi suodatin)]
           :when (not (and (map? suodatin)
                        (contains? perusgrid-suodatintyypit tyyppi)
@@ -199,7 +198,7 @@
                       (or (not (string? (:teksti rivi)))
                         (str/blank? (:teksti rivi))))
                     [(str nimi ": :otsikko-riviltä puuttuu :teksti")]))))
-      (get asetukset :rivit))))
+      (when (vector? (:rivit asetukset)) (:rivit asetukset)))))
 
 (defn- sivutusvirheet [id asetukset]
   (let [sivuta (:sivuta asetukset)]
@@ -270,6 +269,9 @@
           asetukset-kunnossa? (or (nil? asetukset) (map? asetukset))
           lapset-kunnossa? (or (nil? lapset) (sequential? lapset))]
       (concat
+        ;; Ilmoita myös ylimääräiset avaimet, jotka esikatselu muuten ohittaisi
+        (for [avain (remove #{:komponentti :asetukset :lapset} (keys solmu))]
+          (str komponentti ": tuntematon kenttä " (pr-str avain)))
         (when-not kuvaus
           [(str "Tuntematon komponentti: " komponentti)])
         (when (and kuvaus (not (contains? sallitut vanhempi)))
@@ -280,10 +282,8 @@
           [(str komponentti ": lapset ei ole lista")])
         (when (and kuvaus lapset-kunnossa?)
           (slottivirheet komponentti kuvaus lapset))
-        (when (and kuvaus
-                asetukset-kunnossa?
-                (or (some? asetukset)
-                  (contains? tarkistettavat-ilman-asetuksia komponentti)))
+        ;; Esimerkiksi osion otsikko on pakollinen, vaikka koko :asetukset puuttuisi
+        (when (and kuvaus asetukset-kunnossa?)
           (asetusvirheet komponentti kuvaus asetukset))
         (when (and (= :perusgrid komponentti) (map? asetukset))
           (concat (solutyyppivirheet komponentti asetukset)

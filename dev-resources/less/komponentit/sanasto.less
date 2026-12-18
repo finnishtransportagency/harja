@@ -92,9 +92,9 @@
 }
 
 .ui-tekstityyli-alaotsikko {
-  --ui-teksti-koko: 1rem;
+  --ui-teksti-koko: @ui-teksti-alaotsikko;
   --ui-teksti-paino: 600;
-  --ui-teksti-rivikorkeus: 1.5rem;
+  --ui-teksti-rivikorkeus: @ui-rivikorkeus-alaotsikko;
 }
 
 .ui-tekstivari-perus {
@@ -118,22 +118,23 @@
 }
 
 .ui-merkki-muoto-pilleri {
-  --ui-merkki-sisareuna: 0.25rem 0.5rem;
+  --ui-merkki-sisareuna: @ui-vali-minimi @ui-vali-pieni;
   --ui-merkki-reunasade: @ui-reunasade-pilleri;
-  --ui-merkki-tekstikoko: 0.875rem;
+  --ui-merkki-tekstikoko: @ui-teksti-ohje;
   --ui-merkki-paino: 700;
   --ui-merkki-rivikorkeus: 1.25;
 }
 
 .ui-merkki-muoto-tunniste {
-  --ui-merkki-sisareuna: 0.375rem 0.75rem;
+  --ui-merkki-sisareuna: @valistys-6 @valistys-12;
   --ui-merkki-reunasade: @ui-reunasade-pieni;
-  --ui-merkki-tekstikoko: 0.75rem;
+  --ui-merkki-tekstikoko: @ui-teksti-pieni;
   --ui-merkki-paino: 400;
   --ui-merkki-rivikorkeus: 1;
 }
 
 .ui-ruudukko-jako-1-4 {
+  // Molemmat palstat saavat jakaa myös kapean sisäsäiliön käytettävissä olevan tilan
   --ui-ruudukko-palstat: minmax(0, 1fr) minmax(0, 4fr);
 }
 

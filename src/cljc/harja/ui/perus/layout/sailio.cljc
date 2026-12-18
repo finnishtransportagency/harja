@@ -8,7 +8,7 @@
 
   Kun `keskita?` on tosi, säiliö keskitetään vaakasuunnassa. Oletuksena se ei aseta marginaaleja."
   [{:keys [data-cy luokka leveys sisareuna keskita?]
-    :or {leveys :suuri sisareuna :keski keskita? false}
+    :or {keskita? false}
     :as asetukset} & sisalto]
   (asetusvalidointi/varmista! :sailio asetukset)
   (into [:div {:class (apurit/luokat "ui-sailio"

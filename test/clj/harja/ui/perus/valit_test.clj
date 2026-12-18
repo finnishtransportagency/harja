@@ -4,11 +4,11 @@
   (:require [clojure.java.io :as io]
             [clojure.java.shell :as shell]
             [clojure.string :as str]
-            [clojure.test :refer [deftest is testing]]))
+            [clojure.test :refer [deftest is testing]]
+            [harja.ui.perus.sanasto :as sanasto]))
 
 (def ^:private less-hakemisto "dev-resources/less/komponentit")
 (def ^:private perus-hakemisto "src/cljc/harja/ui/perus")
-(def ^:private valit [:minimi :pieni :keskipieni :keski :suuri :erittain-suuri :valtava])
 (def ^:private sisalto-wrapperit ["ui-osio-sisalto" "ui-kortti-sisalto" "ui-laatikko"])
 (def ^:private vali-gap-valitsimet [".ui-pino" ".ui-vaaka" ".ui-osio"
                                     ".ui-osio-sisalto" ".ui-ruudukko" ".ui-laatikko"])
@@ -80,7 +80,8 @@
         (is (contains? ilmoitukset "gap"))))))
 
 (deftest sanasto-asettaa-jaetun-vali-tokenin
-  (let [lahde (slurp (io/file less-hakemisto "sanasto.less"))
+  (let [valit (get-in sanasto/sanastot [:vali :arvot])
+        lahde (slurp (io/file less-hakemisto "sanasto.less"))
         vertailut (apply str (for [vali valit]
                                (str ".testi-vali-" (name vali) " { --ui-vali: @ui-vali-" (name vali) "; }\n")))
         {:keys [exit out err]} (shell/sh "node_modules/.bin/lessc"
@@ -132,8 +133,10 @@
     (is (= arvo (get (:ilmoitukset saanto) "--ui-leveys")))))
 
 (deftest tekstityyli-ja-kortin-reuna-ovat-nimettyja-sanastoarvoja
-  (is (= "1rem" (get (:ilmoitukset (first (saannot-valitsimelle ".ui-tekstityyli-alaotsikko")))
-                  "--ui-teksti-koko")))
+  ;; Fonttikokoa voi muuttaa yhdessä paikassa, kun testi tarkistaa vain muuttujan nimen
+  (is (= "@ui-teksti-alaotsikko"
+         (get (:ilmoitukset (first (saannot-valitsimelle ".ui-tekstityyli-alaotsikko")))
+           "--ui-teksti-koko")))
   (is (= "@green-dark"
          (get (:ilmoitukset (first (saannot-valitsimelle ".ui-reuna-onnistui")))
            "--ui-reuna-vari"))))
@@ -152,11 +155,11 @@
 (deftest merkki-muoto-maarittaa-badge-mitat
   (let [saanto (comp :ilmoitukset
                  #(first (saannot-valitsimelle %)))]
-    (is (= "0.375rem 0.75rem"
+    (is (= "@valistys-6 @valistys-12"
            (get (saanto ".ui-merkki-muoto-tunniste") "--ui-merkki-sisareuna")))
     (is (= "@ui-reunasade-pieni"
            (get (saanto ".ui-merkki-muoto-tunniste") "--ui-merkki-reunasade")))
-    (is (= "0.75rem"
+    (is (= "@ui-teksti-pieni"
            (get (saanto ".ui-merkki-muoto-tunniste") "--ui-merkki-tekstikoko")))
     (is (= "400"
            (get (saanto ".ui-merkki-muoto-tunniste") "--ui-merkki-paino")))
@@ -204,6 +207,11 @@
 (deftest kortti-ei-rajota-ulkoista-sisaltoa
   (is (some #(= "visible" (get (:ilmoitukset %) "overflow"))
         (saannot-valitsimelle ".ui-kortti"))))
+
+(deftest suljetun-kortin-sisalto-ei-vie-tilaa
+  (is (some #(= "none" (get (:ilmoitukset %) "display"))
+        (saannot-valitsimelle ".ui-kortti-sisalto[hidden]"))
+    "Pelkkä hidden-attribuutti ei piilota flex-säiliötä."))
 
 (deftest tietolistan-solut-venyvat-yhteisen-rivin-korkuisiksi
   (is (some #(= "stretch" (get (:ilmoitukset %) "align-self"))

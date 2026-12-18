@@ -115,7 +115,7 @@
 
 (defn- komponentin-metadata [{:keys [id nimi ryhma luonne rooli suositus korvaa slotit tilat
                                      bootstrap-tila design-sopimus asetukset simulaattori-asetukset
-                                     simulaattori-slotit sallitut-vanhemmat sanastot anatomia] :as komponentti}]
+                                     simulaattori-slotit simulaattori-asettaa sallitut-vanhemmat sanastot anatomia] :as komponentti}]
   (let [paatos (rekisteri/legacy-paatos komponentti)]
     (cond-> {:id id
              :nimi nimi
@@ -135,14 +135,30 @@
              :simulaattoriSlotit (edn-kuvaus (or simulaattori-slotit {}))
              :designTuki (boolean design-sopimus)}
       anatomia (assoc :anatomia (edn-kuvaus anatomia))
+      simulaattori-asettaa (assoc :simulaattoriAsettaa (edn-kuvaus simulaattori-asettaa))
       (not design-sopimus) (assoc :designRajaus :design-sopimus-puuttuu))))
 
+(declare ^:private katalogimaarays)
+
+(defn- mapin-katalogimaarays [kuvaus design]
+  (let [avaimet (into (sorted-map)
+                  (for [[avain rajaus] (:avaimet design)
+                        :let [kentta (or (get-in kuvaus [:avaimet avain]) (:kuvaus rajaus))]]
+                    [avain (katalogimaarays kentta (:sanasto kentta) rajaus avain)]))
+        dynaamiset (:dynaamiset-avaimet design)]
+    (cond-> {:tyyppi :olio :avaimet avaimet}
+      dynaamiset
+      (assoc :dynaamisetAvaimet
+        {:sarakeAsetus (some-> (:sarakkeet dynaamiset) keyword)
+         :oletusTyyppi (:oletus-tyyppi dynaamiset)
+         :tyypit (into (sorted-map)
+                   (for [[sarake-tyyppi tyyppi] (:tyypit dynaamiset)]
+                     [sarake-tyyppi (if (string? tyyppi) (keyword tyyppi) tyyppi)]))}))))
+
 (defn- katalogimaarays
-  "Katalogin määritys rekisterin asetus- tai alkiokuvauksesta. Tyyppi, oletus ja pakollisuus tulevat
-  rekisteristä. `sanasto-id` on sanaston tunnus (komponentin `:sanastot` tai kentän `:sanasto`).
-  `design` on design-merkinnän kuvaus: `:arvot` rajaa sanaston arvoja, `:alkio` ja `:avaimet`
-  valitsevat vektorin alkion sallitut kentät ja `:tyyppi :merkkijono` rajaa hiccup- ja muun
-  tyypin EDN-merkkijonoksi. Design ei saa laajentaa rekisterin tyyppiä."
+  "Muuntaa yhden rekisterin asetuksen katalogin EDN-muotoon
+  Tyyppi, oletusarvo ja pakollisuus tulevat rekisteristä
+  `design` voi rajata esimerkiksi sallitut arvot tai mapin avaimet"
   [{:keys [tyyppi pakollinen? oletus] :as kuvaus} sanasto-id design avain]
   (let [rajaus (:tyyppi design)]
     (when (and (:vaihtoehdot design) (not= :muu tyyppi))
@@ -150,73 +166,77 @@
     (when (and rajaus (not (contains? #{:hiccup :muu} tyyppi)))
       (throw (ex-info "Design-tyyppirajaus sallitaan vain hiccup- ja muille asetuksille"
                {:avain avain :tyyppi tyyppi})))
-    (cond-> (cond
-              (:vaihtoehdot design)
-              {:tyyppi :yksi-naista
-               :vaihtoehdot (mapv (fn [vaihtoehto]
-                                    (katalogimaarays (:kuvaus vaihtoehto) nil vaihtoehto avain))
-                              (:vaihtoehdot design))}
-              (some? sanasto-id)
-              {:tyyppi :sanasto
-               :sanasto sanasto-id
-               :oletus (get-in sanasto/sanastot [sanasto-id :oletus])
-               :arvot (sanasto-arvot sanasto-id (:arvot design))}
-              (= :merkkijono rajaus) (cond-> {:tyyppi :merkkijono :oletus oletus}
-                                       (:nullable? design) (assoc :nullable true))
-              (= :vektori tyyppi)
+    (let [maaritys
+          (cond
+            (:vaihtoehdot design)
+            {:tyyppi :yksi-naista
+             :vaihtoehdot (mapv (fn [vaihtoehto]
+                                  (katalogimaarays (:kuvaus vaihtoehto) nil vaihtoehto avain))
+                            (:vaihtoehdot design))}
+
+            (some? sanasto-id)
+            {:tyyppi :sanasto
+             :sanasto sanasto-id
+             ;; Tietolistan rivin sisennyksellä on sallitut arvot, mutta ei oletusarvoa
+             :oletus (if (contains? design :oletus) (:oletus design) oletus)
+             :arvot (sanasto-arvot sanasto-id (:arvot design))}
+
+            (= :merkkijono rajaus)
+            (cond-> {:tyyppi :merkkijono :oletus oletus}
+              (:nullable? design) (assoc :nullable true))
+
+            (= :vektori tyyppi)
+            (let [item-design (:alkio design)
+                  ;; Perusgridin rivi on map, jonka sallitut kentät riippuvat rivityypistä
+                  item-kuvaus (or (:kuvaus item-design) (:alkio kuvaus))]
               {:tyyppi :vektori
-               :alkio (katalogimaarays (or (:alkio kuvaus) (get-in design [:alkio :kuvaus])) nil (:alkio design) :alkio)}
-              (= :keyword tyyppi)
+               :alkio (katalogimaarays item-kuvaus nil item-design :alkio)})
+
+            (= :keyword tyyppi)
+            (let [arvot (or (:arvot design) (:arvot kuvaus))]
               (cond-> {:tyyppi :avain}
-                (or (:arvot design) (:arvot kuvaus)) (assoc :arvot (vec (sort (or (:arvot design) (:arvot kuvaus))))))
-              (= :map tyyppi)
-              (cond-> {:tyyppi :olio
-                       :avaimet (into (sorted-map)
-                                  (for [[avain-kentta kentan-design] (:avaimet design)
-                                        :let [kentan-kuvaus (or (get-in kuvaus [:avaimet avain-kentta]) (:kuvaus kentan-design))]]
-                                    [avain-kentta
-                                     (katalogimaarays kentan-kuvaus (:sanasto kentan-kuvaus)
-                                       kentan-design avain-kentta)]))}
-                (:dynaamiset-avaimet design)
-                (assoc :dynaamisetAvaimet
-                  {:sarakeAsetus (some-> (get-in design [:dynaamiset-avaimet :sarakkeet]) keyword)
-                   :oletusTyyppi (get-in design [:dynaamiset-avaimet :oletus-tyyppi])
-                   :tyypit (into (sorted-map)
-                             (for [[sarake-tyyppi tyyppi] (get-in design [:dynaamiset-avaimet :tyypit])]
-                               [sarake-tyyppi (if (string? tyyppi) (keyword tyyppi) tyyppi)]))}))
-              (= :boolean tyyppi) {:tyyppi :totuusarvo :oletus oletus}
-              (= :numero tyyppi) (cond-> {:tyyppi :numero :oletus oletus}
-                                   (:arvot kuvaus) (assoc :arvot (vec (sort (:arvot kuvaus))))
-                                   (:kokonaisluku? design) (assoc :kokonaisluku true)
-                                   (contains? design :minimi) (assoc :minimi (:minimi design))
-                                   (contains? design :maksimi) (assoc :maksimi (:maksimi design)))
-              (= :data-cy avain) {:tyyppi :merkkijono :kuvio data-cy-kuvio :oletus oletus}
-              :else {:tyyppi :merkkijono :oletus oletus})
-      pakollinen? (assoc :pakollinen true)
-      (:kuvaus-katalogiin? design) (assoc :kuvaus (:kuvaus kuvaus))
-      (:kielletyt-arvot design) (assoc :kielletytArvot (edn-kuvaus (:kielletyt-arvot design)))
-      (:yksilollinen-avain design) (assoc :yksilollinenAvain (:yksilollinen-avain design))
-      (:ei-tyhja? kuvaus) (assoc :eiTyhja true)
-      (:pakollinen-kun kuvaus) (assoc :pakollinenKun (:pakollinen-kun kuvaus)))))
+                arvot (assoc :arvot (vec (sort arvot)))))
+
+            (= :map tyyppi)
+            (mapin-katalogimaarays kuvaus design)
+
+            (= :boolean tyyppi)
+            {:tyyppi :totuusarvo :oletus oletus}
+
+            (= :numero tyyppi)
+            (cond-> {:tyyppi :numero :oletus oletus}
+              (:arvot kuvaus) (assoc :arvot (vec (sort (:arvot kuvaus))))
+              (:kokonaisluku? design) (assoc :kokonaisluku true)
+              (contains? design :minimi) (assoc :minimi (:minimi design))
+              (contains? design :maksimi) (assoc :maksimi (:maksimi design)))
+
+            (= :data-cy avain)
+            {:tyyppi :merkkijono :kuvio data-cy-kuvio :oletus oletus}
+
+            :else
+            {:tyyppi :merkkijono :oletus oletus})]
+      (cond-> maaritys
+        pakollinen? (assoc :pakollinen true)
+        (:kuvaus-katalogiin? design) (assoc :kuvaus (:kuvaus kuvaus))
+        (:kielletyt-arvot design) (assoc :kielletytArvot (edn-kuvaus (:kielletyt-arvot design)))
+        (:yksilollinen-avain design) (assoc :yksilollinenAvain (:yksilollinen-avain design))
+        (:ei-tyhja? kuvaus) (assoc :eiTyhja true)
+        (:pakollinen-kun kuvaus) (assoc :pakollinenKun (:pakollinen-kun kuvaus))))))
 
 (defn- komponentit-katalogiin []
   (let [viedyt (map :id (vietavat-komponentit))]
     (vec
-      (for [{:keys [id sanastot design-sopimus] :as komponentti} (sort-by :id rekisteri/komponentit)]
+      (for [{:keys [sanastot design-sopimus] :as komponentti} (sort-by :id rekisteri/komponentit)]
         (merge
           (komponentin-metadata komponentti)
           (if design-sopimus
             {:sallitutVanhemmat (viedyt-vanhemmat komponentti viedyt)
              :asetukset
              (into (sorted-map)
-               (for [[avain rajaus] (:asetukset design-sopimus)]
-                 [avain (katalogimaarays (if (:simulaattori-asetus? rajaus)
-                                           (get-in komponentti [:simulaattori-asetukset avain])
-                                           (or (get-in komponentti [:asetukset avain])
-                                             (get-in komponentti [:simulaattori-asetukset avain])))
-                          (get-in komponentti [:sanastot avain])
-                          rajaus
-                          avain)]))}
+               ;; Esimerkiksi lomakkeen data-cy on pakollinen vain simulaattorissa
+               (let [asetukset (rekisteri/simulaattori-asetukset komponentti)]
+                 (for [[avain rajaus] (:asetukset design-sopimus)]
+                   [avain (katalogimaarays (get asetukset avain) (get sanastot avain) rajaus avain)])))}
             {:sallitutVanhemmat []
              :asetukset {}}))))))
 

@@ -1,8 +1,9 @@
 (ns harja.tyokalut.design.generoi
-  "Generoi design-sopimuksen tuotokset kanonisesta tokenidatasta.
-  Käyttö: lein design generoi [--tarkista] | katalogi [polku]  (ks. harja.tyokalut.design)
-  `generoi` kirjoittaa vain muuttuneet tiedostot. `generoi --tarkista` ei kirjoita mitään ja päättyy
-  koodiin 1, jos tuotos puuttuu tai on vanhentunut. Käyttövirheet päättyvät koodiin 2."
+  "Käyttö: lein design generoi [--tarkista] | katalogi [polku]
+  Päivittää EDN-katalogin ja LESS-muuttujat
+  Komento kirjoittaa vain puuttuvat tai muuttuneet tiedostot
+  --tarkista ilmoittaa samoista tiedostoista koodilla 1 ja jättää ne ennalleen
+  Virheellisestä komennosta tulee koodi 2"
   (:require [clojure.java.io :as io]
             [clojure.string :as str]
             [harja.tyokalut.design.katalogi :as katalogi]
@@ -10,7 +11,7 @@
   (:import (java.nio.charset StandardCharsets)
            (java.nio.file Files)))
 
-(def ^:private less-polku "dev-resources/less/muuttujat/tokenit-generoitu.less")
+(def less-polku "dev-resources/less/muuttujat/tokenit-generoitu.less")
 
 (defn tuotokset
   "Palauttaa {suhteellinen-polku sisältö-merkkijono} kaikille generoiduille tiedostoille."
@@ -40,33 +41,18 @@
   [tuotokset]
   (vec (for [polku (vanhentuneet tuotokset)]
          (do (io/make-parents polku)
-             (Files/write (.toPath (io/file polku)) (tavut (get tuotokset polku))
-                          (make-array java.nio.file.OpenOption 0))
-             polku))))
+           (Files/write (.toPath (io/file polku)) (tavut (get tuotokset polku))
+             (make-array java.nio.file.OpenOption 0))
+           polku))))
 
 (defn suorita
   "Palauttaa {:koodi n :viesti merkkijono}."
-  ([komento tuotokset] (suorita komento tuotokset nil))
-  ([komento tuotokset polku]
-   (cond
-     (and polku (not= komento "export")) {:koodi 2 :viesti "Polku sallitaan vain katalogi-komennolle"}
-     (= komento "export") (katalogi/suorita tuotokset polku)
-     (= komento "kirjoita") {:koodi 0 :viesti (str "Kirjoitettu: " (pr-str (kirjoita! tuotokset)))}
-     (= komento "tarkista") (if-let [polut (seq (vanhentuneet tuotokset))]
-                              {:koodi 1
-                               :viesti (str "Vanhentunut tai puuttuva tuotos: " (str/join ", " polut)
-                                            "\nKorjaa komennolla: lein design generoi")}
-                              {:koodi 0 :viesti "Design-sopimuksen tuotokset ovat ajantasalla."})
-     :else {:koodi 2 :viesti "Tuntematon tai puuttuva alikomento. Käyttö: lein design generoi [--tarkista] | katalogi [polku]"})))
-
-(defn -main [& [komento polku & loput]]
-  (let [{:keys [koodi viesti json?]} (if (seq loput)
-                                      {:koodi 2 :viesti "Liikaa argumentteja"}
-                                      (try (suorita komento (tuotokset) polku)
-                                           (catch Exception e {:koodi 1 :viesti (str (ex-message e) " " (ex-data e))})))]
-    (binding [*out* (if (zero? koodi) *out* *err*)]
-      (if json?
-        (do (.write System/out (tavut viesti)) (.flush System/out))
-        (println viesti)))
-    (shutdown-agents)
-    (System/exit koodi)))
+  [komento tuotokset]
+  (case komento
+    "kirjoita" {:koodi 0 :viesti (str "Kirjoitettu: " (pr-str (kirjoita! tuotokset)))}
+    "tarkista" (if-let [polut (seq (vanhentuneet tuotokset))]
+                 {:koodi 1
+                  :viesti (str "Vanhentunut tai puuttuva tuotos: " (str/join ", " polut)
+                            "\nKorjaa komennolla: lein design generoi")}
+                 {:koodi 0 :viesti "Design-sopimuksen tuotokset ovat ajan tasalla."})
+    {:koodi 2 :viesti "Käyttö: lein design generoi [--tarkista]"}))
