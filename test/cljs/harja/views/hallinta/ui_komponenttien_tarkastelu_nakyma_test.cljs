@@ -39,7 +39,7 @@
       (is (= 2 (count (set (aria-describedby))))))))
 
 (deftest old-docin-data-cy-ttomat-lomakkeet-saavat-yksilolliset-tunnisteet
-  (let [syote "{:formaattiversio \"1.0.0\" :puu [{:komponentti :pino :lapset [{:komponentti :lomake :asetukset {:id \"vanha-lomake-a\" :otsikko \"A\"} :lapset [{:komponentti :kenttaryhma :asetukset {:id \"vanha-kentta-a\" :otsikko \"Kenttä A\" :ohje \"Ohje A\"} :lapset [{:komponentti :tekstikentta}]}]} {:komponentti :lomake :asetukset {:id \"vanha-lomake-b\" :otsikko \"B\"} :lapset [{:komponentti :kenttaryhma :asetukset {:id \"vanha-kentta-b\" :otsikko \"Kenttä B\" :ohje \"Ohje B\"} :lapset [{:komponentti :tekstikentta}]}]}]}]}"
+  (let [syote "{:formaattiversio \"1.0.0\" :puu [{:komponentti :pino :lapset [{:komponentti :lomake :asetukset {:otsikko \"A\"} :lapset [{:komponentti :kenttaryhma :asetukset {:otsikko \"Kenttä A\" :ohje \"Ohje A\"} :lapset [{:komponentti :tekstikentta}]}]} {:komponentti :lomake :asetukset {:otsikko \"B\"} :lapset [{:komponentti :kenttaryhma :asetukset {:otsikko \"Kenttä B\" :ohje \"Ohje B\"} :lapset [{:komponentti :tekstikentta}]}]}]}]}"
         formi-idt (fn [] (map #(.getAttribute % "id") (u/sel "form.ui-lomake")))
         formi-aria-labelledby (fn [] (map #(.getAttribute % "aria-labelledby") (u/sel "form.ui-lomake")))
         kenttaryhma-idt (fn [] (map #(.getAttribute % "data-cy") (u/sel ".ui-kenttaryhma")))]
