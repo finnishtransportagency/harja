@@ -180,12 +180,11 @@
 (deftest pvm-estetty
   (let [data (r/atom (pvm/->pvm "7.7.2010"))]
     (komponenttitesti
-     [kentat/tee-kentta {:tyyppi :pvm :disabled? true} data]
-     (is (.hasAttribute (u/sel1 :input) "disabled"))
-     (u/click :input)
-     (is (nil? (u/sel1 :table.pvm-valinta)))
-     (is (pvm/sama-pvm? (pvm/->pvm "7.7.2010") @data)))))
-
+      [kentat/tee-kentta {:tyyppi :pvm :disabled? true} data]
+      (is (.hasAttribute (u/sel1 :input) "disabled"))
+      (u/click :input)
+      (is (nil? (u/sel1 :table.pvm-valinta)))
+      (is (pvm/sama-pvm? (pvm/->pvm "7.7.2010") @data)))))
 
 (deftest pvm-aika
   (let [data (r/atom nil)
