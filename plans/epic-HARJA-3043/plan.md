@@ -54,13 +54,14 @@ Tiketit 01–09 voidaan aloittaa rinnakkain, ellei tiketti ilmaise päätösriip
 
 ## UI Contract Gate
 
-- Status: approved
+- Status: needs_review
 - Canonical contracts: käyttöliittymätikettien `ui-spec.md`-tiedostot.
-- Evidence: kohdennetut regressiotestit, katalogin deterministinen generointitarkistus ja selaintestin ajoyritys on kirjattu review-raporttiin; selainajo on ympäristöstä riippuvana avoin rajoite.
+- Evidence: uudet Cypress- ja CLI-regressiot on lisätty; ei-JVH-polku tarkistaa toteutuvan `Viestitestaus`-tabin sekä puuttuvan JVH-tarkastelusisällön. Generoitu katalogi tarkistetaan generaattorilla, koska koko tiedoston cljfmt-normalisointidiff on sama base- ja head-versioissa.
+- Open review item: hyväksytty generated-EDN-formaattikäytäntö ja dokumentoitu base/head-rajaus on vahvistettava reviewssa; selainajo on edelleen ympäristöstä riippuvana avoin.
 - Design Contract: Impact: smoke; Source: ticket UI specs.
 
 ## Ticket Gate
 
-- Status: approved
+- Status: needs_review
 - Epic: `plans/epic-HARJA-3043/`
-- Decision: tikettien rajaus, järjestys ja sopimuspäätökset on hyväksytty. Merge-estävät tiketit 01–06 ja 10 sekä varoitustiketit 07–09 on toteutettu tai niiden ympäristörajoite on dokumentoitu.
+- Decision: reviewn uudet Blockit on korjattu task-commiteissa, mutta gatea ei merkitä hyväksytyksi ennen kuin generated-EDN-formaattikäytäntö ja base/head-rajaus on hyväksytty. Tikettien Validation-tekstit on päivitetty paikallisesti; ticket/task-tiedostot ovat repositoryn ignore-säännön vuoksi untracked.
