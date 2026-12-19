@@ -29,14 +29,13 @@
         alikohteen-kaistat (get-in kaistat [(select-keys alikohde tr/paaluvali-avaimet) ajorata])
         validi? (some #(= valittu-kaista (:kaista %)) alikohteen-kaistat)]
 
-    #_#_#_#_
-    (println "### alikohde:\n" (with-out-str
-                             (cljs.pprint/pprint alikohde)))
-    (println "### Valittu kaista: " valittu-kaista " ajorata: " ajorata)
-    (println "### kaistat:\n" (with-out-str
-                             (cljs.pprint/pprint kaistat)))
-    (println "### alikohteen kaistat\n" (with-out-str
-                                          (cljs.pprint/pprint alikohteen-kaistat)))
+    #_#_#_#_(println "### alikohde:\n" (with-out-str
+                                         (cljs.pprint/pprint alikohde)))
+            (println "### Valittu kaista: " valittu-kaista " ajorata: " ajorata)
+            (println "### kaistat:\n" (with-out-str
+                                        (cljs.pprint/pprint kaistat)))
+            (println "### alikohteen kaistat\n" (with-out-str
+                                                  (cljs.pprint/pprint alikohteen-kaistat)))
 
     (when-not validi?
       {:tr-kaista
@@ -161,28 +160,29 @@
         :toiminto-args [index ohjauskahva]}])))
 
 (defn rivin-lisatoiminnot-dropdown [_rivin-toiminnot lisatoiminnot-auki?]
-  (komp/luo
-    (komp/klikattu-ulkopuolelle #(reset! lisatoiminnot-auki? false))
-    (fn [rivin-toiminnot lisatoiminnot-auki?]
-      [:div.aina-viimeinen
-       [napit/nappi-hover-vihjeella
-        {:ikoni (ikonit/navigation-more)
-         :disabled? false
-         :hover-txt "Lisää toimintoja"
-         :luokka "napiton-nappi btn-xs"
-         :wrapper-luokka "aina-viimeinen"
-         :toiminto #(swap! lisatoiminnot-auki? not)}]
-       [:ul.lisatoiminnot
-        {:class (when @lisatoiminnot-auki? "auki")}
-        (for*
-          [{:keys [toiminto toiminto-args ikoni teksti hover-txt]} rivin-toiminnot]
-          [:li
-           [napit/yleinen-ensisijainen
-            (or teksti hover-txt)
-            toiminto
-            {:toiminto-args toiminto-args
-             :ikoni ikoni
-             :luokka "napiton-nappi btn-xs"}]])]])))
+  (let [juuri (volatile! nil)]
+    (komp/luo
+      (komp/klikattu-ulkopuolelle juuri #(reset! lisatoiminnot-auki? false))
+      (fn [rivin-toiminnot lisatoiminnot-auki?]
+        [:div.aina-viimeinen {:ref #(vreset! juuri %)}
+         [napit/nappi-hover-vihjeella
+          {:ikoni (ikonit/navigation-more)
+           :disabled? false
+           :hover-txt "Lisää toimintoja"
+           :luokka "napiton-nappi btn-xs"
+           :wrapper-luokka "aina-viimeinen"
+           :toiminto #(swap! lisatoiminnot-auki? not)}]
+         [:ul.lisatoiminnot
+          {:class (when @lisatoiminnot-auki? "auki")}
+          (for*
+            [{:keys [toiminto toiminto-args ikoni teksti hover-txt]} rivin-toiminnot]
+            [:li
+             [napit/yleinen-ensisijainen
+              (or teksti hover-txt)
+              toiminto
+              {:toiminto-args toiminto-args
+               :ikoni ikoni
+               :luokka "napiton-nappi btn-xs"}]])]]))))
 
 (defn rivin-toiminnot-sarake
   [rivi osa e! app kirjoitusoikeus? rivit-atom tyyppi voi-muokata? ohjauskahva]
@@ -190,7 +190,7 @@
   (let [lisatoiminnot-auki? (atom false)]
     (fn [rivi {:keys [index] :as osa} e! app kirjoitusoikeus? rivit-atom tyyppi voi-muokata? ohjauskahva]
       (let [nappi-disabled? (or (not voi-muokata?)
-                                (not kirjoitusoikeus?))
+                              (not kirjoitusoikeus?))
             sort-atom (case tyyppi
                         :alusta pot2-tiedot/valittu-alustan-sort
                         :paallystekerros pot2-tiedot/valittu-paallystekerros-sort)
@@ -198,7 +198,7 @@
         [:span.tasaa-oikealle.pot2-rivin-toiminnot
          ;; vain sille riville tarjotaan undo, missä on toimintoa painettu
          (if (and (= tyyppi (:tyyppi @undo-tiedot))
-                  (= index (:index @undo-tiedot)))
+               (= index (:index @undo-tiedot)))
            [:div
             [napit/yleinen-toissijainen "Peru toiminto"
              #(do

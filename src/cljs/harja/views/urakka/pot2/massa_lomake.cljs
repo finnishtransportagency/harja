@@ -77,7 +77,7 @@
     (remove
       nil?
       [(when-not (contains? #{pot2-domain/+runkoainetyyppi-filleri+ pot2-domain/+runkoainetyyppi-muu+}
-                            aineen-koodi)
+                   aineen-koodi)
          {:otsikko (esiintyman-otsikko aineen-koodi)
           :tyyppi :string :pakollinen? true
           :arvo esiintyma :leveys "150px"
@@ -89,14 +89,14 @@
           :arvo fillerityyppi :leveys "150px"
           :polku (conj polun-avaimet :runkoaine/fillerityyppi)})
        (when-not (contains? #{pot2-domain/+runkoainetyyppi-filleri+ pot2-domain/+runkoainetyyppi-muu+}
-                            aineen-koodi)
+                   aineen-koodi)
          {:otsikko "Kuulamyllyarvo" :pakollinen? true
           :tyyppi :numero :desimaalien-maara 1
           :arvo kuulamyllyarvo :leveys "55px"
           :validoi-kentta-fn (fn [numero] (v/validoi-numero numero 0 40 1))
           :polku (conj polun-avaimet :runkoaine/kuulamyllyarvo)})
        (when-not (contains? #{pot2-domain/+runkoainetyyppi-filleri+ pot2-domain/+runkoainetyyppi-muu+}
-                            aineen-koodi)
+                   aineen-koodi)
          {:otsikko "Litteysluku" :pakollinen? true
           :tyyppi :numero :desimaalien-maara 1
           :arvo litteysluku :leveys "68px"
@@ -113,9 +113,9 @@
         :desimaalien-maara (if kyseessa-filleri? 1 0)
         :validoi-kentta-fn (fn [numero]
                              (v/validoi-numero numero 0 100
-                                               (if kyseessa-filleri?
-                                                 1
-                                                 0)))
+                               (if kyseessa-filleri?
+                                 1
+                                 0)))
         :polku (conj polun-avaimet :runkoaine/massaprosentti)}])))
 
 (defn- sideaineiden-kentat [tiedot polun-avaimet idx]
@@ -158,28 +158,28 @@
 
 (defn- sideaineet-komponentti [e! rivi kayttotapa polun-avaimet sideainetyypit]
   (let [aineet (or (get-in rivi (cons :data [::pot2-domain/sideaineet kayttotapa :aineet]))
-                   {0 mk-tiedot/tyhja-sideaine})
+                 {0 mk-tiedot/tyhja-sideaine})
         jo-valitut-sideainetyypit (into #{} (map :sideaine/tyyppi (vals aineet)))]
     [:div.sideaine-komponentti
      (map-indexed (fn [idx [_ sideaine]]
                     ;; Tässä tarjotaan käyttäjälle mahdollisena sideainetyyppinä kaikki sellaiset, joita ei ole vielä ko. massalle
                     ;; valittu.
                     (let [sideainetyyppivalinnat (vec (remove #(and (jo-valitut-sideainetyypit (::pot2-domain/koodi %))
-                                                                    ;;  Jotta nykyinen valinta näkyy, se pitää jättää poistamatta
-                                                                    (not= (::pot2-domain/koodi %)
-                                                                          (:sideaine/tyyppi sideaine)))
-                                                              sideainetyypit))]
+                                                                 ;;  Jotta nykyinen valinta näkyy, se pitää jättää poistamatta
+                                                                 (not= (::pot2-domain/koodi %)
+                                                                   (:sideaine/tyyppi sideaine)))
+                                                        sideainetyypit))]
                       ^{:key (str idx)}
                       [:div
                        (for [sak (sideaineiden-kentat (merge
                                                         sideaine
                                                         {:sideainetyypit sideainetyyppivalinnat})
-                                                      polun-avaimet idx)]
+                                   polun-avaimet idx)]
 
                          ^{:key (str idx (:otsikko sak))}
                          [:div.inline-block {:style {:margin-right "6px"}}
                           [otsikko-ja-kentta e! sak]])]))
-                  aineet)
+       aineet)
      (when (= :lisatty kayttotapa)
        [:div
         [napit/uusi "Lisää uusi"
@@ -214,7 +214,7 @@
    [:div.sideaineiden-lukutila
     (for [aine (reverse
                  (sort-by :sideaine/pitoisuus
-                          (vals (:aineet tiedot))))
+                   (vals (:aineet tiedot))))
           :let [aineen-nimi (str (pot2-domain/ainetyypin-koodi->nimi ainetyypit (:sideaine/tyyppi aine)))]]
       ^{:key aine}
       [:div.aineen-pitoisuus-ja-nimi
@@ -232,7 +232,7 @@
            ^{:key t}
            [:div {:class (str "aineiden-muokkaustila ainevalinta " (when valittu? "valittu"))}
             (when (or (not= polun-avaimet [:harja.domain.pot2/sideaineet :lisatty])
-                      (mk-tiedot/lisatty-sideaine-mahdollinen? (:data rivi)))
+                    (mk-tiedot/lisatty-sideaine-mahdollinen? (:data rivi)))
               [aineen-otsikko-checkbox e! {:otsikko (::pot2-domain/nimi t)
                                            :arvo valittu? :label-luokka (when valittu? "bold")
                                            :polku (conj polun-avaimet :valittu?)}])
@@ -272,16 +272,17 @@
 
 
 (defn massa-lomake [e! {:keys [pot2-massa-lomake materiaalikoodistot] :as app}]
-  (let [saa-sulkea? (atom false)
+  (let [juuri (volatile! nil)
+        saa-sulkea? (atom false)
         muokkaustilassa? (atom false)]
     (komp/luo
       (komp/piirretty #(do
                          (e! (mk-tiedot/->HaePot2MassatJaMurskeet))
                          (yleiset/fn-viiveella (fn [] (reset! saa-sulkea? true)))))
-      (komp/klikattu-ulkopuolelle #(when (and @saa-sulkea?
-                                              (not @muokkaustilassa?))
-                                     (e! (pot2-tiedot/->SuljeMateriaalilomake)))
-                                  {:tarkista-komponentti? true})
+      (komp/klikattu-ulkopuolelle juuri
+        #(when (and @saa-sulkea? (not @muokkaustilassa?))
+           (e! (pot2-tiedot/->SuljeMateriaalilomake)))
+        {:tarkista-komponentti? true})
       (fn [e! {:keys [pot2-massa-lomake materiaalikoodistot] :as app}]
         (let [{:keys [massatyypit runkoainetyypit sideainetyypit lisaainetyypit]} materiaalikoodistot
               sivulle? (:sivulle? pot2-massa-lomake)
@@ -296,7 +297,7 @@
                                (:voi-muokata? pot2-massa-lomake)
                                true))]
           (when voi-muokata? (reset! muokkaustilassa? true))
-          [:div.massa-lomake
+          [:div.massa-lomake {:ref #(vreset! juuri %)}
            [lomake/lomake
             {:muokkaa! #(e! (mk-tiedot/->PaivitaMassaLomake (lomake/ilman-lomaketietoja %)))
              :tarkkaile-ulkopuolisia-muutoksia? true ;; massan nimen dynaaminen päivitys
@@ -317,7 +318,7 @@
                                                                      :validointivirheet muut-validointivirheet
                                                                      :tallenna-fn #(e! (mk-tiedot/->TallennaLomake data))
                                                                      :voi-tallentaa? (or (not (lomake/voi-tallentaa? data))
-                                                                                         (not (empty? muut-validointivirheet)))
+                                                                                       (not (empty? muut-validointivirheet)))
                                                                      :peruuta-fn #(e! (mk-tiedot/->TyhjennaLomake))
                                                                      :poista-fn #(e! (mk-tiedot/->TallennaLomake (merge data {::pot2-domain/poistettu? true})))
                                                                      :tyyppi :massa
@@ -329,7 +330,7 @@
             [{:otsikko "" :muokattava? (constantly false) :nimi ::pot2-domain/massan-nimi :tyyppi :string :palstoja 3
               :piilota-label? true :vayla-tyyli? true :kentan-arvon-luokka "fontti-20"}
              (when (and (not voi-muokata?)
-                        (not materiaali-lukittu?))
+                     (not materiaali-lukittu?))
                (mm-yhteiset/muokkaa-nappi #(e! (mk-tiedot/->AloitaMuokkaus :pot2-massa-lomake))))
              (when-not voi-muokata? (lomake/lomake-spacer {}))
              (lomake/rivi

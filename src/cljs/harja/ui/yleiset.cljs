@@ -1,22 +1,15 @@
 (ns harja.ui.yleiset
   "Yleisiä UI komponentteja"
-  (:require [harja.loki :refer [log tarkkaile!]]
-            [harja.ui.ikonit :as ikonit]
+  (:require [clojure.string :as str]
             [reagent.core :refer [atom] :as r]
-            [reagent.dom :as rdom]
-            [reagent.ratom :as ratom]
-            [harja.ui.komponentti :as komp]
-            [goog.events :as events]
             [goog.events.EventType :as EventType]
+
             [harja.ui.dom :as dom]
-            [harja.fmt :as fmt]
-            [clojure.string :as str]
-            [harja.asiakas.kommunikaatio :as k]
-            [harja.loki :as loki]
-            [harja.ui.viesti :as viesti])
-  (:require-macros [cljs.core.async.macros :refer [go]]
-                   [harja.tyokalut.ui :refer [for*]]
-                   [reagent.ratom :refer [reaction run!]]))
+            [harja.ui.ikonit :as ikonit]
+            [harja.ui.viesti :as viesti]
+            [harja.ui.komponentti :as komp]
+            [harja.asiakas.kommunikaatio :as k])
+  (:require-macros [harja.tyokalut.ui :refer [for*]]))
 
 (defn placeholder
   "Näyttää helposti huomattavan placeholder elementin, jota voi käyttää sommitteluun"
@@ -223,27 +216,23 @@ joita kutsutaan kun niiden näppäimiä paineetaan."
         (when (= valittu-arvo vaihtoehto)
           [:span.listan-arvo-valittu (ikonit/ok)])])]))
 
-(defn selvita-etaisyydet [komponentti sijainti-ylos?]
-  (let [etaisyys-alareunaan (dom/elementin-etaisyys-viewportin-alareunaan
-                              (.-parentNode (rdom/dom-node komponentti)))
-        etaisyys-ylareunaan (dom/elementin-etaisyys-viewportin-ylareunaan
-                              (.-parentNode (rdom/dom-node komponentti)))
-        listan-korkeus (.-offsetHeight (.querySelector (.-parentNode (rdom/dom-node komponentti)) "ul"))]
+(defn- selvita-etaisyydet [lista sijainti-ylos?]
+  (let [valikko (.-parentNode lista)
+        etaisyys-alareunaan (dom/elementin-etaisyys-viewportin-alareunaan valikko)
+        etaisyys-ylareunaan (dom/elementin-etaisyys-viewportin-ylareunaan valikko)
+        listan-korkeus (.-offsetHeight lista)]
     (reset! sijainti-ylos? (and (< listan-korkeus etaisyys-ylareunaan) (> listan-korkeus etaisyys-alareunaan)))))
 
 (defn alasvetolista
   []
   (let [sijainti-ylos? (atom nil)
-        scroll-kuuntelija (fn [this _]
-                            (selvita-etaisyydet this sijainti-ylos?))]
-
+        lista (volatile! nil)
+        paivita-suunta! (fn [& _]
+                          (when-let [elementti @lista]
+                            (selvita-etaisyydet elementti sijainti-ylos?)))]
     (komp/luo
-      {:component-did-update
-       (fn [this _]
-         (selvita-etaisyydet this sijainti-ylos?))}
-
-      (komp/dom-kuuntelija js/window
-        EventType/SCROLL scroll-kuuntelija)
+      {:component-did-update paivita-suunta!}
+      (komp/dom-kuuntelija js/window EventType/SCROLL paivita-suunta!)
 
       (fn [{:keys [ryhmissa? nayta-ryhmat ryhman-otsikko ryhmitellyt-itemit
                    li-luokka-fn itemit-komponentteja? format-fn valitse-fn
@@ -257,7 +246,8 @@ joita kutsutaan kun niiden näppäimiä paineetaan."
                                (and disabled-vaihtoehdot
                                  (contains? disabled-vaihtoehdot (nth vaihtoehdot rivi-nro))))]
 
-          [:ul {:class "dropdown-menu livi-alasvetolista"
+          [:ul {:ref #(vreset! lista %)
+                :class "dropdown-menu livi-alasvetolista"
                 :style (merge
                          (if vayla-tyyli?
                            (merge
@@ -337,11 +327,12 @@ joita kutsutaan kun niiden näppäimiä paineetaan."
 (defn livi-pudotusvalikko
   "Vaihtoehdot annetaan yleensä vectorina, mutta voi olla myös map.
    format-fn:n avulla muodostetaan valitusta arvosta näytettävä teksti."
-  [{:keys [auki-fn! kiinni-fn! elementin-id]} _]
-  (let [generoitu-id (str (gensym "livi-pudotusvalikko")) ;; fallback, ei sido elementin-id:tä
+  [{:keys [auki-fn! kiinni-fn!]} _]
+  (let [generoitu-id (str (gensym "livi-pudotusvalikko"))
         auki? (atom false)
         term (atom "")
-        valikko-ref (atom false)
+        valikko-ref (volatile! nil)
+        aseta-valikko! #(vreset! valikko-ref %)
         valittu-rivi (atom 0)
         on-click-fn (fn [vaihtoehdot _]
                       (when-not (empty? vaihtoehdot)
@@ -349,10 +340,14 @@ joita kutsutaan kun niiden näppäimiä paineetaan."
                           (when auki-fn! (auki-fn!))
                           (when kiinni-fn! (kiinni-fn!)))
                         nil))
+        ;; Odota, että lista näkyy. Välilehden vaihto voi poistaa valikon ennen sitä
+        siirra-fokus (fn [i]
+                       (r/after-render
+                         (fn []
+                           (when @auki?
+                             (some-> @valikko-ref (.querySelectorAll "li") (.item i) .focus)))))
         on-key-down-fn (fn [{:keys [vaihtoehdot disabled-vaihtoehdot valinta valitse-fn format-fn]} event]
-                         (let [kc (.-keyCode event)
-                               siirra-fokus (fn [i] (when (and @auki? @valikko-ref)
-                                                      (js/setTimeout #(.focus (nth (vec (array-seq (.querySelectorAll @valikko-ref "li"))) i)) 150)))]
+                         (let [kc (.-keyCode event)]
 
                            (do
                              (when-not (empty? vaihtoehdot)
@@ -397,9 +392,10 @@ joita kutsutaan kun niiden näppäimiä paineetaan."
                                          (valitse-fn itemi)
                                          (reset! auki? false))))))))))]
     (komp/luo
-      (komp/klikattu-ulkopuolelle #(when @auki?
-                                     (reset! auki? false)
-                                     (when kiinni-fn! (kiinni-fn!)))
+      (komp/klikattu-ulkopuolelle valikko-ref
+        #(when @auki?
+           (reset! auki? false)
+           (when kiinni-fn! (kiinni-fn!)))
         {:tarkista-komponentti? true})
 
       (fn [{:keys [valinta format-fn valitse-fn class disabled disabled-vaihtoehdot itemit-komponentteja? naytettava-arvo
@@ -410,7 +406,7 @@ joita kutsutaan kun niiden näppäimiä paineetaan."
               ryhmitellyt-itemit (when ryhmittely
                                    (group-by ryhmittely vaihtoehdot))
               ryhmissa? (not (nil? ryhmitellyt-itemit))
-              nappi-id (or elementin-id generoitu-id (str "btn-hoitokausivalinta" "-" (hash vaihtoehdot) (hash naytettava-arvo) (hash title)))
+              nappi-id (or elementin-id generoitu-id)
               ryhmitellyt-vaihtoehdot (atom [])
               ryhmittely-fn (fn []
                               (when ryhmittely
@@ -437,7 +433,7 @@ joita kutsutaan kun niiden näppäimiä paineetaan."
                                  "dropdown livi-alasveto")
                             (when class (str " " class))
                             (when @auki? " open"))
-                   :ref #(reset! valikko-ref %)}
+                   :ref aseta-valikko!}
                   (when data-cy
                     {:data-cy data-cy}))
            [:button
@@ -456,13 +452,10 @@ joita kutsutaan kun niiden näppäimiä paineetaan."
                              :valitse-fn valitse-fn
                              :format-fn format-fn})}
             [:div.valittu.overflow-ellipsis (or naytettava-arvo (format-fn valinta))]
-            (if @auki?
-              ^{:key :auki}
-              [:span.livicon-chevron-up {:id (str "chevron-up-btn-" (or elementin-id "") "-" (hash vaihtoehdot))
-                                         :class (when disabled "disabled")}]
-              ^{:key :kiinni}
-              [:span.livicon-chevron-down {:id (str "chevron-up-btn-" (or elementin-id "") "-" (hash vaihtoehdot))
-                                           :class (when disabled "disabled")}])]
+            ;; Kahdella valikolla voi olla samat vaihtoehdot, joten käytä valikon omaa id:tä
+            [:span {:id (str "chevron-up-btn-" nappi-id)
+                    :class (luokat (if @auki? "livicon-chevron-up" "livicon-chevron-down")
+                             (when disabled "disabled"))}]]
            ;; tarkenne voi olla Hiccup-komponentti, esim. [:span.minun-tarkenne minun-arvo]
            (when tarkenne
              [tarkenne valinta])
@@ -486,13 +479,14 @@ joita kutsutaan kun niiden näppäimiä paineetaan."
 
 (defn alasveto-toiminnolla
   [_ _]
-  (let [auki? (r/atom false)]
+  (let [juuri (volatile! nil)
+        auki? (r/atom false)]
     (komp/luo
-      (komp/klikattu-ulkopuolelle #(reset! auki? false))
+      (komp/klikattu-ulkopuolelle juuri #(reset! auki? false))
       (fn [toiminto {:keys [valittu valinnat valinta-fn formaatti-fn virhe? disabled]}]
-        [:div {:class #{(str "select-" (if virhe?
-                                         "error-"
-                                         "") "default") (when @auki? "open")}}
+        [:div {:ref #(vreset! juuri %) :class #{(str "select-" (if virhe?
+                                                                 "error-"
+                                                                 "") "default") (when @auki? "open")}}
          [:button.nappi-alasveto {:on-click #(swap! auki? not) :disabled disabled}
           [:div.valittu
            (or (formaatti-fn valittu) "Ei valittu")]
@@ -973,11 +967,11 @@ jatkon."
         y (atom nil)
         suunta (:suunta opts)
         ;; Custom offset. Sopii tilanteisiin, joissa clientRectiä ei voi laskea tooltip-wrapperille (elementti on piirtohetkellä esim. display: none)
-        wrapperin-koko (:wrapperin-koko opts)]
+        wrapperin-koko (:wrapperin-koko opts)
+        tooltip-ref (volatile! nil)]
     (komp/luo
       (komp/piirretty
-        #(let [n (rdom/dom-node %)
-               parent-rect (aget (.getClientRects (.-parentNode n)) 0)
+        #(let [parent-rect (aget (.getClientRects (.-parentNode @tooltip-ref)) 0)
                width (if (map? wrapperin-koko)
                        (:leveys wrapperin-koko)
                        (some-> parent-rect (.-width)))
@@ -1009,7 +1003,8 @@ jatkon."
                        :oikea "right"
                        :ylos "top"
                        "bottom")]
-          [:div.tooltip {:class [suunta (when auki? "in")
+          [:div.tooltip {:ref #(vreset! tooltip-ref %)
+                         :class [suunta (when auki? "in")
                                  (or (:leveys opts)
                                    (if (< 150 s-pituus)
                                      "levea"

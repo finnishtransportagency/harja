@@ -19,16 +19,17 @@
 
 
 (defn murske-lomake [e! {:keys [pot2-murske-lomake materiaalikoodistot] :as app}]
-  (let [saa-sulkea? (atom false)
+  (let [juuri (volatile! nil)
+        saa-sulkea? (atom false)
         muokkaustilassa? (atom false)]
     (komp/luo
       (komp/piirretty #(do
                          (e! (mk-tiedot/->HaePot2MassatJaMurskeet))
                          (yleiset/fn-viiveella (fn [] (reset! saa-sulkea? true)))))
-      (komp/klikattu-ulkopuolelle #(when (and @saa-sulkea?
-                                              (not @muokkaustilassa?))
-                                     (e! (mk-tiedot/->SuljeMurskeLomake)))
-                                  {:tarkista-komponentti? true})
+      (komp/klikattu-ulkopuolelle juuri
+        #(when (and @saa-sulkea? (not @muokkaustilassa?))
+           (e! (mk-tiedot/->SuljeMurskeLomake)))
+        {:tarkista-komponentti? true})
       (fn [e! {:keys [pot2-murske-lomake materiaalikoodistot] :as app}]
         (let [{:keys [mursketyypit]} materiaalikoodistot
               murske-id (::pot2-domain/murske-id pot2-murske-lomake)
@@ -42,7 +43,7 @@
                                (:voi-muokata? pot2-murske-lomake)
                                true))]
           (when voi-muokata? (reset! muokkaustilassa? true))
-          [:div.murske-lomake
+          [:div.murske-lomake {:ref #(vreset! juuri %)}
            [ui-lomake/lomake
             {:muokkaa! #(e! (mk-tiedot/->PaivitaMurskeLomake (ui-lomake/ilman-lomaketietoja %)))
              :tarkkaile-ulkopuolisia-muutoksia? true ;; murskeen nimen dynaaminen päivitys
@@ -74,7 +75,7 @@
             [{:otsikko "" :piilota-label? true :muokattava? (constantly false) :nimi ::pot2-domain/murskeen-nimi :tyyppi :string :palstoja 3
               :luokka "bold" :vayla-tyyli? true :kentan-arvon-luokka "fontti-20"}
              (when (and (not voi-muokata?)
-                        (not materiaali-lukittu?))
+                     (not materiaali-lukittu?))
                (mm-yhteiset/muokkaa-nappi #(e! (mk-tiedot/->AloitaMuokkaus :pot2-murske-lomake))))
              (when-not voi-muokata? (ui-lomake/lomake-spacer {}))
              (ui-lomake/rivi
@@ -86,12 +87,12 @@
                 :vaihtoehto-nayta ::pot2-domain/nimi :vayla-tyyli? true
                 :palstoja 3})
              (when (= (pot2-domain/ainetyypin-nimi->koodi mursketyypit "Muu")
-                      (::pot2-domain/tyyppi pot2-murske-lomake))
+                     (::pot2-domain/tyyppi pot2-murske-lomake))
                (ui-lomake/rivi
                  {:otsikko "Tyyppi" :vayla-tyyli? true :pakollinen? true
                   :nimi ::pot2-domain/tyyppi-tarkenne :tyyppi :string}))
              (when-not (or (mk-tiedot/mursketyyppia? mursketyypit "(UUSIO) RA, Asfalttirouhe" pot2-murske-lomake)
-                           (mk-tiedot/mursketyyppia-bem-tai-muu? mursketyypit pot2-murske-lomake))
+                         (mk-tiedot/mursketyyppia-bem-tai-muu? mursketyypit pot2-murske-lomake))
                (ui-lomake/rivi
                  {:otsikko "DoP" :nimi ::pot2-domain/dop-nro :tyyppi :string
                   :palstoja (if sivulle? 3 1)
