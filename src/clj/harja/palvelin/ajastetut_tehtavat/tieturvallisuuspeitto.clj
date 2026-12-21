@@ -22,7 +22,7 @@
 ;; Kattavuuden tarkistus käy läpi kaikkien tallennettujen jaksojen sormenjäljet, joten sillekin on aikaraja.
 (def +kattavuuden-aikakatkaisu-ms+ (* 3 60 1000))
 (def ^:private +kyselyn-peruutuksen-sqlstate+ "57014")
-(def +oletus-erankoko+ 25)
+(def +oletus-erankoko+ 200)
 ;; Historiatäytössä jokaisen jakson jälkeen odotetaan jakson keston kerrannainen (enintään minuutti),
 ;; jotta kanta ei ole jatkuvasti kuormitettuna eikä ACU-skaalaus nouse. Kerroin on ajokohtainen.
 (def +historiatayton-maksimitauko-ms+ (* 60 1000))
