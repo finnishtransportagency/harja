@@ -217,7 +217,8 @@
                   (lukitus/aja-lukkoa-uusien
                     db +lukon-tunniste+ omistaja +lukon-vanhenemisaika-sekunteina+
                     (fn []
-                      (let [ajo-id (:id
+                      (let [alku-ns (System/nanoTime)
+                            ajo-id (:id
                                     (ajastetut-tehtavat-kyselyt/aloita-tieturvallisuuspeiton-paivitys<!
                                       db
                                       {:urakka_id urakka-id
@@ -245,7 +246,11 @@
                                :onnistunut true
                                :virhe nil
                                :kasitelty_maara maara})
-                            (log/info "Tieturvallisuuspeiton laskenta käsitteli" maara "urakka-jaksoa.")
+                            (log/info "Tieturvallisuuspeiton laskenta käsitteli" maara "urakka-jaksoa."
+                              (assoc @edistyminen
+                                :ajotapa (if (:yoajon-alku rajaus) :yoajo :kasinajo)
+                                :kasitelty-maara maara
+                                :kesto-ms (quot (- (System/nanoTime) alku-ns) 1000000)))
                             (merge {:tila :ok :kasitelty-maara maara}
                               (into {}
                                 (remove (comp nil? val))

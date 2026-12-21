@@ -9,7 +9,42 @@
             [harja.palvelin.ajastetut-tehtavat.tieturvallisuuspeitto :as peitto]
             [harja.palvelin.tyokalut.ajastettu-tehtava :as ajastettu-tehtava]
             [harja.palvelin.tyokalut.jatkuva-ajo :as jatkuva-ajo]
-            [harja.palvelin.tyokalut.lukot :as lukitus]))
+            [harja.palvelin.tyokalut.lukot :as lukitus]
+            [taoensso.timbre :as log]))
+
+(deftest ajon-yhteenveto-kertoo-jaljelle-jaaneet-jaksot
+  (doseq [[yhteensa kasitelty jaljella rajaus ajotapa]
+          [[3 2 1 {:yoajon-alku (java.util.Date.)} :yoajo]
+           [0 0 0 {} :kasinajo]]]
+    (let [lokit (atom [])
+          asetukset (assoc log/*config*
+                      :min-level :info
+                      :appenders {:testi {:enabled? true
+                                          :async? false
+                                          :fn #(swap! lokit conj (:vargs %))}})]
+      (log/with-config asetukset
+        (with-redefs [lukitus/aja-istuntolukolla (fn [db _ suorita] (suorita db))
+                      lukitus/aja-lukkoa-uusien (fn [_ _ _ _ suorita] (suorita))
+                      lukot/varaa-lukko! (fn [& _] "oma")
+                      lukot/vapauta-lukko! (fn [& _] true)
+                      ajastetut-tehtavat/aloita-tieturvallisuuspeiton-paivitys<! (fn [& _] {:id 1})
+                      ajastetut-tehtavat/paivita-tieturvallisuuspeiton-paivityksen-edistyminen! (fn [& _])
+                      ajastetut-tehtavat/paata-tieturvallisuuspeiton-paivitys! (fn [& _])
+                      peitto/laske-laskettavat-jaksot
+                      (fn [_ _ _ edistyminen!]
+                        (edistyminen! {:kasitelty-maara kasitelty
+                                       :laskettavia-yhteensa yhteensa
+                                       :laskettavia-jaljella jaljella})
+                        kasitelty)]
+          (peitto/aja-tieturvallisuuspeitto :db rajaus)))
+      (let [yhteenveto (some #(when (= "Tieturvallisuuspeiton laskenta käsitteli" (first %))
+                                (some (fn [arvo] (when (map? arvo) arvo)) %))
+                         @lokit)]
+        (is (= ajotapa (:ajotapa yhteenveto)))
+        (is (= yhteensa (:laskettavia-yhteensa yhteenveto)))
+        (is (= kasitelty (:kasitelty-maara yhteenveto)))
+        (is (= jaljella (:laskettavia-jaljella yhteenveto)))
+        (is (nat-int? (:kesto-ms yhteenveto)))))))
 
 (deftest virheellinen-istuntolukon-tunniste-hylataan-ennen-tietokantayhteytta
   (with-redefs [jdbc/get-connection (fn [& _] (throw (ex-info "Yhteyttä ei saa avata" {})))]
