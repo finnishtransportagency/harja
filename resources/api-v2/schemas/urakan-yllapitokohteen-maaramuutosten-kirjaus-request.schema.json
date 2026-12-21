@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["otsikko", "maaramuutokset"],
+  "properties": {
+    "otsikko": { "$ref": "./entities/otsikko.schema.json" },
+    "maaramuutokset": {
+      "type": "array",
+      "maxItems": 500,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["maaramuutos"],
+        "properties": {
+          "maaramuutos": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["tunniste", "tyyppi", "tyo", "yksikko", "tilattu-maara", "ennustettu-maara", "toteutunut-maara", "yksikkohinta"],
+            "properties": {
+              "tunniste": { "$ref": "./entities/tunniste.schema.json" },
+              "tyyppi": { "enum": ["ajoradan_paallyste", "pienaluetyot", "tasaukset", "jyrsinnat", "muut"] },
+              "tyo": { "type": "string", "maxLength": 256 },
+              "yksikko": { "type": "string", "maxLength": 32 },
+              "tilattu-maara": { "type": "number" },
+              "ennustettu-maara": { "type": "number" },
+              "toteutunut-maara": { "type": "number" },
+              "yksikkohinta": { "type": "number" }
+            }
+          }
+        }
+      }
+    }
+  }
+}

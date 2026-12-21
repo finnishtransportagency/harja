@@ -179,7 +179,8 @@
     :api-taitorakennerekisteri
     :uusi-kustannussuunnitelma
     :tehtavat-maarat
-    :urakkaparametrit-hallinta})
+    :urakkaparametrit-hallinta
+    :kayttoliittyma-inventaario})
 
 (def ei-statusta
   #{:metriikka
@@ -274,7 +275,8 @@
     :api-taitorakennerekisteri
     :uusi-kustannussuunnitelma
     :tehtavat-maarat
-    :urakkaparametrit-hallinta})
+    :urakkaparametrit-hallinta
+    :kayttoliittyma-inventaario})
 
 (def hidas-ok-status #{:itmf})
 

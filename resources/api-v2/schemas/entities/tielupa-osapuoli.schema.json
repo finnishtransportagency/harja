@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "nimi": { "type": "string" },
+    "osasto": { "type": "string" },
+    "postiosoite": { "type": "string" },
+    "postinumero": { "type": "string" },
+    "puhelinnumero": { "type": "string" },
+    "sahkopostiosoite": { "type": "string", "format": "email" },
+    "tyyppi": { "type": "string" },
+    "maakoodi": { "type": "string" },
+    "yhteyshenkilo": { "type": "string" },
+    "lupapaallikko": { "type": "string" },
+    "kasittelija": { "type": "string" }
+  }
+}

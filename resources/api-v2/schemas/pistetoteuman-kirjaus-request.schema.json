@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["otsikko"],
+  "properties": {
+    "otsikko": { "$ref": "./entities/otsikko.schema.json" },
+    "pistetoteuma": { "$ref": "./entities/pistetoteuma.schema.json" },
+    "pistetoteumat": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["pistetoteuma"],
+        "properties": {
+          "pistetoteuma": { "$ref": "./entities/pistetoteuma.schema.json" }
+        }
+      }
+    }
+  }
+}
