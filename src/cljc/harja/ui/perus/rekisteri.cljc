@@ -262,7 +262,7 @@
     :slotit #{:toiminto}
     :tilat #{:normaali :estetty :lataus}
     :sallitut-vanhemmat #{:pino :suodatinrivi :toimintoryhma :vaaka :osio :ruudukko}
-    :design-sopimus {:asetukset {:teksti {} :disabled {} :luokka {} :variantti {} :ikoni {:simulaattori-asetus? true}
+    :design-sopimus {:asetukset {:teksti {} :disabled {} :variantti {} :ikoni {:simulaattori-asetus? true}
                                  :data-cy {} :tallennus-kaynnissa? {}}}
     :bootstrap-tila :osittain-riippuvainen
     :funktio "harja.ui.napit/nappi"
@@ -616,7 +616,7 @@
     :kuvaus "Pystysuuntainen asettelu, joka omistaa lasten väliset välit."
     :funktio "harja.ui.perus.layout.pino/pino"
     :sanastot {:vali :vali}
-    :design-sopimus {:asetukset {:vali {} :data-cy {} :luokka {}}}
+    :design-sopimus {:asetukset {:vali {} :data-cy {}}}
     :asetukset {:vali {:tyyppi :keyword :pakollinen? false :kuvaus "Lasten väli: :minimi, :pieni, :keskipieni, :keski, :suuri, :erittain-suuri tai :valtava."}
                 :data-cy {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "E2E-testien tunniste."}
                 :luokka {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "Lisäluokka."}}}
@@ -640,7 +640,7 @@
                 :ristitasaus {:tyyppi :keyword :pakollinen? false :kuvaus "Ristitasaus: :alku, :keskelle, :loppu tai :venyta."}
                 :data-cy {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "E2E-testien tunniste."}
                 :luokka {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "Lisäluokka."}}
-    :design-sopimus {:asetukset {:vali {} :tasaus {} :ristitasaus {} :rivita? {} :data-cy {} :luokka {}}}}
+    :design-sopimus {:asetukset {:vali {} :tasaus {} :ristitasaus {} :rivita? {} :data-cy {}}}}
    {:id :sailio
     :nimi "Säiliö"
     :ryhma :layout
@@ -651,7 +651,7 @@
     :slotit #{:lapset}
     :tilat #{:normaali}
     :sallitut-vanhemmat #{:sivu}
-    :design-sopimus {:asetukset {:leveys {} :sisareuna {} :keskita? {} :data-cy {} :luokka {}}}
+    :design-sopimus {:asetukset {:leveys {} :sisareuna {} :keskita? {} :data-cy {}}}
     :bootstrap-tila :ei-riippuvuutta
     :kuvaus "Rajoittaa sivusisällön leveyden ja vaakasuuntaisen sisäreunan nimettyjen tokenien avulla. Oletuksena ei aseta ulkomarginaaleja. Valinnainen keskitys vaakasuunnassa."
     :funktio "harja.ui.perus.layout.sailio/sailio"
@@ -750,7 +750,7 @@
                 :luokka {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "Lisäluokka juurielementille."}}
     :design-sopimus {:asetukset {:savy {:arvot #{:ei :neutraali}}
                                  :sisennys {} :ylasisennys {} :oikeasisennys {}
-                                 :alasisennys {} :vasensisennys {} :vali {} :data-cy {} :luokka {}}}}
+                                 :alasisennys {} :vasensisennys {} :vali {} :data-cy {}}}}
    {:id :osio
     :nimi "Osio"
     :ryhma :layout
@@ -764,7 +764,7 @@
     :bootstrap-tila :ei-riippuvuutta
     :kuvaus "Semanttinen, otsikollinen sisältöalue. Käyttöpaikan antama id yhdistää osion ja otsikon."
     :funktio "harja.ui.perus.layout.osio/osio"
-    :design-sopimus {:asetukset {:otsikko {:tyyppi :merkkijono} :otsikkotaso {} :vali {} :data-cy {:simulaattori-asetus? true} :luokka {}}}
+    :design-sopimus {:asetukset {:otsikko {:tyyppi :merkkijono} :otsikkotaso {} :vali {} :data-cy {:simulaattori-asetus? true}}}
     :sanastot {:vali :vali}
     :asetukset {:id {:tyyppi :merkkijono :pakollinen? true :ei-tyhja? true :oletus nil :kuvaus "Vakaa osion id ja saavutettavuusyhteyden perusta."}
                 :otsikko {:tyyppi :hiccup :pakollinen? true :oletus nil :kuvaus "Osion otsikko."}
@@ -787,7 +787,7 @@
                                             :vaihtoehdot [{:kuvaus ruudukon-palstamaara}
                                                           {:kuvaus ruudukon-palstamaarakartta
                                                            :avaimet {:oletus {} :kapea {}}}]}
-                                 :jako {} :vali {} :data-cy {} :luokka {}}}
+                                 :jako {} :vali {} :data-cy {}}}
     :bootstrap-tila :ei-riippuvuutta
     :kuvaus "Rajattu 1–6-palstainen grid. Numeromuodossa kapealla käytetään yhtä palstaa; kartalla voi valita kapean palstamäärän tasaiselle jaolle."
     :funktio "harja.ui.perus.layout.ruudukko/ruudukko"
@@ -821,7 +821,7 @@
                                                     :muoto {:oletus :pilleri}}}
                                  :merkki-sijainti {} :sisennys {} :ylasisennys {} :oikeasisennys {}
                                  :alasisennys {} :vasensisennys {} :vali {} :savy {} :reuna {}
-                                 :avattava? {} :auki? {} :data-cy {:simulaattori-asetus? true} :luokka {}}}
+                                 :avattava? {} :auki? {} :data-cy {:simulaattori-asetus? true}}}
     :sanastot {:savy :savy :reuna :reuna :sisennys :sisennys
                :ylasisennys :ylasisennys :oikeasisennys :oikeasisennys
                :alasisennys :alasisennys :vasensisennys :vasensisennys
@@ -882,7 +882,7 @@
     :slotit #{:suodattimet}
     :tilat #{:normaali}
     :sallitut-vanhemmat #{:sivu :pino :vaaka :osio :ruudukko}
-    :design-sopimus {:asetukset {:data-cy {} :luokka {}}}
+    :design-sopimus {:asetukset {:data-cy {}}}
     :bootstrap-tila :ei-riippuvuutta
     :kuvaus "Rivittyvä rivi suodattimille."
     :funktio "harja.ui.perus.lomakkeet.suodatinrivi/suodatinrivi"
@@ -898,7 +898,7 @@
     :slotit #{:toiminnot}
     :tilat #{:normaali}
     :sallitut-vanhemmat #{:lomake :sivu :pino :vaaka :osio :ruudukko :kortti :laatikko}
-    :design-sopimus {:asetukset {:data-cy {} :luokka {}}}
+    :design-sopimus {:asetukset {:data-cy {}}}
     :bootstrap-tila :ei-riippuvuutta
     :kuvaus "Ryhmittelee käyttöpaikan toimintopainikkeet. Painikkeet tulevat käyttöpaikalta."
     :funktio "harja.ui.perus.toiminnot.toimintoryhma/toimintoryhma"
@@ -917,7 +917,7 @@
     :bootstrap-tila :ei-riippuvuutta
     :kuvaus "Lataus-, onnistumis- tai virhetila käyttöpaikan antamalla viestillä. Säiliö näkyy aina, tyhjä viesti ei näy."
     :funktio "harja.ui.perus.palaute.tilaviesti/tilaviesti"
-    :design-sopimus {:asetukset {:tila {} :viesti {} :data-cy {} :luokka {}}}
+    :design-sopimus {:asetukset {:tila {} :viesti {} :data-cy {}}}
     :asetukset {:tila {:tyyppi :keyword :arvot #{:lataus :onnistui :virhe} :pakollinen? true :oletus nil :kuvaus "Tila: :lataus, :onnistui tai :virhe."}
                 :viesti {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "Näytettävä viesti."}
                 :data-cy {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "E2E-testien tunniste."}
@@ -946,7 +946,7 @@
                 :disabled? {:tyyppi :boolean :pakollinen? false :oletus false :kuvaus "Estää lapsikentän muokkaamisen."}
                 :data-cy {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "E2E-testien tunniste. Simulaattori käyttää tätä vakiona elementti-id:nä."}
                 :luokka {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "Lisäluokka."}}
-    :design-sopimus {:asetukset {:otsikko {} :ohje {} :virhe {} :pakollinen? {} :disabled? {} :leveys {} :data-cy {} :luokka {}}}
+    :design-sopimus {:asetukset {:otsikko {} :ohje {} :virhe {} :pakollinen? {} :disabled? {} :leveys {} :data-cy {}}}
     :simulaattori-asetukset {:data-cy {:tyyppi :merkkijono :pakollinen? false :ei-tyhja? true :oletus nil :kuvaus "Valinnainen E2E-tunniste; puuttuessa simulaattori käyttää vakioankkuria."}}
     :simulaattori-slotit {:kentta {:min 1 :max 1}}}
    {:id :lomake
@@ -969,7 +969,7 @@
                 :vali {:tyyppi :keyword :pakollinen? false :kuvaus "Lasten väli: :minimi, :pieni, :keskipieni, :keski, :suuri, :erittain-suuri tai :valtava."}
                 :data-cy {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "E2E-testien tunniste, oletuksena id."}
                 :luokka {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "Lisäluokka juurielementille."}}
-    :design-sopimus {:asetukset {:otsikko {:tyyppi :merkkijono} :vali {} :data-cy {} :luokka {}}}
+    :design-sopimus {:asetukset {:otsikko {:tyyppi :merkkijono} :vali {} :data-cy {}}}
     :simulaattori-asetukset {:data-cy {:tyyppi :merkkijono :pakollinen? false :ei-tyhja? true :oletus nil :kuvaus "Valinnainen E2E-tunniste; puuttuessa simulaattori käyttää vakioankkuria."}}}
    {:id :rivi
     :nimi "Rivi"
@@ -1379,7 +1379,6 @@
                                                            :korostettu? {}}}}
                                  :otsikkoleveys {}
                                  :arvojen-tasaus {}
-                                 :luokka {}
                                  :tiivis? {}
                                  :viivat? {}
                                  :data-cy {}}}

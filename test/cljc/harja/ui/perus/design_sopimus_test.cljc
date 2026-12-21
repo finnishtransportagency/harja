@@ -299,11 +299,12 @@
   (testing "C: vapaa mitta"
     (is (= [[:vapaa-mitta "/puu/0/asetukset/vali"]]
            (koodit (dokumentti "[{:komponentti :pino,:asetukset {:vali \"10rem\"}}]")))))
-  (testing "tuntematon komponentti, vanha luokka-asetus ja tuntematon asetus"
+  (testing "tuntematon komponentti, luokka-asetus ja tuntematon asetus"
     (is (= [[:tuntematon-komponentti "/puu/0/komponentti"]]
            (koodit (dokumentti "[{:komponentti :ufo}]"))))
-    (is (empty? (koodit (dokumentti "[{:komponentti :pino,:asetukset {:luokka \"x\"}}]")))
-      "Ticket 06 säilyttää vanhan :luokka-asetuksen yhteensopivuuden")
+    (is (= [[:tuntematon-asetus "/puu/0/asetukset/luokka"]]
+           (koodit (dokumentti "[{:komponentti :pino,:asetukset {:luokka \"x\"}}]")))
+      ":luokka ei kuulu design-sopimuksen asetuksiin")
     (is (= [[:tuntematon-asetus "/puu/0/asetukset/ei-olevaa"]]
            (koodit (dokumentti "[{:komponentti :pino,:asetukset {:ei-olevaa \"x\"}}]"))))
     (is (= [[:tuntematon-arvo "/puu/0/asetukset/savy"]]

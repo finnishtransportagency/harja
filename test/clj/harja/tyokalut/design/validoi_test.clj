@@ -40,8 +40,7 @@
                                :lapset [{:komponentti :kenttaryhma
                                          :asetukset {:otsikko "Nimi"}
                                          :lapset [{:komponentti :tekstikentta}]}]}
-                              {:komponentti :ruudukko
-                               :asetukset {:luokka "vanha-ruudukko"}}]})
+                              {:komponentti :ruudukko}]})
         vastaus (cli/suorita ["-"] (constantly teksti))]
     (is (= 0 (:koodi vastaus)) (:tuloste vastaus))
     (is (empty? (:virheet vastaus)) (:tuloste vastaus))))

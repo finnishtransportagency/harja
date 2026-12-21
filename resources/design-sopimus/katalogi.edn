@@ -193,10 +193,6 @@
           :sanasto :leveys
           :tyyppi :sanasto
         }
-        :luokka {
-          :oletus nil
-          :tyyppi :merkkijono
-        }
         :ohje {
           :oletus nil
           :tyyppi :merkkijono
@@ -274,10 +270,6 @@
           :tyyppi :merkkijono
         }
         :kuvaus {
-          :oletus nil
-          :tyyppi :merkkijono
-        }
-        :luokka {
           :oletus nil
           :tyyppi :merkkijono
         }
@@ -501,10 +493,6 @@
         }
         :data-cy {
           :kuvio "^[a-z][a-z0-9-]{0,63}$"
-          :oletus nil
-          :tyyppi :merkkijono
-        }
-        :luokka {
           :oletus nil
           :tyyppi :merkkijono
         }
@@ -807,10 +795,6 @@
           :oletus nil
           :tyyppi :merkkijono
         }
-        :luokka {
-          :oletus nil
-          :tyyppi :merkkijono
-        }
         :otsikko {
           :oletus nil
           :tyyppi :merkkijono
@@ -978,10 +962,6 @@
           :sanasto :ikoni
           :tyyppi :sanasto
         }
-        :luokka {
-          :oletus nil
-          :tyyppi :merkkijono
-        }
         :tallennus-kaynnissa? {
           :oletus false
           :tyyppi :totuusarvo
@@ -1079,10 +1059,6 @@
           :kuvio "^[a-z][a-z0-9-]{0,63}$"
           :oletus nil
           :pakollinen true
-          :tyyppi :merkkijono
-        }
-        :luokka {
-          :oletus nil
           :tyyppi :merkkijono
         }
         :otsikko {
@@ -1403,10 +1379,6 @@
           :oletus nil
           :tyyppi :merkkijono
         }
-        :luokka {
-          :oletus nil
-          :tyyppi :merkkijono
-        }
         :vali {
           :arvot [
             :minimi
@@ -1467,10 +1439,6 @@
           :oletus :tasainen
           :sanasto :ruudukko-jako
           :tyyppi :sanasto
-        }
-        :luokka {
-          :oletus nil
-          :tyyppi :merkkijono
         }
         :palstoja {
           :kuvaus "Palstamäärä 1–6 tai kartta {:oletus 3 :kapea 2}; kartta vaatii tasaisen jaon."
@@ -1588,10 +1556,6 @@
           :sanasto :sailio-leveys
           :tyyppi :sanasto
         }
-        :luokka {
-          :oletus nil
-          :tyyppi :merkkijono
-        }
         :sisareuna {
           :arvot [
             :minimi
@@ -1681,10 +1645,6 @@
       :asetukset {
         :data-cy {
           :kuvio "^[a-z][a-z0-9-]{0,63}$"
-          :oletus nil
-          :tyyppi :merkkijono
-        }
-        :luokka {
           :oletus nil
           :tyyppi :merkkijono
         }
@@ -1890,10 +1850,6 @@
           :oletus nil
           :tyyppi :merkkijono
         }
-        :luokka {
-          :oletus nil
-          :tyyppi :merkkijono
-        }
         :otsikkoleveys {
           :arvot [
             :pieni
@@ -1987,10 +1943,6 @@
           :oletus nil
           :tyyppi :merkkijono
         }
-        :luokka {
-          :oletus nil
-          :tyyppi :merkkijono
-        }
         :tila {
           :arvot [
             :lataus
@@ -2031,10 +1983,6 @@
           :oletus nil
           :tyyppi :merkkijono
         }
-        :luokka {
-          :oletus nil
-          :tyyppi :merkkijono
-        }
       }
       :bootstrapTila :ei-riippuvuutta
       :designTuki true
@@ -2063,10 +2011,6 @@
       :asetukset {
         :data-cy {
           :kuvio "^[a-z][a-z0-9-]{0,63}$"
-          :oletus nil
-          :tyyppi :merkkijono
-        }
-        :luokka {
           :oletus nil
           :tyyppi :merkkijono
         }

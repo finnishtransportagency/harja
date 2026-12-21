@@ -17,10 +17,10 @@
                     :asetukset {:otsikko "Nimi"}
                     :lapset [{:komponentti :tekstikentta}]}]}])))
 
-(deftest vanha-luokka-sailyy-sallitussa-layout-komponentissa
-  (is (simulaattori/kelvollinen?
-        [{:komponentti :ruudukko
-          :asetukset {:luokka "vanha-ruudukko"}}])))
+(deftest luokka-hylataan-layout-komponentissa
+  (is (not (simulaattori/kelvollinen?
+             [{:komponentti :ruudukko
+               :asetukset {:luokka "vanha-ruudukko"}}]))))
 
 (deftest vanha-classes-sailyy-tabs-komponentissa
   (is (simulaattori/kelvollinen?
@@ -28,7 +28,7 @@
           :asetukset {:classes "vanha-tabs"
                       :valilehdet [{:otsikko "A" :teksti "Teksti"}]}}])))
 
-(deftest luokka-sailyy-simulaattorin-tuetuissa-komponenteissa
+(deftest luokka-hylataan-simulaattorin-komponenteissa
   (doseq [[vanhempi komponentti asetukset]
           [[:sivu :pino {:luokka "pino-luokka"}]
            [:sivu :vaaka {:luokka "vaaka-luokka"}]
@@ -42,8 +42,8 @@
                 [{:komponentti komponentti :asetukset asetukset}]
                 [{:komponentti vanhempi
                   :lapset [{:komponentti komponentti :asetukset asetukset}]}])]
-      (is (simulaattori/kelvollinen? puu)
-        (str komponentti " hyväksyy tuotannon :luokka-asetuksen")))))
+      (is (not (simulaattori/kelvollinen? puu))
+        (str komponentti " ei hyväksy :luokka-asetusta")))))
 
 (deftest tuntematon-komponentti-hylataan
   (is (= ["Tuntematon komponentti: :ei-ole"]
@@ -664,9 +664,9 @@
     (is (seq (simulaattori/virheet [{:komponentti :kortti
                                      :asetukset {:alatunniste [:button "Ohita"]
                                                  :data-cy "kortti"}}])))
-    (is (simulaattori/kelvollinen?
-          [{:komponentti :kortti
-            :asetukset {:data-cy "kortti" :luokka "oma-luokka"}}])))
+    (is (not (simulaattori/kelvollinen?
+               [{:komponentti :kortti
+                 :asetukset {:data-cy "kortti" :luokka "oma-luokka"}}]))))
   (testing "virheellinen taulukko tuottaa validointivirheen, ei poikkeusta"
     (doseq [sarakkeet [1 [nil]]]
       (is (seq (simulaattori/virheet [{:komponentti :perusgrid
