@@ -22,6 +22,9 @@
      [:div.col-md-6
       [tieturvallisuuspeitto-nakyma/historiataytto
        e! (:tieturvallisuuspeiton-historiataytto app)]]]
+    [:div.row
+     [:div.col-md-6
+      [tieturvallisuuspeitto-nakyma/jumittunut-ajo e! app]]]
 
     [:div.row
      [:div.col-md-6

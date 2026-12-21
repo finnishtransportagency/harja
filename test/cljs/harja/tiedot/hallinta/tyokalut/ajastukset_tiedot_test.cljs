@@ -25,3 +25,43 @@
            (get-in tulos [:tieturvallisuuspeiton-historiataytto :viimeisin-ajo]))
       "Pollauksen tulos näkyy tilassa ilman sivun uudelleenavausta")
     (is (= false (get-in tulos [:tieturvallisuuspeitto :haku-kaynnissa?])))))
+
+(deftest ajon-paattyminen-nollaa-vanhentuneen-laskettavien-maaran
+  (let [tila {:tieturvallisuuspeitto {:kaynnissa? true :laskettavia-yhteensa 12}}
+        tulos (tuck-apurit/e!
+                (tiedot/->HaeTieturvallisuuspeitonAjotiedotOnnistui
+                 {:viimeisin-yritys {:onnistunut true}
+                  :viimeisin-onnistunut {:onnistunut true}
+                  :urakat []})
+                tila)]
+    (is (nil? (get-in tulos [:tieturvallisuuspeitto :laskettavia-yhteensa])))))
+
+(deftest pollaus-sailyttaa-pyydetyn-laskettavien-maaran
+  (let [tila {:tieturvallisuuspeitto {:kaynnissa? false :laskettavia-yhteensa 12}}
+        tulos (tuck-apurit/e!
+                (tiedot/->HaeTieturvallisuuspeitonAjotiedotOnnistui
+                 {:viimeisin-yritys nil :viimeisin-onnistunut nil :urakat []})
+                tila)]
+    (is (= 12 (get-in tulos [:tieturvallisuuspeitto :laskettavia-yhteensa])))))
+
+(deftest laskettavien-maaran-laskenta-tallentaa-vastauksen
+  (let [tulos (tuck-apurit/e!
+                (tiedot/->LaskeLaskettavatJaksotOnnistui {:laskettavia-yhteensa 7})
+                {:tieturvallisuuspeitto {:laskenta-kaynnissa? true}})]
+    (is (= 7 (get-in tulos [:tieturvallisuuspeitto :laskettavia-yhteensa])))
+    (is (false? (get-in tulos [:tieturvallisuuspeitto :laskenta-kaynnissa?])))))
+
+(deftest vapautus-nollaa-kaynnissa-tilan-vain-vapautuessa
+  (let [tila {:vapautus-kaynnissa? true
+              :tieturvallisuuspeitto {:kaynnissa? true}
+              :tieturvallisuuspeiton-historiataytto {:kaynnissa? true}}
+        vapautettu (tuck-apurit/e!
+                     (tiedot/->VapautaJumittunutTieturvallisuuspeitonAjoOnnistui {:tila :vapautettu})
+                     tila)
+        elossa (tuck-apurit/e!
+                 (tiedot/->VapautaJumittunutTieturvallisuuspeitonAjoOnnistui {:tila :ajo-kaynnissa})
+                 tila)]
+    (is (false? (get-in vapautettu [:tieturvallisuuspeiton-historiataytto :kaynnissa?])))
+    (is (false? (get-in vapautettu [:tieturvallisuuspeitto :kaynnissa?])))
+    (is (true? (get-in elossa [:tieturvallisuuspeiton-historiataytto :kaynnissa?])))
+    (is (false? (:vapautus-kaynnissa? elossa)))))

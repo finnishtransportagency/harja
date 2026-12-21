@@ -934,3 +934,28 @@
         (is (< (Math/abs (- (double (:vaadittu_pituus tulos)) (double (:toleroitu_pituus tulos)))) 0.01)))
       (finally
         (siivoa-testirivit! db urakka-id idt snapshot)))))
+
+(deftest jakson-aikakatkaisu-keskeyttaa-kyselyn-ja-tunnistuu
+  (let [db (:db jarjestelma)
+        tallennettu? (atom false)]
+    (with-redefs [tieturvallisuuspeitto/+jakson-aikakatkaisu-sekunteina+ 1
+                  q/laske-urakan-tieturvallisuuspeitto (fn [tx _] (jdbc/query tx ["SELECT pg_sleep(10)"]))
+                  q/tallenna-urakan-jakso! (fn [& _] (reset! tallennettu? true))]
+      (let [alku (System/currentTimeMillis)
+            poikkeus (try
+                       (#'tieturvallisuuspeitto/kasittele-jakso!
+                        db 1 {:urakka-id 1
+                              :jakso-alku #inst "2023-10-01T00:00:00.000-00:00"
+                              :jakso-loppu #inst "2023-10-15T00:00:00.000-00:00"})
+                       nil
+                       (catch Exception e e))]
+        (is (some? poikkeus))
+        (is (tieturvallisuuspeitto/aikakatkaisu? poikkeus))
+        (is (re-find #"ylitti aikarajan" (ex-message poikkeus)))
+        (is (< (- (System/currentTimeMillis) alku) 8000) "Kysely keskeytyi aikarajalla")
+        (is (false? @tallennettu?))))))
+
+(deftest muu-virhe-ei-tunnistu-aikakatkaisuksi
+  (is (false? (tieturvallisuuspeitto/aikakatkaisu? (ex-info "virhe" {}))))
+  (is (true? (tieturvallisuuspeitto/aikakatkaisu?
+               (ex-info "kuori" {} (java.sql.SQLException. "peruttu" "57014"))))))

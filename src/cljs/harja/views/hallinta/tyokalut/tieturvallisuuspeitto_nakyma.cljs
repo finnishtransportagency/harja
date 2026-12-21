@@ -64,7 +64,7 @@
     :else "Ajo käynnissä"))
 
 (defn paivitys
-  [e! {:keys [haku-kaynnissa? kaynnissa? urakat valittu-urakka-id
+  [e! {:keys [haku-kaynnissa? laskenta-kaynnissa? kaynnissa? urakat valittu-urakka-id
               valittu-hoitovuosi erankoko laskettavia-yhteensa
               laskettavia-jaljella viimeisin-yritys viimeisin-onnistunut
               virheviesti]}]
@@ -107,11 +107,23 @@
           [:div {:data-cy "tieturvallisuuspeiton-palvelinvirhe"} viesti])
         (when virheviesti
           [:div {:data-cy "tieturvallisuuspeiton-yleinen-virhe"} virheviesti])
-        (when (some? laskettavia-yhteensa)
-          [ajon-hallinta/tietorivi
-           {:data-cy "tieturvallisuuspeiton-laskettavat"
-            :otsikko "Laskettavia jaksoja: "}
-           laskettavia-yhteensa])
+        [:div {:style {:display "flex"
+                       :align-items "center"
+                       :gap "1rem"}}
+         (when (some? laskettavia-yhteensa)
+           [ajon-hallinta/tietorivi
+            {:data-cy "tieturvallisuuspeiton-laskettavat"
+             :otsikko "Laskettavia jaksoja: "}
+            laskettavia-yhteensa])
+         [napit/yleinen-toissijainen
+          "Laske laskettavat jaksot"
+          #(e! (ajastukset-tiedot/->LaskeLaskettavatJaksot))
+          {:data-cy "laske-laskettavat-jaksot"
+           :disabled (or laskenta-kaynnissa? kaynnissa?)}]
+         (when laskenta-kaynnissa?
+           [ajax-loader-pieni "Lasketaan..."])]
+        [:div {:style {:font-size "0.875rem"}}
+         "Määrän laskenta on raskas tietokantakysely, joten se tehdään vain tästä painikkeesta."]
         (when (some? laskettavia-jaljella)
           [ajon-hallinta/tietorivi
            {:data-cy "tieturvallisuuspeiton-jaljella"
@@ -191,7 +203,7 @@
      {:data-cy "tieturvallisuuspeiton-historiataytto"
       :otsikko "Tieturvallisuuspeiton historiatäyttö"
       :kuvaus
-      "Erillinen, jatkettava historiatäyttö. Tavallinen yöajo ei käynnistä sitä automaattisesti."}
+      "Erillinen, jatkettava historiatäyttö. Tavallinen yöajo ei käynnistä sitä automaattisesti. Pysäytys vaikuttaa vasta käynnissä olevan jakson valmistuttua. Yksittäinen jakso keskeytetään automaattisesti 10 minuutin jälkeen."}
      [ajon-hallinta/tila
       {:data-cy "tieturvallisuuspeiton-historiatayton-tila"
        :tila (:tila viimeisin-ajo)
@@ -334,3 +346,20 @@
        :pysayta! #(e!
                     (ajastukset-tiedot/->PysaytaTieturvallisuuspeitonHistoriataytto))
        :kaynnistysteksti "Käynnistä tai jatka historiatäyttöä"}]]))
+
+(defn jumittunut-ajo
+  "Vapautus on tarkoitettu tilanteeseen, jossa palvelin on kaatunut kesken ajon eikä ajo enää etene.
+  Palvelin ei vapauta ajoa, jos sitä suoritetaan oikeasti."
+  [e! {:keys [vapautus-kaynnissa?] :as app}]
+  (when (or (get-in app [:tieturvallisuuspeitto :kaynnissa?])
+          (get-in app [:tieturvallisuuspeiton-historiataytto :kaynnissa?]))
+    [:div {:data-cy "tieturvallisuuspeiton-jumittunut-ajo"
+           :style {:display "flex"
+                   :align-items "center"
+                   :gap "1rem"}}
+     [napit/yleinen-toissijainen
+      "Vapauta jumittunut ajo"
+      #(e! (ajastukset-tiedot/->VapautaJumittunutTieturvallisuuspeitonAjo))
+      {:data-cy "vapauta-jumittunut-tieturvallisuuspeiton-ajo"
+       :disabled vapautus-kaynnissa?}]
+     [:span "Käytä vain, jos ajo näyttää olevan käynnissä, vaikka se ei etene. Jos ajo on oikeasti käynnissä, käytä Pysäytä-painiketta."]]))

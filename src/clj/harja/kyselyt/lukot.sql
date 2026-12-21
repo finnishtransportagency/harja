@@ -17,6 +17,12 @@ UPDATE lukko
    AND lukko = :omistaja
 RETURNING TRUE AS uudistettu;
 
+-- name: pakkovapauta-lukko
+UPDATE lukko
+   SET lukko = NULL
+ WHERE tunniste = :tunniste
+RETURNING TRUE AS vapautettu;
+
 -- name: vapauta-lukko
 UPDATE lukko
    SET lukko = NULL

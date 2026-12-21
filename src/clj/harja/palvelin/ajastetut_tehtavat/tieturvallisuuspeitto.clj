@@ -1,5 +1,6 @@
 (ns harja.palvelin.ajastetut-tehtavat.tieturvallisuuspeitto
-  (:require [clojure.set :as set]
+  (:require [clojure.java.jdbc :as jdbc]
+            [clojure.set :as set]
             [clojure.spec.alpha :as s]
             [com.stuartsierra.component :as component]
             [harja.kyselyt.ajastetut-tehtavat-kyselyt :as ajastetut-tehtavat-kyselyt]
@@ -14,7 +15,11 @@
             [taoensso.timbre :as log]))
 
 (def +laskentaversio+ 1)
-(def +lukon-vanhenemisaika-sekunteina+ (* 3 60 60))
+;; Lukon uusinta tehdään kolmanneksen välein, joten kaatuneen palvelimen lukko vapautuu enintään tässä ajassa.
+(def +lukon-vanhenemisaika-sekunteina+ (* 15 60))
+;; Yksittäinen jakso keskeytetään tietokannassa, ettei jumittunut kysely pidä kantaa kuormitettuna.
+(def +jakson-aikakatkaisu-sekunteina+ (* 10 60))
+(def ^:private +kyselyn-peruutuksen-sqlstate+ "57014")
 (def +oletus-erankoko+ 25)
 (def +historiatayton-ajotyyppi+ "tieturvallisuuspeiton_historiataytto")
 
@@ -79,31 +84,45 @@
        :peittolaskennan_kayttoonottopaiva peitto-domain/+peittolaskennan-kayttoonottopaiva+})
     (mapv varmista-laskettava-jakso!)))
 
+(defn aikakatkaisu?
+  "Tosi, jos poikkeus tai sen syy on tietokannan statement_timeout-keskeytys."
+  [e]
+  (boolean
+    (some #(and (instance? java.sql.SQLException %)
+             (= +kyselyn-peruutuksen-sqlstate+ (.getSQLState ^java.sql.SQLException %)))
+      (take-while some? (iterate #(.getCause ^Throwable %) e)))))
+
 (defn- kasittele-jakso!
   [db integraatiokayttaja-id
    {:keys [urakka-id jakso-alku jakso-loppu]}]
   (try
-    (let [tulos (varmista-laskentatulos!
-                  (first
-                    (q/laske-urakan-tieturvallisuuspeitto
-                      db {:urakka_id urakka-id
-                          :jakso_alku jakso-alku
-                          :jakso_loppu jakso-loppu
-                          :karttageometriat false})))]
-      (q/tallenna-urakan-jakso!
-        db
-        (merge tulos
-          {:laskentaversio +laskentaversio+
-           :jakso_alku jakso-alku
-           :jakso_loppu jakso-loppu
-           :urakka_id urakka-id
-           :luoja integraatiokayttaja-id}))
-      {:tarkastuksia (:tarkastuksia tulos)
-       :tila (:laskennan_tila tulos)})
+    (jdbc/with-db-transaction [tx db]
+      ;; set_config(..., true) vaikuttaa vain tähän transaktioon, joten muut kyselyt eivät saa aikarajaa.
+      (jdbc/query tx ["SELECT set_config('statement_timeout', ?, true)"
+                      (str (* 1000 +jakson-aikakatkaisu-sekunteina+))])
+      (let [tulos (varmista-laskentatulos!
+                    (first
+                      (q/laske-urakan-tieturvallisuuspeitto
+                        tx {:urakka_id urakka-id
+                            :jakso_alku jakso-alku
+                            :jakso_loppu jakso-loppu
+                            :karttageometriat false})))]
+        (q/tallenna-urakan-jakso!
+          tx
+          (merge tulos
+            {:laskentaversio +laskentaversio+
+             :jakso_alku jakso-alku
+             :jakso_loppu jakso-loppu
+             :urakka_id urakka-id
+             :luoja integraatiokayttaja-id}))
+        {:tarkastuksia (:tarkastuksia tulos)
+         :tila (:laskennan_tila tulos)}))
     (catch Exception e
       (throw
         (ex-info
-          "Tieturvallisuuspeiton urakka-jakson laskenta epäonnistui"
+          (if (aikakatkaisu? e)
+            "Tieturvallisuuspeiton urakka-jakson laskenta ylitti aikarajan"
+            "Tieturvallisuuspeiton urakka-jakson laskenta epäonnistui")
           {:urakka-id urakka-id
            :jakso-alku jakso-alku
            :jakso-loppu jakso-loppu}
@@ -317,9 +336,10 @@
                    (assoc mittaus :kesto-ms kesto-ms))
           :varmista-mittaus! varmista-historiatayton-mittaus!}
          :muunna-virhe
-         (fn [_e tyoyksikko]
-           {:viesti "Historiatäytön jakso epäonnistui."
-            :tyoyksikko tyoyksikko})
+         (fn [e tyoyksikko]
+           (cond-> {:viesti "Historiatäytön jakso epäonnistui."
+                    :tyoyksikko tyoyksikko}
+             (aikakatkaisu? e) (assoc :syy "aikakatkaisu")))
          :muunna-lokin-rajaus
          (fn [{:keys [urakka-id evk-id hoitokauden-alkuvuosi]}]
            {:urakka_id urakka-id

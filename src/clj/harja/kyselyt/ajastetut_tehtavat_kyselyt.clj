@@ -9,6 +9,7 @@
   aloita-jatkuva-ajo<!
   paivita-jatkuvan-ajon-tila!
   pyyda-jatkuvan-ajon-pysaytysta!
+  paata-keskeytyneet-tieturvallisuuspeiton-ajot!
   jatkuvan-ajon-pysaytys-pyydetty
   hae-viimeisin-jatkuva-ajo
   aloita-tieturvallisuuspeiton-paivitys<!

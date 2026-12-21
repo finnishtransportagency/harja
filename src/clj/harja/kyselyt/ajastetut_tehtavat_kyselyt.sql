@@ -52,6 +52,16 @@ UPDATE ajastetut_tehtavat
    AND onnistunut IS NULL
    AND tila IN ('aloitettu', 'kaynnissa');
 
+-- name: paata-keskeytyneet-tieturvallisuuspeiton-ajot!
+UPDATE ajastetut_tehtavat
+   SET onnistunut = FALSE,
+       tila = CASE WHEN tila IN ('aloitettu', 'kaynnissa') THEN 'virhe' ELSE tila END,
+       virhe = :virhe,
+       valmistunut = CURRENT_TIMESTAMP
+ WHERE tyyppi IN ('tieturvallisuuspeiton_paivitys', 'tieturvallisuuspeiton_historiataytto')
+   AND onnistunut IS NULL
+   AND valmistunut IS NULL;
+
 -- name: jatkuvan-ajon-pysaytys-pyydetty
 SELECT pysaytys_pyydetty
   FROM ajastetut_tehtavat

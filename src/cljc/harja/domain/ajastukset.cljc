@@ -62,7 +62,10 @@
 
 (defn historiatayton-virhe [viimeisin-ajo]
   (let [{:keys [urakka-id jakso-alku jakso-loppu]}
-        (get-in viimeisin-ajo [:virhe-tiedot :tyoyksikko])]
+        (get-in viimeisin-ajo [:virhe-tiedot :tyoyksikko])
+        aikakatkaisu? (= "aikakatkaisu" (get-in viimeisin-ajo [:virhe-tiedot :syy]))]
     (when urakka-id
       (str "Virhe urakassa " urakka-id
-        ", jaksolla " jakso-alku " – " jakso-loppu "."))))
+        ", jaksolla " jakso-alku " – " jakso-loppu "."
+        (when aikakatkaisu?
+          " Jakson laskenta ylitti aikarajan ja keskeytettiin.")))))

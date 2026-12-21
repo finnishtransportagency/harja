@@ -173,6 +173,7 @@
                :tarkastusten_aikasumma 0M}]
     (with-redefs [ajastettu-tehtava/ajasta-paivittain (fn [_ toiminto] (reset! ajastettu toiminto) (fn []))
                   jdbc/query (fn [& _] [{:yoajon_alku raja}])
+                  jdbc/db-transaction* (fn [db toiminto & _] (toiminto db))
                   lukitus/aja-istuntolukolla (fn [db _ suorita] (suorita db))
                   lukot/varaa-lukko! (fn [& _] "omistaja")
                   lukot/vapauta-lukko! (fn [& _] true)

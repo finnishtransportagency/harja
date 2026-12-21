@@ -1,5 +1,6 @@
 (ns harja.palvelin.palvelut.hallinta.ajastukset-palvelu-test
-  (:require [clojure.test :refer [deftest is use-fixtures]]
+  (:require [clojure.string :as str]
+            [clojure.test :refer [deftest is use-fixtures]]
             [cheshire.core :as cheshire]
             [com.stuartsierra.component :as component]
             [harja.kyselyt.ajastetut-tehtavat-kyselyt :as ajastetut-tehtavat-kyselyt]
@@ -7,6 +8,7 @@
             [harja.kyselyt.tieturvallisuuspeitto-kyselyt :as tieturvallisuuspeitto-kyselyt]
             [harja.palvelin.ajastetut-tehtavat.tieturvallisuuspeitto :as tieturvallisuuspeitto]
             [harja.palvelin.tyokalut.jatkuva-ajo :as jatkuva-ajo]
+            [harja.palvelin.tyokalut.lukot :as lukitus]
             [harja.palvelin.komponentit.tietokanta :as tietokanta]
             [harja.palvelin.palvelut.hallinta.ajastukset-palvelu :as ajastukset-palvelu]
             [harja.testi :refer [+kayttaja-jvh+
@@ -903,3 +905,60 @@
       (finally
         (u "DELETE FROM ajastetut_tehtavat
                      WHERE tyyppi = 'tieturvallisuuspeiton_historiataytto'")))))
+
+(defn- siivoa-peittoajot! []
+  (u (str "DELETE FROM lukko WHERE tunniste = '" peitto-domain/+peittolaskennan-lukon-tunniste+ "'"))
+  (u "DELETE FROM ajastetut_tehtavat
+       WHERE tyyppi IN ('tieturvallisuuspeiton_paivitys', 'tieturvallisuuspeiton_historiataytto')"))
+
+(defn- luo-jumittunut-peittoajo! []
+  (siivoa-peittoajot!)
+  (u (str "INSERT INTO lukko (tunniste, lukko, lukittu)
+            VALUES ('" peitto-domain/+peittolaskennan-lukon-tunniste+ "', 'kuollut', NOW())
+            ON CONFLICT (tunniste) DO UPDATE SET lukko = 'kuollut', lukittu = NOW()"))
+  (u "INSERT INTO ajastetut_tehtavat (tyyppi, onnistunut, luotu, kaynnistetty)
+       VALUES ('tieturvallisuuspeiton_paivitys', NULL, NOW(), NOW())")
+  (u "INSERT INTO ajastetut_tehtavat (tyyppi, onnistunut, tila, luotu, kaynnistetty)
+       VALUES ('tieturvallisuuspeiton_historiataytto', NULL, 'kaynnissa', NOW(), NOW())"))
+
+(defn- peittoajojen-tilat []
+  (q-map "SELECT tyyppi, onnistunut, tila, valmistunut IS NOT NULL AS valmistunut
+            FROM ajastetut_tehtavat
+           WHERE tyyppi IN ('tieturvallisuuspeiton_paivitys', 'tieturvallisuuspeiton_historiataytto')
+           ORDER BY tyyppi"))
+
+(defn- lukon-omistaja []
+  (some-> (first (q-map (str "SELECT lukko FROM lukko WHERE tunniste = '"
+                          peitto-domain/+peittolaskennan-lukon-tunniste+ "'"))) :lukko str/trim))
+
+(deftest jumittunut-ajo-vapautetaan-kun-sita-ei-suorita-kukaan
+  (luo-jumittunut-peittoajo!)
+  (try
+    (let [vastaus (kutsu-palvelua (:http-palvelin jarjestelma)
+                    :vapauta-jumittunut-tieturvallisuuspeiton-ajo +kayttaja-jvh+ {})]
+      (is (= :vapautettu (:tila vastaus)))
+      (is (nil? (lukon-omistaja)))
+      (is (= #{{:tyyppi "tieturvallisuuspeiton_historiataytto" :onnistunut false :tila "virhe" :valmistunut true}
+               {:tyyppi "tieturvallisuuspeiton_paivitys" :onnistunut false :tila nil :valmistunut true}}
+             (set (peittoajojen-tilat)))))
+    (finally
+      (siivoa-peittoajot!))))
+
+(deftest elavaa-ajoa-ei-vapauteta
+  (luo-jumittunut-peittoajo!)
+  (try
+    (let [vastaus (lukitus/aja-istuntolukolla
+                    (:db jarjestelma) peitto-domain/+peittolaskennan-lukon-tunniste+
+                    (fn [_]
+                      (kutsu-palvelua (:http-palvelin jarjestelma)
+                        :vapauta-jumittunut-tieturvallisuuspeiton-ajo +kayttaja-jvh+ {})))]
+      (is (= :ajo-kaynnissa (:tila vastaus)))
+      (is (= "kuollut" (lukon-omistaja)))
+      (is (every? #(nil? (:onnistunut %)) (peittoajojen-tilat))))
+    (finally
+      (siivoa-peittoajot!))))
+
+(deftest vapautus-vaatii-kirjoitusoikeuden
+  (is (thrown? Exception
+        (kutsu-palvelua (:http-palvelin jarjestelma)
+          :vapauta-jumittunut-tieturvallisuuspeiton-ajo +kayttaja-urakan-vastuuhenkilo+ {}))))

@@ -14,6 +14,8 @@
             [clj-time.coerce :as c]
             [taoensso.timbre :as log]
             [harja.kyselyt.ajastetut-tehtavat-kyselyt :as ajastetut-tehtavat-kyselyt]
+            [harja.kyselyt.lukot :as lukot-kyselyt]
+            [harja.palvelin.tyokalut.lukot :as lukitus]
             [harja.kyselyt.konversio :as konversio]
             [harja.kyselyt.maksuerat :as maksuerat-kyselyt]
             [harja.kyselyt.kustannussuunnitelmat :as kustannussuunnitelma-kyselyt]
@@ -112,7 +114,7 @@
         (update :rajaus konversio/jsonb->clojuremap)
         (update :virhe-tiedot konversio/jsonb->clojuremap)
         (update :virhe-tiedot #(some-> %
-                                 (select-keys [:tyoyksikko])
+                                 (select-keys [:tyoyksikko :syy])
                                  (assoc :viesti "Historiatäytön jakso epäonnistui.")))
         (update :mittaus konversio/jsonb->clojuremap)
         (update :mittaus #(some-> %
@@ -226,6 +228,24 @@
         {:tila :ei-kaynnissa})
       {:tila :ei-kaynnissa})))
 
+(defn vapauta-jumittunut-tieturvallisuuspeiton-ajo
+  "Vapauttaa ajon lukon ja päättää keskeneräiset ajolokit virheeseen, kun palvelin on kaatunut kesken ajon.
+   Istuntolukko pysyy voimassa niin kauan kuin ajoa suorittava yhteys elää, joten saatu istuntolukko
+   todistaa, ettei ajoa suorita kukaan."
+  [db kayttaja]
+  (oikeudet/vaadi-kirjoitusoikeus oikeudet/hallinta-toteumatyokalu kayttaja)
+  (let [tulos (lukitus/aja-istuntolukolla
+                db tieturvallisuuspeitto/+lukon-tunniste+
+                (fn [yhteys]
+                  (jdbc/with-db-transaction [tx yhteys]
+                    (lukot-kyselyt/pakkovapauta-lukko! tx tieturvallisuuspeitto/+lukon-tunniste+)
+                    (ajastetut-tehtavat-kyselyt/paata-keskeytyneet-tieturvallisuuspeiton-ajot!
+                      tx {:virhe "Ajo keskeytyi, eikä sitä suorittanut enää mikään palvelin."}))
+                  {:tila :vapautettu}))]
+    (if (= :lukossa (:tila tulos))
+      {:tila :ajo-kaynnissa}
+      tulos)))
+
 (defn- aja-kustannusarviot-toteumiksi
   "Kustannusarvioitu_tyo tauluun tallennetaan budjetoidut kustannukset. Niistä osa generoituu kuukauden vaihteessa
   aina toteutuneeksi kustannukseksi. Tämä prosessi pyörii joka yö. Jos ei malteta odottaa, että yöllinen ajo
@@ -289,6 +309,11 @@
       :pysayta-tieturvallisuuspeiton-historiataytto
       (fn [kayttaja _tiedot]
         (pysayta-tieturvallisuuspeiton-historiataytto db kayttaja)))
+    (julkaise-palvelu
+      http-palvelin
+      :vapauta-jumittunut-tieturvallisuuspeiton-ajo
+      (fn [kayttaja _tiedot]
+        (vapauta-jumittunut-tieturvallisuuspeiton-ajo db kayttaja)))
 
     this)
   (stop [{:keys [http-palvelin] :as this}]
@@ -298,5 +323,6 @@
       :hae-tieturvallisuuspeiton-ajotiedot
       :aja-tieturvallisuuspeitto
       :aja-tieturvallisuuspeiton-historiataytto
-      :pysayta-tieturvallisuuspeiton-historiataytto)
+      :pysayta-tieturvallisuuspeiton-historiataytto
+      :vapauta-jumittunut-tieturvallisuuspeiton-ajo)
     this))
