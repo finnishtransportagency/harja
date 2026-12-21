@@ -1,6 +1,8 @@
 # Removed API replacements for the pilot
 
-Reference snapshot: 2026-11-16; Harja task contract revalidated on 2026-12-17. Sources: S1, S2, S8 in [source register](README.md#source-register). Migrate selected specs and their loaded helpers first; do not introduce a suite-wide compatibility shim.
+Snapshot: 2026-11-16; Harja task contract revalidated 2026-12-17.
+
+Sources: S1, S2, S8 in [source register](README.md#source-register). Migrate selected specs and their loaded helpers first; do not introduce a suite-wide compatibility shim.
 
 ## `cy.exec()` to named `cy.task()`
 
@@ -10,7 +12,7 @@ Execution moves from browser-side command declarations into the Node configurati
 | --- | --- |
 | Task names | Finnish, purpose-specific names following repository conventions; identify operations rather than accepting arbitrary terminal commands. |
 | Arguments | Serializable structured data. Validate the expected input shape and allowed database target before executing anything. |
-| Database access | Both tasks use the same explicitly confirmed host `psql` endpoint on `localhost:5432`, user/database `harja`. No Docker discovery or automatic fallback. Current source no longer implements `tietokantaKontti` routing; do not recreate it. Require fresh target/write permission before either operation. |
+| Database access | Both tasks use the same explicitly confirmed host `psql` endpoint on `localhost:5432`, user/database `harja`. No Docker discovery or automatic fallback. Current source has no `tietokantaKontti` routing; do not recreate it. Require fresh target/write permission before either operation. |
 | Process invocation | Use `execFileSync` or equivalent argument-array invocation, not shell concatenation. Invoking a process in a task still requires its executable inside that process's environment. |
 | SQL | Argument arrays solve shell quoting, not SQL injection. Keep SQL fixed where possible; validate/parameterize dynamic data using the existing database approach. For `psql`, fail on SQL errors with `ON_ERROR_STOP=1`. |
 | Return | Return the needed serializable data or `null`; `undefined` fails. Return/await a Promise if asynchronous. |
@@ -19,13 +21,13 @@ Execution moves from browser-side command declarations into the Node configurati
 | Timing | Default `taskTimeout` is 60 seconds. A timeout does not prove a database operation was cancelled: inspect state before retrying a mutating task. |
 | Type declarations | Update `cypress/support/index.d.ts` if custom command signatures change; preserve chainability and return types. |
 
-Harja's existing `terminaaliKomento` probes `/usr/local/bin/docker`, inspects `harjadb`, and otherwise selects direct `psql`; that absolute Docker path was absent on 2026-12-17. Replace the pilot helpers' dependence on shell prefixes with purpose-specific tasks. Current setup and sanctions cleanup share this discovery helper; the old worktree-only route and browser environment guard were removed in `70716ad5a0`.
+Harja's existing `terminaaliKomento` probes `/usr/local/bin/docker`, inspects `harjadb`, and otherwise selects direct `psql`; the runner rejects `/usr/local/bin/docker`. Replace the pilot helpers' dependence on shell prefixes with purpose-specific tasks. Current setup and sanctions cleanup share this discovery helper.
 
 Tasks are one-shot operations, not retrying queries. Do not rely on `.should()` to rerun database mutations. Complete setup before navigation and verify the resulting application state.
 
 ## Pilot task contract
 
-This specifies future implementation, not tasks already registered.
+This specifies future implementation, not tasks already registered. Tasks accept structured operation arguments, never SQL or shell commands supplied by specs; no database target is published to the browser. Preserve current attachment setup, upload assertions, cleanup order, and unit-price cleanup when migrating.
 
 | Browser helper → Node task | Structured input | Completion/result |
 | --- | --- | --- |
@@ -34,7 +36,7 @@ This specifies future implementation, not tasks already registered.
 
 Helpers return the `cy.task(...)` chain; current callers only need completion and continue their existing navigation/assertions. No caller receives a fake `{ stdout, code }` result. Existing `alustaKanta` callbacks merely log process results; replace them with Node-side operation/step diagnostics that do not disclose SQL values or credentials. Non-pilot YHA-number readers in `commands.js` still require a separately defined data-result contract in phase 4, not a generic executor now.
 
-Use the same fixed, user-confirmed target for setup and cleanup. Validate effective configuration before a write; a non-empty legacy `CYPRESS_tietokantaKontti` must stop the pilot with an explanation, since current baseline code ignores it. An alternate base URL or database requires a new target decision; do not infer database identity from the application's port alone.
+Use the same fixed, user-confirmed target for setup and cleanup. Validate effective configuration before a write; a non-empty legacy `CYPRESS_tietokantaKontti` must stop the pilot with an explanation, since current baseline code ignores it: `tietokantaKontti` is not a safety guard. Require the agreed base URL and endpoint before baseline. An alternate base URL, database, or instance/container routing requires a separate target decision, not a new pilot feature; do not infer database identity from the application's port alone.
 
 Argument-array process calls must propagate missing-client, connection, and SQL errors. `ON_ERROR_STOP=1` is required. The operations are not assumed atomic: earlier SQL steps may have committed when a later step fails. Record the failed step and request user inspection/reset before another run; do not silently retry.
 
@@ -82,6 +84,6 @@ The yielded object is not automatically redacted. Avoid direct assertions, `.its
 | Per-test/per-suite `env` | `expose` for public values; redesign sensitive access instead of publishing secrets. |
 | `Cypress.env(key, value)` for test state | Alias/local chain for per-test state. If Node task state is necessary, make lifecycle/reset explicit; task state is not readable through `cy.env()`. |
 | Cross-origin secret reads | Read only required keys inside the `cy.origin()` callback; do not pass an entire environment object. |
-| Third-party plugin reads | Upgrade only plugins actually present/used. Known skill minimums: `@cypress/grep` 6, `@cypress/code-coverage` 4, `cypress-mailpit` 2. Recheck their option transport. |
+| Third-party plugin reads | Upgrade only plugins actually present/used. Known minimums (S8): `@cypress/grep` 6, `@cypress/code-coverage` 4, `cypress-mailpit` 2. Recheck their option transport. |
 
-No `Cypress.env()` read remains in the current scanned pilot paths. The old `tietokantaKontti` reader and port/name guard were removed upstream. The guidance above remains useful for APIs found during later expansion, but is not a requirement to add a new public/secret setting to this pilot.
+No `Cypress.env()` read remains in the current scanned pilot paths. The guidance above remains useful for APIs found during later expansion, but is not a requirement to add a new public/secret setting to this pilot.

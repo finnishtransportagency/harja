@@ -1,13 +1,15 @@
 # Cross-major changes for the direct jump
 
-Snapshot: 2026-11-16. Sources: S1, S5, S6, S7, S8 in [source register](README.md#source-register). Apply only relevant changes, but inspect the entire loaded support/import path, not just selected test bodies.
+Snapshot: 2026-11-16; 16.3.0 (released 2026-11-10) was the latest release checked on 2026-11-16.
+
+Sources: S1, S5, S6, S7, S8 in [source register](README.md#source-register). Apply only relevant changes, but inspect the entire loaded support/import path, not just selected test bodies.
 
 ## Versions 11–15
 
 | Version | E2E-relevant change | Pilot action |
 | --- | --- | --- |
 | 11 | Guide changes primarily concern component mounting APIs | No component migration is indicated by the observed E2E configuration. Do not add a component toolchain. |
-| 12 | `testIsolation` defaults to `true`: blank page, cookies and local/session storage cleared across origins before each test | Identify browser-state dependencies. The agreed pilot preserves cost-planning state with one enclosing-suite `false` exception; navigation/sanctions use `true`. `false` is not identical to Cypress 10's partial cleanup. Per-test independence refactoring is deferred. |
+| 12 | `testIsolation` defaults to `true`: blank page, cookies and local/session storage cleared across origins before each test | Identify browser-state dependencies; the pilot's single exception is owned by the [Agreed pilot](../plan-cypress-16-migration.md#agreed-pilot-three-complete-specs). `false` is not identical to Cypress 10's partial cleanup. Per-test independence refactoring is deferred. |
 | 12 | `experimentalSessionAndOrigin` removed; sessions/origins stable | Remove the flag if found. `cy.session()` restores browser storage, not DOM; explicitly visit afterwards. Database state is not reset by isolation/session commands. |
 | 12 | `cy.server()`, `cy.route()`, `Cypress.Server.defaults`, cookie-preservation APIs removed | Use intercepts and validated sessions where relevant. Match method/URL explicitly; this is not a textual rename. |
 | 12 | DOM aliases re-query; queries differ from one-shot commands | Avoid aliases whose selector ceases to match after an action. Use `.as(name, { type: 'static' })` only for intentionally static values, not stale DOM. Query overrides use `overwriteQuery`, not `overwrite`. |
@@ -49,7 +51,7 @@ Component minimums (Angular 21, Vite 8, Next.js 15.0.4) are only relevant if com
 
 ## Why use 16.3 rather than an early 16.0
 
-The 16.3.0 release (2026-11-10) documents faster browser discovery and initial spec startup, fixes for large inline source maps causing slow loads/crashes, and clearer errors when the Node config process exits. It also fixes native-network `Set-Cookie` rewrites, a circular-object command-log hang, and Chrome 158 second-spec failures.
+The 16.3.0 release documents faster browser discovery and initial spec startup, fixes for large inline source maps causing slow loads/crashes, and clearer errors when the Node config process exits. It also fixes native-network `Set-Cookie` rewrites, a circular-object command-log hang, and Chrome 158 second-spec failures.
 
 The 16.2.1 release fixes a native-network hang at initial cross-origin navigation with very large bundled specs. These fixes matter when distinguishing an application timeout from a runner/bundler failure. They are **not evidence** that any particular fix addresses Harja's historical problem.
 

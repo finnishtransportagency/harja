@@ -1,40 +1,40 @@
 # Offline reference index
 
-Web snapshot prepared 2026-11-16; pilot repository evidence refreshed 2026-12-17. Scope: Harja E2E pilot, Cypress 10.2.0 directly to 16.x; offline API references target 16.3.0.
+Provenance: web snapshot 2026-11-16 (S1–S8); S9 reviewed 2026-12-21; pilot repository evidence 2026-12-17. Migration section markdown reported source revision `386f8af5aa6e370f787792e707416c649d15306e`, updated 2026-11-16.
+
+Current status lives only in the [progress log](../progress-log.md#current-state). Scope: Harja E2E pilot, Cypress 10.2.0 directly to 16.x; offline API references target 16.3.0.
 
 These are original condensed summaries, not mirrors of upstream documentation. They contain the working guidance needed for the planned pilot; external links record provenance and are not required to read the package. Repository paths and commands assume the repository root unless stated otherwise.
 
-## Read by task
+## Documents
 
-| Need | Local reference |
+Which files to read for a phase is owned by the cards of the [execution guide](../execution-guide.md); its operating boundaries apply before any execution. This package does not authorize implementation.
+
+| Document | Purpose |
 | --- | --- |
-| Understand scope, approvals, and phases | [Plan](../plan-cypress-16-migration.md) |
-| Resume work; see current state, runs, findings, history | [Progress log](../progress-log.md) |
-| Check breaking behavior across every skipped major | [Version changes](version-changes.md) |
-| Migrate configuration; prepare runtime and offline dependencies | [Configuration and installation](configuration-and-installation.md) |
-| Replace removed execution/environment APIs | [API migration](api-migration.md) |
-| Find Harja-specific files, database routes, and CI integration | [Harja integration map](harja-integration-map.md) |
-| Run the quick feasibility pilot and diagnose failures | [Pilot runbook](pilot-runbook.md) |
-
-Read the plan's operating boundaries before any execution. Documentation access does not require Harja to run; installations, test execution, and migration implementation require the user-confirmation gates. This package does not authorize implementation.
+| [Plan](../plan-cypress-16-migration.md) | Goal, agreed pilot, phases, acceptance, stop and rollback |
+| [Progress log](../progress-log.md) | Current state, findings, runs |
+| [Decisions](../decisions.md) | Dated user approvals |
+| [Run protocol](run-protocol.md) | Stop gates, fixtures and reset, preflight, prelude, display, hang bound, run commands, run record |
+| [Diagnosis](diagnosis.md) | Static scan, symptom map, flake discipline |
+| [Version changes](version-changes.md) | Breaking behavior across every skipped major |
+| [Configuration and installation](configuration-and-installation.md) | Configuration migration, runtime, offline preparation |
+| [API migration](api-migration.md) | Removed execution/environment APIs, database task contract |
+| [Harja integration map](harja-integration-map.md) | Harja files, database routes, CI surfaces, scanner snapshot |
+| [Scripts](../scripts/README.md) | How the pilot scripts work |
 
 ## Evidence and limits
 
 - **Observed repository facts** are identified in the integration map. Recheck files before editing; this snapshot is not a permanent source of truth.
-- **Documented Cypress behavior** comes from the source register below and the project skill.
+- **Documented Cypress behavior** comes from the source register below.
 - **Reported Harja performance problems** have not been reproduced or diagnosed during preparation. No performance result is claimed.
-- **Agreed scope:** complete navigation, heavy cost-planning, and sanctions specs. The [plan's scope table](../plan-cypress-16-migration.md#agreed-pilot-three-complete-specs) is the sole current test-count inventory.
-- **Agreed boundaries:** local host Cypress/Chrome, developer-started PostgreSQL container, and a temporary cost-planning-only `testIsolation: false` enclosing suite. No per-test independence overhaul during the pilot.
-- **Decision rules:** quick feasibility check (simplified 2026-11-20): four runs per version (each spec alone, then all three together), no measurement or open-mode runs, database reset only on request; no fixed threshold, the user judges from the observed runs whether 16.x is usable locally. Speedup is the goal. All runs use `--browser chrome`, `video=false`, and the local development build. Leading slowdown hypothesis: the Cypress HTTP proxy under heavy ClojureScript request volume (isolation ruled out by the user). Full-suite migration follows explicit local go; Docker/CI integration is last.
-- **Outstanding execution gates:** fresh per-phase confirmation of Harja/dev build, database identity/write permission, fixtures including attachments, reset procedure, and continued acceptance of the [hang bound](pilot-runbook.md#hang-observation-bound). The shared development database is not assumed disposable. Node/npm were checked on 2026-12-17; the user manually confirmed Chrome works through Cypress that day. These checks do not confirm service readiness.
-- **Scanner status:** both majors were rescanned with NVM on 2026-12-17; current counts and commands are centralized in the [runbook](pilot-runbook.md#command-shapes). No Cypress tests were run. The old `Cypress.env` routing assumption no longer matches source.
 - 16.3.0 was the registry's latest release at collection time. Prefer this known snapshot when offline; when online, check for a newer stable 16.x and review its delta before changing the target.
 - The package is documentation, not an offline dependency bundle: npm packages, the platform-specific Cypress binary, browsers, and system libraries must be available separately.
 - This is a focused E2E digest, not a complete archive of every component-testing change, plugin, patch release, or future Cypress behavior. Stop on an undocumented blocker; do not guess an unsupported workaround.
 
 ## Source register
 
-All web sources were retrieved on 2026-11-16. Migration section markdown reported source revision `386f8af5aa6e370f787792e707416c649d15306e`, updated `2026-11-16T04:05:54.425Z`. Documentation pages are live sources; the local summaries preserve the relevant collected behavior.
+Retrieval dates: Provenance line above. Documentation pages are live sources; the local summaries preserve the relevant collected behavior.
 
 | ID | Source | Used for |
 | --- | --- | --- |
@@ -45,6 +45,5 @@ All web sources were retrieved on 2026-11-16. Migration section markdown reporte
 | S5 | [Native network interception](https://docs.cypress.io/app/guides/native-network-interception) | Chrome/Edge changes and network assertions |
 | S6 | [Retry-ability](https://docs.cypress.io/app/core-concepts/retry-ability) | Query chains, assertion boundaries, rerenders |
 | S7 | [Changelog](https://docs.cypress.io/app/references/changelog#16-3-0), [npm release metadata](https://registry.npmjs.org/cypress/latest) | 16.3.0 target and relevant patch fixes |
-| S8 | Repository [skill](../../../../.github/skills/fixing-cypress-flaky-tests/SKILL.md), [removed APIs](../../../../.github/skills/fixing-cypress-flaky-tests/references/removed-apis.md), [gotchas](../../../../.github/skills/fixing-cypress-flaky-tests/references/gotchas.md), [anti-patterns](../../../../.github/skills/fixing-cypress-flaky-tests/references/anti-patterns.md), [report format](../../../../.github/skills/fixing-cypress-flaky-tests/references/report-format.md) | Flake discipline, scanner interpretation, verification evidence |
-
-The linked repository skill and scanner are already available offline in the checkout. Their pilot-critical guidance is also condensed into these documents; do not duplicate or fork the scanner here.
+| S8 | Project-local flaky-test guidance (optional); its pilot content is in diagnosis and version-changes. | Flake discipline, scan interpretation, verification evidence |
+| S9 | [Run Cypress in an AI agent sandbox](https://docs.cypress.io/app/tooling/cypress-agent-sandboxes), reviewed 2026-12-21 | Linux virtual-display guidance adapted to installed 10.2.0 sources in the [sandbox virtual-display practice](run-protocol.md#sandbox-virtual-display-practice); no newer interactive-agent features, tap/open/detach workflow, or replacement baseline configuration. Local run evidence belongs in the progress log, not this source. |

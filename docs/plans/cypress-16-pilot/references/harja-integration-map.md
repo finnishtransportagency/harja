@@ -1,21 +1,25 @@
 # Harja integration map
 
-Pilot source observations revalidated 2026-12-17 at `91d169f7f3`; container/CI notes remain the earlier snapshot. Paths are relative to the repository root; re-read files before implementation. This is a navigation map, not a full runtime audit.
+Snapshot: pilot source observations 2026-12-17 at `91d169f7f3`; container/CI notes are an earlier snapshot.
+Upstream changes before that checkpoint: `70716ad5a0` removed `tietokantaKontti` routing; `3fdc551a42` added attachment coverage and link cleanup; `51b67f67e3` added unit-price cleanup to `alustaKanta`.
+
+Paths are relative to the repository root; re-read files before implementation. This is a navigation map, not a full runtime audit.
 
 ## Local pilot surfaces
 
-| File/path | Observed behavior | Why it matters |
+| File/path | Observed behavior | Why it matters; pilot treatment |
 | --- | --- | --- |
 | `package.json`, `package-lock.json` | Exact Cypress 10.2.0; Node 24/npm 11 declarations; `transit-js` dependency | Update pin and lock coherently; retain application dependencies. |
 | `.npmrc` | Lifecycle scripts disabled, minimum release age, restricted git dependencies | Explicit binary installation; no policy bypass. |
-| `cypress.config.js` | CommonJS `defineConfig`, JUnit reporter, `watchForFileChanges: false`, `e2e.pageLoadTimeout: 180000`, base URL localhost:3000 | Start from actual config, not a generated replacement. |
-| `cypress/plugins/index.js` | Empty exported Node event function | Natural registration point for new named database tasks. |
-| `cypress/support/e2e.js` | Imports `taulukkoFns` and `commands` globally | Even a small `--spec` selection loads shared support; import-time failures can block all selected tests. |
-| `cypress/support/commands.js` | Table/dropdown custom commands; `terminaaliKomento` uses removed execution API and `tulos.code`; database writes elsewhere in file | Replace pilot helpers' shell-prefix dependency with purpose-specific tasks; inspect invoked custom commands. Uncalled legacy functions can remain for phase 4. |
-| `cypress/support/kustannussuunnitelmaFns.js` | Many database setup/cleanup executions | Imported by navigation and cost-planning tests; the selected navigation spec also modifies the database. |
-| `cypress/support/apurit.js` | Shared navigation helpers and database executions | Pilot calls `avaaHarjaTimeoutilla`; its separate sanctions-cleanup functions are not invoked by these three specs. |
-| `cypress/support/sanktiotJaBonuksetFns.js` | Sanctions cleanup chooses `kohde` or fallback `perustelu`, deletes attachment links before quality deviations, and uses `terminaaliKomento` | The old `Cypress.env` reader/container guard was removed upstream. Preserve current cleanup semantics, not obsolete routing. |
-| `cypress/support/taulukkoFns.js`, `cypress/support/index.d.ts` | Shared table helpers and custom command declarations | Inspect affected query chains/types rather than rewriting all helpers. |
+| `cypress.config.js` | CommonJS `defineConfig` with `setupNodeEvents` delegating to `cypress/plugins/index.js`, JUnit reporter, `watchForFileChanges: false`, `e2e.pageLoadTimeout: 180000`, base URL localhost:3000 | Start from actual config, not a generated replacement. Configure the exact target and normal support loading. |
+| `cypress/plugins/index.js` | Empty exported Node event function; registers no tasks | Register the purpose-specific database tasks here through the existing `setupNodeEvents` delegation; no competing plugin entry point. |
+| `cypress/support/e2e.js` | Imports `taulukkoFns` and `commands` globally | Even a small `--spec` selection loads shared support; import-time failures can block all selected tests. Preserve normal support loading. |
+| `cypress/support/commands.js` | Table/dropdown custom commands; `terminaaliKomento` uses removed `cy.exec()` and reads `code`/`stdout`; database writes elsewhere in file | Review custom commands used by the pilot. Replace the pilot helpers' shell-prefix discovery with named database tasks; no generic execution compatibility shim. Uncalled legacy functions can remain for phase 4. |
+| `cypress/support/taulukkoFns.js` | Synchronous table traversal and custom-command retry behavior | Change only when a reproduced pilot failure requires it. |
+| `cypress/support/kustannussuunnitelmaFns.js` | Many database setup/cleanup executions | Imported by navigation and cost-planning tests; the selected navigation spec also modifies the database. Migrate the complete current `alustaKanta`, including unit-price cleanup; preserve order, database effects, chain completion, Transit parsing, and assertions ([task contract](api-migration.md#pilot-task-contract)). |
+| `cypress/support/apurit.js` | Shared navigation helpers and database executions | Pilot calls `avaaHarjaTimeoutilla` through direct/transitive imports; its separate sanctions-cleanup functions are not invoked by these three specs and need no migration merely because the module is imported. |
+| `cypress/support/sanktiotJaBonuksetFns.js` | Sanctions cleanup chooses `kohde` or fallback `perustelu`, deletes attachment links before quality deviations, and uses `terminaaliKomento` | Migrate current sanctions cleanup with these semantics, not obsolete routing; retain navigation behavior. Bonus cleanup is not invoked by this pilot. |
+| `cypress/support/index.d.ts` | Custom command declarations | Update if affected custom-command signatures change; a typing change is not evidence of runtime compatibility. |
 | `kaynnista_cypress.sh` | Installs npm dependencies if absent, explicitly installs binary, opens Cypress | User's local workflow; do not execute as a shortcut during documentation work. |
 | `start-cypress-in-docker.sh` | Starts a Docker container using mutable `latest`, mounts checkout, calls global Cypress with Chrome | User-only execution; different binary source from local `npx`. |
 
@@ -33,13 +37,31 @@ The import closure is `e2e.js → commands.js + taulukkoFns.js`; navigation/cost
 
 The invoked database work is `alustaKanta` and sanctions cleanup, plus legacy `terminaaliKomento` discovery. The [task contract](api-migration.md#pilot-task-contract) owns the current SQL-step inventory and result model. Retain a deferred inventory for uncalled bonus cleanup, POT commands, and separate `apurit.js` cleanup; static findings there do not demonstrate pilot failure.
 
-Local Cypress runs on the host. `/usr/local/bin/docker` was absent on 2026-12-17, so both existing helpers' shared probe selects host `psql`. No connection/database identity is verified by that observation. Freshly confirm the intended `localhost:5432` endpoint before baseline; migrated tasks use it explicitly without probing/fallback. `tietokantaKontti` is no longer supported by current source; do not silently treat an alternate-target input as effective.
+Local Cypress runs on the host. The runner rejects `/usr/local/bin/docker`, so both existing helpers' shared probe selects host `psql`; that alone does not verify database identity (user-supplied identity evidence: F-009 in the progress log). Migrated tasks use the confirmed endpoint explicitly without probing/fallback; retain effective-target validation and write authorization before mutations. Current source does not support `tietokantaKontti`; do not silently treat an alternate-target input as effective.
 
-The scanner was refreshed with NVM on 2026-12-17; the [runbook](pilot-runbook.md#command-shapes) owns current counts. The source/package checkpoint and upstream changes are recorded in the [plan](../plan-cypress-16-migration.md#source-and-package-checkpoint). No Cypress runtime result exists.
+Run status and open gates live only in the [progress log](../progress-log.md#current-state).
+
+## Scanner snapshot
+
+Snapshot: 2026-12-17 at source checkpoint `91d169f7f3`, Node 24.22.1 / npm 11.19.1; project-local skill scanner over the selected specs, support, and configuration, default rule set, no `--strict` or suppressions, both majors exit 0, 12 files, **131 findings** each.
+
+| Rule | Major 10 | Major 16 |
+| --- | --- | --- |
+| CY001 fixed wait | 17 warn | 17 warn |
+| CY004 forced action | 21 warn | 21 warn |
+| CY005 chain after action | 55 warn + 1 info | 55 warn + 1 info |
+| CY007 removed/changed API | 32 warn | **32 error** |
+| CY008 conditional on DOM | 1 warn | 1 warn |
+| CY010 cleanup in after-hook | 4 info | 4 info |
+| **Total** | 131 | 131 |
+
+Only CY007 severity differs: all its findings are `cy.exec()` calls; no `Cypress.env()` call remains. Findings per file (major 16): `s2_sanktiot.cy.js` 60, `kustannussuunnitelmaFns.js` 21, `apurit.js` 15, `commands.js` 15, `s1_mhu_kustannussuunnitelma.cy.js` 11, `sanktiotJaBonuksetFns.js` 5, `s3_nakymien_avaus.cy.js` 4. These are before-migration heuristic counts, not confirmed defects.
+
+Snapshot: [static scan](diagnosis.md#static-scan) inventory baseline at HEAD `d6efb954d7` (2026-12-23): 71 lines; `cy.exec(` 32 (= CY007), `force: true` 21 (= CY004), numeric `cy.wait(` 18 (CY001 reported 17; the counting differs, read the code). CY005 chain shapes are not inventoried; P4 classifies them by reading the code.
 
 ## Container and CI surfaces
 
-Deferred in their entirety until the pilot receives explicit go **and** all remaining specs/helpers are migrated and accepted locally. Do not move this phase earlier when a host prerequisite is missing.
+Deferred in their entirety until the pilot receives explicit go **and** all remaining specs/helpers are migrated and accepted locally. Do not move this phase earlier when a host prerequisite is missing. Local launchers use both local `npx` and a globally installed container binary; version alignment must cover both execution paths.
 
 | File/path | Observed behavior / handoff |
 | --- | --- |
