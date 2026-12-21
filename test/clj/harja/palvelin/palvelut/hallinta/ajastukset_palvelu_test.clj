@@ -6,6 +6,7 @@
             [harja.domain.tieturvallisuuspeitto :as peitto-domain]
             [harja.kyselyt.tieturvallisuuspeitto-kyselyt :as tieturvallisuuspeitto-kyselyt]
             [harja.palvelin.ajastetut-tehtavat.tieturvallisuuspeitto :as tieturvallisuuspeitto]
+            [harja.palvelin.tyokalut.jatkuva-ajo :as jatkuva-ajo]
             [harja.palvelin.komponentit.tietokanta :as tietokanta]
             [harja.palvelin.palvelut.hallinta.ajastukset-palvelu :as ajastukset-palvelu]
             [harja.testi :refer [+kayttaja-jvh+
@@ -39,6 +40,49 @@
   (alter-var-root #'jarjestelma component/stop))
 
 (use-fixtures :once jarjestelma-fixture)
+
+(deftest jatkuva-ajo-ilman-lokirajausta-tallentuu-oikeaan-tietokantaan
+  (let [db (:db jarjestelma)
+        lukon-tunniste "testi_ilman_lokirajausta"
+        aloitus (jatkuva-ajo/muodosta-aloitus
+                  {:ajotyyppi "siirra_toteumat_analytiikalle"
+                   :suoritustapa :yoajo
+                   :maksimikesto-sekunteina 60
+                   :rajaus {}})
+        adapteri {:lukon-tunniste lukon-tunniste
+                  :lukon-vanhenemisaika-sekunteina 180
+                  :hae-tyot (fn [_ _] [])
+                  :kasittele-tyo (fn [_ _] nil)}
+        rivi (first (do
+                      (jatkuva-ajo/aja! db aloitus adapteri)
+                      (ajastetut-tehtavat-kyselyt/hae-viimeisin-jatkuva-ajo
+                        db {:tyyppi "siirra_toteumat_analytiikalle"
+                            :lukon_tunniste lukon-tunniste
+                            :lukon_vanhenemisaika 180})))
+        lokirajaus (first (q-map "SELECT urakka, elinvoimakeskus, hoitokauden_alkuvuosi "
+                            "FROM ajastetut_tehtavat WHERE id = " (:id rivi)))]
+    (is (= "valmis" (:tila rivi)))
+    (is (= {:urakka nil :elinvoimakeskus nil :hoitokauden_alkuvuosi nil} lokirajaus))
+    (let [ennen (:id rivi)]
+      (doseq [lokirajaus [{:urakka_id "1" :evk_id nil :hoitokauden_alkuvuosi nil}
+                          {:tyyppi "ylikirjoitus" :urakka_id nil
+                           :evk_id nil :hoitokauden_alkuvuosi nil}
+                          [:ei-map]]]
+        (let [virhe (try
+                      (jatkuva-ajo/aja!
+                        db aloitus
+                        (assoc adapteri :muunna-lokin-rajaus (fn [_] lokirajaus)))
+                      nil
+                      (catch clojure.lang.ExceptionInfo e e))]
+          (is virhe)
+          (is (:kentta (ex-data virhe)))
+          (is (:odotettu (ex-data virhe)))
+          (is (:todellinen-tyyppi (ex-data virhe)))))
+      (is (= ennen
+             (:id (first (ajastetut-tehtavat-kyselyt/hae-viimeisin-jatkuva-ajo
+                           db {:tyyppi "siirra_toteumat_analytiikalle"
+                               :lukon_tunniste lukon-tunniste
+                               :lukon_vanhenemisaika 180}))))))))
 
 (deftest ajotiedot-ovat-hallinnan-kaytettavissa
   (let [vastaus (kutsu-palvelua
@@ -335,6 +379,13 @@
       (let [vastaus (kutsu)]
         (is (= 1 (get-in vastaus [:viimeisin-historiataytto :maksimikesto-sekunteina])))
         (is (nil? (get-in vastaus [:viimeisin-historiataytto :mittaus]))))
+      (reset! loki (assoc rivi :mittaus {:kasitellyt-jaksot 1
+                                         :jaljella-olevat-jaksot nil
+                                         :tarkastuksia 2
+                                         :kesto-ms 3
+                                         :viimeisin-jakso nil
+                                         :viimeisin-virhe nil}))
+      (is (= 2 (get-in (kutsu) [:viimeisin-historiataytto :mittaus :tarkastuksia])))
       (reset! loki (assoc rivi :maksimikesto-sekunteina 0))
       (is (thrown? clojure.lang.ExceptionInfo (kutsu)))
       (reset! loki (assoc rivi :mittaus {:kasitellyt-jaksot 0 :jaljella-olevat-jaksot nil

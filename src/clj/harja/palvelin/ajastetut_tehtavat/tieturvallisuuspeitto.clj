@@ -1,5 +1,6 @@
 (ns harja.palvelin.ajastetut-tehtavat.tieturvallisuuspeitto
-  (:require [clojure.spec.alpha :as s]
+  (:require [clojure.set :as set]
+            [clojure.spec.alpha :as s]
             [com.stuartsierra.component :as component]
             [harja.kyselyt.ajastetut-tehtavat-kyselyt :as ajastetut-tehtavat-kyselyt]
             [harja.kyselyt.kayttajat :as kayttajat-kyselyt]
@@ -233,32 +234,118 @@
    (lukitus/aja-istuntolukolla
      db +lukon-tunniste+ #(aja-tieturvallisuuspeitto-lukittuna % rajaus))))
 
+(s/def ::urakka_id (s/nilable pos-int?))
+(s/def ::evk_id (s/nilable pos-int?))
+(s/def ::hoitokauden_alkuvuosi (s/nilable int?))
+(s/def ::historiatayton-lokin-rajaus
+  (s/keys :req-un [::urakka_id ::evk_id ::hoitokauden_alkuvuosi]))
+
+(defn- varmista-historiatayton-lokin-rajaus! [rajaus]
+  (when-not (s/valid? ::historiatayton-lokin-rajaus rajaus)
+    (throw (ex-info "Jatkuvan ajon lokirajaus ei vastaa sopimusta"
+             {:rajaus rajaus
+              :selitys (s/explain-data ::historiatayton-lokin-rajaus rajaus)})))
+  rajaus)
+
+(defn- varmista-historiatayton-mittaus! [mittaus]
+  (when-not (and (map? mittaus)
+              (every? #(contains? mittaus %) [:kasitellyt-jaksot
+                                              :jaljella-olevat-jaksot
+                                              :tarkastuksia
+                                              :kesto-ms
+                                              :viimeisin-jakso
+                                              :viimeisin-virhe])
+              (nat-int? (:kasitellyt-jaksot mittaus))
+              (or (nil? (:jaljella-olevat-jaksot mittaus))
+                (nat-int? (:jaljella-olevat-jaksot mittaus)))
+              (nat-int? (:tarkastuksia mittaus))
+              (nat-int? (:kesto-ms mittaus))
+              (or (nil? (:viimeisin-jakso mittaus))
+                (map? (:viimeisin-jakso mittaus)))
+              (or (nil? (:viimeisin-virhe mittaus))
+                (map? (:viimeisin-virhe mittaus))))
+    (throw (ex-info "Historiatäytön mittaus ei vastaa lokisopimusta"
+             {:mittaus mittaus})))
+  mittaus)
+
 (defn- aja-tieturvallisuuspeiton-historiataytto-lukittuna
   [db rajaus ilmoita-aloituksesta!]
   (let [aloitus (muodosta-historiatayton-aloitus rajaus)
         laskenta-aika (java.util.Date.)
         integraatiokayttajan-id (delay (hae-integraatiokayttajan-id db))
+        kuvaa-tyo #(-> %
+                     (select-keys [:urakka-id :jakso-alku :jakso-loppu])
+                     (cond->
+                       (inst? (:jakso-alku %)) (update :jakso-alku pvm/sql-aika->pvm-str)
+                       (inst? (:jakso-loppu %)) (update :jakso-loppu pvm/sql-aika->pvm-str)))
         adapteri
         {:lukon-tunniste +lukon-tunniste+
          :lukon-vanhenemisaika-sekunteina
          +lukon-vanhenemisaika-sekunteina+
-         :mittaus? true
+         :mittaus
+         {:aloita (fn [_yhteensa]
+                    {:kasitellyt-jaksot 0
+                     :jaljella-olevat-jaksot nil
+                     :tarkastuksia 0
+                     :kesto-ms 0
+                     :viimeisin-jakso nil
+                     :viimeisin-virhe nil})
+          :tyot-haettu (fn [mittaus yhteensa]
+                         (assoc mittaus :jaljella-olevat-jaksot yhteensa))
+          :onnistui (fn [mittaus {:keys [tyoyksikko tulos kasitelty-maara
+                                         yhteensa kesto-ms kokonaiskesto-ms]}]
+                      (let [kuvaus (kuvaa-tyo tyoyksikko)]
+                        (merge mittaus
+                          {:kasitellyt-jaksot kasitelty-maara
+                           :jaljella-olevat-jaksot (- yhteensa kasitelty-maara)
+                           :tarkastuksia (+ (:tarkastuksia mittaus)
+                                            (or (:tarkastuksia tulos) 0))
+                           :kesto-ms kokonaiskesto-ms
+                           :viimeisin-jakso (assoc kuvaus
+                                              :tila (or (:tila tulos) :valmis)
+                                              :tarkastuksia (or (:tarkastuksia tulos) 0)
+                                              :kesto-ms kesto-ms)})))
+          :virhe (fn [mittaus {:keys [tyoyksikko virhe kesto-ms kokonaiskesto-ms]}]
+                   (assoc mittaus
+                     :kesto-ms kokonaiskesto-ms
+                     :viimeisin-virhe
+                     (merge (kuvaa-tyo tyoyksikko)
+                       {:viesti "Historiatäytön jakso epäonnistui."
+                        :tila "epaonnistunut"
+                        :tarkastuksia 0
+                        :kesto-ms kesto-ms})))
+          :paata (fn [mittaus {:keys [kesto-ms]}]
+                   (assoc mittaus :kesto-ms kesto-ms))
+          :varmista-mittaus! varmista-historiatayton-mittaus!}
+         :muunna-virhe
+         (fn [_e tyoyksikko]
+           {:viesti "Historiatäytön jakso epäonnistui."
+            :tyoyksikko tyoyksikko})
+         :muunna-lokin-rajaus
+         (fn [{:keys [urakka-id evk-id hoitokauden-alkuvuosi]}]
+           {:urakka_id urakka-id
+            :evk_id evk-id
+            :hoitokauden_alkuvuosi hoitokauden-alkuvuosi})
+         :varmista-lokin-rajaus! varmista-historiatayton-lokin-rajaus!
          :hae-tyot
          (fn [ajo-db tyorajaus]
            (hae-laskettavat-jaksot
              ajo-db laskenta-aika tyorajaus))
          :kasittele-tyo
          (fn [ajo-db tyoyksikko]
-           (kasittele-jakso!
-             ajo-db @integraatiokayttajan-id tyoyksikko))
-         :kuvaa-tyo
-         #(-> %
-            (select-keys [:urakka-id :jakso-alku :jakso-loppu])
-            (cond->
-              (inst? (:jakso-alku %)) (update :jakso-alku pvm/sql-aika->pvm-str)
-              (inst? (:jakso-loppu %)) (update :jakso-loppu pvm/sql-aika->pvm-str)))
+           (let [tulos (kasittele-jakso!
+                         ajo-db @integraatiokayttajan-id tyoyksikko)]
+             (when-not (and (map? tulos)
+                         (nat-int? (:tarkastuksia tulos)))
+               (throw (ex-info "Tieturvallisuuspeiton historiatäytön tulos ei vastaa sopimusta"
+                        {:tulos tulos})))
+             tulos))
+         :kuvaa-tyo kuvaa-tyo
          :ilmoita-aloituksesta! ilmoita-aloituksesta!}]
-    (jatkuva-ajo/aja! db aloitus adapteri)))
+    (set/rename-keys
+      (jatkuva-ajo/aja! db aloitus adapteri)
+      {:tyoyksikoita-yhteensa :laskettavia-yhteensa
+       :tyoyksikoita-jaljella :laskettavia-jaljella})))
 
 (defn aja-tieturvallisuuspeiton-historiataytto
   ([db rajaus]

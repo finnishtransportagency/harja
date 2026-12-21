@@ -7,6 +7,30 @@
             [harja.palvelin.tyokalut.jatkuva-ajo :as jatkuva-ajo]
             [harja.palvelin.tyokalut.lukot :as lukitus]))
 
+(defn- testimittaus [kuvaa-tyo]
+  {:aloita (fn [_] {:kasitellyt-jaksot 0
+                    :jaljella-olevat-jaksot nil
+                    :tarkastuksia 0
+                    :kesto-ms 0
+                    :viimeisin-jakso nil
+                    :viimeisin-virhe nil})
+   :onnistui (fn [mittaus {:keys [tyoyksikko tulos kasitelty-maara yhteensa kesto-ms]}]
+               (when-not (nat-int? (:tarkastuksia tulos))
+                 (throw (ex-info "Mittaustulos ei vastaa tehtävän sopimusta" {})))
+               (merge mittaus
+                 {:kasitellyt-jaksot kasitelty-maara
+                  :jaljella-olevat-jaksot (- yhteensa kasitelty-maara)
+                  :tarkastuksia (+ (:tarkastuksia mittaus) (:tarkastuksia tulos))
+                  :kesto-ms kesto-ms
+                  :viimeisin-jakso (merge (kuvaa-tyo tyoyksikko)
+                                     {:tila "valmis"
+                                      :tarkastuksia (:tarkastuksia tulos)
+                                      :kesto-ms kesto-ms})}))
+   :virhe (fn [mittaus {:keys [tyoyksikko kesto-ms]}]
+            (assoc mittaus :kesto-ms kesto-ms
+              :viimeisin-virhe (merge (kuvaa-tyo tyoyksikko)
+                                 {:viesti "Historiatäytön jakso epäonnistui."})))})
+
 (deftest geneerinen-ajo-sailyy-mittauksettomana
   (let [lokit (atom [])
         aloitus (jatkuva-ajo/muodosta-aloitus
@@ -29,6 +53,186 @@
       (jatkuva-ajo/aja! :db aloitus adapteri)
       (is (every? #(nil? (:mittaus %)) @lokit)))))
 
+(deftest tehtavakohtainen-mittaus-ei-vaadi-tarkastuksia
+  (let [lokit (atom [])
+        mittaus-tapahtumat (atom [])
+        aloitus (jatkuva-ajo/muodosta-aloitus
+                  {:ajotyyppi "riippumaton_ajo"
+                   :suoritustapa :yoajo
+                   :maksimikesto-sekunteina 60
+                   :rajaus {}})
+        adapteri {:lukon-tunniste "riippumaton_ajo"
+                  :lukon-vanhenemisaika-sekunteina 180
+                  :hae-tyot (fn [_db _rajaus] [{:id 1}])
+                  :kasittele-tyo (fn [_db _tyo] {:tila :valmis :oma-tulos 42})
+                  :mittaus {:aloita (fn [_yhteensa] {:kasitelty 0})
+                            :onnistui (fn [mittaus tapahtuma]
+                                        (swap! mittaus-tapahtumat conj tapahtuma)
+                                        (update mittaus :kasitelty inc))}}]
+    (with-redefs [lukot-kyselyt/varaa-lukko! (fn [& _] "omistaja")
+                  lukot-kyselyt/uudista-lukko? (fn [& _] true)
+                  lukot-kyselyt/vapauta-lukko! (fn [& _] true)
+                  ajastetut-tehtavat-kyselyt/aloita-jatkuva-ajo<! (fn [& _] {:id 10})
+                  ajastetut-tehtavat-kyselyt/paivita-jatkuvan-ajon-tila!
+                  (fn [_db parametrit] (swap! lokit conj parametrit))
+                  ajastetut-tehtavat-kyselyt/jatkuvan-ajon-pysaytys-pyydetty
+                  (fn [& _] [{:pysaytys_pyydetty false}])]
+      (jatkuva-ajo/aja! :db aloitus adapteri)
+      (is (= {:oma-tulos 42}
+             (select-keys (:tulos (first @mittaus-tapahtumat)) [:oma-tulos])))
+      (is (= 1 (:kasitelty (cheshire/parse-string (:mittaus (last @lokit)) true)))))))
+
+(deftest aloitusmittaus-ja-tyhja-jono-kirjautuvat-sopimuksen-mukaan
+  (let [lokit (atom [])
+        aloitus (jatkuva-ajo/muodosta-aloitus
+                  {:ajotyyppi "tyhja_ajo"
+                   :suoritustapa :yoajo
+                   :maksimikesto-sekunteina 60
+                   :rajaus {}})
+        validointikutsut (atom [])
+        mittaus (fn [mittaus]
+                  (swap! validointikutsut conj mittaus)
+                  (when-not (map? mittaus)
+                    (throw (ex-info "virheellinen mittaus" {}))))
+        adapteri {:lukon-tunniste "tyhja_ajo"
+                  :lukon-vanhenemisaika-sekunteina 180
+                  :hae-tyot (fn [_db _rajaus] [])
+                  :kasittele-tyo (fn [_db _tyo] nil)
+                  :nyt-ms-fn (constantly 0)
+                  :mittaus {:aloita (fn [_] {:kasitelty 0 :jaljella nil :kesto-ms 0})
+                            :tyot-haettu (fn [m yhteensa] (assoc m :jaljella yhteensa))
+                            :onnistui identity
+                            :paata (fn [m {:keys [kesto-ms]}]
+                                     (assoc m :kesto-ms kesto-ms))
+                            :varmista-mittaus! mittaus}}]
+    (with-redefs [lukot-kyselyt/varaa-lukko! (fn [& _] "omistaja")
+                  lukot-kyselyt/uudista-lukko? (fn [& _] true)
+                  lukot-kyselyt/vapauta-lukko! (fn [& _] true)
+                  ajastetut-tehtavat-kyselyt/aloita-jatkuva-ajo<! (fn [& _] {:id 10})
+                  ajastetut-tehtavat-kyselyt/paivita-jatkuvan-ajon-tila!
+                  (fn [_db parametrit] (swap! lokit conj parametrit))
+                  ajastetut-tehtavat-kyselyt/jatkuvan-ajon-pysaytys-pyydetty
+                  (fn [& _] [{:pysaytys_pyydetty false}])]
+      (jatkuva-ajo/aja! :db aloitus adapteri)
+      (is (nil? (:jaljella (cheshire/parse-string (:mittaus (first @lokit)) true))))
+      (is (= 0 (:jaljella (cheshire/parse-string (:mittaus (last @lokit)) true))))
+      (is (nat-int? (:kesto-ms (cheshire/parse-string (:mittaus (last @lokit)) true))))
+      (is (pos? (count @validointikutsut))))))
+
+(deftest virheellinen-mittaus-ei-paase-json-tallennukseen
+  (let [lokit (atom [])
+        aloitus (jatkuva-ajo/muodosta-aloitus
+                  {:ajotyyppi "virheellinen_mittaus"
+                   :suoritustapa :yoajo
+                   :maksimikesto-sekunteina 60
+                   :rajaus {}})
+        adapteri {:lukon-tunniste "virheellinen_mittaus"
+                  :lukon-vanhenemisaika-sekunteina 180
+                  :hae-tyot (fn [_db _rajaus] [])
+                  :kasittele-tyo (fn [_db _tyo] nil)
+                  :mittaus {:aloita (fn [_] {:invalid true})
+                            :onnistui identity
+                            :varmista-mittaus! (fn [mittaus]
+                                                 (when-not (contains? mittaus :kasitelty)
+                                                   (throw (ex-info "virheellinen mittaus" {}))))}}
+        ajon-tilan-paivitykset (atom [])]
+    (with-redefs [lukot-kyselyt/varaa-lukko! (fn [& _] "omistaja")
+                  lukot-kyselyt/vapauta-lukko! (fn [& _] true)
+                  ajastetut-tehtavat-kyselyt/aloita-jatkuva-ajo<! (fn [& _] {:id 10})
+                  ajastetut-tehtavat-kyselyt/paivita-jatkuvan-ajon-tila!
+                  (fn [_db parametrit] (swap! ajon-tilan-paivitykset conj parametrit))
+                  ajastetut-tehtavat-kyselyt/jatkuvan-ajon-pysaytys-pyydetty
+                  (fn [& _] [{:pysaytys_pyydetty false}])]
+      (is (thrown-with-msg? clojure.lang.ExceptionInfo
+            #"virheellinen mittaus"
+            (jatkuva-ajo/aja! :db aloitus adapteri)))
+      (is (= 1 (count @ajon-tilan-paivitykset)))
+      (is (= "virhe" (:tila (first @ajon-tilan-paivitykset))))
+      (is (false? (:onnistunut (first @ajon-tilan-paivitykset))))
+      (is (nil? (:mittaus (first @ajon-tilan-paivitykset)))))))
+
+(defn- aja-testivirheellinen-mittaus [mittaus]
+  (let [lokit (atom [])
+        aloitus (jatkuva-ajo/muodosta-aloitus
+                  {:ajotyyppi "poikkeus_ajo"
+                   :suoritustapa :yoajo
+                   :maksimikesto-sekunteina 60
+                   :rajaus {}})
+        adapteri {:lukon-tunniste "poikkeus_ajo"
+                  :lukon-vanhenemisaika-sekunteina 180
+                  :hae-tyot (fn [_ _] [])
+                  :kasittele-tyo (fn [_ _] nil)
+                  :mittaus mittaus}]
+    (with-redefs [lukot-kyselyt/varaa-lukko! (fn [& _] "omistaja")
+                  lukot-kyselyt/vapauta-lukko! (fn [& _] true)
+                  ajastetut-tehtavat-kyselyt/aloita-jatkuva-ajo<! (fn [& _] {:id 10})
+                  ajastetut-tehtavat-kyselyt/paivita-jatkuvan-ajon-tila!
+                  (fn [_ parametrit] (swap! lokit conj parametrit))
+                  ajastetut-tehtavat-kyselyt/jatkuvan-ajon-pysaytys-pyydetty
+                  (fn [& _] [{:pysaytys_pyydetty false}])]
+      (try
+        (jatkuva-ajo/aja! :db aloitus adapteri)
+        (catch Exception e
+          {:virhe e :lokit @lokit})))))
+
+(deftest aloitusmittauksen-poikkeama-kirjaa-virheen-ja-sailyttaa-alkuperaisen
+  (let [{:keys [virhe lokit]}
+        (aja-testivirheellinen-mittaus
+          {:aloita (fn [_] (throw (ex-info "alkumittaus epäonnistui" {})))
+           :onnistui identity})]
+    (is (= "alkumittaus epäonnistui" (.getMessage virhe)))
+    (is (= 1 (count lokit)))
+    (is (= "virhe" (:tila (first lokit))))
+    (is (nil? (:mittaus (first lokit))))))
+
+(deftest mittauksen-validointipoikkeama-kirjaa-virheen-ja-ei-tallenna-jsonia
+  (let [{:keys [virhe lokit]}
+        (aja-testivirheellinen-mittaus
+          {:aloita (fn [_] {:väärä true})
+           :onnistui identity
+           :varmista-mittaus! (fn [_]
+                                (throw (ex-info "mittauksen validointi epäonnistui" {})))})]
+    (is (= "mittauksen validointi epäonnistui" (.getMessage virhe)))
+    (is (= 1 (count lokit)))
+    (is (= "virhe" (:tila (first lokit))))
+    (is (nil? (:mittaus (first lokit))))))
+
+(deftest virhe-callbackin-poikkeama-sailyttaa-alkuperaisen-ja-lokittaa-virheen
+  (let [lokit (atom [])
+        aloitus (jatkuva-ajo/muodosta-aloitus
+                  {:ajotyyppi "callback_ajo"
+                   :suoritustapa :yoajo
+                   :maksimikesto-sekunteina 60
+                   :rajaus {}})
+        alkuperainen (Exception. "alkuperäinen työvirhe")
+        adapteri {:lukon-tunniste "callback_ajo"
+                  :lukon-vanhenemisaika-sekunteina 180
+                  :hae-tyot (fn [_ _] [{:id 1}])
+                  :kasittele-tyo (fn [_ _] (throw alkuperainen))
+                  :mittaus {:aloita (fn [_] {})
+                            :onnistui identity
+                            :virhe (fn [_ _]
+                                     (throw (ex-info "virhe-callback epäonnistui" {})))}}]
+    (with-redefs [lukot-kyselyt/varaa-lukko! (fn [& _] "omistaja")
+                  lukot-kyselyt/uudista-lukko? (fn [& _] true)
+                  lukot-kyselyt/vapauta-lukko! (fn [& _] true)
+                  ajastetut-tehtavat-kyselyt/aloita-jatkuva-ajo<! (fn [& _] {:id 10})
+                  ajastetut-tehtavat-kyselyt/paivita-jatkuvan-ajon-tila!
+                  (fn [_ parametrit] (swap! lokit conj parametrit))
+                  ajastetut-tehtavat-kyselyt/jatkuvan-ajon-pysaytys-pyydetty
+                  (fn [& _] [{:pysaytys_pyydetty false}])]
+      (let [virhe (try
+                    (jatkuva-ajo/aja! :db aloitus adapteri)
+                    nil
+                    (catch Exception e e))]
+        (is (= "Jatkuvan ajon työyksikkö epäonnistui"
+               (.getMessage virhe)))
+        (is (= "alkuperäinen työvirhe"
+               (.getMessage (.getCause virhe))))
+        (is (pos? (count (.getSuppressed virhe)))))
+      (is (= "virhe" (:tila (last @lokit))))
+      (is (nil? (:mittaus (last @lokit)))))))
+
 (deftest virheellinen-tarkastusmaara-ei-muunnu-nollaksi
   (let [lokit (atom [])
         aloitus (jatkuva-ajo/muodosta-aloitus
@@ -38,11 +242,12 @@
                    :rajaus {:kohde :urakka :urakka-id 44}})
         adapteri {:lukon-tunniste "tieturvallisuuspeiton_laskenta"
                   :lukon-vanhenemisaika-sekunteina 180
-                  :mittaus? true
+                  :mittaus (testimittaus identity)
                   :hae-tyot (fn [_db _rajaus] [{:urakka-id 44
                                                 :jakso-alku "2026-01-01"
                                                 :jakso-loppu "2026-01-14"}])
-                  :kasittele-tyo (fn [_db _tyo] "ei-mittaus")
+                  :kasittele-tyo (fn [_db _tyo]
+                                   (throw (ex-info "Mittaustulos ei vastaa tehtävän sopimusta" {})))
                   :kuvaa-tyo identity}]
     (with-redefs [lukot-kyselyt/varaa-lukko! (fn [& _] "omistaja")
                   lukot-kyselyt/uudista-lukko? (fn [& _] true)
@@ -66,7 +271,7 @@
                    :rajaus {:kohde :urakka :urakka-id 44}})
         adapteri {:lukon-tunniste "tieturvallisuuspeiton_laskenta"
                   :lukon-vanhenemisaika-sekunteina 180
-                  :mittaus? true
+                  :mittaus (testimittaus identity)
                   :hae-tyot (fn [_db _rajaus]
                               [{:urakka-id 44
                                 :jakso-alku "2026-01-01"
@@ -180,6 +385,40 @@
           (tieturvallisuuspeitto/muodosta-historiatayton-aloitus rajaus))
       (str "Virheellinen rajaus: " rajaus))))
 
+(deftest lokirajauksen-virheellinen-paluu-hylataan-ennen-jdbc-kutsua
+  (let [jdbc-kutsut (atom 0)
+        aloitus (jatkuva-ajo/muodosta-aloitus
+                  {:ajotyyppi "rajaus_ajo"
+                   :suoritustapa :yoajo
+                   :maksimikesto-sekunteina 60
+                   :rajaus {:urakka-id 44}})]
+    (doseq [rajaus (list {:urakka_id "44"
+                          :evk_id nil
+                          :hoitokauden_alkuvuosi nil}
+                     [:ei-map])]
+      (let [adapteri {:lukon-tunniste "rajaus_ajo"
+                      :lukon-vanhenemisaika-sekunteina 180
+                      :hae-tyot (fn [_ _] [])
+                      :kasittele-tyo (fn [_ _] nil)
+                      :muunna-lokin-rajaus (fn [_] rajaus)
+                      :varmista-lokin-rajaus!
+                      (fn [rajaus]
+                        (when-not (and (map? rajaus)
+                                    (contains? rajaus :urakka_id)
+                                    (contains? rajaus :evk_id)
+                                    (contains? rajaus :hoitokauden_alkuvuosi)
+                                    (or (nil? (:urakka_id rajaus))
+                                      (pos-int? (:urakka_id rajaus))))
+                          (throw (ex-info "lokirajaus ei vastaa sopimusta" {}))))}]
+        (with-redefs [lukot-kyselyt/varaa-lukko! (fn [& _] "omistaja")
+                      lukot-kyselyt/vapauta-lukko! (fn [& _] true)
+                      ajastetut-tehtavat-kyselyt/aloita-jatkuva-ajo<!
+                      (fn [& _] (swap! jdbc-kutsut inc) {:id 10})]
+          (is (thrown-with-msg? clojure.lang.ExceptionInfo
+                #"lokirajaus ei vastaa sopimusta"
+                (jatkuva-ajo/aja! :db aloitus adapteri))))))
+    (is (zero? @jdbc-kutsut))))
+
 (deftest elinkaaren-tilat-etenevat-valvottuna
   (let [aloitettu (jatkuva-ajo/muodosta-aloitus
                     {:ajotyyppi "testi_ajo"
@@ -196,6 +435,61 @@
           clojure.lang.ExceptionInfo
           #"Jatkuvan ajon tilasiirtymä ei ole sallittu"
           (jatkuva-ajo/siirry-tilaan aloitettu :valmis)))))
+
+(deftest pysaytys-sailyttaa-alkuperaisen-mittauksen-keston
+  (let [lokit (atom [])
+        aloitus (jatkuva-ajo/muodosta-aloitus
+                  {:ajotyyppi "pysaytys_mittaus"
+                   :suoritustapa :yoajo
+                   :maksimikesto-sekunteina 60
+                   :rajaus {}})
+        adapteri {:lukon-tunniste "pysaytys_mittaus"
+                  :lukon-vanhenemisaika-sekunteina 180
+                  :hae-tyot (fn [_ _] [{:id 1}])
+                  :kasittele-tyo (fn [_ _] nil)
+                  :mittaus {:aloita (fn [_] {:kesto-ms 23})
+                            :onnistui (fn [m _] m)
+                            :paata (fn [m _] (assoc m :kesto-ms 999))}}]
+    (with-redefs [lukot-kyselyt/varaa-lukko! (fn [& _] "omistaja")
+                  lukot-kyselyt/vapauta-lukko! (fn [& _] true)
+                  ajastetut-tehtavat-kyselyt/aloita-jatkuva-ajo<! (fn [& _] {:id 10})
+                  ajastetut-tehtavat-kyselyt/paivita-jatkuvan-ajon-tila!
+                  (fn [_ p] (swap! lokit conj p))
+                  ajastetut-tehtavat-kyselyt/jatkuvan-ajon-pysaytys-pyydetty
+                  (fn [& _] [{:pysaytys_pyydetty true}])]
+      (is (= {:tila :pysaytetty
+              :kasitelty-maara 0
+              :tyoyksikoita-yhteensa 1
+              :tyoyksikoita-jaljella 1}
+             (jatkuva-ajo/aja! :db aloitus adapteri)))
+      (is (= 23 (:kesto-ms (cheshire/parse-string (:mittaus (last @lokit)) true)))))))
+
+(deftest aikabudjetti-sailyttaa-alkuperaisen-mittauksen-keston
+  (let [lokit (atom [])
+        aika (atom 0)
+        aloitus (jatkuva-ajo/muodosta-aloitus
+                  {:ajotyyppi "budjetti_mittaus"
+                   :suoritustapa :yoajo
+                   :maksimikesto-sekunteina 60
+                   :rajaus {}})
+        adapteri {:lukon-tunniste "budjetti_mittaus"
+                  :lukon-vanhenemisaika-sekunteina 180
+                  :nyt-ms-fn #(deref aika)
+                  :hae-tyot (fn [_ _] [{:id 1} {:id 2}])
+                  :kasittele-tyo (fn [_ _] (reset! aika 60001))
+                  :mittaus {:aloita (fn [_] {:kesto-ms 31})
+                            :onnistui (fn [m _] m)
+                            :paata (fn [m _] (assoc m :kesto-ms 999))}}]
+    (with-redefs [lukot-kyselyt/varaa-lukko! (fn [& _] "omistaja")
+                  lukot-kyselyt/uudista-lukko? (fn [& _] true)
+                  lukot-kyselyt/vapauta-lukko! (fn [& _] true)
+                  ajastetut-tehtavat-kyselyt/aloita-jatkuva-ajo<! (fn [& _] {:id 10})
+                  ajastetut-tehtavat-kyselyt/paivita-jatkuvan-ajon-tila!
+                  (fn [_ p] (swap! lokit conj p))
+                  ajastetut-tehtavat-kyselyt/jatkuvan-ajon-pysaytys-pyydetty
+                  (fn [& _] [{:pysaytys_pyydetty false}])]
+      (is (= :budjetti-taynna (:tila (jatkuva-ajo/aja! :db aloitus adapteri))))
+      (is (= 31 (:kesto-ms (cheshire/parse-string (:mittaus (last @lokit)) true)))))))
 
 (deftest aikabudjetti-pysayttaa-tyoyksikkojen-valissa
   (let [aika-ms (atom 0)
@@ -232,8 +526,8 @@
                   (fn [& _] [{:pysaytys_pyydetty false}])]
       (is (= {:tila :budjetti-taynna
               :kasitelty-maara 1
-              :laskettavia-yhteensa 7
-              :laskettavia-jaljella 6}
+              :tyoyksikoita-yhteensa 7
+              :tyoyksikoita-jaljella 6}
              (jatkuva-ajo/aja! :db aloitus adapteri)))
       (is (= [1] @kasitellyt))
       (is (pos? @lukon-uusinnat))
@@ -274,8 +568,8 @@
       (reset! aika-ms 0)
       (is (= {:tila :valmis
               :kasitelty-maara 2
-              :laskettavia-yhteensa 2
-              :laskettavia-jaljella 0}
+              :tyoyksikoita-yhteensa 2
+              :tyoyksikoita-jaljella 0}
              (jatkuva-ajo/aja! :db (seuraava-aloitus 86400) adapteri)))
       (is (= #{1 2 3} @valmiit)))))
 
@@ -288,7 +582,7 @@
                    :rajaus {:kohde :urakka :urakka-id 44}})
         adapteri {:lukon-tunniste "testi_ajo"
                   :lukon-vanhenemisaika-sekunteina 180
-                  :mittaus? true
+                  :mittaus (testimittaus identity)
                   :hae-tyot (fn [_db _rajaus] [{:jarjestys 1} {:jarjestys 2}])
                   :kuvaa-tyo #(assoc % :urakka-id 44)
                   :kasittele-tyo (fn [_db {:keys [jarjestys]}]
@@ -320,6 +614,52 @@
           (is (= "Historiatäytön jakso epäonnistui."
                  (get-in mittaus [:viimeisin-virhe :viesti]))))))))
 
+(deftest oikea-historiataytto-ja-ajomoottori-kirjaavat-kaikki-mittausvaiheet
+  (let [lokit (atom [])
+        kasittelyt (atom 0)]
+    (with-redefs [lukitus/aja-istuntolukolla (fn [db _ suorita] (suorita db))
+                  lukot-kyselyt/varaa-lukko! (fn [& _] "omistaja")
+                  lukot-kyselyt/uudista-lukko? (fn [& _] true)
+                  lukot-kyselyt/vapauta-lukko! (fn [& _] true)
+                  ajastetut-tehtavat-kyselyt/aloita-jatkuva-ajo<! (fn [& _] {:id 10})
+                  ajastetut-tehtavat-kyselyt/paivita-jatkuvan-ajon-tila!
+                  (fn [_ parametrit] (swap! lokit conj parametrit))
+                  ajastetut-tehtavat-kyselyt/jatkuvan-ajon-pysaytys-pyydetty
+                  (fn [& _] [{:pysaytys_pyydetty false}])
+                  tieturvallisuuspeitto/hae-integraatiokayttajan-id (fn [_] 7)
+                  tieturvallisuuspeitto/hae-laskettavat-jaksot
+                  (fn [_ _ _] [{:urakka-id 44 :jakso-alku (java.util.Date.)
+                                :jakso-loppu (java.util.Date.)}])
+                  tieturvallisuuspeitto/kasittele-jakso!
+                  (fn [_ _ _]
+                    (if (= 1 (swap! kasittelyt inc))
+                      {:tarkastuksia 5}
+                      (throw (Exception. "historiatäytön virhe"))))]
+      (is (= {:tila :valmis
+              :kasitelty-maara 1
+              :laskettavia-yhteensa 1
+              :laskettavia-jaljella 0}
+             (tieturvallisuuspeitto/aja-tieturvallisuuspeiton-historiataytto
+               :db {:kohde :urakka :urakka-id 44
+                    :maksimikesto-sekunteina 600})))
+      (let [mittaukset (keep :mittaus @lokit)]
+        (is (>= (count mittaukset) 3))
+        (is (= 0 (:kasitellyt-jaksot (cheshire/parse-string (first mittaukset) true))))
+        (is (= 5 (:tarkastuksia
+                  (cheshire/parse-string (last mittaukset) true)))))
+      (reset! lokit [])
+      (reset! kasittelyt 1)
+      (is (thrown? Exception
+            (tieturvallisuuspeitto/aja-tieturvallisuuspeiton-historiataytto
+              :db {:kohde :urakka :urakka-id 44
+                   :maksimikesto-sekunteina 600})))
+      (let [virhe (last @lokit)
+            mittaus (cheshire/parse-string (:mittaus virhe) true)]
+        (is (= "virhe" (:tila virhe)))
+        (is (= 0 (:tarkastuksia mittaus)))
+        (is (= "Historiatäytön jakso epäonnistui."
+               (get-in mittaus [:viimeisin-virhe :viesti])))))))
+
 (deftest peitto-kayttaa-geneerista-jatkettavaa-ajoadapteria
   (let [kutsu (atom nil)]
     (with-redefs [lukitus/aja-istuntolukolla (fn [db _ suorita] (suorita db))
@@ -327,8 +667,14 @@
                   (fn [_db aloitus adapteri]
                     (reset! kutsu {:aloitus aloitus
                                    :adapteri adapteri})
-                    {:tila :valmis})]
-      (is (= {:tila :valmis}
+                    {:tila :valmis
+                     :kasitelty-maara 2
+                     :tyoyksikoita-yhteensa 3
+                     :tyoyksikoita-jaljella 1})]
+      (is (= {:tila :valmis
+              :kasitelty-maara 2
+              :laskettavia-yhteensa 3
+              :laskettavia-jaljella 1}
              (tieturvallisuuspeitto/aja-tieturvallisuuspeiton-historiataytto
                :db
                {:kohde :urakka
@@ -453,7 +799,7 @@
                    :rajaus {:kohde :kaikki}})
         adapteri {:lukon-tunniste "testi_ajo"
                   :lukon-vanhenemisaika-sekunteina 180
-                  :mittaus? true
+                  :mittaus (testimittaus identity)
                   :hae-tyot
                   (fn [_db _rajaus]
                     (throw (Exception. "Jonoa ei voitu hakea")))
