@@ -238,6 +238,43 @@
     }
     {
       :asetukset {
+        :data-cy {
+          :kuvio "^[a-z][a-z0-9-]{0,63}$"
+          :oletus nil
+          :tyyppi :merkkijono
+        }
+        :teksti {
+          :oletus nil
+          :pakollinen true
+          :tyyppi :merkkijono
+        }
+      }
+      :bootstrapTila :ei-riippuvuutta
+      :designTuki true
+      :id :koodi
+      :korvaa [
+        "Sivukohtainen pre/code-lohko"
+      ]
+      :legacyPaatos :aktiivinen
+      :luonne :shared-komponentti
+      :nimi "Koodi"
+      :rooli :sisalto
+      :ryhma :sisalto
+      :sallitutVanhemmat [
+        :kortti
+        :laatikko
+        :osio
+        :pino
+        :ruudukko
+        :sailio
+        :sivu
+        :vaaka
+      ]
+      :slotit []
+      :suositus :uuteen-ui
+    }
+    {
+      :asetukset {
         :alasisennys {
           :arvot [
             :ei
@@ -496,6 +533,18 @@
           :oletus nil
           :tyyppi :merkkijono
         }
+        :leveys {
+          :arvot [
+            :pieni
+            :keski
+            :suuri
+            :sisalto
+            :taysi
+          ]
+          :oletus :taysi
+          :sanasto :leveys
+          :tyyppi :sanasto
+        }
         :oikeasisennys {
           :arvot [
             :ei
@@ -509,6 +558,19 @@
           ]
           :oletus nil
           :sanasto :oikeasisennys
+          :tyyppi :sanasto
+        }
+        :reuna {
+          :arvot [
+            :ei
+            :info
+            :neutraali
+            :onnistui
+            :varoitus
+            :virhe
+          ]
+          :oletus :ei
+          :sanasto :reuna
           :tyyppi :sanasto
         }
         :savy {

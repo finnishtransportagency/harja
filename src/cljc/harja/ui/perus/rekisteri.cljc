@@ -696,6 +696,7 @@
     :bootstrap-tila :ei-riippuvuutta
     :kuvaus "Esilaskettu teksti monospace-lohkossa. Pitkät rivit rullautuvat lohkon sisällä, eikä teksti tulkita HTML:nä."
     :funktio "harja.ui.perus.sisalto.koodi/koodi"
+    :design-sopimus {:asetukset {:teksti {} :data-cy {}}}
     :asetukset {:teksti {:tyyppi :merkkijono :pakollinen? true :oletus nil :kuvaus "Näytettävä kooditeksti."}
                 :data-cy {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "E2E-testien tunniste."}
                 :luokka {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "Lisäluokka juurielementille."}}}
@@ -750,7 +751,7 @@
                 :luokka {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "Lisäluokka juurielementille."}}
     :design-sopimus {:asetukset {:savy {:arvot #{:ei :neutraali}}
                                  :sisennys {} :ylasisennys {} :oikeasisennys {}
-                                 :alasisennys {} :vasensisennys {} :vali {} :data-cy {}}}}
+                                 :alasisennys {} :vasensisennys {} :vali {} :leveys {} :reuna {} :data-cy {}}}}
    {:id :osio
     :nimi "Osio"
     :ryhma :layout
