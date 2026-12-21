@@ -5,6 +5,7 @@
 (def +peittolaskennan-alkuvuosi+ 2023)
 (def +peittolaskennan-kayttoonottopaiva+ "2023-10-01")
 (def +peittolaskennan-lukon-tunniste+ "tieturvallisuuspeiton_laskenta")
+(def +historiatayton-ajotyyppi+ "tieturvallisuuspeiton_historiataytto")
 
 (defn peittopituudet-jarjestyksessa?
   "Tarkistaa muodoltaan validoitujen peittopituuksien keskinäisen järjestyksen."
@@ -53,6 +54,10 @@
   (s/nilable (s/keys :opt-un [::laskettavat?])))
 (s/def ::urakka-nimi string?)
 (s/def ::evk-nimi string?)
+(s/def ::tyyppi string?)
+(s/def ::kattavuuskysely
+  (s/keys :req-un [::tyyppi]
+    :opt-un [::urakka-id ::evk-id ::hoitokauden-alkuvuosi]))
 (s/def ::rajausrivi
   (s/keys :req-un [::urakka-id ::urakka-nimi ::evk-id ::evk-nimi
                    ::hoitokauden-alkuvuosi]))

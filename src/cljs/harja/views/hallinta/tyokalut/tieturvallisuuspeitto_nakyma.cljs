@@ -214,7 +214,8 @@
               kohde valittu-urakka-id valittu-evk-id
               valittu-hoitovuosi maksimikesto-minuutteina taukokerroin
               urakat elinvoimakeskukset minimikesto-minuutteina
-              maksimiaika-minuutteina viimeisin-ajo virheviesti ajohistoria]}]
+              maksimiaika-minuutteina viimeisin-ajo virheviesti ajohistoria
+              kattavuus]}]
   (let [valittu-kohde (first (filter #(= kohde (:id %))
                                ajastukset-domain/+historiatayton-kohteet+))
         mittaus (:mittaus viimeisin-ajo)
@@ -253,6 +254,10 @@
        :otsikko "Aiemmat ajot (viimeisimmät 20)"
        :sarakkeet ajohistorian-sarakkeet
        :rivit ajohistoria}]
+     [ajon-hallinta/kattavuus
+      (assoc kattavuus
+        :data-cy "tieturvallisuuspeiton-historiatayton-kattavuus"
+        :tarkista! #(e! (ajastukset-tiedot/->HaeKattavuus)))]
      (when mittaus
        [:div {:data-cy "tieturvallisuuspeiton-historiatayton-mittaus"
               :style {:display "flex"

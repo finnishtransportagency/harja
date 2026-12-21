@@ -56,6 +56,62 @@ WHERE u.tyyppi = 'teiden-hoito'
   )
 ORDER BY u.id, "jakso-alku";
 
+-- name: hae-tieturvallisuuspeiton-kattavuus
+-- Kattavuus urakoittain. Jaksokalenteri vastaa hae-laskettavat-tieturvallisuuspeiton-jaksot-kyselyä
+-- (testi varmistaa, että odotettu - tallennettu + vanhentunut täsmää laskettavien määrään).
+-- Sormenjälkitarkistus on raskas, joten kyselyä ei saa pollata.
+WITH jaksot AS (
+    SELECT
+        u.id AS urakka_id,
+        COALESCE(u.lyhyt_nimi, u.nimi) AS urakka_nimi,
+        make_timestamp(hoitovuosi.vuosi, 10, 1, 0, 0, 0)
+        + jakso.numero * INTERVAL '14 days' AS jakso_alku
+    FROM urakka u
+    CROSS JOIN LATERAL generate_series(
+        GREATEST(EXTRACT(YEAR FROM u.alkupvm)::INTEGER, :peittolaskennan_alkuvuosi::INTEGER),
+        EXTRACT(YEAR FROM u.loppupvm)::INTEGER
+    ) AS hoitovuosi(vuosi)
+    CROSS JOIN generate_series(0, 25) AS jakso(numero)
+    WHERE u.tyyppi = 'teiden-hoito'
+      AND u.urakkanro IS NOT NULL
+      AND u.alkupvm >= :peittolaskennan_kayttoonottopaiva::DATE
+      AND u.alkupvm <= make_date(hoitovuosi.vuosi, 10, 1)
+                        + jakso.numero * INTERVAL '14 days'
+      AND make_date(hoitovuosi.vuosi + 1, 10, 1) >=
+          make_date(hoitovuosi.vuosi, 10, 1)
+          + (jakso.numero + 1) * INTERVAL '14 days'
+      AND make_date(hoitovuosi.vuosi, 10, 1)
+          + (jakso.numero + 1) * INTERVAL '14 days' + INTERVAL '24 hours' <= :laskenta_aika
+      AND make_date(hoitovuosi.vuosi, 10, 1)
+          + (jakso.numero + 1) * INTERVAL '14 days' <= u.loppupvm::TIMESTAMP + INTERVAL '1 day'
+      AND (:urakka_annettu IS NOT TRUE OR u.id = :urakka_id)
+      AND (:evk_annettu IS NOT TRUE OR u.elinvoimakeskus_id = :evk_id)
+      AND (:hoitovuosi_annettu IS NOT TRUE
+           OR hoitovuosi.vuosi = :hoitokauden_alkuvuosi)
+)
+SELECT
+    j.urakka_id AS "ryhma-id",
+    j.urakka_nimi AS "ryhma-nimi",
+    COUNT(*)::INTEGER AS odotettu,
+    COUNT(tp.id)::INTEGER AS tallennettu,
+    (COUNT(*) FILTER (
+         WHERE tp.id IS NOT NULL
+           AND (tp.tarkastuksia IS DISTINCT FROM sormenjalki.lukumaara
+                OR tp.tarkastusten_aikasumma IS DISTINCT FROM sormenjalki.aikasumma)
+     ))::INTEGER AS vanhentunut
+FROM jaksot j
+LEFT JOIN tieturvallisuuden_tarkastuspeitto tp
+       ON tp.urakka = j.urakka_id
+      AND tp.jakso_alku = j.jakso_alku
+      AND tp.laskentaversio = :laskentaversio
+LEFT JOIN LATERAL (
+    SELECT s.lukumaara, s.aikasumma
+    FROM tieturvallisuuspeiton_tarkastussormenjalki(tp.urakka, tp.jakso_alku, tp.jakso_loppu) s
+    WHERE tp.id IS NOT NULL
+) sormenjalki ON TRUE
+GROUP BY j.urakka_id, j.urakka_nimi
+ORDER BY j.urakka_nimi, j.urakka_id;
+
 -- name: hae-yoajon-alku
 SELECT tieturvallisuuspeiton_yoajon_alku AS yoajon_alku
 FROM jarjestelman_asetukset;

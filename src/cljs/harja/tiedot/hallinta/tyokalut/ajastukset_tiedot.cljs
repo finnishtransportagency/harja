@@ -72,6 +72,9 @@
 (defrecord PysaytaTieturvallisuuspeitonHistoriataytto [])
 (defrecord PysaytaTieturvallisuuspeitonHistoriatayttoOnnistui [vastaus])
 (defrecord PysaytaTieturvallisuuspeitonHistoriatayttoEpaonnistui [vastaus])
+(defrecord HaeKattavuus [])
+(defrecord HaeKattavuusOnnistui [vastaus])
+(defrecord HaeKattavuusEpaonnistui [vastaus])
 (defrecord LaskeLaskettavatJaksot [])
 (defrecord LaskeLaskettavatJaksotOnnistui [vastaus])
 (defrecord LaskeLaskettavatJaksotEpaonnistui [vastaus])
@@ -107,6 +110,12 @@
       (and valittu-hoitovuosi
         (not= ajastukset-domain/+kaikki-hoitovuodet+ valittu-hoitovuosi))
       (assoc :hoitokauden-alkuvuosi valittu-hoitovuosi))))
+
+(defn- kattavuuden-pyynto [historiataytto]
+  (merge
+    {:tyyppi peitto-domain/+historiatayton-ajotyyppi+}
+    (select-keys (historiatayton-aloitustiedot historiataytto)
+      [:urakka-id :evk-id :hoitokauden-alkuvuosi])))
 
 (defn- palauta-historiarajaus [historiataytto vastaus]
   (let [kaytettava-historiatila? (not (:aloitustiedot-ladattu?
@@ -474,6 +483,32 @@
     (assoc-in app
       [:tieturvallisuuspeiton-historiataytto :pysaytys-pyydetty?]
       false))
+
+  HaeKattavuus
+  (process-event [_ app]
+    (tuck-apurit/post!
+      :hae-ajon-kattavuus
+      (kattavuuden-pyynto (:tieturvallisuuspeiton-historiataytto app))
+      {:onnistui ->HaeKattavuusOnnistui
+       :epaonnistui ->HaeKattavuusEpaonnistui
+       :paasta-virhe-lapi? true})
+    (update-in app [:tieturvallisuuspeiton-historiataytto :kattavuus]
+      assoc :kaynnissa? true :virhe? false))
+
+  HaeKattavuusOnnistui
+  (process-event [{:keys [vastaus]} app]
+    (assoc-in app [:tieturvallisuuspeiton-historiataytto :kattavuus]
+      {:kaynnissa? false
+       :virhe? false
+       :rivit (:rivit vastaus)
+       :yhteenveto (:yhteenveto vastaus)}))
+
+  HaeKattavuusEpaonnistui
+  (process-event [_ app]
+    (viesti/nayta-toast! "Kattavuuden tarkistus epäonnistui. Tarkista palvelinloki."
+      :varoitus viesti/viestin-nayttoaika-pitka)
+    (update-in app [:tieturvallisuuspeiton-historiataytto :kattavuus]
+      assoc :kaynnissa? false :virhe? true))
 
   LaskeLaskettavatJaksot
   (process-event [_ app]

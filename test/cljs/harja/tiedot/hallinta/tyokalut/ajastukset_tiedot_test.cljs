@@ -84,3 +84,29 @@
                 (tiedot/->ValitseHistoriataytonTaukokerroin 2.5)
                 {:tieturvallisuuspeiton-historiataytto {:kohde :kaikki}})]
     (is (= 2.5 (get-in tulos [:tieturvallisuuspeiton-historiataytto :taukokerroin])))))
+
+(deftest kattavuuden-haku-merkitsee-haun-kaynnissa-olevaksi
+  (let [tulos (tuck-apurit/e!
+                (tiedot/->HaeKattavuus)
+                {:tieturvallisuuspeiton-historiataytto
+                 {:kohde :urakka :valittu-urakka-id 7 :valittu-hoitovuosi 2025}})]
+    (is (true? (get-in tulos [:tieturvallisuuspeiton-historiataytto :kattavuus :kaynnissa?])))))
+
+(deftest kattavuuden-vastaus-tallentuu-tilaan
+  (let [vastaus {:rivit [{:ryhma-id 1 :ryhma-nimi "A" :odotettu 2 :tallennettu 1 :vanhentunut 0}]
+                 :yhteenveto {:odotettu 2 :tallennettu 1 :vanhentunut 0 :jaljella 1}}
+        tulos (tuck-apurit/e!
+                (tiedot/->HaeKattavuusOnnistui vastaus)
+                {:tieturvallisuuspeiton-historiataytto {:kattavuus {:kaynnissa? true}}})
+        kattavuus (get-in tulos [:tieturvallisuuspeiton-historiataytto :kattavuus])]
+    (is (false? (:kaynnissa? kattavuus)))
+    (is (= (:rivit vastaus) (:rivit kattavuus)))
+    (is (= (:yhteenveto vastaus) (:yhteenveto kattavuus)))))
+
+(deftest kattavuuden-haun-virhe-vapauttaa-napit
+  (let [tulos (tuck-apurit/e!
+                (tiedot/->HaeKattavuusEpaonnistui {})
+                {:tieturvallisuuspeiton-historiataytto {:kattavuus {:kaynnissa? true}}})
+        kattavuus (get-in tulos [:tieturvallisuuspeiton-historiataytto :kattavuus])]
+    (is (false? (:kaynnissa? kattavuus)))
+    (is (true? (:virhe? kattavuus)))))

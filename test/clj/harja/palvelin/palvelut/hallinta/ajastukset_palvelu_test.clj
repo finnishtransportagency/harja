@@ -397,6 +397,57 @@
       (finally
         (u "DELETE FROM ajastetut_tehtavat WHERE tyyppi = 'tieturvallisuuspeiton_historiataytto'")))))
 
+(defn- hae-kattavuus [tiedot]
+  (kutsu-palvelua
+    (:http-palvelin jarjestelma)
+    :hae-ajon-kattavuus
+    +kayttaja-jvh+
+    (merge {:tyyppi peitto-domain/+historiatayton-ajotyyppi+} tiedot)))
+
+(defn- laskettavien-maara [rajaus]
+  (count
+    (tieturvallisuuspeitto-kyselyt/hae-laskettavat-tieturvallisuuspeiton-jaksot
+      (:db jarjestelma)
+      (merge {:laskenta_aika (java.util.Date.)
+              :yoajon_alku nil
+              :laskentaversio tieturvallisuuspeitto/+laskentaversio+
+              :urakka_annettu false :urakka_id nil
+              :evk_annettu false :evk_id nil
+              :hoitovuosi_annettu false :hoitokauden_alkuvuosi nil}
+        peitto-sql-parametrit
+        rajaus))))
+
+(deftest kattavuus-tasmaa-ajon-laskettaviin-jaksoihin
+  (let [vastaus (hae-kattavuus {})]
+    (is (seq (:rivit vastaus)))
+    (is (every? (comp some? :vanhentunut) (:rivit vastaus)))
+    (is (= (laskettavien-maara {})
+           (get-in vastaus [:yhteenveto :jaljella]))
+      "Kattavuus ja ajon työjono käyttävät samaa ajamattomuuden määritelmää")))
+
+(deftest kattavuus-tasmaa-laskettaviin-myos-urakkarajauksella
+  (let [urakka-id (hae-urakan-id-nimella "POP MHU Kajaani 2025-2030")
+        vastaus (hae-kattavuus {:urakka-id urakka-id})]
+    (is (= #{urakka-id} (set (map :ryhma-id (:rivit vastaus)))))
+    (is (= (laskettavien-maara {:urakka_annettu true :urakka_id urakka-id})
+           (get-in vastaus [:yhteenveto :jaljella])))))
+
+(deftest kattavuus-hylkaa-tuntemattoman-ajotyypin-ja-virheellisen-kyselyn
+  (is (thrown? Exception (hae-kattavuus {:tyyppi "tuntematon_ajo"})))
+  (is (thrown? Exception (hae-kattavuus {:urakka-id "1"}))))
+
+(deftest kattavuuden-virheellinen-rivi-ei-mene-lapi
+  (with-redefs [tieturvallisuuspeitto/hae-kattavuus
+                (fn [& _] [{:ryhma-id 1 :ryhma-nimi "X" :odotettu 1
+
+                            :tallennettu 2 :vanhentunut 0}])]
+    (is (thrown-with-msg?
+          clojure.lang.ExceptionInfo
+          #"kattavuus ei vastaa odotettua muotoa"
+          (ajastukset-palvelu/hae-ajon-kattavuus
+            (:db jarjestelma) +kayttaja-jvh+
+            {:tyyppi peitto-domain/+historiatayton-ajotyyppi+})))))
+
 (deftest ajohistorian-virheellinen-rivi-ei-mene-lapi
   (with-redefs [ajastetut-tehtavat-kyselyt/hae-jatkuvan-ajon-historia
                 (fn [& _] [{:id 1 :tila "valmis"}])]

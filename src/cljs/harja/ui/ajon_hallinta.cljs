@@ -1,6 +1,7 @@
 (ns harja.ui.ajon-hallinta
   "Yhteiset käyttöliittymäkomponentit ajojen tilan ja edistymisen näyttämiseen sekä käynnistämiseen ja pysäyttämiseen."
-  (:require [harja.ui.napit :as napit]))
+  (:require [harja.domain.ajon-kattavuus :as kattavuus]
+            [harja.ui.napit :as napit]))
 
 (defn- tila-avain [tila]
   (if (keyword? tila) tila (keyword tila)))
@@ -50,6 +51,30 @@
      "Ajo käynnissä"
      (tila-teksti tila ei-tehty-teksti))])
 
+(defn- taulukko
+  [{:keys [data-cy sarakkeet rivit rivin-avain lopetusrivi]}]
+  [:table {:style {:width "100%"
+                   :border-collapse "collapse"}}
+   [:thead
+    (into [:tr]
+      (for [{:keys [otsikko]} sarakkeet]
+        [:th {:style {:text-align "left"
+                      :padding "0.25rem 0.5rem"}}
+         otsikko]))]
+   (cond-> (into [:tbody]
+             (for [rivi rivit]
+               (into [:tr {:key (rivin-avain rivi)
+                           :data-cy (str data-cy "-rivi")}]
+                 (for [{:keys [arvo]} sarakkeet]
+                   [:td {:style {:padding "0.25rem 0.5rem"}}
+                    (arvo rivi)]))))
+     lopetusrivi
+     (conj (into [:tr {:data-cy (str data-cy "-yhteensa")
+                       :style {:font-weight "bold"}}]
+             (for [{:keys [arvo]} sarakkeet]
+               [:td {:style {:padding "0.25rem 0.5rem"}}
+                (arvo lopetusrivi)]))))])
+
 (defn ajohistoria
   "Geneerinen ajohistoriataulukko: jokainen sarake on `{:otsikko \"..\" :arvo (fn [rivi] ..)}`.
   Tyhjää historiaa ei näytetä."
@@ -57,21 +82,51 @@
   (when (seq rivit)
     [:div {:data-cy data-cy}
      [:strong otsikko]
-     [:table {:style {:width "100%"
-                      :border-collapse "collapse"}}
-      [:thead
-       (into [:tr]
-         (for [{:keys [otsikko]} sarakkeet]
-           [:th {:style {:text-align "left"
-                         :padding "0.25rem 0.5rem"}}
-            otsikko]))]
-      (into [:tbody]
-        (for [rivi rivit]
-          (into [:tr {:key (:id rivi)
-                      :data-cy (str data-cy "-rivi")}]
-            (for [{:keys [arvo]} sarakkeet]
-              [:td {:style {:padding "0.25rem 0.5rem"}}
-               (arvo rivi)]))))]]))
+     [taulukko {:data-cy data-cy
+                :sarakkeet sarakkeet
+                :rivit rivit
+                :rivin-avain :id}]]))
+
+(def ^:private kattavuuden-sarakkeet
+  [{:otsikko "Ryhmä" :arvo #(or (:ryhma-nimi %) "Yhteensä")}
+   {:otsikko "Odotettu" :arvo :odotettu}
+   {:otsikko "Tallennettu" :arvo :tallennettu}
+   {:otsikko "Vanhentunut" :arvo :vanhentunut}
+   {:otsikko "Jäljellä" :arvo #(kattavuus/jaljella %)}])
+
+(defn kattavuus
+  "Geneerinen kattavuustarkistus: rivit ja yhteenveto ovat muotoa `harja.domain.ajon-kattavuus`.
+  Tarkistus on raskas, joten se käynnistetään vain painikkeesta."
+  [{:keys [data-cy kaynnissa? virhe? rivit yhteenveto tarkista!]}]
+  [:div {:data-cy data-cy
+         :style {:display "flex"
+                 :flex-direction "column"
+                 :gap "0.5rem"}}
+   [:div {:style {:display "flex"
+                  :align-items "center"
+                  :gap "1rem"}}
+    [napit/yleinen-toissijainen
+     "Tarkista kattavuus"
+     tarkista!
+     {:disabled kaynnissa?
+      :data-cy (str data-cy "-tarkista")}]
+    [:span "Näyttää, kuinka paljon rajauksesta on vielä ajamatta tai vanhentunut. Tarkistus on raskas."]]
+   (cond
+     kaynnissa? [:div "Tarkistetaan..."]
+     virhe? [:div {:data-cy (str data-cy "-virhe")} "Kattavuuden tarkistus epäonnistui."]
+     (nil? yhteenveto) nil
+     (empty? rivit) [:div {:data-cy (str data-cy "-tyhja")} "Rajauksella ei ole laskettavia jaksoja."]
+     :else
+     [:<>
+      [:div {:data-cy (str data-cy "-yhteenveto")}
+       (str "Jäljellä " (:jaljella yhteenveto) " jaksoa ("
+         (- (:odotettu yhteenveto) (:tallennettu yhteenveto)) " puuttuu, "
+         (:vanhentunut yhteenveto) " vanhentunutta).")]
+      [taulukko {:data-cy data-cy
+                 :sarakkeet kattavuuden-sarakkeet
+                 :rivit rivit
+                 :rivin-avain :ryhma-id
+                 :lopetusrivi yhteenveto}]])])
 
 (defn ohjaimet
   [{:keys [data-cy kaynnissa? pysaytys-pyydetty? voi-kaynnistaa?

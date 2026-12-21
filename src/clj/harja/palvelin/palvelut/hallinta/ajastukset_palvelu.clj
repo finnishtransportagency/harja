@@ -4,6 +4,7 @@
             [clojure.spec.alpha :as s]
             [harja.palvelin.ajastetut-tehtavat.kustannusarvioiden-toteumat :as kustannusarvioidut-toteumat]
             [harja.palvelin.ajastetut-tehtavat.tieturvallisuuspeitto :as tieturvallisuuspeitto]
+            [harja.domain.ajon-kattavuus :as kattavuus-domain]
             [harja.domain.oikeudet :as oikeudet]
             [harja.domain.tieturvallisuuspeitto :as peitto-domain]
             [harja.domain.tieturvallisuuspeiton-ajoloki :as peitto-ajoloki]
@@ -144,6 +145,32 @@
                                     (update :viimeisin-virhe normalisoi-viimeisin-virhe)))))
         rivit)
       "Tieturvallisuuspeiton historiatäytön ajohistoria ei vastaa odotettua muotoa")))
+
+(def ^:private kattavuuden-lahteet
+  "Ajotyypin kattavuuden laskenta: (fn [db rajaus]) -> kattavuusrivit.
+   Uusi ajotyyppi saa kattavuuden lisäämällä tähän oman lähteensä."
+  {peitto-domain/+historiatayton-ajotyyppi+ #'tieturvallisuuspeitto/hae-kattavuus})
+
+(defn hae-ajon-kattavuus
+  "Kattavuus ei muuta kantaa. Tarkistus on raskas, joten sitä ei pidä pollata."
+  [db kayttaja {:keys [tyyppi] :as tiedot}]
+  (oikeudet/vaadi-kirjoitusoikeus oikeudet/hallinta-toteumatyokalu kayttaja)
+  (when-not (s/valid? ::peitto-domain/kattavuuskysely tiedot)
+    (throw (IllegalArgumentException.
+             (str "Kattavuuskysely ei ole kelvollinen: "
+               (s/explain-str ::peitto-domain/kattavuuskysely tiedot)))))
+  (let [hae-kattavuus (get kattavuuden-lahteet tyyppi)]
+    (when-not hae-kattavuus
+      (throw (IllegalArgumentException.
+               (str "Ajotyypillä ei ole kattavuutta: " tyyppi))))
+    (varmista-olemassa-olevat-rajaukset (hae-ajon-rajaukset db) tiedot)
+    (let [rivit (varmista-kyselytulos
+                  ::kattavuus-domain/rivit
+                  (vec (hae-kattavuus db tiedot))
+                  "Ajon kattavuus ei vastaa odotettua muotoa")]
+      {:tyyppi tyyppi
+       :rivit rivit
+       :yhteenveto (kattavuus-domain/yhteenveto rivit)})))
 
 (defn- laske-laskettavat-jaksot [db]
   (count
@@ -318,6 +345,10 @@
       (fn [kayttaja tiedot]
         (hae-tieturvallisuuspeiton-ajotiedot db kayttaja tiedot))
       {:kysely-spec ::peitto-domain/ajotietojen-kysely})
+    (julkaise-palvelu http-palvelin :hae-ajon-kattavuus
+      (fn [kayttaja tiedot]
+        (hae-ajon-kattavuus db kayttaja tiedot))
+      {:kysely-spec ::peitto-domain/kattavuuskysely})
     (julkaise-palvelu http-palvelin :aja-tieturvallisuuspeitto
       (fn [kayttaja tiedot]
         (aja-tieturvallisuuspeitto db kayttaja tiedot))
@@ -345,6 +376,7 @@
       :aja-kustannusarviot-toteumiksi
       :aja-kasittele-maksuerat
       :hae-tieturvallisuuspeiton-ajotiedot
+      :hae-ajon-kattavuus
       :aja-tieturvallisuuspeitto
       :aja-tieturvallisuuspeiton-historiataytto
       :pysayta-tieturvallisuuspeiton-historiataytto

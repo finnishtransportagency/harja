@@ -28,7 +28,7 @@
 (defn historiatayton-tauko-ms [taukokerroin jakson-kesto-ms]
   (long (min +historiatayton-maksimitauko-ms+
           (* taukokerroin (max 0 jakson-kesto-ms)))))
-(def +historiatayton-ajotyyppi+ "tieturvallisuuspeiton_historiataytto")
+(def +historiatayton-ajotyyppi+ peitto-domain/+historiatayton-ajotyyppi+)
 
 (defn muodosta-historiatayton-aloitus [rajaus]
   (when-not (s/valid? ::peitto-domain/historiatayton-rajaus rajaus)
@@ -90,6 +90,23 @@
        :peittolaskennan_alkuvuosi peitto-domain/+peittolaskennan-alkuvuosi+
        :peittolaskennan_kayttoonottopaiva peitto-domain/+peittolaskennan-kayttoonottopaiva+})
     (mapv varmista-laskettava-jakso!)))
+
+(defn hae-kattavuus
+  "Palauttaa urakkakohtaisen kattavuuden. Sisältää puuttuvat ja vanhentuneet jaksot."
+  [db {:keys [urakka-id evk-id hoitokauden-alkuvuosi]}]
+  (vec
+    (q/hae-tieturvallisuuspeiton-kattavuus
+      db
+      {:laskenta_aika (java.util.Date.)
+       :laskentaversio +laskentaversio+
+       :urakka_annettu (some? urakka-id)
+       :urakka_id urakka-id
+       :evk_annettu (some? evk-id)
+       :evk_id evk-id
+       :hoitovuosi_annettu (some? hoitokauden-alkuvuosi)
+       :hoitokauden_alkuvuosi hoitokauden-alkuvuosi
+       :peittolaskennan_alkuvuosi peitto-domain/+peittolaskennan-alkuvuosi+
+       :peittolaskennan_kayttoonottopaiva peitto-domain/+peittolaskennan-kayttoonottopaiva+})))
 
 (defn aikakatkaisu?
   "Tosi, jos poikkeus tai sen syy on tietokannan statement_timeout-keskeytys."
