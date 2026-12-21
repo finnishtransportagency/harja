@@ -498,10 +498,10 @@
 (defn- kirjaaja-kentta
   [lukutila?]
   (when lukutila?
-    {:otsikko "Kirjaaja" :nimi :tekijanimi
+    {:otsikko "Kirjaaja" :nimi :sanktion-kirjaaja
      :uusi-rivi? true
-     :hae (comp :tekijanimi :laatupoikkeama)
-     :aseta (fn [rivi arvo] (assoc-in rivi [:laatupoikkeama :tekijanimi] arvo))
+     :hae :sanktion-kirjaaja
+     :aseta (fn [rivi arvo] (assoc rivi :sanktion-kirjaaja arvo))
      :tyyppi :string
      ::lomake/col-luokka "col-xs-12"
      :muokattava? (constantly false)}))

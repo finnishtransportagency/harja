@@ -1,0 +1,94 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["otsikko", "siltatarkastus"],
+  "properties": {
+    "otsikko": { "$ref": "./entities/otsikko.schema.json" },
+    "siltatarkastus": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["tunniste", "siltatunnus", "tarkastusaika", "tarkastaja", "sillantarkastuskohteet"],
+      "properties": {
+        "tunniste": { "$ref": "./entities/tunniste.schema.json" },
+        "siltatunnus": { "type": "string" },
+        "tarkastusaika": { "type": "string", "format": "date-time" },
+        "tarkastaja": { "$ref": "./entities/henkilo.schema.json" },
+        "sillantarkastuskohteet": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["alusrakenne", "paallysrakenne", "varusteetJaLaitteet", "siltapaikanRakenteet"],
+          "properties": {
+            "alusrakenne": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["maatukienSiisteysJaKunto", "valitukienSiisteysJaKunto", "laakeritasojenSiisteysJaKunto"],
+              "properties": {
+                "maatukienSiisteysJaKunto": { "$ref": "./entities/siltatarkastuskohde.schema.json" },
+                "valitukienSiisteysJaKunto": { "$ref": "./entities/siltatarkastuskohde.schema.json" },
+                "laakeritasojenSiisteysJaKunto": { "$ref": "./entities/siltatarkastuskohde.schema.json" }
+              }
+            },
+            "paallysrakenne": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["kansilaatta", "paallysteenKunto", "reunapalkinSiisteysJaKunto", "reunapalkinLiikuntasauma", "reunapalkinJaPaallysteenValisenSaumanSiisteysJaKunto", "sillanpaidenSaumat", "sillanJaPenkereenRaja"],
+              "properties": {
+                "kansilaatta": { "$ref": "./entities/siltatarkastuskohde.schema.json" },
+                "paallysteenKunto": { "$ref": "./entities/siltatarkastuskohde.schema.json" },
+                "reunapalkinSiisteysJaKunto": { "$ref": "./entities/siltatarkastuskohde.schema.json" },
+                "reunapalkinLiikuntasauma": { "$ref": "./entities/siltatarkastuskohde.schema.json" },
+                "reunapalkinJaPaallysteenValisenSaumanSiisteysJaKunto": { "$ref": "./entities/siltatarkastuskohde.schema.json" },
+                "sillanpaidenSaumat": { "$ref": "./entities/siltatarkastuskohde.schema.json" },
+                "sillanJaPenkereenRaja": { "$ref": "./entities/siltatarkastuskohde.schema.json" }
+              }
+            },
+            "varusteetJaLaitteet": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["kaiteidenJaSuojaverkkojenVauriot", "liikuntasaumalaitteidenSiisteysJaKunto", "laakerit", "syoksytorvet", "tippuputket", "kosketussuojatJaNiidenKiinnitykset", "valaistuslaitteet", "johdotJaKaapelit", "liikennemerkit"],
+              "properties": {
+                "kaiteidenJaSuojaverkkojenVauriot": { "$ref": "./entities/siltatarkastuskohde.schema.json" },
+                "liikuntasaumalaitteidenSiisteysJaKunto": { "$ref": "./entities/siltatarkastuskohde.schema.json" },
+                "laakerit": { "$ref": "./entities/siltatarkastuskohde.schema.json" },
+                "syoksytorvet": { "$ref": "./entities/siltatarkastuskohde.schema.json" },
+                "tippuputket": { "$ref": "./entities/siltatarkastuskohde.schema.json" },
+                "kosketussuojatJaNiidenKiinnitykset": { "$ref": "./entities/siltatarkastuskohde.schema.json" },
+                "valaistuslaitteet": { "$ref": "./entities/siltatarkastuskohde.schema.json" },
+                "johdotJaKaapelit": { "$ref": "./entities/siltatarkastuskohde.schema.json" },
+                "liikennemerkit": { "$ref": "./entities/siltatarkastuskohde.schema.json" }
+              }
+            },
+            "siltapaikanRakenteet": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["kuivatuslaitteidenSiisteysJaKunto", "etuluiskienSiisteysJaKunto", "keilojenSiisteysJaKunto", "tieluiskienSiisteysJaKunto", "portaidenSiisteysJaKunto"],
+              "properties": {
+                "kuivatuslaitteidenSiisteysJaKunto": { "$ref": "./entities/siltatarkastuskohde.schema.json" },
+                "etuluiskienSiisteysJaKunto": { "$ref": "./entities/siltatarkastuskohde.schema.json" },
+                "keilojenSiisteysJaKunto": { "$ref": "./entities/siltatarkastuskohde.schema.json" },
+                "tieluiskienSiisteysJaKunto": { "$ref": "./entities/siltatarkastuskohde.schema.json" },
+                "portaidenSiisteysJaKunto": { "$ref": "./entities/siltatarkastuskohde.schema.json" }
+              }
+            }
+          }
+        },
+        "liitteet": {
+          "type": "array",
+          "maxItems": 100,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["nimi", "tyyppi", "sisalto"],
+            "properties": {
+              "nimi": { "type": "string" },
+              "tyyppi": { "type": "string" },
+              "kuvaus": { "type": "string" },
+              "sisalto": { "type": "string" }
+            }
+          }
+        }
+      }
+    }
+  }
+}
