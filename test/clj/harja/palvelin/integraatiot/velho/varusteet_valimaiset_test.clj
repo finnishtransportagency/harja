@@ -1,15 +1,18 @@
 (ns harja.palvelin.integraatiot.velho.varusteet-valimaiset-test
-  (:require [com.stuartsierra.component :as component]
+  (:require [clojure.test :refer :all]
             [clojure.data.json :as json]
-            [clojure.test :refer :all]
+            [clojure.java.jdbc :as jdbc]
+            [com.stuartsierra.component :as component]
             [org.httpkit.fake :refer [with-fake-http]]
-            [harja.kyselyt.urakat :as q-urakat]
+
             [harja.palvelin.integraatiot.integraatiotapahtuma :as integraatiotapahtuma]
             [harja.palvelin.integraatiot.velho.varusteet :as varusteet]
             [harja.palvelin.integraatiot.velho.velho-komponentti :as velho-integraatio]
             [harja.palvelin.integraatiot.velho.yhteiset :as velho-yhteiset]
             [harja.palvelin.integraatiot.velho.yhteiset-test :as yhteiset-test]
-            [harja.testi :refer [i jarjestelma laajenna-integraatiojarjestelmafixturea q-map u]]))
+            [harja.testi :refer [i u i jarjestelma
+                                 hae-oulun-maanteiden-hoitourakan-2019-2024-id
+                                 laajenna-integraatiojarjestelmafixturea]]))
 
 (def kayttaja "jvh")
 
@@ -19,9 +22,11 @@
 
 (def +velho-toimenpiteet-oid-url+ (re-pattern (str +velho-api-juuri+ "/toimenpiderekisteri/api/v1/tunnisteet/[^/]+/[^/]+")))
 (def +velho-toimenpiteet-kohde-url+ (re-pattern (str +velho-api-juuri+ "/toimenpiderekisteri/api/v1/historia/kohteet")))
+
 (def +velho-varusteet-hakurajapinta-url+ (re-pattern (str +velho-api-juuri+ velho-yhteiset/hakupalvelu-url)))
 
-(def +urakan-velho-oid+ "urakan-velho-oid")
+(def +urakkakoodi+ "1238")
+(def +muutoksen-lahde-id+ (str "urakkakoodi/" +urakkakoodi+))
 (def +projektin-velho-oid+ "projektin-velho-oid")
 
 (def jarjestelma-fixture
@@ -40,14 +45,20 @@
                          [:db :integraatioloki])))
 
 (defn testidatan-lisays-fixture [testit]
-  (let [alkuperainen-velho-oid (:velho_oid (first (q-map "SELECT velho_oid FROM urakka WHERE id = 123")))]
-    (i "INSERT INTO velho_nimikkeisto (versio, tyyppi_avain, kohdeluokka, nimiavaruus, nimi, otsikko) VALUES (1, 'tienvarsikalustetyyppi', 'tienvarsikalusteet', 'varusteet', 'tvkttest', 'Testikalustetyyppi'), (1, 'kuntoluokka', '', 'kohdeluokka', 'kltest', 'Testikuntoluokka'), (1, 'varustetoimenpide', '', 'varustetoimenpide', 'vtptest', 'Testivarustetoimenpide'), (1, 'varustetoimenpide', '', 'varustetoimenpide', 'vtp2test', 'Toinen testivarustetoimenpide'), (1, 'varustetoimenpide', '', 'varustetoimenpide', 'korjaustest', 'Korjaus')")
-    (u (str "UPDATE urakka SET velho_oid = '" +urakan-velho-oid+ "' WHERE id = 123"))
+  (i
+    "INSERT INTO velho_nimikkeisto (versio, tyyppi_avain, kohdeluokka, nimiavaruus, nimi, otsikko) 
+  VALUES (1, 'tienvarsikalustetyyppi', 'tienvarsikalusteet', 'varusteet', 'tvkttest', 'Testikalustetyyppi'), 
+  (1, 'kuntoluokka', '', 'kohdeluokka', 'kltest', 'Testikuntoluokka'), 
+  (1, 'varustetoimenpide', '', 'varustetoimenpide', 'vtptest', 'Testivarustetoimenpide'), 
+  (1, 'varustetoimenpide', '', 'varustetoimenpide', 'vtp2test', 'Toinen testivarustetoimenpide'), 
+  (1, 'varustetoimenpide', '', 'varustetoimenpide', 'korjaustest', 'Korjaus')")
+  (jdbc/update! (:db jarjestelma) :urakka
+    {:velho_oid nil}
+    ["id = ?" (hae-oulun-maanteiden-hoitourakan-2019-2024-id)])
+  (try
     (testit)
-    (u "DELETE FROM velho_nimikkeisto WHERE nimi ILIKE '%test'")
-    (if alkuperainen-velho-oid
-      (u (str "UPDATE urakka SET velho_oid = '" alkuperainen-velho-oid "' WHERE id = 123"))
-      (u "UPDATE urakka SET velho_oid = NULL WHERE id = 123"))))
+    (finally
+      (u "DELETE FROM velho_nimikkeisto WHERE nimi ILIKE '%test'"))))
 
 (use-fixtures :each
   jarjestelma-fixture
@@ -74,16 +85,15 @@
             vastaus (get vastaukset indeksi)]
         (swap! pyynnot conj payload)
         (or vastaus
-            (throw (ex-info "Mock-vastaus puuttuu pyynnolle" {:indeksi indeksi
-                                                               :payload payload})))))))
+          (throw (ex-info "Mock-vastaus puuttuu pyynnolle" {:indeksi indeksi
+                                                            :payload payload})))))))
 
 (defn- aja-varustehaku [tiedot vastaustiedostot]
   (let [pyynnot (atom [])
         vastaaja (tee-hakurajapinta-vastaaja pyynnot vastaustiedostot)
         vastaus (with-fake-http [{:url +velho-token-url+ :method :post} yhteiset-test/fake-token-palvelin
                                  +velho-varusteet-hakurajapinta-url+ vastaaja]
-                  (with-redefs [q-urakat/hae-urakan-velho-oid (fn [_ _] +urakan-velho-oid+)]
-                    (varusteet/hae-urakan-varustetoteumat (:velho-integraatio jarjestelma) tiedot)))]
+                  (varusteet/hae-urakan-varustetoteumat (:velho-integraatio jarjestelma) tiedot))]
     {:vastaus vastaus
      :pyynnot @pyynnot}))
 
@@ -96,7 +106,7 @@
                   (integraatiotapahtuma/suorita-integraatio (:db jarjestelma)
                     (:integraatioloki jarjestelma)
                     "velho"
-                      "varustetoteumien-haku"
+                    "varustetoteumien-haku"
                     (fn [konteksti]
                       (varusteet/hae-valimaiset-varuste-toimenpiteet-oideille
                         (:db jarjestelma)
@@ -112,21 +122,21 @@
 
 (defn- loytyyko-paivamaaraehto-alkuun? [payload operaattori]
   (some #(and (vector? %)
-              (= operaattori (first %))
-              (= ["yleiset/versioitu" "version-voimassaolo" "alku"] (second %)))
-        (tree-seq coll? seq payload)))
+           (= operaattori (first %))
+           (= ["yleiset/versioitu" "version-voimassaolo" "alku"] (second %)))
+    (tree-seq coll? seq payload)))
 
 (defn- loytyyko-paivamaaraehto-polulla? [payload operaattori polku]
   (some #(and (vector? %)
-              (= operaattori (first %))
-              (= polku (second %)))
-        (tree-seq coll? seq payload)))
+           (= operaattori (first %))
+           (= polku (second %)))
+    (tree-seq coll? seq payload)))
 
 (deftest tavoitetilan-hakuketju-kutsuu-kaksi-pyyntoa-kun-valimaisia-toimenpiteita-ei-loydy
-  (let [{:keys [vastaus pyynnot]} (aja-varustehaku {:urakka-id 123
+  (let [{:keys [vastaus pyynnot]} (aja-varustehaku {:urakka-id (hae-oulun-maanteiden-hoitourakan-2019-2024-id)
                                                     :hoitokauden-alkuvuosi 2020}
-                                                   ["hakurajapinta-vastaus-tyhja.json"
-                                                    "varusteiden-hakurajapinta-vastaus.json"])
+                                    ["hakurajapinta-vastaus-tyhja.json"
+                                     "varusteiden-hakurajapinta-vastaus.json"])
         [eka toinen] pyynnot]
     (is (= 2 (count pyynnot)) "Tavoitetilassa haku tekee välimäisten toimenpiteiden haun ja varsinaisen varustehaun, kun erillistä kohdevarustehakua ei tarvita")
     (is (= ["toimenpiteet/valimaiset-varustetoimenpiteet"]
@@ -137,25 +147,25 @@
     (is (= 1 (count (:toteumat vastaus)))
       "Perustapaus säilyy onnistuneena myös uuden hakujärjestyksen jälkeen")))
 
-(deftest tavoitetilan-hakuketju-rajaa-valimaiset-toimenpiteet-muutoksen-lahde-oidilla
-  (let [{:keys [pyynnot]} (aja-varustehaku {:urakka-id 123
+(deftest tavoitetilan-hakuketju-rajaa-valimaiset-toimenpiteet-muutoksen-lahde-idlla
+  (let [{:keys [pyynnot]} (aja-varustehaku {:urakka-id (hae-oulun-maanteiden-hoitourakan-2019-2024-id)
                                             :hoitokauden-alkuvuosi 2020}
-                                           ["hakurajapinta-vastaus-tyhja.json"
-                                            "varusteiden-hakurajapinta-vastaus.json"])
+                            ["hakurajapinta-vastaus-tyhja.json"
+                             "varusteiden-hakurajapinta-vastaus.json"])
         eka (first pyynnot)]
     (is (loytyyko-tarkka-ehto? eka
-          ["joukossa" ["yleiset/perustiedot" "muutoksen-lahde-oid"] [+urakan-velho-oid+]])
-      "Välimäisten toimenpiteiden sisäänmeno rajataan niiden omaan muutoksen-lahde-oidiin")
+          ["joukossa" ["yleiset/perustiedot" "muutoksen-lahde-id"] [+muutoksen-lahde-id+]])
+      "Välimäisten toimenpiteiden sisäänmeno rajataan niiden omaan muutoksen-lahde-id:hen")
     (is (= ["toimenpiteet/valimaiset-varustetoimenpiteet"]
           (:kohdeluokat eka))
       "Ensimmäinen hakureitti lähtee suoraan välimäisistä varustetoimenpiteistä")))
 
 (deftest tavoitetilan-hakuketju-ankkuroi-aikarajauksen-toimenpiteen-ja-varusteen-alkuun
-  (let [{:keys [pyynnot]} (aja-varustehaku {:urakka-id 123
+  (let [{:keys [pyynnot]} (aja-varustehaku {:urakka-id (hae-oulun-maanteiden-hoitourakan-2019-2024-id)
                                             :hoitokauden-alkuvuosi 2020
                                             :hoitovuoden-kuukausi 10}
-                                           ["hakurajapinta-vastaus-tyhja.json"
-                                            "varusteiden-hakurajapinta-vastaus.json"])
+                            ["hakurajapinta-vastaus-tyhja.json"
+                             "varusteiden-hakurajapinta-vastaus.json"])
         [eka toinen] pyynnot]
     (is (loytyyko-paivamaaraehto-alkuun? eka "pvm-suurempi-kuin")
       "Välimäisten toimenpiteiden haku kohdistaa alkurajauksen version-voimassaolo/alku-kenttään")
@@ -167,11 +177,11 @@
       "Myös normaalin varustehaun yläraja ankkuroidaan samaan kenttään")))
 
 (deftest tavoitetilan-hakuketju-fallbackaa-version-alusta-alkaen-kenttaan
-  (let [{:keys [pyynnot]} (aja-varustehaku {:urakka-id 123
+  (let [{:keys [pyynnot]} (aja-varustehaku {:urakka-id (hae-oulun-maanteiden-hoitourakan-2019-2024-id)
                                             :hoitokauden-alkuvuosi 2020
                                             :hoitovuoden-kuukausi 10}
-                                           ["hakurajapinta-vastaus-tyhja.json"
-                                            "varusteiden-hakurajapinta-vastaus.json"])
+                            ["hakurajapinta-vastaus-tyhja.json"
+                             "varusteiden-hakurajapinta-vastaus.json"])
         [eka toinen] pyynnot]
     (is (loytyyko-paivamaaraehto-polulla? eka "pvm-suurempi-kuin" ["yleiset/perustiedot" "alkaen"])
       "Välimäisten toimenpiteiden haussa alarajan pitää fallbackata myös alkaen-kenttään")
@@ -188,13 +198,13 @@
         projektivaruste (get-in raakavaruste [:osumat 0])
         projektivaruste-oid (:oid projektivaruste)
         {:keys [vastaus pyynnot]} (aja-valimaisten-toimenpiteiden-haku-oideilla [projektivaruste-oid]
-                                  ["valimaisten-varustetoimenpiteiden-vastaus-urakalle.json"])
+                                    ["valimaisten-varustetoimenpiteiden-vastaus-urakalle.json"])
         toimenpide (first vastaus)]
     (is (= "varusteet/aidat" (:kohdeluokka projektivaruste))
       "Rajatapauksen kohdevaruste on fixtureissä välimäinen kohdeluokka")
     (is (= +projektin-velho-oid+ (:muutoksen-lahde-oid projektivaruste))
       "Rajatapauksen kohdevaruste on fixtureissä kirjattu projektille")
-    (is (= +urakan-velho-oid+ (:muutoksen-lahde-oid toimenpide))
+    (is (= +muutoksen-lahde-id+ (:muutoksen-lahde-id toimenpide))
       "Samalle OID-ketjulle löytyvä välimäinen toimenpide on fixtureissä kirjattu urakalle")
     (is (= projektivaruste-oid (get-in toimenpide [:ominaisuudet :toimenpiteen-kohde]))
       "Urakalle kirjattu välimäinen toimenpide kohdistuu samaan projektille kirjattuun varusteeseen")
@@ -208,11 +218,11 @@
   (let [raakavaruste (lue-fixture-datana "varusteiden-hakurajapinta-vastaus-projektivaruste.json")
         raakatoimenpiteet (lue-fixture-datana "valimaisten-varustetoimenpiteiden-vastaus-urakalle.json")
         raakakohde-oid (get-in raakatoimenpiteet [:osumat 0 :ominaisuudet :toimenpiteen-kohde])
-        {:keys [vastaus]} (aja-varustehaku {:urakka-id 123
+        {:keys [vastaus]} (aja-varustehaku {:urakka-id (hae-oulun-maanteiden-hoitourakan-2019-2024-id)
                                             :hoitokauden-alkuvuosi 2020}
-                                           ["valimaisten-varustetoimenpiteiden-vastaus-urakalle.json"
-                                            "varusteiden-hakurajapinta-vastaus-projektivaruste.json"
-                                            "hakurajapinta-vastaus-tyhja.json"])
+                            ["valimaisten-varustetoimenpiteiden-vastaus-urakalle.json"
+                             "varusteiden-hakurajapinta-vastaus-projektivaruste.json"
+                             "hakurajapinta-vastaus-tyhja.json"])
         palautetut-oidit (map :ulkoinen-oid (:toteumat vastaus))]
     (is (= "varusteet/aidat"
           (get-in raakavaruste [:osumat 0 :kohdeluokka]))
@@ -224,32 +234,33 @@
 
 (deftest tavoitetilan-haku-loytaa-projektivarusteen-urakan-valimaisella-toimenpiteella
   (let [projektivaruste-oid (get-in (lue-fixture-datana "varusteiden-hakurajapinta-vastaus-projektivaruste.json")
-                             [:osumat 0 :oid])
-        {:keys [vastaus pyynnot]} (aja-varustehaku {:urakka-id 123
+                              [:osumat 0 :oid])
+        {:keys [vastaus pyynnot]} (aja-varustehaku {:urakka-id (hae-oulun-maanteiden-hoitourakan-2019-2024-id)
                                                     :hoitokauden-alkuvuosi 2020}
-                                                   ["valimaisten-varustetoimenpiteiden-vastaus-urakalle.json"
-                                                    "varusteiden-hakurajapinta-vastaus-projektivaruste.json"
-                                                    "hakurajapinta-vastaus-tyhja.json"])
+                                    ["valimaisten-varustetoimenpiteiden-vastaus-urakalle.json"
+                                     "varusteiden-hakurajapinta-vastaus-projektivaruste.json"
+                                     "hakurajapinta-vastaus-tyhja.json"])
         [eka toinen kolmas] pyynnot]
     (is (= 3 (count pyynnot))
       "Tavoitetilassa haku tekee välimäisten toimenpiteiden haun, kohdevarusteiden OID-haun ja normaalin varustehaun")
     (is (= ["toimenpiteet/valimaiset-varustetoimenpiteet"]
           (:kohdeluokat eka))
-      "Ensimmäinen pyyntö hakee välimäiset varustetoimenpiteet suoraan urakan lähde-OID:lla")
+      "Ensimmäinen pyyntö hakee välimäiset varustetoimenpiteet suoraan urakan urakkakoodilla")
     (is (loytyyko-tarkka-ehto? eka
-          ["joukossa" ["yleiset/perustiedot" "muutoksen-lahde-oid"] [+urakan-velho-oid+]])
-      "Välimäisten toimenpiteiden haku rajataan toimenpiteen omaan muutoksen-lahde-oidiin")
+          ["joukossa" ["yleiset/perustiedot" "muutoksen-lahde-id"] [+muutoksen-lahde-id+]])
+      "Välimäisten toimenpiteiden haku rajataan toimenpiteen omaan muutoksen-lahde-id:hen")
     (is (loytyyko-paivamaaraehto-alkuun? eka "pvm-suurempi-kuin")
       "Välimäisten toimenpiteiden hakua rajataan pienimmän turvallisen oletuksen mukaisesti toimenpiteen version alkuhetkellä")
     (is (loytyyko-tarkka-ehto? toinen
           ["joukossa" ["yleiset/perustiedot" "oid"] [projektivaruste-oid]])
       "Toinen pyyntö hakee välimäisen toimenpiteen kohdevarusteen suoraan OID:lla")
-    (is (not-any? #(= ["yleiset/perustiedot" "muutoksen-lahde-oid"] %)
+    (is (not-any? #{["yleiset/perustiedot" "muutoksen-lahde-id"]
+                    ["yleiset/perustiedot" "muutoksen-lahde-oid"]}
           (tree-seq coll? seq toinen))
       "OID-pohjainen kohdevarustehaku ei saa rajata pois projektille kirjattua varustetta lähde-OID:lla")
     (is (loytyyko-tarkka-ehto? kolmas
-          ["joukossa" ["yleiset/perustiedot" "muutoksen-lahde-oid"] [+urakan-velho-oid+]])
-      "Normaali varustehaku pysyy edelleen urakan omalla lähde-OID-rajauksella")
+          ["joukossa" ["yleiset/perustiedot" "muutoksen-lahde-id"] [+muutoksen-lahde-id+]])
+      "Normaali varustehaku pysyy edelleen urakan omalla urakkakoodirajauksella")
     (is (= 1 (count (:toteumat vastaus)))
       "Lopputulokseen tulee rajatapauksen projektivaruste välimäisen toimenpiteen kautta")
     (is (= projektivaruste-oid
@@ -261,16 +272,16 @@
 
 (deftest tavoitetilan-oid-haku-ei-saa-rajata-kohdevarustetta-toimenpiteen-tieosoitteella
   (let [projektivaruste-oid (get-in (lue-fixture-datana "varusteiden-hakurajapinta-vastaus-projektivaruste.json")
-                             [:osumat 0 :oid])
+                              [:osumat 0 :oid])
         tieosoite-ehto ["kohteen-tieosoite" {:tie 99 :osa 5 :etaisyys 555}]
-        {:keys [pyynnot]} (aja-varustehaku {:urakka-id 123
+        {:keys [pyynnot]} (aja-varustehaku {:urakka-id (hae-oulun-maanteiden-hoitourakan-2019-2024-id)
                                             :hoitokauden-alkuvuosi 2020
                                             :tie 99
                                             :aosa 5
                                             :aeta 555}
-                                           ["valimaisten-varustetoimenpiteiden-vastaus-urakalle-eri-tieosoitteella.json"
-                                            "varusteiden-hakurajapinta-vastaus-projektivaruste.json"
-                                            "hakurajapinta-vastaus-tyhja.json"])
+                            ["valimaisten-varustetoimenpiteiden-vastaus-urakalle-eri-tieosoitteella.json"
+                             "varusteiden-hakurajapinta-vastaus-projektivaruste.json"
+                             "hakurajapinta-vastaus-tyhja.json"])
         [eka toinen kolmas] pyynnot]
     (is (= 3 (count pyynnot))
       "Hakuketjussa on edelleen kolme vaihetta myös tieosoitteella rajattaessa")
@@ -289,13 +300,13 @@
 
 (deftest tavoitetilan-haku-loytaa-projektivarusteen-eksplisiittisella-toimenpidesuodatuksella
   (let [projektivaruste-oid (get-in (lue-fixture-datana "varusteiden-hakurajapinta-vastaus-projektivaruste.json")
-                             [:osumat 0 :oid])
-        {:keys [vastaus pyynnot]} (aja-varustehaku {:urakka-id 123
+                              [:osumat 0 :oid])
+        {:keys [vastaus pyynnot]} (aja-varustehaku {:urakka-id (hae-oulun-maanteiden-hoitourakan-2019-2024-id)
                                                     :hoitokauden-alkuvuosi 2020
                                                     :toimenpide :korjaus}
-                                                   ["valimaisten-varustetoimenpiteiden-vastaus-urakalle-korjaus.json"
-                                                    "varusteiden-hakurajapinta-vastaus-projektivaruste.json"
-                                                    "hakurajapinta-vastaus-tyhja.json"])
+                                    ["valimaisten-varustetoimenpiteiden-vastaus-urakalle-korjaus.json"
+                                     "varusteiden-hakurajapinta-vastaus-projektivaruste.json"
+                                     "hakurajapinta-vastaus-tyhja.json"])
         [eka toinen kolmas] pyynnot]
     (is (= 3 (count pyynnot))
       "Eksplisiittinen toimenpidesuodatus käyttää edelleen koko projektivaruste-polun hakuketjua")
@@ -324,14 +335,14 @@
 
 (deftest valimainen-toimenpiderivi-palautuu-omana-rivinaan-uudella-tunnisteella
   (let [toimenpide-oid (get-in (lue-fixture-datana "valimaisten-varustetoimenpiteiden-vastaus-urakalle.json")
-                        [:osumat 0 :oid])
+                         [:osumat 0 :oid])
         kohdevaruste-oid (get-in (lue-fixture-datana "varusteiden-hakurajapinta-vastaus-projektivaruste.json")
-                          [:osumat 0 :oid])
-        {:keys [vastaus]} (aja-varustehaku {:urakka-id 123
+                           [:osumat 0 :oid])
+        {:keys [vastaus]} (aja-varustehaku {:urakka-id (hae-oulun-maanteiden-hoitourakan-2019-2024-id)
                                             :hoitokauden-alkuvuosi 2020}
-                                           ["valimaisten-varustetoimenpiteiden-vastaus-urakalle.json"
-                                            "varusteiden-hakurajapinta-vastaus-projektivaruste.json"
-                                            "hakurajapinta-vastaus-tyhja.json"])
+                            ["valimaisten-varustetoimenpiteiden-vastaus-urakalle.json"
+                             "varusteiden-hakurajapinta-vastaus-projektivaruste.json"
+                             "hakurajapinta-vastaus-tyhja.json"])
         rivi (first (:toteumat vastaus))]
     (is (= 1 (count (:toteumat vastaus)))
       "Yksi välimäinen toimenpide tuottaa yhden rivin")
@@ -351,11 +362,11 @@
       "Toimenpiderivin toimenpide muodostuu välimäisen toimenpiteen nimikkeestä")))
 
 (deftest valimainen-toimenpiderivi-kayttaa-toimenpiteen-tieosoitetta
-  (let [{:keys [vastaus]} (aja-varustehaku {:urakka-id 123
+  (let [{:keys [vastaus]} (aja-varustehaku {:urakka-id (hae-oulun-maanteiden-hoitourakan-2019-2024-id)
                                             :hoitokauden-alkuvuosi 2020}
-                                           ["valimaisten-varustetoimenpiteiden-vastaus-urakalle-eri-tieosoitteella.json"
-                                            "varusteiden-hakurajapinta-vastaus-projektivaruste.json"
-                                            "hakurajapinta-vastaus-tyhja.json"])
+                            ["valimaisten-varustetoimenpiteiden-vastaus-urakalle-eri-tieosoitteella.json"
+                             "varusteiden-hakurajapinta-vastaus-projektivaruste.json"
+                             "hakurajapinta-vastaus-tyhja.json"])
         rivi (first (:toteumat vastaus))]
     (is (= 1 (count (:toteumat vastaus)))
       "Rajatapauksessa palautuu edelleen yksi välimäinen toimenpiderivi")
@@ -372,16 +383,16 @@
 
 (deftest samalla-kohdevarusteella-voi-olla-useita-valimaisia-toimenpiteita
   (let [toimenpiteet (get (lue-fixture-datana "valimaisten-varustetoimenpiteiden-vastaus-urakalle-kaksi-samalla-kohdevarusteella.json")
-                      :osumat)
+                       :osumat)
         kohdevaruste-oid (get-in (lue-fixture-datana "varusteiden-hakurajapinta-vastaus-projektivaruste.json")
-                          [:osumat 0 :oid])
+                           [:osumat 0 :oid])
         kohdevarusteen-kohdeluokka "aidat"
         odotetut-rivi-idt (set (map :oid toimenpiteet))
-        {:keys [vastaus]} (aja-varustehaku {:urakka-id 123
+        {:keys [vastaus]} (aja-varustehaku {:urakka-id (hae-oulun-maanteiden-hoitourakan-2019-2024-id)
                                             :hoitokauden-alkuvuosi 2020}
-                                           ["valimaisten-varustetoimenpiteiden-vastaus-urakalle-kaksi-samalla-kohdevarusteella.json"
-                                            "varusteiden-hakurajapinta-vastaus-projektivaruste.json"
-                                            "hakurajapinta-vastaus-tyhja.json"])
+                            ["valimaisten-varustetoimenpiteiden-vastaus-urakalle-kaksi-samalla-kohdevarusteella.json"
+                             "varusteiden-hakurajapinta-vastaus-projektivaruste.json"
+                             "hakurajapinta-vastaus-tyhja.json"])
         rivit (:toteumat vastaus)]
     (is (= 2 (count rivit))
       "Samalle kohdevarusteelle kirjatuista välimäisistä toimenpiteistä pitää muodostua kaksi riviä")
@@ -406,10 +417,10 @@
       "Monitoimenpidetestin pitää erottaa myös toimenpiteen tekstiarvo, ei vain eri OID:eja")))
 
 (deftest tavallinen-varusterivi-saa-yhteisen-rivitunnisteen-ilman-uutta-mallinnusta
-  (let [{:keys [vastaus]} (aja-varustehaku {:urakka-id 123
+  (let [{:keys [vastaus]} (aja-varustehaku {:urakka-id (hae-oulun-maanteiden-hoitourakan-2019-2024-id)
                                             :hoitokauden-alkuvuosi 2020}
-                                           ["hakurajapinta-vastaus-tyhja.json"
-                                            "varusteiden-hakurajapinta-vastaus.json"])
+                            ["hakurajapinta-vastaus-tyhja.json"
+                             "varusteiden-hakurajapinta-vastaus.json"])
         rivi (first (:toteumat vastaus))]
     (is (= 1 (count (:toteumat vastaus)))
       "Perustapauksen tavallinen varusterivi säilyy mukana")

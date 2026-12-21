@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["otsikko", "tarkastukset"],
+  "properties": {
+    "otsikko": { "$ref": "./entities/otsikko.schema.json" },
+    "tarkastukset": {
+      "type": "array",
+      "maxItems": 1000,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["tarkastus", "mittaus"],
+        "properties": {
+          "tarkastus": { "$ref": "./entities/tarkastus.schema.json" },
+          "mittaus": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["hoitoluokka", "tasaisuus", "kiinteys", "polyavyys", "sivukaltevuus"],
+            "properties": {
+              "hoitoluokka": { "type": "integer", "minimum": 1, "maximum": 2 },
+              "tasaisuus": { "type": "integer", "minimum": 1, "maximum": 5 },
+              "kiinteys": { "type": "integer", "minimum": 1, "maximum": 5 },
+              "polyavyys": { "type": "integer", "minimum": 1, "maximum": 5 },
+              "sivukaltevuus": { "type": "number" }
+            }
+          }
+        }
+      }
+    }
+  }
+}
