@@ -1,0 +1,75 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["perustiedot"],
+  "properties": {
+    "perustiedot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["tunniste", "tyyppi", "paatoksen-diaarinumero", "otsikko", "kunta"],
+      "properties": {
+        "tunniste": { "$ref": "./tunniste.schema.json" },
+        "tyyppi": {
+          "type": "string",
+          "enum": [
+            "johto-ja-kaapelilupa", "liittymalupa", "mainoslupa", "mainosilmoitus",
+            "opastelupa", "suoja-aluerakentamislupa", "tilapainen-myyntilupa",
+            "tilapainen-liikennemerkkijarjestely", "tietyolupa", "vesihuoltolupa"
+          ]
+        },
+        "paatoksen-diaarinumero": { "type": "string" },
+        "saapumispvm": { "type": "string", "format": "date-time" },
+        "myontamispvm": { "type": "string", "format": "date-time" },
+        "voimassaolon-alkupvm": { "type": "string", "format": "date-time" },
+        "voimassaolon-loppupvm": { "type": "string", "format": "date-time" },
+        "otsikko": { "type": "string" },
+        "liite-url": { "type": "string", "format": "uri" },
+        "katselmus-url": { "type": "string", "format": "uri" },
+        "elinvoimakeskus": { "type": "string" },
+        "ely": { "type": "string" },
+        "alueurakka": { "type": "array", "maxItems": 2000, "items": { "type": "string" } },
+        "kunta": { "type": "string" },
+        "kohteen-lahiosoite": { "type": "string" },
+        "kohteen-postinumero": { "type": "string" },
+        "kohteen-postitoimipaikka": { "type": "string" },
+        "tien-nimi": { "type": "string" }
+      }
+    },
+    "sijainnit": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "sijainti": { "$ref": "./tiesijainti-myos-vanhat-kaistat.schema.json" }
+        },
+        "required": ["sijainti"]
+      }
+    },
+    "hakija": { "$ref": "./tielupa-osapuoli.schema.json" },
+    "urakoitsija": { "$ref": "./tielupa-osapuoli.schema.json" },
+    "liikenteenohjauksesta-vastaava": { "$ref": "./tielupa-osapuoli.schema.json" },
+    "tienpitoviranomainen": { "$ref": "./tielupa-osapuoli.schema.json" },
+    "valmistumisilmoitus": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "vaaditaan": { "type": "boolean" },
+        "palautettu": { "type": "boolean" },
+        "valmistumisilmoitus": { "type": "string" }
+      }
+    },
+    "tyolupa": { "type": "object", "additionalProperties": true },
+    "johto-ja-kaapelilupa": { "type": "object", "additionalProperties": true },
+    "liittymalupa": { "type": "object", "additionalProperties": true },
+    "mainosilmoitus": { "type": "object", "additionalProperties": true },
+    "mainoslupa": { "type": "object", "additionalProperties": true },
+    "opastelupa": { "type": "object", "additionalProperties": true },
+    "suoja-aluerakentamislupa": { "type": "object", "additionalProperties": true },
+    "tilapainen-myyntilupa": { "type": "object", "additionalProperties": true },
+    "tilapaiset-liikennemerkkijarjestelyt": { "type": "object", "additionalProperties": true },
+    "vesihuoltolupa": { "type": "object", "additionalProperties": true },
+    "liitteet": { "type": "array", "items": { "type": "object", "additionalProperties": true } }
+  }
+}

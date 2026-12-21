@@ -210,7 +210,7 @@ jobs:
       # Huomioi kuitenkin, että docker salasanan jakaminen jobien välillä ei onnistu mikäli se maskataan.
       - name: '[Test-envs] Authenticate with AWS ECR'
         id: login-ecr
-        uses: aws-actions/amazon-ecr-login@7290e214a610b32bc0eef81748948b6d466a8783 # v2.2.0
+        uses: aws-actions/amazon-ecr-login@4e2d8e39d7a39068ab482ed3757ebcfbe06f5e47 # v2.2.1
         with:
           mask-password: 'true'
 
@@ -361,7 +361,7 @@ jobs:
       # Siksi image-URI muodostetaan tässä jobissa, eikä sitä tuoda image-jobista.
       - name: '[Test-envs] Authenticate with AWS ECR'
         id: login-ecr
-        uses: aws-actions/amazon-ecr-login@7290e214a610b32bc0eef81748948b6d466a8783 # v2.2.0
+        uses: aws-actions/amazon-ecr-login@4e2d8e39d7a39068ab482ed3757ebcfbe06f5e47 # v2.2.1
         with:
           mask-password: 'true'
 
