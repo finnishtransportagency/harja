@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["tunniste", "ajankohta", "sijainti", "tyomenetelma"],
+  "properties": {
+    "tunniste": { "$ref": "./tunniste.schema.json" },
+    "ajankohta": { "type": "string", "format": "date-time" },
+    "luokittelu": { "type": "array", "items": { "type": "string" } },
+    "sijainti": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "tieosoite": { "$ref": "./tieosoitevali-kaistalla-ja-ajoradalla.schema.json" },
+        "pistegeometria": { "$ref": "./koordinaattisijainti.schema.json" },
+        "viivageometria": { "$ref": "./viivageometriasijainti.schema.json" }
+      }
+    },
+    "ajorata-kasinkirjaus": { "type": "integer", "minimum": 0, "maximum": 2 },
+    "kaista-kasinkirjaus": { "type": "integer", "minimum": 11, "maximum": 39 },
+    "tyomenetelma": { "enum": ["REPA", "KTVA", "SIPU", "SIPA", "HJYR/TJYR", "Käsin tehtävät paikkaukset pikapaikkausmassalla", "AB-paikkaus käsin", "PAB-paikkaus käsin", "Muu päällysteiden paikkaustyö"] },
+    "maara": { "type": "number" },
+    "yksikko": { "type": "string" },
+    "kustannus": { "type": "number" }
+  },
+  "dependentRequired": { "maara": ["yksikko"] }
+}

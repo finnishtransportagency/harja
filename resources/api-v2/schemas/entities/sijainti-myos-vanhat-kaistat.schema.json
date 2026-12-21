@@ -1,0 +1,11 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "koordinaatit": { "$ref": "./koordinaattisijainti.schema.json" },
+    "tie": { "$ref": "./tiesijainti-myos-vanhat-kaistat.schema.json" },
+    "linkki": { "$ref": "./linkkisijainti.schema.json" },
+    "viivageometria": { "$ref": "./viivageometriasijainti.schema.json" }
+  }
+}
