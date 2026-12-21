@@ -72,6 +72,33 @@
   }
 }
 
+.ajastukset-asettelu {
+  display: grid;
+  gap: @valistys-24;
+
+  @media (min-width: 992px) {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+
+    // Vanhojen ajojen Bootstrap-palstat täyttävät uuden ajosarakkeen.
+    .ajastukset-ajot > .row > .col-md-6 {
+      width: 100%;
+    }
+  }
+}
+
+.ajastukset-ajot,
+.ajastukset-kehittajaohje {
+  min-width: 0;
+}
+
+.ajastukset-kehittajaohje {
+  overflow-wrap: anywhere;
+
+  .ajastukset-kehittajaohje-laatikko {
+    margin-top: 0;
+  }
+}
+
 .tieturvallisuuspeiton-paivityksen-rajaukset {
   display: flex;
   flex-wrap: wrap;
