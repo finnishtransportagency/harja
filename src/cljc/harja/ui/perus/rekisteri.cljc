@@ -101,6 +101,16 @@
                                                  {:kuvaus {:tyyppi :numero}}]}
                             :nimi {}}}]})
 
+(def ^:private ruudukon-palstamaarat #{1 2 3 4 5 6})
+
+(def ^:private ruudukon-palstamaara
+  {:tyyppi :numero :arvot ruudukon-palstamaarat})
+
+(def ^:private ruudukon-palstamaarakartta
+  {:tyyppi :map
+   :avaimet {:oletus (assoc ruudukon-palstamaara :pakollinen? true)
+             :kapea (assoc ruudukon-palstamaara :pakollinen? true)}})
+
 (def ^:private checkbox-nimen-sopimus
   {:tyyppi :yksi-naista
    :vaihtoehdot [{:tyyppi :merkkijono}
@@ -773,13 +783,20 @@
     :slotit #{:lapset}
     :tilat #{:normaali}
     :sallitut-vanhemmat #{:sivu :pino :vaaka :panel :kortti :sailio :osio :laatikko}
-    :design-sopimus {:asetukset {:palstoja {} :jako {} :vali {} :data-cy {} :luokka {}}}
+    :design-sopimus {:asetukset {:palstoja {:kuvaus-katalogiin? true
+                                            :vaihtoehdot [{:kuvaus ruudukon-palstamaara}
+                                                          {:kuvaus ruudukon-palstamaarakartta
+                                                           :avaimet {:oletus {} :kapea {}}}]}
+                                 :jako {} :vali {} :data-cy {} :luokka {}}}
     :bootstrap-tila :ei-riippuvuutta
-    :kuvaus "Rajattu 1–6-palstainen grid, joka tukee nimettyjä epäsymmetrisiä jakoja ja käyttää yhtä palstaa kapealla näytöllä."
+    :kuvaus "Rajattu 1–6-palstainen grid. Numeromuodossa kapealla käytetään yhtä palstaa; kartalla voi valita kapean palstamäärän tasaiselle jaolle."
     :funktio "harja.ui.perus.layout.ruudukko/ruudukko"
     :sanastot {:vali :vali
                :jako :ruudukko-jako}
-    :asetukset {:palstoja {:tyyppi :numero :arvot #{1 2 3 4 5 6} :pakollinen? false :oletus 2 :kuvaus "Tasapalstaisen ruudukon palstojen määrä 1–6."}
+    :asetukset {:palstoja {:tyyppi :yksi-naista :arvot ruudukon-palstamaarat
+                           :vaihtoehdot [ruudukon-palstamaara ruudukon-palstamaarakartta]
+                           :pakollinen? false :oletus 2
+                           :kuvaus "Palstamäärä 1–6 tai kartta {:oletus 3 :kapea 2}; kartta vaatii tasaisen jaon."}
                 :jako {:tyyppi :keyword :pakollinen? false :kuvaus "Ruudukon palstajako: tasainen, 1/4, 2/1, 5/7 tai 7/5. 1/4 on kapea sivupalkki ja sisältö. Epäsymmetrinen jako ohittaa palstojen määrän."}
                 :vali {:tyyppi :keyword :pakollinen? false :kuvaus "Lasten väli: :minimi, :pieni, :keskipieni, :keski, :suuri, :erittain-suuri tai :valtava."}
                 :data-cy {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "E2E-testien tunniste."}
@@ -1684,8 +1701,8 @@
              (and (= :keyword tyyppi) (or (some? sanasto-id) (seq arvot) (seq (:arvot kentan-design))))
              (and (= :hiccup tyyppi)
                (or (some? sanasto-id) (= :merkkijono (:tyyppi kentan-design))))
-             (and (= :muu tyyppi)
-               (or (= :merkkijono (:tyyppi kentan-design))
+             (and (contains? #{:muu :yksi-naista} tyyppi)
+               (or (and (= :muu tyyppi) (= :merkkijono (:tyyppi kentan-design)))
                  (and (seq (:vaihtoehdot kentan-design))
                    (every? #(design-vaihtoehto-sallittu? (:kuvaus %) %) (:vaihtoehdot kentan-design)))))
              (and (contains? #{:vektori :map} tyyppi)

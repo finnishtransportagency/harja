@@ -80,6 +80,14 @@
       (throw (ex-info "LESS-käännös epäonnistui" {:virhe err})))
     out))
 
+(deftest ruudukon-kapean-palstamaaran-saannot-kaantyvat
+  (let [css (kaanna-less (slurp (first (tiedosto-nimella "ruudukko.less"))))]
+    (is (str/includes? css "@media (max-width: 48rem)"))
+    (doseq [palstoja (range 1 7)]
+      (is (str/includes? css
+            (str ".ui-ruudukko.ui-ruudukko-palstoja-kapea-" palstoja
+              " {\n    grid-template-columns: repeat(" palstoja ", minmax(0, 1fr));"))))))
+
 (defn luokkien-kanavat [css]
   (let [css (str/replace css #"(?s)/\*.*?\*/" "")]
     (reduce (fn [tulos [_ valitsimet sisalto]]

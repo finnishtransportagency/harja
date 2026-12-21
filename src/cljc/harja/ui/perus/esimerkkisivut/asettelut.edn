@@ -19,7 +19,9 @@
                                      {:komponentti :linkki
                                       :asetukset {:otsikko "Lisätiedot"}}]}
                            {:komponentti :ruudukko
-                            :asetukset {:palstoja 3 :vali :keski}
+                            :asetukset {:palstoja {:oletus 3 :kapea 2}
+                                        :vali :keski
+                                        :data-cy "asettelut-ruudukko"}
                             :lapset [{:komponentti :tilaviesti
                                       :asetukset {:tila :onnistui
                                                   :viesti "Ensimmäinen tila"}}

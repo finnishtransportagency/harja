@@ -83,6 +83,8 @@
       ;; Esimerkiksi [nil] ei kelpaa gridin riveiksi, koska jokaisen rivin pitää olla map
       (and (nil? arvo) (not (number? (peek polku))) (contains? nil-sallivat-tyypit tyyppi)) []
       (and ohita-arvo? (ohita-arvo? arvo)) []
+      (and (= :yksi-naista tyyppi) (nil? arvo))
+      [(virhe :vaara-tyyppi polku (str nimi ": asetus " teksti " ei vastaa sallittuja vaihtoehtoja"))]
       (= :yksi-naista tyyppi)
       (let [tulokset (mapv (fn [vaihtoehto]
                              [vaihtoehto (arvon-virheet nimi polku vaihtoehto arvo konteksti)])
@@ -186,7 +188,13 @@
   ([nimi kuvaukset asetukset]
    (asetusvirheet-polulla nimi kuvaukset asetukset nil))
   ([nimi kuvaukset asetukset konteksti]
-   (asetusten-virheet nimi [] kuvaukset asetukset konteksti)))
+   (cond-> (asetusten-virheet nimi [] kuvaukset asetukset konteksti)
+     (and (= nimi "ruudukko")
+       (map? (:palstoja asetukset))
+       (contains? asetukset :jako)
+       (not= :tasainen (:jako asetukset)))
+     (conj (virhe :virheellinen-yhdistelma [:jako]
+             "ruudukko: :palstoja-kartta sallitaan vain, kun :jako puuttuu tai on :tasainen")))))
 
 (defn asetusvirheet
   "Palauttaa asetuskartan virheet tekstinä, ks. `asetusvirheet-polulla`."
@@ -201,6 +209,12 @@
   (if-let [kuvaus (rekisteri/hae id)]
     (asetusvirheet (name id) (:asetukset kuvaus) asetukset)
     [(str "Tuntematon komponentti: " id)]))
+
+(defn varmista-aina!
+  "Heittää virheen, jos komponentin asetukset rikkovat rekisterin sopimusta, myös ilman assertteja."
+  [id asetukset]
+  (when-let [virheet (seq (virheet id asetukset))]
+    (throw (#?(:clj AssertionError. :cljs js/Error.) (str/join "; " virheet)))))
 
 (defn varmista!
   "Heittää (assert) virheen, jos komponentin `id` asetukset rikkovat rekisterin sopimusta.

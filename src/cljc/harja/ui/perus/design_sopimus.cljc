@@ -161,8 +161,8 @@
   `design` voi rajata esimerkiksi sallitut arvot tai mapin avaimet"
   [{:keys [tyyppi pakollinen? oletus] :as kuvaus} sanasto-id design avain]
   (let [rajaus (:tyyppi design)]
-    (when (and (:vaihtoehdot design) (not= :muu tyyppi))
-      (throw (ex-info "Vaihtoehdot sallitaan vain rajaamattomalle tyypille" {:avain avain :tyyppi tyyppi})))
+    (when (and (:vaihtoehdot design) (not (contains? #{:muu :yksi-naista} tyyppi)))
+      (throw (ex-info "Vaihtoehdot sallitaan vain rajaamattomalle tai vaihtoehtoiselle tyypille" {:avain avain :tyyppi tyyppi})))
     (when (and rajaus (not (contains? #{:hiccup :muu} tyyppi)))
       (throw (ex-info "Design-tyyppirajaus sallitaan vain hiccup- ja muille asetuksille"
                {:avain avain :tyyppi tyyppi})))
@@ -216,6 +216,7 @@
             :else
             {:tyyppi :merkkijono :oletus oletus})]
       (cond-> maaritys
+        (and (= :yksi-naista tyyppi) (some? oletus)) (assoc :oletus oletus)
         pakollinen? (assoc :pakollinen true)
         (:kuvaus-katalogiin? design) (assoc :kuvaus (:kuvaus kuvaus))
         (:kielletyt-arvot design) (assoc :kielletytArvot (edn-kuvaus (:kielletyt-arvot design)))
@@ -543,7 +544,10 @@
                                      "design" {:arvo (asetuksen-kuvaus %)} syote
                                      {:ohita-arvo? nil? :ohita-annettu-pakollinen? nil?}))
                     (:vaihtoehdot maaritys))
-          nullit (map #(sisaltyvat-nullit % polku arvo) sopivat)]
+          tutkittavat (if (seq sopivat)
+                        sopivat
+                        (filter #(and (= :olio (:tyyppi %)) (map? arvo)) (:vaihtoehdot maaritys)))
+          nullit (map #(sisaltyvat-nullit % polku arvo) tutkittavat)]
       (when-not (some empty? nullit)
         (first nullit)))
 
@@ -701,7 +705,7 @@
                                (arvon-nullit maaritys (conj polku avain) arvo))))
                    asetukset)
           yhteiset (asetusvalidointi/asetusvirheet-polulla
-                     "design" kuvaukset asetukset
+                     (name (:id katalogin-komponentti)) kuvaukset asetukset
                      {:ohita-pakollinen? (fn [avain kuvaus]
                                            (or (contains? asetukset avain)
                                              (and (:pakollinen-kun kuvaus)

@@ -101,6 +101,21 @@
                        {:jako :vapaa}]]
       (is (seq (simulaattori/virheet (ruudukko-asetuksilla asetukset)))))))
 
+(deftest ruudukon-responsiivinen-palstamaara-validoidaan
+  (let [puu (fn [asetukset] [{:komponentti :ruudukko :asetukset asetukset}])]
+    (doseq [asetukset [{:palstoja {:oletus 3 :kapea 2}}
+                       {:palstoja {:kapea 1 :oletus 6} :jako :tasainen}]]
+      (is (simulaattori/kelvollinen? (puu asetukset)) (pr-str asetukset)))
+    (doseq [asetukset [{:palstoja nil}
+                       {:palstoja {}}
+                       {:palstoja {:oletus 3}}
+                       {:palstoja {:oletus nil :kapea 2}}
+                       {:palstoja {:oletus 3 :kapea 0}}
+                       {:palstoja {:oletus 3 :kapea 2 :mobiili 1}}
+                       {:palstoja {:oletus 3 :kapea 2} :jako :2-1}
+                       {:vali {:oletus :keski :kapea :pieni}}]]
+      (is (seq (simulaattori/virheet (puu asetukset))) (pr-str asetukset)))))
+
 (deftest suojattu-asetus-hylataan
   (testing "komponentin omistamia avaimia ei voi ylikirjoittaa"
     (doseq [avain [:id :arvo :vaihda-fn]]

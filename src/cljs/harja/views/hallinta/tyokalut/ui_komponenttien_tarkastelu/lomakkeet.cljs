@@ -468,7 +468,7 @@
 (defn- ruudukko [komponentti]
   (let [ankkuri (kehys/ankkuri komponentti)]
     [kehys/kortti komponentti
-     [:p "Kokeile tasapalstoja ja erilevyisiä palstoja. Kapealla näytöllä ruudukko käyttää yhtä palstaa."]
+     [:p "Kokeile tasapalstoja ja erilevyisiä palstoja. Numeroarvolla kapealla näytöllä käytetään yhtä palstaa; palstamääräkartta sallii myös muun määrän."]
      [kehys/sanastovariaatiot komponentti
       (fn [asetukset]
         [ui/ruudukko (merge {:data-cy (str ankkuri "-ruudukko-variaatio")

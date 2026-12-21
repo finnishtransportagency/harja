@@ -1473,16 +1473,54 @@
           :tyyppi :merkkijono
         }
         :palstoja {
-          :arvot [
-            1
-            2
-            3
-            4
-            5
-            6
-          ]
+          :kuvaus "Palstamäärä 1–6 tai kartta {:oletus 3 :kapea 2}; kartta vaatii tasaisen jaon."
           :oletus 2
-          :tyyppi :numero
+          :tyyppi :yksi-naista
+          :vaihtoehdot [
+            {
+              :arvot [
+                1
+                2
+                3
+                4
+                5
+                6
+              ]
+              :oletus nil
+              :tyyppi :numero
+            }
+            {
+              :avaimet {
+                :kapea {
+                  :arvot [
+                    1
+                    2
+                    3
+                    4
+                    5
+                    6
+                  ]
+                  :oletus nil
+                  :pakollinen true
+                  :tyyppi :numero
+                }
+                :oletus {
+                  :arvot [
+                    1
+                    2
+                    3
+                    4
+                    5
+                    6
+                  ]
+                  :oletus nil
+                  :pakollinen true
+                  :tyyppi :numero
+                }
+              }
+              :tyyppi :olio
+            }
+          ]
         }
         :vali {
           :arvot [

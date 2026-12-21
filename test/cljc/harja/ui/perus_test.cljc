@@ -3,7 +3,8 @@
   (:require [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
             [clojure.walk :as walk]
-            [harja.ui.perus :as ui]))
+            [harja.ui.perus :as ui]
+            [harja.ui.perus.asetusvalidointi :as asetusvalidointi]))
 
 (deftest poistettua-valintaryhmaa-ei-ole-public-apina
   (is (nil? (ns-resolve 'harja.ui.perus 'valintaryhma))))
@@ -290,6 +291,37 @@
              (:class (attribuutit hiccup))))
       (is (= "yhteenvedot" (:data-cy (attribuutit hiccup))))
       (is (= 1 (count (subvec hiccup 2)))))))
+
+(deftest ruudukko-hyvaksyy-responsiivisen-palstamaaran
+  (doseq [jako [nil :tasainen]]
+    (let [asetukset (cond-> {:palstoja {:oletus 3 :kapea 2}}
+                      jako (assoc :jako jako))
+          luokat (:class (attribuutit (ui/ruudukko asetukset)))]
+      (is (str/includes? luokat "ui-ruudukko-palstoja-3"))
+      (is (str/includes? luokat "ui-ruudukko-palstoja-kapea-2"))))
+  (doseq [palstoja (range 1 7)]
+    (let [luokat (:class (attribuutit (ui/ruudukko {:palstoja {:oletus palstoja :kapea palstoja}})))]
+      (is (str/includes? luokat (str "ui-ruudukko-palstoja-" palstoja)))
+      (is (str/includes? luokat (str "ui-ruudukko-palstoja-kapea-" palstoja))))))
+
+(deftest ruudukko-hylkaa-virheellisen-responsiivisen-palstamaaran
+  (doseq [asetukset [{:palstoja nil}
+                     {:palstoja {}}
+                     {:palstoja {:oletus 3}}
+                     {:palstoja {:kapea 2}}
+                     {:palstoja {:oletus 3 :kapea nil}}
+                     {:palstoja {:oletus 3 :kapea 7}}
+                     {:palstoja {:oletus 3 :kapea 1.5}}
+                     {:palstoja {:oletus 3 :kapea 2 :mobiili 1}}
+                     {:palstoja {:oletus 3 :kapea {:oletus 2}}}
+                     {:palstoja {:oletus 3 :kapea 2} :jako :2-1}]]
+    (is (thrown? #?(:clj AssertionError :cljs js/Error)
+          (ui/ruudukko asetukset)) (pr-str asetukset))))
+
+(deftest ruudukon-karttavalidointi-toimii-ilman-assertteja
+  (with-redefs [asetusvalidointi/varmista! (fn [& _] nil)]
+    (is (thrown? #?(:clj AssertionError :cljs js/Error)
+          (ui/ruudukko {:palstoja {:oletus 3 :kapea 2} :jako :2-1})))))
 
 (deftest ruudukko-renderoi-epasymmetrisen-jaon
   (doseq [jako [:1-4 :2-1 :7-5 :5-7]]

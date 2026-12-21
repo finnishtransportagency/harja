@@ -30,6 +30,26 @@
     (is (seq (koodit (dokumentti "[{:komponentti :ruudukko :asetukset {:palstoja 7 :jako :tuntematon}}]"))))
     (is (seq (koodit (dokumentti "[{:komponentti :lomake :asetukset {:data-cy \"lomake\" :otsikko [:span \"Otsikko\"]}}]"))))))
 
+(deftest ruudukon-responsiivinen-palstamaara-design-dokumentissa
+  (let [ruudukko (some #(when (= :ruudukko (:id %)) %) (:komponentit (ds/katalogi)))]
+    (is (= 2 (get-in ruudukko [:asetukset :palstoja :oletus]))))
+  (doseq [asetukset ["{:palstoja {:oletus 3 :kapea 2}}"
+                     "{:palstoja {:oletus 6 :kapea 1} :jako :tasainen}"]]
+    (is (empty? (koodit (dokumentti (str "[{:komponentti :ruudukko :asetukset " asetukset "}]"))))))
+  (doseq [asetukset ["{:palstoja nil}"
+                     "{:palstoja {}}"
+                     "{:palstoja {:oletus 3}}"
+                     "{:palstoja {:oletus 3 :kapea nil}}"
+                     "{:palstoja {:oletus 3 :kapea 7}}"
+                     "{:palstoja {:oletus 3 :kapea 2 :mobiili 1}}"
+                     "{:palstoja {:oletus 3 :kapea 2} :jako :2-1}"]]
+    (is (seq (koodit (dokumentti (str "[{:komponentti :ruudukko :asetukset " asetukset "}]"))))))
+  (is (some #(= "/puu/0/asetukset/palstoja/kapea" (second %))
+        (koodit (dokumentti "[{:komponentti :ruudukko :asetukset {:palstoja {:oletus 3 :kapea 7}}}]"))))
+  (let [polut (set (map second (koodit (dokumentti "[{:komponentti :ruudukko :asetukset {:palstoja {:oletus nil :kapea 7}}}]"))))]
+    (is (contains? polut "/puu/0/asetukset/palstoja/oletus"))
+    (is (contains? polut "/puu/0/asetukset/palstoja/kapea"))))
+
 (deftest vanha-lomake-ja-kenttaryhma-ilman-data-cy-hyvaksytaan
   (is (empty? (koodit (dokumentti "[{:komponentti :lomake :asetukset {:otsikko \"Vanha lomake\"} :lapset [{:komponentti :kenttaryhma :asetukset {:otsikko \"Nimi\"} :lapset [{:komponentti :tekstikentta}]}]}]")))))
 
