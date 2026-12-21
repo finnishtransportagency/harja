@@ -24,11 +24,7 @@
 (s/def ::tila +elinkaaren-tilat+)
 (s/def ::ajotyyppi (s/and string? #(not (str/blank? %))))
 (s/def ::suoritustapa #{:yoajo :historiataytto})
-(s/def ::maksimikesto-sekunteina
-  (s/and int?
-    #(<= +minimi-aikabudjetti-sekunteina+
-         %
-         +maksimi-aikabudjetti-sekunteina+)))
+(s/def ::maksimikesto-sekunteina (s/get-spec ::ajastukset/maksimikesto-sekunteina))
 (s/def ::rajaus map?)
 (s/def ::aloitus
   (s/keys :req-un [::ajotyyppi
@@ -172,173 +168,174 @@
    :tyoyksikoita-yhteensa tyoyksikoita-yhteensa
    :tyoyksikoita-jaljella (- tyoyksikoita-yhteensa kasitelty-maara)})
 
+(defn- aloita! [{:keys [db ajo-id adapteri tila]}]
+  (let [mittaus-adapter (:mittaus adapteri)]
+    (when-let [aloita (:aloita mittaus-adapter)]
+      (swap! tila assoc :mittaus (aloita nil)))
+    (paivita-loki! db ajo-id :kaynnissa
+      {:kasitelty-maara 0
+       :onnistunut nil
+       :mittaus (:mittaus @tila)
+       :varmista-mittaus! (:varmista-mittaus! mittaus-adapter)})
+    ((:ilmoita-aloituksesta! adapteri))))
+
+(defn- kasittele-tyo! [db kasittele-tyo kuvaa-tyo nyt-ms-fn tyoyksikko alku-ms]
+  (try
+    (kasittele-tyo db tyoyksikko)
+    (catch Exception e
+      (throw (ex-info "Jatkuvan ajon työyksikkö epäonnistui"
+               {:tyoyksikko (kuvaa-tyo tyoyksikko)
+                :kesto-ms (- (nyt-ms-fn) alku-ms)}
+               e)))))
+
+(defn- kasittele-yksikko! [{:keys [db ajo-id adapteri omistaja alku-ms tila]} tyoyksikko yhteensa]
+  (let [{:keys [lukon-tunniste kasittele-tyo kuvaa-tyo nyt-ms-fn mittaus]} adapteri]
+    (when-not (lukot-kyselyt/uudista-lukko? db lukon-tunniste omistaja)
+      (throw (ex-info "Jatkuvan ajon lukkoa ei voitu uusia"
+               {:tyoyksikko (kuvaa-tyo tyoyksikko)})))
+    (let [jakso-alku-ms (nyt-ms-fn)
+          tulos (kasittele-tyo! db kasittele-tyo kuvaa-tyo nyt-ms-fn tyoyksikko jakso-alku-ms)
+          uusi-maara (inc (:kasitelty-maara @tila))
+          tapahtuma {:tyoyksikko tyoyksikko
+                     :tulos tulos
+                     :kasitelty-maara uusi-maara
+                     :yhteensa yhteensa
+                     :kesto-ms (- (nyt-ms-fn) jakso-alku-ms)
+                     :kokonaiskesto-ms (- (nyt-ms-fn) alku-ms)}]
+      (swap! tila assoc :kasitelty-maara uusi-maara)
+      (swap! tila update :mittaus mittaus-tapahtuma mittaus tapahtuma)
+      (paivita-loki! db ajo-id :kaynnissa
+        {:kasitelty-maara uusi-maara
+         :onnistunut nil
+         :mittaus (:mittaus @tila)
+         :varmista-mittaus! (:varmista-mittaus! mittaus)}))))
+
+(defn- paata! [{:keys [db ajo-id adapteri kaynnissa alku-ms tila]} lopputila yhteensa]
+  (let [mittaus-adapter (:mittaus adapteri)
+        {:keys [kasitelty-maara mittaus]} @tila
+        uusi-tila (siirry-tilaan kaynnissa lopputila)]
+    (paivita-loki! db ajo-id (:tila uusi-tila)
+      {:kasitelty-maara kasitelty-maara
+       :onnistunut (when (= :valmis lopputila) true)
+       :mittaus (if (= :valmis lopputila)
+                  (when mittaus
+                    (paata-mittaus mittaus mittaus-adapter
+                      {:tila :valmis
+                       :kesto-ms (- ((:nyt-ms-fn adapteri)) alku-ms)}))
+                  mittaus)
+       :varmista-mittaus! (:varmista-mittaus! mittaus-adapter)
+       :valmistunut? true})
+    (lopputulos lopputila kasitelty-maara yhteensa)))
+
+(defn- muunna-ajon-virhe [adapteri e tyoyksikko]
+  (try
+    (if-let [muunna-virhe (:muunna-virhe adapteri)]
+      (muunna-virhe e tyoyksikko)
+      {:viesti (.getMessage e) :tyoyksikko tyoyksikko})
+    (catch Exception muunnosvirhe
+      (liita-toissijainen-virhe! e muunnosvirhe)
+      {:viesti "Jatkuvan ajon työyksikkö epäonnistui"
+       :tyoyksikko tyoyksikko})))
+
+(defn- mittaa-virhe! [{:keys [adapteri alku-ms tila]} e tyoyksikko virhedata]
+  (try
+    (swap! tila update :mittaus mittaus-virhe (:mittaus adapteri)
+      {:tyoyksikko tyoyksikko
+       :virhe e
+       :kesto-ms (or (:kesto-ms virhedata)
+                   (- ((:nyt-ms-fn adapteri)) alku-ms))
+       :kokonaiskesto-ms (- ((:nyt-ms-fn adapteri)) alku-ms)})
+    (:mittaus @tila)
+    (catch Exception mittausvirhe
+      (liita-toissijainen-virhe! e mittausvirhe)
+      (swap! tila assoc :mittaus nil)
+      nil)))
+
+(defn- kirjaa-varavirhe! [db ajo-id lokiparametrit e lokivirhe]
+  (try
+    (paivita-loki! db ajo-id :virhe
+      (assoc lokiparametrit :mittaus nil :varmista-mittaus! nil))
+    (catch Exception toinen-lokivirhe
+      (liita-toissijainen-virhe! e toinen-lokivirhe)
+      (liita-toissijainen-virhe! lokivirhe toinen-lokivirhe)))
+  (liita-toissijainen-virhe! e lokivirhe))
+
+(defn- kirjaa-virhe! [{:keys [db ajo-id adapteri tila] :as ajon-konteksti} e]
+  (let [virhedata (ex-data e)
+        tyoyksikko (:tyoyksikko virhedata)
+        virhe (muunna-ajon-virhe adapteri e tyoyksikko)
+        mittaus-virhe (mittaa-virhe! ajon-konteksti e tyoyksikko virhedata)
+        lokiparametrit {:kasitelty-maara (:kasitelty-maara @tila)
+                        :onnistunut false
+                        :virhe virhe
+                        :mittaus mittaus-virhe
+                        :varmista-mittaus! (get-in adapteri [:mittaus :varmista-mittaus!])
+                        :valmistunut? true}]
+    (try
+      (paivita-loki! db ajo-id :virhe lokiparametrit)
+      (catch Exception lokivirhe
+        (swap! tila assoc :mittaus nil)
+        (kirjaa-varavirhe! db ajo-id lokiparametrit e lokivirhe)))))
+
+(defn- aja-tyot! [{:keys [db ajo-id aloitus adapteri alku-ms tila] :as ajon-konteksti}]
+  (aloita! ajon-konteksti)
+  (let [tyoyksikot (varmista-tyoyksikot! ((:hae-tyot adapteri) db (:rajaus aloitus)))
+        yhteensa (count tyoyksikot)
+        mittaus-adapter (:mittaus adapteri)]
+    (when-let [paivita (:tyot-haettu mittaus-adapter)]
+      (swap! tila update :mittaus paivita yhteensa))
+    (paivita-loki! db ajo-id :kaynnissa
+      {:kasitelty-maara 0
+       :onnistunut nil
+       :mittaus (:mittaus @tila)
+       :varmista-mittaus! (:varmista-mittaus! mittaus-adapter)})
+    (loop [jaljella tyoyksikot]
+      (cond
+        (empty? jaljella) (paata! ajon-konteksti :valmis yhteensa)
+        (pysaytys-pyydetty? db ajo-id) (paata! ajon-konteksti :pysaytetty yhteensa)
+        (and (pos? (:kasitelty-maara @tila))
+          (>= (- ((:nyt-ms-fn adapteri)) alku-ms)
+              (* 1000 (:maksimikesto-sekunteina aloitus))))
+        (paata! ajon-konteksti :budjetti-taynna yhteensa)
+        :else (do
+                (kasittele-yksikko! ajon-konteksti (first jaljella) yhteensa)
+                (recur (rest jaljella)))))))
+
+(defn- aja-lukittuna! [db aloitus adapteri omistaja]
+  (let [ajo-id (aloita-loki! db aloitus
+                 (:muunna-lokin-rajaus adapteri)
+                 (:varmista-lokin-rajaus! adapteri))
+        kaynnissa (siirry-tilaan aloitus :kaynnissa)
+        alku-ms ((:nyt-ms-fn adapteri))
+        ajon-konteksti {:db db :ajo-id ajo-id :aloitus aloitus :adapteri adapteri
+                        :omistaja omistaja :kaynnissa kaynnissa :alku-ms alku-ms
+                        :tila (atom {:kasitelty-maara 0 :mittaus nil})}]
+    (try
+      (aja-tyot! ajon-konteksti)
+      (catch Exception e
+        (kirjaa-virhe! ajon-konteksti e)
+        (throw e)))))
+
 (defn aja!
-  [db aloitus {:keys [lukon-tunniste lukon-vanhenemisaika-sekunteina
-                      hae-tyot kasittele-tyo kuvaa-tyo nyt-ms-fn
-                      ilmoita-aloituksesta!]
-               :as adapteri
-               :or {kuvaa-tyo identity
-                    nyt-ms-fn #(System/currentTimeMillis)
-                    ilmoita-aloituksesta! (fn [])}}]
+  [db aloitus {:keys [lukon-tunniste lukon-vanhenemisaika-sekunteina]
+               :as adapteri}]
   (varmista-adapteri! adapteri)
   (when-not (and (= :aloitettu (:tila aloitus))
               (s/valid? ::aloitus (dissoc aloitus :tila)))
     (throw (ex-info "Jatkuvan ajon aloitus ei vastaa käynnistettävää muotoa"
              {:aloitus aloitus})))
   (let [omistaja (lukot-kyselyt/varaa-lukko!
-                   db lukon-tunniste lukon-vanhenemisaika-sekunteina)]
+                   db lukon-tunniste lukon-vanhenemisaika-sekunteina)
+        adapteri (merge {:kuvaa-tyo identity
+                         :nyt-ms-fn #(System/currentTimeMillis)
+                         :ilmoita-aloituksesta! (fn [])}
+                   adapteri)]
     (if-not omistaja
       {:tila :lukossa}
       (try
         (lukitus/aja-lukkoa-uusien
           db lukon-tunniste omistaja lukon-vanhenemisaika-sekunteina
-          (fn []
-            (let [ajo-id (aloita-loki! db aloitus
-                           (:muunna-lokin-rajaus adapteri)
-                           (:varmista-lokin-rajaus! adapteri))
-                  kaynnissa (siirry-tilaan aloitus :kaynnissa)
-                  alku-ms (nyt-ms-fn)
-                  kasitellyt (atom 0)
-                  mittaus-adapter (:mittaus adapteri)
-                  mittaus (atom nil)]
-              (try
-                (when-let [aloita (:aloita mittaus-adapter)]
-                  (reset! mittaus (aloita nil)))
-                (paivita-loki!
-                  db ajo-id :kaynnissa
-                  {:kasitelty-maara 0
-                   :onnistunut nil
-                   :mittaus @mittaus
-                   :varmista-mittaus! (:varmista-mittaus! mittaus-adapter)})
-                (ilmoita-aloituksesta!)
-                (let [tyoyksikot
-                      (varmista-tyoyksikot!
-                        (hae-tyot db (:rajaus aloitus)))
-                      yhteensa (count tyoyksikot)]
-                  (when-let [paivita (:tyot-haettu mittaus-adapter)]
-                    (swap! mittaus paivita yhteensa))
-                  (paivita-loki! db ajo-id :kaynnissa
-                    {:kasitelty-maara 0
-                     :onnistunut nil
-                     :mittaus @mittaus
-                     :varmista-mittaus! (:varmista-mittaus! mittaus-adapter)})
-                  (loop [jaljella tyoyksikot
-                         kasitelty-maara 0]
-                    (cond
-                      (empty? jaljella)
-                      (let [tila (siirry-tilaan kaynnissa :valmis)]
-                        (paivita-loki!
-                          db ajo-id (:tila tila)
-                          {:kasitelty-maara kasitelty-maara
-                           :onnistunut true
-                           :mittaus (when @mittaus
-                                      (paata-mittaus
-                                        @mittaus mittaus-adapter
-                                        {:tila :valmis
-                                         :kesto-ms (- (nyt-ms-fn) alku-ms)}))
-                           :varmista-mittaus! (:varmista-mittaus! mittaus-adapter)
-                           :valmistunut? true})
-                        (lopputulos :valmis kasitelty-maara yhteensa))
-
-                      (pysaytys-pyydetty? db ajo-id)
-                      (let [tila (siirry-tilaan kaynnissa :pysaytetty)]
-                        (paivita-loki!
-                          db ajo-id (:tila tila)
-                          {:kasitelty-maara kasitelty-maara
-                           :onnistunut nil
-                           :mittaus @mittaus
-                           :varmista-mittaus! (:varmista-mittaus! mittaus-adapter)
-                           :valmistunut? true})
-                        (lopputulos :pysaytetty kasitelty-maara yhteensa))
-
-                      (and (pos? kasitelty-maara)
-                        (>= (- (nyt-ms-fn) alku-ms)
-                            (* 1000 (:maksimikesto-sekunteina aloitus))))
-                      (let [tila (siirry-tilaan kaynnissa :budjetti-taynna)]
-                        (paivita-loki!
-                          db ajo-id (:tila tila)
-                          {:kasitelty-maara kasitelty-maara
-                           :onnistunut nil
-                           :mittaus @mittaus
-                           :varmista-mittaus! (:varmista-mittaus! mittaus-adapter)
-                           :valmistunut? true})
-                        (lopputulos :budjetti-taynna kasitelty-maara yhteensa))
-
-                      :else
-                      (let [tyoyksikko (first jaljella)]
-                        (when-not (lukot-kyselyt/uudista-lukko?
-                                    db lukon-tunniste omistaja)
-                          (throw (ex-info "Jatkuvan ajon lukkoa ei voitu uusia"
-                                   {:tyoyksikko (kuvaa-tyo tyoyksikko)})))
-                        (let [jakso-alku-ms (nyt-ms-fn)
-                              tulos (try
-                                      (kasittele-tyo db tyoyksikko)
-                                      (catch Exception e
-                                        (throw
-                                          (ex-info "Jatkuvan ajon työyksikkö epäonnistui"
-                                            {:tyoyksikko (kuvaa-tyo tyoyksikko)
-                                             :kesto-ms (- (nyt-ms-fn) jakso-alku-ms)}
-                                            e))))
-                              uusi-maara (inc kasitelty-maara)
-                              tapahtuma {:tyoyksikko tyoyksikko
-                                         :tulos tulos
-                                         :kasitelty-maara uusi-maara
-                                         :yhteensa yhteensa
-                                         :kesto-ms (- (nyt-ms-fn) jakso-alku-ms)
-                                         :kokonaiskesto-ms (- (nyt-ms-fn) alku-ms)}]
-                          (reset! kasitellyt uusi-maara)
-                          (swap! mittaus mittaus-tapahtuma mittaus-adapter tapahtuma)
-                          (paivita-loki!
-                            db ajo-id :kaynnissa
-                            {:kasitelty-maara uusi-maara
-                             :onnistunut nil
-                             :mittaus @mittaus
-                             :varmista-mittaus! (:varmista-mittaus! mittaus-adapter)})
-                          (recur (rest jaljella) uusi-maara))))))
-                (catch Exception e
-                  (let [virhedata (ex-data e)
-                        tyoyksikko (:tyoyksikko virhedata)
-                        virhe (try
-                                (if-let [muunna-virhe (:muunna-virhe adapteri)]
-                                  (muunna-virhe e tyoyksikko)
-                                  {:viesti (.getMessage e)
-                                   :tyoyksikko tyoyksikko})
-                                (catch Exception muunnosvirhe
-                                  (liita-toissijainen-virhe! e muunnosvirhe)
-                                  {:viesti "Jatkuvan ajon työyksikkö epäonnistui"
-                                   :tyoyksikko tyoyksikko}))
-                        mittaus-virhe (try
-                                        (swap! mittaus mittaus-virhe mittaus-adapter
-                                          {:tyoyksikko tyoyksikko
-                                           :virhe e
-                                           :kesto-ms (or (:kesto-ms virhedata)
-                                                       (- (nyt-ms-fn) alku-ms))
-                                           :kokonaiskesto-ms (- (nyt-ms-fn) alku-ms)})
-                                        @mittaus
-                                        (catch Exception mittausvirhe
-                                          (liita-toissijainen-virhe! e mittausvirhe)
-                                          (reset! mittaus nil)
-                                          nil))
-                        lokiparametrit {:kasitelty-maara @kasitellyt
-                                        :onnistunut false
-                                        :virhe virhe
-                                        :mittaus mittaus-virhe
-                                        :varmista-mittaus!
-                                        (:varmista-mittaus! mittaus-adapter)
-                                        :valmistunut? true}]
-                    (try
-                      (paivita-loki! db ajo-id :virhe lokiparametrit)
-                      (catch Exception lokivirhe
-                        (reset! mittaus nil)
-                        (try
-                          (paivita-loki! db ajo-id :virhe
-                            (assoc lokiparametrit :mittaus nil
-                              :varmista-mittaus! nil))
-                          (catch Exception toinen-lokivirhe
-                            (liita-toissijainen-virhe! e toinen-lokivirhe)
-                            (liita-toissijainen-virhe! lokivirhe toinen-lokivirhe)))
-                        (liita-toissijainen-virhe! e lokivirhe))))
-                  (throw e))))))
+          #(aja-lukittuna! db aloitus adapteri omistaja))
         (finally
           (when-not (lukot-kyselyt/vapauta-lukko!
                       db lukon-tunniste omistaja)

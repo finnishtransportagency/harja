@@ -37,11 +37,10 @@
 (s/def ::jakso-alku inst?)
 (s/def ::jakso-loppu inst?)
 (s/def ::kohde #{:kaikki :urakka :elinvoimakeskus})
-(s/def ::maksimikesto-sekunteina
-  (s/and int?
-    #(<= ajastukset/+minimi-aikabudjetti-sekunteina+
-         %
-         ajastukset/+maksimi-aikabudjetti-sekunteina+)))
+;; Säilyttää kyselyvalidoinnin HTTP-virheselityksen aiemman spec-nimen.
+(s/def ::maksimikesto-sekunteina (s/get-spec ::ajastukset/maksimikesto-sekunteina))
+;; Käsinajon rajaus on historiatäyttöä vapaampi: kohde ja aikabudjetti
+;; eivät ole pakollisia, mutta eräkoko on sallittu.
 (s/def ::ajon-kysely
   (s/keys :opt-un [::urakka-id ::evk-id ::hoitokauden-alkuvuosi ::erankoko]))
 (s/def ::laskettavat? boolean?)

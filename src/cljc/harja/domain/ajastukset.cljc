@@ -16,6 +16,12 @@
 (def +minimi-aikabudjetti-sekunteina+ 60)
 (def +maksimi-aikabudjetti-sekunteina+ (* 24 60 60))
 
+(s/def ::maksimikesto-sekunteina
+  (s/and int?
+    #(<= harja.domain.ajastukset/+minimi-aikabudjetti-sekunteina+
+         %
+         harja.domain.ajastukset/+maksimi-aikabudjetti-sekunteina+)))
+
 (def +historiatayton-kohteet+
   [{:id :kaikki :nimi "Kaikki"}
    {:id :urakka :nimi "Urakka"}

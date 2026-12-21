@@ -269,9 +269,8 @@
   mittaus)
 
 (defn- aja-tieturvallisuuspeiton-historiataytto-lukittuna
-  [db rajaus ilmoita-aloituksesta!]
-  (let [aloitus (muodosta-historiatayton-aloitus rajaus)
-        laskenta-aika (java.util.Date.)
+  [db aloitus ilmoita-aloituksesta!]
+  (let [laskenta-aika (java.util.Date.)
         integraatiokayttajan-id (delay (hae-integraatiokayttajan-id db))
         kuvaa-tyo #(-> %
                      (select-keys [:urakka-id :jakso-alku :jakso-loppu])
@@ -351,10 +350,10 @@
   ([db rajaus]
    (aja-tieturvallisuuspeiton-historiataytto db rajaus (fn [])))
   ([db rajaus ilmoita-aloituksesta!]
-   (muodosta-historiatayton-aloitus rajaus)
-   (lukitus/aja-istuntolukolla
-     db +lukon-tunniste+
-     #(aja-tieturvallisuuspeiton-historiataytto-lukittuna % rajaus ilmoita-aloituksesta!))))
+   (let [aloitus (muodosta-historiatayton-aloitus rajaus)]
+     (lukitus/aja-istuntolukolla
+       db +lukon-tunniste+
+       #(aja-tieturvallisuuspeiton-historiataytto-lukittuna % aloitus ilmoita-aloituksesta!)))))
 
 (defn- hae-yoajon-alku! [db]
   (let [rivit (q/hae-yoajon-alku db)

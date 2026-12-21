@@ -344,6 +344,16 @@
            :maksimikesto-sekunteina 300
            :rajaus {:kohde :kaikki}}))))
 
+(deftest jatkuvan-ajon-aikabudjetti-validoidaan-aloituksessa
+  (let [aloitus {:ajotyyppi "testi_ajo" :suoritustapa :historiataytto :rajaus {}}]
+    (doseq [aika [60 86400]]
+      (is (= aika (:maksimikesto-sekunteina
+                   (jatkuva-ajo/muodosta-aloitus (assoc aloitus :maksimikesto-sekunteina aika))))))
+    (doseq [aika [59 86401 nil "600"]]
+      (is (thrown-with-msg? clojure.lang.ExceptionInfo
+            #"Jatkuvan ajon aloitus ei vastaa sopimusta"
+            (jatkuva-ajo/muodosta-aloitus (assoc aloitus :maksimikesto-sekunteina aika)))))))
+
 (deftest tieturvallisuuspeiton-historiarajaus-patkii
   (is (= {:tila :aloitettu
           :ajotyyppi "tieturvallisuuspeiton_historiataytto"

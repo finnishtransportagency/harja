@@ -1,13 +1,42 @@
 (ns harja.palvelin.palvelut.hallinta.ajastukset-kaynnistys-test
-  (:require [clojure.test :refer [deftest is]]
+  (:require [clojure.spec.alpha :as s]
+            [clojure.test :refer [deftest is]]
             [harja.domain.oikeudet :as oikeudet]
+            [harja.domain.tieturvallisuuspeitto :as peitto-domain]
             [harja.kyselyt.ajastetut-tehtavat-kyselyt :as ajastetut-tehtavat]
             [harja.kyselyt.lukot :as lukot]
             [harja.kyselyt.tieturvallisuuspeitto-kyselyt :as peitto-kyselyt]
+            [harja.palvelin.ajastetut-tehtavat.tieturvallisuuspeitto :as peitto]
             [harja.palvelin.palvelut.hallinta.ajastukset-palvelu :as palvelu]
             [harja.palvelin.tyokalut.lukot :as lukitus]))
 
 (def rajaus {:kohde :kaikki :maksimikesto-sekunteina 600})
+
+(deftest virheellinen-historiarajaus-hylataan-molemmilla-julkisilla-rajoilla
+  (let [virheellinen (assoc rajaus :urakka-id 1)
+        tietokantakutsut (atom 0)
+        virhe (fn [f]
+                (try (f) nil (catch clojure.lang.ExceptionInfo e e)))]
+    (with-redefs [oikeudet/vaadi-kirjoitusoikeus (fn [& _])
+                  peitto-kyselyt/hae-ajon-rajaukset (fn [& _] (swap! tietokantakutsut inc))
+                  lukitus/aja-istuntolukolla (fn [& _] (swap! tietokantakutsut inc))]
+      (let [odotettu (virhe #(peitto/muodosta-historiatayton-aloitus virheellinen))
+            suora (virhe #(peitto/aja-tieturvallisuuspeiton-historiataytto :db virheellinen))
+            palvelun (virhe #(palvelu/aja-tieturvallisuuspeiton-historiataytto
+                               :db :kayttaja virheellinen))]
+        (is (= "Tieturvallisuuspeiton historiatäytön rajaus ei vastaa sopimusta"
+               (some-> odotettu .getMessage) (some-> suora .getMessage) (some-> palvelun .getMessage)))
+        (is (= (ex-data odotettu) (ex-data suora) (ex-data palvelun)))
+        (is (zero? @tietokantakutsut))))))
+
+(deftest virheellisen-aikabudjetin-kyselyselitys-sailyy
+  ;; HTTP-palvelin palauttaa tämän sellaisenaan virheellisen pyynnön vastauksessa.
+  (is (= (str "59 - failed: (<= +minimi-aikabudjetti-sekunteina+ % "
+           "+maksimi-aikabudjetti-sekunteina+) in: [:maksimikesto-sekunteina] "
+           "at: [:maksimikesto-sekunteina] spec: "
+           ":harja.domain.tieturvallisuuspeitto/maksimikesto-sekunteina\n")
+         (s/explain-str ::peitto-domain/historiatayton-rajaus
+           {:kohde :kaikki :maksimikesto-sekunteina 59}))))
 
 (deftest varattu-lukko-ilmoitetaan-kaynnistajalle
   (with-redefs [lukitus/aja-istuntolukolla (fn [db _ suorita] (suorita db))
