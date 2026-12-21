@@ -368,6 +368,44 @@
                {})))
       (is (= 55 @pysaytetty-id)))))
 
+(deftest ajohistoria-nayttaa-aiemmat-urakkakohtaiset-ajot-uusin-ensin
+  (let [urakka-id (hae-urakan-id-nimella "Oulun MHU 2019-2024")
+        tyyppi "tieturvallisuuspeiton_historiataytto"]
+    (u "DELETE FROM ajastetut_tehtavat WHERE tyyppi = 'tieturvallisuuspeiton_historiataytto'")
+    (try
+      (doseq [[vuosi tila] [[(inc peitto-domain/+peittolaskennan-alkuvuosi+) "valmis"]
+                            [(+ 2 peitto-domain/+peittolaskennan-alkuvuosi+) "pysaytetty"]]]
+        (u (str "INSERT INTO ajastetut_tehtavat
+                  (tyyppi, luotu, kaynnistetty, valmistunut, tila, suoritustapa,
+                   maksimikesto_sekunteina, rajaus, urakka, hoitokauden_alkuvuosi,
+                   kasitelty_maara, onnistunut)
+                VALUES ('" tyyppi "', NOW(), NOW(), NOW(), '" tila "', 'historiataytto',
+                        600, '{\"kohde\":\"urakka\",\"taukokerroin\":2}'::jsonb, "
+             urakka-id ", " vuosi ", 3, TRUE)")))
+      (let [historia (:historiataytto-ajohistoria
+                      (kutsu-palvelua
+                        (:http-palvelin jarjestelma)
+                        :hae-tieturvallisuuspeiton-ajotiedot
+                        +kayttaja-jvh+
+                        {}))]
+        (is (= [(+ 2 peitto-domain/+peittolaskennan-alkuvuosi+)
+                (inc peitto-domain/+peittolaskennan-alkuvuosi+)]
+               (mapv :hoitokauden-alkuvuosi historia)))
+        (is (= ["pysaytetty" "valmis"] (mapv :tila historia)))
+        (is (every? (comp seq :urakka-nimi) historia))
+        (is (= 2 (get-in (first historia) [:rajaus :taukokerroin]))))
+      (finally
+        (u "DELETE FROM ajastetut_tehtavat WHERE tyyppi = 'tieturvallisuuspeiton_historiataytto'")))))
+
+(deftest ajohistorian-virheellinen-rivi-ei-mene-lapi
+  (with-redefs [ajastetut-tehtavat-kyselyt/hae-jatkuvan-ajon-historia
+                (fn [& _] [{:id 1 :tila "valmis"}])]
+    (is (thrown-with-msg?
+          clojure.lang.ExceptionInfo
+          #"ajohistoria ei vastaa odotettua muotoa"
+          (ajastukset-palvelu/hae-tieturvallisuuspeiton-ajotiedot
+            (:db jarjestelma) +kayttaja-jvh+ {})))))
+
 (deftest historiatayton-lokirivin-validointi-sailyttaa-vanhat-tietomuodot
   (let [rivi {:id 55 :tila "valmis" :kaynnistetty (java.util.Date.)
               :valmistunut nil :kasitelty-maara nil :maksimikesto-sekunteina 1

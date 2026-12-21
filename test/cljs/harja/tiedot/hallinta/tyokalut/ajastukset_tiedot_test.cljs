@@ -65,3 +65,22 @@
     (is (false? (get-in vapautettu [:tieturvallisuuspeitto :kaynnissa?])))
     (is (true? (get-in elossa [:tieturvallisuuspeiton-historiataytto :kaynnissa?])))
     (is (false? (:vapautus-kaynnissa? elossa)))))
+
+(deftest pollaus-paivittaa-ajohistorian
+  (let [historia [{:id 2 :tila "valmis"} {:id 1 :tila "pysaytetty"}]
+        tulos (tuck-apurit/e!
+                (tiedot/->HaeTieturvallisuuspeitonAjotiedotOnnistui
+                 {:viimeisin-historiataytto nil
+                  :historiataytto-ajohistoria historia
+                  :viimeisin-yritys nil
+                  :viimeisin-onnistunut nil
+                  :urakat []})
+                {})]
+    (is (= historia
+           (get-in tulos [:tieturvallisuuspeiton-historiataytto :ajohistoria])))))
+
+(deftest taukokerroin-valitetaan-historiatayton-aloitukseen
+  (let [tulos (tuck-apurit/e!
+                (tiedot/->ValitseHistoriataytonTaukokerroin 2.5)
+                {:tieturvallisuuspeiton-historiataytto {:kohde :kaikki}})]
+    (is (= 2.5 (get-in tulos [:tieturvallisuuspeiton-historiataytto :taukokerroin])))))

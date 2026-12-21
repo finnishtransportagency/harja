@@ -4,6 +4,7 @@
             [reagent.core :refer [atom] :as reagent]
             [tuck.core :as tuck]
             [harja.domain.ajastukset :as ajastukset-domain]
+            [harja.domain.tieturvallisuuspeitto :as peitto-domain]
             [harja.tyokalut.tuck :as tuck-apurit]
             [harja.ui.viesti :as viesti])
   (:require-macros [cljs.core.async.macros :refer [go go-loop]]))
@@ -31,6 +32,7 @@
                   :valittu-evk-id nil
                   :valittu-hoitovuosi ajastukset-domain/+kaikki-hoitovuodet+
                   :maksimikesto-minuutteina nil
+                  :taukokerroin peitto-domain/+oletus-taukokerroin+
                   :urakat []
                   :elinvoimakeskukset []
                   :minimikesto-minuutteina 1
@@ -63,6 +65,7 @@
 (defrecord ValitseHistoriataytonElinvoimakeskus [evk-id])
 (defrecord ValitseHistoriataytonHoitovuosi [hoitovuosi])
 (defrecord ValitseHistoriataytonMaksimiaika [minuutit])
+(defrecord ValitseHistoriataytonTaukokerroin [kerroin])
 (defrecord AjaTieturvallisuuspeitonHistoriataytto [])
 (defrecord AjaTieturvallisuuspeitonHistoriatayttoOnnistui [vastaus])
 (defrecord AjaTieturvallisuuspeitonHistoriatayttoEpaonnistui [vastaus])
@@ -93,11 +96,12 @@
 
 (defn- historiatayton-aloitustiedot [historiataytto]
   (let [{:keys [kohde valittu-urakka-id valittu-evk-id
-                valittu-hoitovuosi maksimikesto-minuutteina]}
+                valittu-hoitovuosi maksimikesto-minuutteina taukokerroin]}
         historiataytto]
     (cond-> {:kohde kohde
              :maksimikesto-sekunteina
              (* 60 (or maksimikesto-minuutteina 0))}
+      (some? taukokerroin) (assoc :taukokerroin taukokerroin)
       (= :urakka kohde) (assoc :urakka-id valittu-urakka-id)
       (= :elinvoimakeskus kohde) (assoc :evk-id valittu-evk-id)
       (and valittu-hoitovuosi
@@ -128,6 +132,7 @@
          (quot (:historiatayton-maksimikesto-sekunteina vastaus) 60)
          :aloitustiedot-ladattu? true
          :viimeisin-ajo viimeisin-ajo
+         :ajohistoria (:historiataytto-ajohistoria vastaus)
          :virheviesti nil})
       (cond->
         (and kaytettava-historiatila? kohde)
@@ -138,6 +143,8 @@
           :valittu-hoitovuosi
           (or (:hoitokauden-alkuvuosi rajaus)
             ajastukset-domain/+kaikki-hoitovuodet+))
+        (and kaytettava-historiatila? (some? (:taukokerroin rajaus)))
+        (assoc :taukokerroin (:taukokerroin rajaus))
         (and kaytettava-historiatila?
           (or maksimikesto oletus-maksimiaika))
         (assoc :maksimikesto-minuutteina
@@ -355,6 +362,12 @@
     (assoc-in app
       [:tieturvallisuuspeiton-historiataytto :maksimikesto-minuutteina]
       minuutit))
+
+  ValitseHistoriataytonTaukokerroin
+  (process-event [{:keys [kerroin]} app]
+    (assoc-in app
+      [:tieturvallisuuspeiton-historiataytto :taukokerroin]
+      kerroin))
 
   AjaTieturvallisuuspeitonHistoriataytto
   (process-event [_ app]

@@ -1,5 +1,7 @@
 (ns harja.views.hallinta.tyokalut.tieturvallisuuspeitto-nakyma
-  (:require [harja.domain.ajastukset :as ajastukset-domain]
+  (:require [cljs.spec.alpha :as s]
+            [harja.domain.ajastukset :as ajastukset-domain]
+            [harja.domain.tieturvallisuuspeitto :as peitto-domain]
             [harja.pvm :as pvm]
             [harja.tiedot.hallinta.tyokalut.ajastukset-tiedot :as ajastukset-tiedot]
             [harja.ui.ajon-hallinta :as ajon-hallinta]
@@ -45,6 +47,36 @@
           (= ajastukset-domain/+kaikki-hoitovuodet+ valittu-hoitovuosi))
       "Kaikki hoitovuodet"
       (pvm/hoitokausi-str-alkuvuodesta valittu-hoitovuosi))))
+
+(defn- ajohistorian-rajaus-teksti [{:keys [urakka-nimi evk-nimi rajaus]}]
+  (cond
+    urakka-nimi (str "Urakka: " urakka-nimi)
+    evk-nimi (str "EVK: " evk-nimi)
+    (= "urakka" (some-> (:kohde rajaus) name)) "Urakka"
+    :else "Kaikki"))
+
+(defn- ajohistorian-edistyminen-teksti [{:keys [kasitelty-maara mittaus]}]
+  (let [jaljella (:jaljella-olevat-jaksot mittaus)]
+    (str (or kasitelty-maara 0) " jaksoa"
+      (when (some? jaljella) (str ", jäljellä " jaljella)))))
+
+(def ^:private ajohistorian-sarakkeet
+  [{:otsikko "Aloitettu"
+    :arvo #(pvm/pvm-aika-sek (:kaynnistetty %))}
+   {:otsikko "Rajaus"
+    :arvo ajohistorian-rajaus-teksti}
+   {:otsikko "Hoitovuosi"
+    :arvo #(if-let [vuosi (:hoitokauden-alkuvuosi %)]
+             (pvm/hoitokausi-str-alkuvuodesta vuosi)
+             "Kaikki")}
+   {:otsikko "Tila"
+    :arvo #(ajon-hallinta/tila-teksti (:tila %) nil)}
+   {:otsikko "Käsitelty"
+    :arvo ajohistorian-edistyminen-teksti}
+   {:otsikko "Kesto"
+    :arvo #(or (kesto-teksti (get-in % [:mittaus :kesto-ms])) "Ei tietoa")}
+   {:otsikko "Tauko-kerroin"
+    :arvo #(arvo-tai-ei-tietoa (get-in % [:rajaus :taukokerroin]) "")}])
 
 (defn- jakso-teksti
   "Näyttää jakson urakan, ajanjakson, datatilan, tarkastukset ja keston."
@@ -180,9 +212,9 @@
 (defn historiataytto
   [e! {:keys [kaynnissa? pysaytys-pyydetty?
               kohde valittu-urakka-id valittu-evk-id
-              valittu-hoitovuosi maksimikesto-minuutteina
+              valittu-hoitovuosi maksimikesto-minuutteina taukokerroin
               urakat elinvoimakeskukset minimikesto-minuutteina
-              maksimiaika-minuutteina viimeisin-ajo virheviesti]}]
+              maksimiaika-minuutteina viimeisin-ajo virheviesti ajohistoria]}]
   (let [valittu-kohde (first (filter #(= kohde (:id %))
                                ajastukset-domain/+historiatayton-kohteet+))
         mittaus (:mittaus viimeisin-ajo)
@@ -203,7 +235,7 @@
      {:data-cy "tieturvallisuuspeiton-historiataytto"
       :otsikko "Tieturvallisuuspeiton historiatäyttö"
       :kuvaus
-      "Erillinen, jatkettava historiatäyttö. Tavallinen yöajo ei käynnistä sitä automaattisesti. Pysäytys vaikuttaa vasta käynnissä olevan jakson valmistuttua. Yksittäinen jakso keskeytetään automaattisesti 10 minuutin jälkeen. Jakson jälkeen odotetaan jakson keston verran (enintään minuutti), jotta tietokannan kuorma pysyy kohtuullisena. Tauko pidentää ajon kestoa ja kuluttaa ajon aikabudjettia."}
+      "Erillinen, jatkettava historiatäyttö. Tavallinen yöajo ei käynnistä sitä automaattisesti. Pysäytys vaikuttaa vasta käynnissä olevan jakson valmistuttua. Yksittäinen jakso keskeytetään automaattisesti 10 minuutin jälkeen. Jakson jälkeen odotetaan jakson kesto kerrottuna valitulla kertoimella (enintään minuutti), jotta tietokannan kuorma pysyy kohtuullisena. Kerroin 0 poistaa tauon. Tauko pidentää ajon kestoa ja kuluttaa ajon aikabudjettia."}
      [ajon-hallinta/tila
       {:data-cy "tieturvallisuuspeiton-historiatayton-tila"
        :tila (:tila viimeisin-ajo)
@@ -216,6 +248,11 @@
       {:data-cy "tieturvallisuuspeiton-historiatayton-rajaus"
        :otsikko ""}
       (historiatayton-rajaus-teksti kohde valittu-urakka valittu-evk valittu-hoitovuosi)]
+     [ajon-hallinta/ajohistoria
+      {:data-cy "tieturvallisuuspeiton-historiatayton-ajohistoria"
+       :otsikko "Aiemmat ajot (viimeisimmät 20)"
+       :sarakkeet ajohistorian-sarakkeet
+       :rivit ajohistoria}]
      (when mittaus
        [:div {:data-cy "tieturvallisuuspeiton-historiatayton-mittaus"
               :style {:display "flex"
@@ -335,12 +372,30 @@
                    (ajastukset-tiedot/->ValitseHistoriataytonMaksimiaika
                     (let [arvo (.-value (.-target %))]
                       (when (seq arvo)
-                        (js/parseInt arvo 10)))))}]]]
+                        (js/parseInt arvo 10)))))}]]
+      [:div {:data-cy "historiatayton-taukokerroin"
+             :style {:display "flex"
+                     :flex-direction "column"}}
+       [:label "Tauko jaksojen välillä (x jakson kesto)"]
+       [:input {:data-cy "historiatayton-taukokerroin-kentta"
+                :type "number"
+                :min 0
+                :max peitto-domain/+maksimi-taukokerroin+
+                :step 0.5
+                :value (if (some? taukokerroin) taukokerroin "")
+                :disabled kaynnissa?
+                :on-change
+                #(e!
+                   (ajastukset-tiedot/->ValitseHistoriataytonTaukokerroin
+                    (let [arvo (.-value (.-target %))]
+                      (when (seq arvo)
+                        (js/parseFloat arvo)))))}]]]
      [ajon-hallinta/ohjaimet
       {:data-cy "tieturvallisuuspeiton-historiatayton-ohjaimet"
        :kaynnissa? kaynnissa?
        :pysaytys-pyydetty? pysaytys-pyydetty?
-       :voi-kaynnistaa? (and rajaus-valmis? maksimi-kelvollinen?)
+       :voi-kaynnistaa? (and rajaus-valmis? maksimi-kelvollinen?
+                          (s/valid? ::peitto-domain/taukokerroin taukokerroin))
        :kaynnista! #(e!
                       (ajastukset-tiedot/->AjaTieturvallisuuspeitonHistoriataytto))
        :pysayta! #(e!

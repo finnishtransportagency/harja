@@ -43,6 +43,11 @@
 ;; eivät ole pakollisia, mutta eräkoko on sallittu.
 (s/def ::ajon-kysely
   (s/keys :opt-un [::urakka-id ::evk-id ::hoitokauden-alkuvuosi ::erankoko]))
+(def +oletus-taukokerroin+ 1)
+(def +maksimi-taukokerroin+ 5)
+;; Tauko jakson jälkeen = kerroin * jakson kesto. Nolla poistaa tauon.
+(s/def ::taukokerroin
+  (s/and number? #(<= 0 % +maksimi-taukokerroin+)))
 (s/def ::laskettavat? boolean?)
 (s/def ::ajotietojen-kysely
   (s/nilable (s/keys :opt-un [::laskettavat?])))
@@ -56,10 +61,10 @@
 (s/def ::historiatayton-rajaus
   (s/and
     (s/keys :req-un [::kohde ::maksimikesto-sekunteina]
-      :opt-un [::urakka-id ::evk-id ::hoitokauden-alkuvuosi])
+      :opt-un [::urakka-id ::evk-id ::hoitokauden-alkuvuosi ::taukokerroin])
     (fn [{:keys [kohde urakka-id evk-id] :as tiedot}]
       (and (every? #{:kohde :maksimikesto-sekunteina :urakka-id :evk-id
-                     :hoitokauden-alkuvuosi}
+                     :hoitokauden-alkuvuosi :taukokerroin}
              (keys tiedot))
         (case kohde
           :kaikki (and (nil? urakka-id) (nil? evk-id))

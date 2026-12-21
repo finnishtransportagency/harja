@@ -100,6 +100,43 @@ WHERE tyyppi = :tyyppi::ajastettu_tehtava
 ORDER BY id DESC
 LIMIT 1;
 
+-- name: hae-jatkuvan-ajon-historia
+WITH lukon_tila AS (
+    SELECT EXISTS (
+        SELECT 1
+        FROM lukko l
+        WHERE l.tunniste = :lukon_tunniste
+          AND l.lukko IS NOT NULL
+          AND l.lukittu >
+              CURRENT_TIMESTAMP
+              - (:lukon_vanhenemisaika * INTERVAL '1 second')
+    ) AS kaynnissa
+)
+SELECT
+    a.id,
+    CASE
+    WHEN a.tila IN ('aloitettu', 'kaynnissa') AND NOT l.kaynnissa
+    THEN 'virhe'
+    ELSE a.tila
+    END AS tila,
+    a.kaynnistetty,
+    a.valmistunut,
+    a.kasitelty_maara AS "kasitelty-maara",
+    a.maksimikesto_sekunteina AS "maksimikesto-sekunteina",
+    a.onnistunut,
+    a.rajaus,
+    a.mittaus,
+    COALESCE(u.lyhyt_nimi, u.nimi) AS "urakka-nimi",
+    o.nimi AS "evk-nimi",
+    a.hoitokauden_alkuvuosi AS "hoitokauden-alkuvuosi"
+FROM ajastetut_tehtavat a
+CROSS JOIN lukon_tila l
+LEFT JOIN urakka u ON u.id = a.urakka
+LEFT JOIN organisaatio o ON o.id = a.elinvoimakeskus
+WHERE a.tyyppi = :tyyppi::ajastettu_tehtava
+ORDER BY a.id DESC
+LIMIT :maara;
+
 -- name: aloita-tieturvallisuuspeiton-paivitys<!
 INSERT INTO ajastetut_tehtavat (
     tyyppi, onnistunut, luotu, kaynnistetty, urakka,

@@ -598,11 +598,26 @@
       (is (empty? @odotukset)))))
 
 (deftest historiatayton-tauko-on-suhteessa-jakson-kestoon-ja-rajattu
-  (is (= 0 (tieturvallisuuspeitto/historiatayton-tauko-ms 0)))
-  (is (= 0 (tieturvallisuuspeitto/historiatayton-tauko-ms -5)))
-  (is (= 1500 (tieturvallisuuspeitto/historiatayton-tauko-ms 1500)))
+  (is (= 0 (tieturvallisuuspeitto/historiatayton-tauko-ms 1 0)))
+  (is (= 0 (tieturvallisuuspeitto/historiatayton-tauko-ms 1 -5)))
+  (is (= 1500 (tieturvallisuuspeitto/historiatayton-tauko-ms 1 1500)))
+  (is (= 3000 (tieturvallisuuspeitto/historiatayton-tauko-ms 2 1500)))
+  (is (= 750 (tieturvallisuuspeitto/historiatayton-tauko-ms 0.5 1500)))
+  (is (= 0 (tieturvallisuuspeitto/historiatayton-tauko-ms 0 1500)))
   (is (= tieturvallisuuspeitto/+historiatayton-maksimitauko-ms+
-         (tieturvallisuuspeitto/historiatayton-tauko-ms 10000000))))
+         (tieturvallisuuspeitto/historiatayton-tauko-ms 5 10000000))))
+
+(deftest historiatayton-taukokerroin-validoidaan-rajauksessa
+  (let [rajaus {:kohde :kaikki :maksimikesto-sekunteina 600}]
+    (is (= 2 (get-in (tieturvallisuuspeitto/muodosta-historiatayton-aloitus
+                       (assoc rajaus :taukokerroin 2))
+               [:rajaus :taukokerroin])))
+    (is (some? (tieturvallisuuspeitto/muodosta-historiatayton-aloitus
+                 (assoc rajaus :taukokerroin 0))))
+    (doseq [virheellinen [-1 6 "1" nil]]
+      (is (thrown? clojure.lang.ExceptionInfo
+            (tieturvallisuuspeitto/muodosta-historiatayton-aloitus
+              (assoc rajaus :taukokerroin virheellinen)))))))
 
 (deftest uusi-ajo-kasittelee-vain-edellisesta-jaljella-olevat-tyot
   (let [valmiit (atom #{})

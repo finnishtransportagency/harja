@@ -21,14 +21,13 @@
 (def +jakson-aikakatkaisu-sekunteina+ (* 10 60))
 (def ^:private +kyselyn-peruutuksen-sqlstate+ "57014")
 (def +oletus-erankoko+ 25)
-;; Historiatäytössä jokaisen jakson jälkeen odotetaan jakson keston verran (enintään minuutti),
-;; jolloin kanta on kuormitettuna korkeintaan puolet ajasta eikä ACU-skaalaus nouse jatkuvasti.
-(def +historiatayton-taukokerroin+ 1)
+;; Historiatäytössä jokaisen jakson jälkeen odotetaan jakson keston kerrannainen (enintään minuutti),
+;; jotta kanta ei ole jatkuvasti kuormitettuna eikä ACU-skaalaus nouse. Kerroin on ajokohtainen.
 (def +historiatayton-maksimitauko-ms+ (* 60 1000))
 
-(defn historiatayton-tauko-ms [jakson-kesto-ms]
+(defn historiatayton-tauko-ms [taukokerroin jakson-kesto-ms]
   (long (min +historiatayton-maksimitauko-ms+
-          (* +historiatayton-taukokerroin+ (max 0 jakson-kesto-ms)))))
+          (* taukokerroin (max 0 jakson-kesto-ms)))))
 (def +historiatayton-ajotyyppi+ "tieturvallisuuspeiton_historiataytto")
 
 (defn muodosta-historiatayton-aloitus [rajaus]
@@ -308,7 +307,10 @@
         {:lukon-tunniste +lukon-tunniste+
          :lukon-vanhenemisaika-sekunteina
          +lukon-vanhenemisaika-sekunteina+
-         :tauko-ms-fn historiatayton-tauko-ms
+         :tauko-ms-fn
+         (let [kerroin (get-in aloitus [:rajaus :taukokerroin]
+                         peitto-domain/+oletus-taukokerroin+)]
+           #(historiatayton-tauko-ms kerroin %))
          :mittaus
          {:aloita (fn [_yhteensa]
                     {:kasitellyt-jaksot 0

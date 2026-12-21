@@ -12,6 +12,7 @@
   paata-keskeytyneet-tieturvallisuuspeiton-ajot!
   jatkuvan-ajon-pysaytys-pyydetty
   hae-viimeisin-jatkuva-ajo
+  hae-jatkuvan-ajon-historia
   aloita-tieturvallisuuspeiton-paivitys<!
   paata-tieturvallisuuspeiton-paivitys!
   paivita-tieturvallisuuspeiton-paivityksen-edistyminen!

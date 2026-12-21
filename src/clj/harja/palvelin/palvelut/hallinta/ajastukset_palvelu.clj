@@ -122,6 +122,29 @@
         (update :mittaus rikasta-historiatayton-mittaus))
       "Tieturvallisuuspeiton historiatäytön loki ei vastaa odotettua muotoa")))
 
+(def ^:private +ajohistorian-pituus+ 20)
+
+(defn- hae-historiatayton-ajohistoria!
+  "Palauttaa viimeisimmät historiatäytön ajot uusin ensin, jotta nähdään mitä on jo ajettu."
+  [db]
+  (let [rivit (ajastetut-tehtavat-kyselyt/hae-jatkuvan-ajon-historia
+                db
+                {:tyyppi tieturvallisuuspeitto/+historiatayton-ajotyyppi+
+                 :lukon_tunniste tieturvallisuuspeitto/+lukon-tunniste+
+                 :lukon_vanhenemisaika
+                 tieturvallisuuspeitto/+lukon-vanhenemisaika-sekunteina+
+                 :maara +ajohistorian-pituus+})]
+    (varmista-kyselytulos
+      (s/coll-of ::peitto-ajoloki/ajohistoriarivi)
+      (mapv (fn [rivi]
+              (-> rivi
+                (update :rajaus konversio/jsonb->clojuremap)
+                (update :mittaus konversio/jsonb->clojuremap)
+                (update :mittaus #(some-> %
+                                    (update :viimeisin-virhe normalisoi-viimeisin-virhe)))))
+        rivit)
+      "Tieturvallisuuspeiton historiatäytön ajohistoria ei vastaa odotettua muotoa")))
+
 (defn- laske-laskettavat-jaksot [db]
   (count
     (tieturvallisuuspeitto-kyselyt/hae-laskettavat-tieturvallisuuspeiton-jaksot
@@ -176,6 +199,7 @@
        :viimeisin-yritys viimeisin-yritys
        :viimeisin-onnistunut viimeisin-onnistunut
        :viimeisin-historiataytto (hae-viimeisin-historiataytto! db)
+       :historiataytto-ajohistoria (hae-historiatayton-ajohistoria! db)
        :historiatayton-minimikesto-sekunteina
        jatkuva-ajo/+minimi-aikabudjetti-sekunteina+
        :historiatayton-maksimikesto-sekunteina

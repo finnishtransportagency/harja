@@ -28,23 +28,50 @@
     [:div {:data-cy data-cy}
      teksti-ennen maara teksti-jalkeen]))
 
+(defn tila-teksti
+  [tila ei-tehty-teksti]
+  (case (tila-avain tila)
+    nil (or ei-tehty-teksti "Ajoa ei ole vielä tehty")
+    :aloitettu "Ajo aloitettu"
+    :kaynnissa "Ajo käynnissä"
+    :budjetti-taynna "Aikabudjetti täynnä"
+    :pysaytetty "Ajo pysäytetty"
+    :pysaytys-pyydetty "Pysäytystä odotetaan"
+    :valmis "Valmis"
+    :ok "Onnistui"
+    :virhe "Epäonnistui"
+    :lukossa "Ajo lukossa"
+    "Tila tuntematon"))
+
 (defn tila
   [{:keys [data-cy tila kaynnissa? ei-tehty-teksti]}]
   [:div {:data-cy data-cy}
    (if kaynnissa?
      "Ajo käynnissä"
-     (case (tila-avain tila)
-       nil (or ei-tehty-teksti "Ajoa ei ole vielä tehty")
-       :aloitettu "Ajo aloitettu"
-       :kaynnissa "Ajo käynnissä"
-       :budjetti-taynna "Aikabudjetti täynnä"
-       :pysaytetty "Ajo pysäytetty"
-       :pysaytys-pyydetty "Pysäytystä odotetaan"
-       :valmis "Valmis"
-       :ok "Onnistui"
-       :virhe "Epäonnistui"
-       :lukossa "Ajo lukossa"
-       "Tila tuntematon"))])
+     (tila-teksti tila ei-tehty-teksti))])
+
+(defn ajohistoria
+  "Geneerinen ajohistoriataulukko: jokainen sarake on `{:otsikko \"..\" :arvo (fn [rivi] ..)}`.
+  Tyhjää historiaa ei näytetä."
+  [{:keys [data-cy otsikko sarakkeet rivit]}]
+  (when (seq rivit)
+    [:div {:data-cy data-cy}
+     [:strong otsikko]
+     [:table {:style {:width "100%"
+                      :border-collapse "collapse"}}
+      [:thead
+       (into [:tr]
+         (for [{:keys [otsikko]} sarakkeet]
+           [:th {:style {:text-align "left"
+                         :padding "0.25rem 0.5rem"}}
+            otsikko]))]
+      (into [:tbody]
+        (for [rivi rivit]
+          (into [:tr {:key (:id rivi)
+                      :data-cy (str data-cy "-rivi")}]
+            (for [{:keys [arvo]} sarakkeet]
+              [:td {:style {:padding "0.25rem 0.5rem"}}
+               (arvo rivi)]))))]]))
 
 (defn ohjaimet
   [{:keys [data-cy kaynnissa? pysaytys-pyydetty? voi-kaynnistaa?

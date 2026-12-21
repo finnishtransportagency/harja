@@ -50,3 +50,13 @@
                    ::ajastukset/valmistunut ::ajastukset/kasitelty-maara
                    ::maksimikesto-sekunteina ::ajastukset/onnistunut
                    ::ajastukset/rajaus ::ajastukset/virhe-tiedot ::mittaus]))
+
+;; Ajohistoria on tiivis rivi per ajo, jotta urakka kerrallaan ajettaessa nähdään mitä on ajettu.
+(s/def ::urakka-nimi (s/nilable string?))
+(s/def ::evk-nimi (s/nilable string?))
+(s/def ::hoitokauden-alkuvuosi (s/nilable ::peitto/hoitokauden-alkuvuosi))
+(s/def ::ajohistoriarivi
+  (s/keys :req-un [::ajastukset/id ::ajastukset/tila ::ajastukset/kaynnistetty
+                   ::ajastukset/valmistunut ::ajastukset/kasitelty-maara
+                   ::ajastukset/onnistunut ::ajastukset/rajaus ::mittaus
+                   ::urakka-nimi ::evk-nimi ::hoitokauden-alkuvuosi]))
