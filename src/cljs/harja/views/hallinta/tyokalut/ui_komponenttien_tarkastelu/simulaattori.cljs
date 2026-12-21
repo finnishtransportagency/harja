@@ -34,7 +34,7 @@
     (when korjaus (str " Korjaus: " korjaus))))
 
 (defn- lue-syote [teksti]
-  (design-sopimus/tarkista @katalogi teksti))
+  (design-sopimus/tarkista @katalogi teksti {:tukematon :varoitus}))
 
 (def ^:private luettu-syote
   ;; Luetaan lähde kerran esikatselua, virhelistaa ja komponenttipuuta varten

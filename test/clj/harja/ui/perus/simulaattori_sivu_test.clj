@@ -82,7 +82,7 @@
     (is (empty? (esiintymat lahde #"role \"alert\""))
         "alert-rooli tulee shared tilaviestistä")
     (is (str/includes? lahde "[ui/laatikko") "validoinnin wrapper on shared laatikko")
-    (is (str/includes? lahde "(design-sopimus/tarkista @katalogi teksti)")
+    (is (str/includes? lahde "(design-sopimus/tarkista @katalogi teksti {:tukematon :varoitus})")
       "renderöitävä puu saadaan design-validoinnista")))
 
 (defn- rakenne

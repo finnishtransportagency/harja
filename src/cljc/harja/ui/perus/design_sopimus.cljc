@@ -763,10 +763,26 @@
                             :else [(conj nahdyt tunniste) virheet])))
                 [#{} []] (map-indexed vector (:rivit asetukset))))))))))
 
+(defn- rekisterin-komponentti? [id]
+  (boolean (some #(= id (:id %)) rekisteri/komponentit)))
+
+(defn- tukematon-komponentti
+  "Komponentti, jota katalogi ei vie. Rekisterin komponentti ilman design-tukea on
+  valinnalla :tukematon :varoitus varoitus; muu tunnus on aina virhe."
+  [komponentit id polku valinnat]
+  (if (and (= :varoitus (:tukematon valinnat)) (rekisterin-komponentti? id))
+    (assoc (virhe :ei-design-tukea (conj polku :komponentti)
+             (str "komponentilla " (pr-str id) " ei ole design-tukea")
+             "Komponentti renderöidään, mutta sen asetuksia ei validoida.")
+      :vakavuus :varoitus)
+    (virhe :tuntematon-komponentti (conj polku :komponentti)
+      (str "komponentti " (pr-str id) " ei ole viety")
+      (str "Käytä vain: " (str/join ", " (sort (keys komponentit)))))))
+
 (defn- solmun-rakennevirheet
   "Rakennevirheet yhdelle solmulle ja sen lapsille. Tuottaa myös listan (polku komponentti)
   semantiikkavaihetta varten."
-  [komponentit solmu polku]
+  [komponentit solmu polku valinnat]
   (cond
     (not (map? solmu))
     [(virhe :vaara-tyyppi polku (str "solmun pitää olla olio, saatiin " (tyyppinimi solmu))
@@ -789,9 +805,7 @@
           [(virhe :vaara-tyyppi (conj polku :komponentti) "komponentin pitää olla avainsana"
              "Anna komponentin tunnus avainsanana, esimerkiksi :pino.")]
           (nil? kuvaus)
-          [(virhe :tuntematon-komponentti (conj polku :komponentti)
-             (str "komponentti " (pr-str id) " ei ole viety")
-             (str "Käytä vain: " (str/join ", " (sort (keys komponentit)))))])
+          [(tukematon-komponentti komponentit id polku valinnat)])
         (cond
           kuvaus (asetuksen-virheet kuvaus (conj polku :asetukset) (get solmu :asetukset {}))
           (contains? solmu :asetukset)
@@ -800,13 +814,13 @@
                "Anna asetukset EDN-mappina.")]))
         (when (contains? solmu :lapset)
           (if (sequential? lapset)
-            (mapcat (fn [i lapsi] (solmun-rakennevirheet komponentit lapsi (conj polku :lapset i)))
+            (mapcat (fn [i lapsi] (solmun-rakennevirheet komponentit lapsi (conj polku :lapset i) valinnat))
               (range) lapset)
             [(virhe :vaara-tyyppi (conj polku :lapset)
                (str "lapset pitää olla taulukko, saatiin " (tyyppinimi lapset))
                "Anna lapset taulukkona.")]))))))
 
-(defn- rakennevirheet [komponentit dokumentti]
+(defn- rakennevirheet [komponentit dokumentti valinnat]
   (let [tuntemattomat (remove #{:formaattiversio :julkaisuversio :sisaltotunniste :puu} (keys dokumentti))
         puu (get dokumentti :puu)]
     (concat
@@ -819,7 +833,7 @@
         (not (sequential? puu))
         [(virhe :vaara-tyyppi [:puu] "puu pitää olla taulukko" "Anna puu taulukkona solmuja.")]
         :else
-        (mapcat (fn [i solmu] (solmun-rakennevirheet komponentit solmu [:puu i]))
+        (mapcat (fn [i solmu] (solmun-rakennevirheet komponentit solmu [:puu i] valinnat))
           (range) puu)))))
 
 (defn- semantiikkavirheet
@@ -831,7 +845,9 @@
                     kuvaus (when (keyword? id) (get komponentit id))
                     sallitut (set (:sallitutVanhemmat kuvaus))]
                 (concat
-                  (when (and kuvaus (not (contains? sallitut vanhempi)))
+                  (when (and kuvaus
+                          (or (= :sivu vanhempi) (contains? komponentit vanhempi))
+                          (not (contains? sallitut vanhempi)))
                     [(virhe :vanhempi-ei-sallittu (conj polku :komponentti)
                        (str id ": vanhempi " vanhempi " ei ole sallittu")
                        (str "Sallitut vanhemmat: " (str/join ", " (sort sallitut))))])
@@ -952,9 +968,12 @@
 (defn tarkista
   "Validoi EDN-dokumenttitekstin. Juuren avaimet ovat avainsanoja; vanha JSON
   hylätään :vaara-formaatti-koodilla. Palauttaa kelvolliselle dokumentille :puu ja
-  :virheet sekä tarvittaessa :varoitukset. Havainnot sisältävät :koodi, :polku, :viesti ja :korjaus."
+  :virheet sekä tarvittaessa :varoitukset. Havainnot sisältävät :koodi, :polku, :viesti ja :korjaus.
+  Valinta {:tukematon :varoitus} muuttaa rekisterin komponentin, jolla ei ole design-tukea,
+  virheestä :ei-design-tukea-varoitukseksi; muut tuntemattomat komponentit ovat aina virheitä."
   ([teksti] (tarkista nil teksti))
-  ([annettu-katalogi teksti]
+  ([annettu-katalogi teksti] (tarkista annettu-katalogi teksti nil))
+  ([annettu-katalogi teksti valinnat]
    (let [{:keys [arvo virheet duplikaatit]} (lue-edn-tulos teksti)]
      (cond
        (and (seq virheet) (#{:syntaksi :kielletty-arvo} (:koodi (first virheet))) (merkkijonojuuri? teksti))
@@ -977,7 +996,7 @@
            :else
            (let [komponentit (komponentti-ja-asetukset katalogi)
                  avaimet (viimeistele (avainvirheet arvo []))
-                 rakenne (if (seq avaimet) avaimet (viimeistele (rakennevirheet komponentit arvo)))
+                 rakenne (if (seq avaimet) avaimet (viimeistele (rakennevirheet komponentit arvo valinnat)))
                  varoitukset (filterv #(= :varoitus (:vakavuus %)) rakenne)
                  rakennevirheet (filterv #(= :virhe (:vakavuus %)) rakenne)
                  puu (:puu arvo)]
