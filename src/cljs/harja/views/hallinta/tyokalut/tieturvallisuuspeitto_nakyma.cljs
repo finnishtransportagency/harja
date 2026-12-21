@@ -109,7 +109,7 @@
     [ajon-hallinta/osio
      {:data-cy "tieturvallisuuspeiton-paivitys"
       :otsikko "Tieturvallisuuspeiton päivitys"
-      :kuvaus "Automaattiajo: Joka yö klo 02.30"}
+      :kuvaus "Tieturvallisuuspeitto päivitetään automaattisesti joka yö klo 2.30. Tässä voit käynnistää päivityksen käsin toiminnan testaamista varten."}
      (if haku-kaynnissa?
        [ajax-loader-pieni "Haetaan ajotietoja..."]
        [:div {:style {:display "flex"
