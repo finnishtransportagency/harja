@@ -436,6 +436,29 @@
   (is (thrown? Exception (hae-kattavuus {:tyyppi "tuntematon_ajo"})))
   (is (thrown? Exception (hae-kattavuus {:urakka-id "1"}))))
 
+(deftest kattavuuden-aikakatkaisu-palautetaan-virheena-eika-poikkeuksena
+  (with-redefs [tieturvallisuuspeitto/hae-kattavuus
+                (fn [& _]
+                  (throw (java.sql.SQLException. "canceling statement due to statement timeout"
+                           "57014")))]
+    (is (= {:tyyppi peitto-domain/+historiatayton-ajotyyppi+
+            :virhe :aikakatkaisu}
+           (hae-kattavuus {})))))
+
+(deftest kattavuuden-muu-sql-virhe-heitetaan-edelleen
+  (with-redefs [tieturvallisuuspeitto/hae-kattavuus
+                (fn [& _] (throw (java.sql.SQLException. "muu virhe" "XX000")))]
+    (is (thrown? Exception (hae-kattavuus {})))))
+
+(deftest kattavuuden-kysely-asettaa-aikarajan-vain-omaan-transaktioonsa
+  (let [db (:db jarjestelma)]
+    (with-redefs [tieturvallisuuspeitto/+kattavuuden-aikakatkaisu-ms+ 1]
+      (is (thrown? java.sql.SQLException
+            (tieturvallisuuspeitto/hae-kattavuus db {}))))
+    (is (not= "1ms" (first (map :statement_timeout
+                             (clojure.java.jdbc/query db ["SHOW statement_timeout"]))))
+      "Aikaraja ei vuoda transaktion ulkopuolelle")))
+
 (deftest kattavuuden-virheellinen-rivi-ei-mene-lapi
   (with-redefs [tieturvallisuuspeitto/hae-kattavuus
                 (fn [& _] [{:ryhma-id 1 :ryhma-nimi "X" :odotettu 1

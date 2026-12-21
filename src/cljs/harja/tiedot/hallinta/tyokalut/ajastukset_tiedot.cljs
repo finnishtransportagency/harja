@@ -498,10 +498,14 @@
   HaeKattavuusOnnistui
   (process-event [{:keys [vastaus]} app]
     (assoc-in app [:tieturvallisuuspeiton-historiataytto :kattavuus]
-      {:kaynnissa? false
-       :virhe? false
-       :rivit (:rivit vastaus)
-       :yhteenveto (:yhteenveto vastaus)}))
+      (if (= :aikakatkaisu (:virhe vastaus))
+        {:kaynnissa? false
+         :virhe? true
+         :virheviesti "Tarkistus keskeytyi aikarajaan. Rajaa kohdetta tai hoitovuotta ja yritä uudelleen."}
+        {:kaynnissa? false
+         :virhe? false
+         :rivit (:rivit vastaus)
+         :yhteenveto (:yhteenveto vastaus)})))
 
   HaeKattavuusEpaonnistui
   (process-event [_ app]

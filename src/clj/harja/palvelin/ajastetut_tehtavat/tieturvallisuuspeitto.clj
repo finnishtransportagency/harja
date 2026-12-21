@@ -19,6 +19,8 @@
 (def +lukon-vanhenemisaika-sekunteina+ (* 15 60))
 ;; Yksittäinen jakso keskeytetään tietokannassa, ettei jumittunut kysely pidä kantaa kuormitettuna.
 (def +jakson-aikakatkaisu-sekunteina+ (* 10 60))
+;; Kattavuuden tarkistus käy läpi kaikkien tallennettujen jaksojen sormenjäljet, joten sillekin on aikaraja.
+(def +kattavuuden-aikakatkaisu-ms+ (* 3 60 1000))
 (def ^:private +kyselyn-peruutuksen-sqlstate+ "57014")
 (def +oletus-erankoko+ 25)
 ;; Historiatäytössä jokaisen jakson jälkeen odotetaan jakson keston kerrannainen (enintään minuutti),
@@ -92,21 +94,26 @@
     (mapv varmista-laskettava-jakso!)))
 
 (defn hae-kattavuus
-  "Palauttaa urakkakohtaisen kattavuuden. Sisältää puuttuvat ja vanhentuneet jaksot."
+  "Palauttaa urakkakohtaisen kattavuuden. Sisältää puuttuvat ja vanhentuneet jaksot.
+  Kysely keskeytetään aikarajan jälkeen, jolloin heitetään SQLException (ks. `aikakatkaisu?`)."
   [db {:keys [urakka-id evk-id hoitokauden-alkuvuosi]}]
-  (vec
-    (q/hae-tieturvallisuuspeiton-kattavuus
-      db
-      {:laskenta_aika (java.util.Date.)
-       :laskentaversio +laskentaversio+
-       :urakka_annettu (some? urakka-id)
-       :urakka_id urakka-id
-       :evk_annettu (some? evk-id)
-       :evk_id evk-id
-       :hoitovuosi_annettu (some? hoitokauden-alkuvuosi)
-       :hoitokauden_alkuvuosi hoitokauden-alkuvuosi
-       :peittolaskennan_alkuvuosi peitto-domain/+peittolaskennan-alkuvuosi+
-       :peittolaskennan_kayttoonottopaiva peitto-domain/+peittolaskennan-kayttoonottopaiva+})))
+  (jdbc/with-db-transaction [tx db]
+    ;; set_config(..., true) vaikuttaa vain tähän transaktioon.
+    (jdbc/query tx ["SELECT set_config('statement_timeout', ?, true)"
+                    (str +kattavuuden-aikakatkaisu-ms+)])
+    (vec
+      (q/hae-tieturvallisuuspeiton-kattavuus
+        tx
+        {:laskenta_aika (java.util.Date.)
+         :laskentaversio +laskentaversio+
+         :urakka_annettu (some? urakka-id)
+         :urakka_id urakka-id
+         :evk_annettu (some? evk-id)
+         :evk_id evk-id
+         :hoitovuosi_annettu (some? hoitokauden-alkuvuosi)
+         :hoitokauden_alkuvuosi hoitokauden-alkuvuosi
+         :peittolaskennan_alkuvuosi peitto-domain/+peittolaskennan-alkuvuosi+
+         :peittolaskennan_kayttoonottopaiva peitto-domain/+peittolaskennan-kayttoonottopaiva+}))))
 
 (defn aikakatkaisu?
   "Tosi, jos poikkeus tai sen syy on tietokannan statement_timeout-keskeytys."

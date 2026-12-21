@@ -97,7 +97,7 @@
 (defn kattavuus
   "Geneerinen kattavuustarkistus: rivit ja yhteenveto ovat muotoa `harja.domain.ajon-kattavuus`.
   Tarkistus on raskas, joten se käynnistetään vain painikkeesta."
-  [{:keys [data-cy kaynnissa? virhe? rivit yhteenveto tarkista!]}]
+  [{:keys [data-cy kaynnissa? virhe? virheviesti rivit yhteenveto tarkista!]}]
   [:div {:data-cy data-cy
          :style {:display "flex"
                  :flex-direction "column"
@@ -113,7 +113,8 @@
     [:span "Näyttää, kuinka paljon rajauksesta on vielä ajamatta tai vanhentunut. Tarkistus on raskas."]]
    (cond
      kaynnissa? [:div "Tarkistetaan..."]
-     virhe? [:div {:data-cy (str data-cy "-virhe")} "Kattavuuden tarkistus epäonnistui."]
+     virhe? [:div {:data-cy (str data-cy "-virhe")}
+             (or virheviesti "Kattavuuden tarkistus epäonnistui.")]
      (nil? yhteenveto) nil
      (empty? rivit) [:div {:data-cy (str data-cy "-tyhja")} "Rajauksella ei ole laskettavia jaksoja."]
      :else

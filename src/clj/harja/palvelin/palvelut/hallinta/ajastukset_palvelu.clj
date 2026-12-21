@@ -164,13 +164,22 @@
       (throw (IllegalArgumentException.
                (str "Ajotyypillä ei ole kattavuutta: " tyyppi))))
     (varmista-olemassa-olevat-rajaukset (hae-ajon-rajaukset db) tiedot)
-    (let [rivit (varmista-kyselytulos
-                  ::kattavuus-domain/rivit
-                  (vec (hae-kattavuus db tiedot))
-                  "Ajon kattavuus ei vastaa odotettua muotoa")]
-      {:tyyppi tyyppi
-       :rivit rivit
-       :yhteenveto (kattavuus-domain/yhteenveto rivit)})))
+    (try
+      (let [rivit (varmista-kyselytulos
+                    ::kattavuus-domain/rivit
+                    (vec (hae-kattavuus db tiedot))
+                    "Ajon kattavuus ei vastaa odotettua muotoa")]
+        {:tyyppi tyyppi
+         :rivit rivit
+         :yhteenveto (kattavuus-domain/yhteenveto rivit)})
+      (catch Exception e
+        (if (tieturvallisuuspeitto/aikakatkaisu? e)
+          (do
+            (log/warn "Ajon kattavuuden tarkistus keskeytyi aikarajaan"
+              {:tyyppi tyyppi :rajaus (dissoc tiedot :tyyppi)})
+            {:tyyppi tyyppi
+             :virhe :aikakatkaisu})
+          (throw e))))))
 
 (defn- laske-laskettavat-jaksot [db]
   (count
