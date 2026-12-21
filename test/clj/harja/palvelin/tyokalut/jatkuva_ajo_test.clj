@@ -544,6 +544,66 @@
       (is (= 1 @vapautukset))
       (is (= "budjetti-taynna" (:tila (last @lokit)))))))
 
+(deftest tauko-pidetaan-tyoyksikoiden-valissa-mutta-ei-viimeisen-jalkeen
+  (let [aika-ms (atom 0)
+        odotukset (atom [])
+        aloitus (jatkuva-ajo/muodosta-aloitus
+                  {:ajotyyppi "testi_ajo"
+                   :suoritustapa :historiataytto
+                   :maksimikesto-sekunteina 3600
+                   :rajaus {:kohde :kaikki}})
+        adapteri {:lukon-tunniste "testi_ajo"
+                  :lukon-vanhenemisaika-sekunteina 180
+                  :nyt-ms-fn #(deref aika-ms)
+                  :tauko-ms-fn #(* 2 %)
+                  :odota-fn #(swap! odotukset conj %)
+                  :hae-tyot (fn [_db _rajaus] [{:id 1} {:id 2} {:id 3}])
+                  :kasittele-tyo (fn [_db _tyo] (swap! aika-ms + 500))}]
+    (with-redefs [lukot-kyselyt/varaa-lukko! (fn [& _] "omistaja")
+                  lukot-kyselyt/uudista-lukko? (fn [& _] true)
+                  lukot-kyselyt/vapauta-lukko! (fn [& _] true)
+                  ajastetut-tehtavat-kyselyt/aloita-jatkuva-ajo<!
+                  (fn [& _] {:id 10})
+                  ajastetut-tehtavat-kyselyt/paivita-jatkuvan-ajon-tila!
+                  (fn [& _] nil)
+                  ajastetut-tehtavat-kyselyt/jatkuvan-ajon-pysaytys-pyydetty
+                  (fn [& _] [{:pysaytys_pyydetty false}])]
+      (is (= :valmis (:tila (jatkuva-ajo/aja! :db aloitus adapteri))))
+      (is (= [1000 1000] @odotukset)))))
+
+(deftest virheellinen-tauko-keskeyttaa-ajon-ennen-odotusta
+  (let [odotukset (atom [])
+        aloitus (jatkuva-ajo/muodosta-aloitus
+                  {:ajotyyppi "testi_ajo"
+                   :suoritustapa :historiataytto
+                   :maksimikesto-sekunteina 3600
+                   :rajaus {:kohde :kaikki}})
+        adapteri {:lukon-tunniste "testi_ajo"
+                  :lukon-vanhenemisaika-sekunteina 180
+                  :tauko-ms-fn (constantly {:ms 5})
+                  :odota-fn #(swap! odotukset conj %)
+                  :hae-tyot (fn [_db _rajaus] [{:id 1} {:id 2}])
+                  :kasittele-tyo (fn [_db _tyo] nil)}]
+    (with-redefs [lukot-kyselyt/varaa-lukko! (fn [& _] "omistaja")
+                  lukot-kyselyt/uudista-lukko? (fn [& _] true)
+                  lukot-kyselyt/vapauta-lukko! (fn [& _] true)
+                  ajastetut-tehtavat-kyselyt/aloita-jatkuva-ajo<!
+                  (fn [& _] {:id 10})
+                  ajastetut-tehtavat-kyselyt/paivita-jatkuvan-ajon-tila!
+                  (fn [& _] nil)
+                  ajastetut-tehtavat-kyselyt/jatkuvan-ajon-pysaytys-pyydetty
+                  (fn [& _] [{:pysaytys_pyydetty false}])]
+      (is (thrown-with-msg? clojure.lang.ExceptionInfo #"tauko ei vastaa sopimusta"
+            (jatkuva-ajo/aja! :db aloitus adapteri)))
+      (is (empty? @odotukset)))))
+
+(deftest historiatayton-tauko-on-suhteessa-jakson-kestoon-ja-rajattu
+  (is (= 0 (tieturvallisuuspeitto/historiatayton-tauko-ms 0)))
+  (is (= 0 (tieturvallisuuspeitto/historiatayton-tauko-ms -5)))
+  (is (= 1500 (tieturvallisuuspeitto/historiatayton-tauko-ms 1500)))
+  (is (= tieturvallisuuspeitto/+historiatayton-maksimitauko-ms+
+         (tieturvallisuuspeitto/historiatayton-tauko-ms 10000000))))
+
 (deftest uusi-ajo-kasittelee-vain-edellisesta-jaljella-olevat-tyot
   (let [valmiit (atom #{})
         loki-id (atom 0)

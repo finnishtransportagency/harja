@@ -45,6 +45,8 @@
 (s/def ::muunna-virhe fn?)
 (s/def ::muunna-lokin-rajaus fn?)
 (s/def ::varmista-lokin-rajaus! fn?)
+(s/def ::tauko-ms-fn fn?)
+(s/def ::odota-fn fn?)
 (s/def ::mittaus
   (s/keys :req-un [::aloita ::onnistui]
     :opt-un [::virhe ::paata ::tyot-haettu ::varmista-mittaus!]))
@@ -55,7 +57,7 @@
                    ::kasittele-tyo]
     :opt-un [::ilmoita-aloituksesta! ::mittaus ::muunna-virhe
              ::muunna-lokin-rajaus ::varmista-lokin-rajaus! ::kuvaa-tyo
-             ::nyt-ms-fn]))
+             ::nyt-ms-fn ::tauko-ms-fn ::odota-fn]))
 
 (defn muodosta-aloitus [tiedot]
   (when-not (s/valid? ::aloitus tiedot)
@@ -210,6 +212,18 @@
          :mittaus (:mittaus @tila)
          :varmista-mittaus! (:varmista-mittaus! mittaus)}))))
 
+(defn- pida-tauko! [{:keys [adapteri]} jakson-kesto-ms]
+  (when-let [tauko-ms-fn (:tauko-ms-fn adapteri)]
+    (let [tauko-ms (tauko-ms-fn jakson-kesto-ms)]
+      (when-not (nat-int? tauko-ms)
+        (throw (ex-info "Jatkuvan ajon tauko ei vastaa sopimusta"
+                 {:kentta :tauko-ms
+                  :odotettu "nat-int"
+                  :todellinen-tyyppi (type tauko-ms)
+                  :tauko-ms tauko-ms})))
+      (when (pos? tauko-ms)
+        ((:odota-fn adapteri) tauko-ms)))))
+
 (defn- paata! [{:keys [db ajo-id adapteri kaynnissa alku-ms tila]} lopputila yhteensa]
   (let [mittaus-adapter (:mittaus adapteri)
         {:keys [kasitelty-maara mittaus]} @tila
@@ -279,7 +293,8 @@
 
 (defn- aja-tyot! [{:keys [db ajo-id aloitus adapteri alku-ms tila] :as ajon-konteksti}]
   (aloita! ajon-konteksti)
-  (let [tyoyksikot (varmista-tyoyksikot! ((:hae-tyot adapteri) db (:rajaus aloitus)))
+  (let [nyt-ms (:nyt-ms-fn adapteri)
+        tyoyksikot (varmista-tyoyksikot! ((:hae-tyot adapteri) db (:rajaus aloitus)))
         yhteensa (count tyoyksikot)
         mittaus-adapter (:mittaus adapteri)]
     (when-let [paivita (:tyot-haettu mittaus-adapter)]
@@ -297,8 +312,11 @@
           (>= (- ((:nyt-ms-fn adapteri)) alku-ms)
               (* 1000 (:maksimikesto-sekunteina aloitus))))
         (paata! ajon-konteksti :budjetti-taynna yhteensa)
-        :else (do
+        :else (let [alku (nyt-ms)]
                 (kasittele-yksikko! ajon-konteksti (first jaljella) yhteensa)
+                ;; Tauko hajauttaa kuormaa: kanta ehtii rauhoittua ennen seuraavaa työyksikköä.
+                (when (seq (rest jaljella))
+                  (pida-tauko! ajon-konteksti (- (nyt-ms) alku)))
                 (recur (rest jaljella)))))))
 
 (defn- aja-lukittuna! [db aloitus adapteri omistaja]
@@ -328,6 +346,7 @@
                    db lukon-tunniste lukon-vanhenemisaika-sekunteina)
         adapteri (merge {:kuvaa-tyo identity
                          :nyt-ms-fn #(System/currentTimeMillis)
+                         :odota-fn #(Thread/sleep (long %))
                          :ilmoita-aloituksesta! (fn [])}
                    adapteri)]
     (if-not omistaja

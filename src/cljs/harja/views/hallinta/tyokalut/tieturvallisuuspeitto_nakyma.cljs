@@ -203,7 +203,7 @@
      {:data-cy "tieturvallisuuspeiton-historiataytto"
       :otsikko "Tieturvallisuuspeiton historiatäyttö"
       :kuvaus
-      "Erillinen, jatkettava historiatäyttö. Tavallinen yöajo ei käynnistä sitä automaattisesti. Pysäytys vaikuttaa vasta käynnissä olevan jakson valmistuttua. Yksittäinen jakso keskeytetään automaattisesti 10 minuutin jälkeen."}
+      "Erillinen, jatkettava historiatäyttö. Tavallinen yöajo ei käynnistä sitä automaattisesti. Pysäytys vaikuttaa vasta käynnissä olevan jakson valmistuttua. Yksittäinen jakso keskeytetään automaattisesti 10 minuutin jälkeen. Jakson jälkeen odotetaan jakson keston verran (enintään minuutti), jotta tietokannan kuorma pysyy kohtuullisena. Tauko pidentää ajon kestoa ja kuluttaa ajon aikabudjettia."}
      [ajon-hallinta/tila
       {:data-cy "tieturvallisuuspeiton-historiatayton-tila"
        :tila (:tila viimeisin-ajo)
