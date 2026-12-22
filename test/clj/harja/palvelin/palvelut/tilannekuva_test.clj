@@ -611,3 +611,32 @@
         _ (is (not (some toisen-elinvoimakeskuksen-urakka vastaus-historianakyma)) "Konsultti ei näe ELY-rakennuttajakonsulttina muun maan urakoita (historianäkymä).")
         _ (is (some toisen-urakkatyypin-urakka vastaus-tilannekuva) "Konsultti näkee ELY-rakennuttajakonsulttina muiden urakkatyyppien urakat (tilannekuva).")
         _ (is (some toisen-urakkatyypin-urakka vastaus-historianakyma) "Konsultti näkee tilaajan ELY-rakennuttajakonsulttina muiden urakkatyyppien urakat (historianäkymä).")]))
+
+(deftest parsi-hoitokausivali-test
+  (let [parsi #'harja.palvelin.palvelut.tilannekuva/parsi-hoitokausivali
+        pvm (fn [y m d] (c/to-date (t/local-date y m d)))
+        hetki (fn [y m d h min] (c/to-date (t/date-time y m d h min)))]
+    (testing "Saman hoitokauden sisällä alku ja loppu antavat saman alkuvuoden"
+      (is (= {:hk-alku 2023 :hk-loppu 2023}
+             (parsi (pvm 2024 1 15) (pvm 2024 6 1)))))
+    (testing "Alun 1 päivän marginaali siirtää hoitokauden alkuun, kun alku on hoitokauden ensimmäinen päivä"
+      (is (= {:hk-alku 2023 :hk-loppu 2025}
+             (parsi (pvm 2024 10 1) (pvm 2025 10 1)))))
+    (testing "Hoitokauden vaihtuessa loppupäivä kuuluu uuteen hoitokauteen"
+      (is (= {:hk-alku 2024 :hk-loppu 2024}
+             (parsi (pvm 2024 10 20) (pvm 2024 10 21)))))
+    (testing "Hoitokauden viimeinen päivä kuuluu vanhaan hoitokauteen"
+      (is (= {:hk-alku 2023 :hk-loppu 2023}
+             (parsi (pvm 2024 9 30) (pvm 2024 9 30)))))
+    (testing "Tilannekuvan nykytilanteen aikaväli (UTC-ajanhetket)"
+      (is (= {:hk-alku 2026 :hk-loppu 2026}
+             (parsi (hetki 2026 12 1 9 41) (hetki 2026 12 22 9 41)))))
+    (testing "Loppu 30.9. klo 22:00 UTC on Suomen kesäajassa jo 1.10. eli uutta hoitokautta"
+      (is (= {:hk-alku 2026 :hk-loppu 2026}
+             (parsi (hetki 2026 10 5 0 0) (hetki 2026 9 30 22 0)))))
+    (testing "Loppu 30.9. klo 20:59 UTC on Suomessa vielä 30.9. eli vanhaa hoitokautta"
+      (is (= {:hk-alku 2025 :hk-loppu 2025}
+             (parsi (hetki 2026 9 20 0 0) (hetki 2026 9 30 20 59)))))
+    (testing "Alku 1.10. klo 01:00 Suomen aikaa (30.9. 22:00 UTC) kuuluu marginaalin kanssa vielä vanhaan hoitokauteen"
+      (is (= {:hk-alku 2025 :hk-loppu 2026}
+             (parsi (hetki 2026 9 30 22 0) (hetki 2026 10 10 0 0)))))))

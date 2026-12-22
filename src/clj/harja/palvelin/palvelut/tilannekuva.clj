@@ -64,12 +64,12 @@
             [harja.palvelin.palvelut
              [karttakuvat :as karttakuvat]
              [interpolointi :as interpolointi]]
+            [harja.pvm :as pvm]
             [harja.ui.kartta.esitettavat-asiat
              :as esitettavat-asiat
              :refer [kartalla-esitettavaan-muotoon-xf]]
             [clojure.set :refer [union]]
             [harja.domain.tielupa :as tielupa]
-            [slingshot.slingshot :refer [throw+]]
             [harja.palvelin.palvelut.kayttajatiedot :as kayttajatiedot]
             [taoensso.timbre :as log]
             [harja.domain.yllapitokohde :as yllapitokohteet-domain]
@@ -83,6 +83,17 @@
   (log/error (str "*** ERROR *** Yritettiin hakea tilannekuvaan " asiat
                   ", mutta virhe tapahtui: " (.getMessage e))))
 
+(defn- parsi-hoitokausivali
+  "Palauttaa hoitokausien alkuvuodet, joihin haettu aikaväli osuu. Alkuun lisätään 1 päivän
+  marginaali, koska SQL hakee toteumia jo ajasta :alku - 1 päivä alkaen."
+  [^java.util.Date alku ^java.util.Date loppu]
+  (let [->hk (fn [^java.util.Date pvm]
+               (pvm/hoitokauden-alkuvuosi
+                 (org.joda.time.DateTime. (.getTime pvm)
+                   (org.joda.time.DateTimeZone/forID "Europe/Helsinki"))))
+        paiva-ms (* 24 60 60 1000)]
+    {:hk-alku (->hk (java.util.Date. (- (.getTime alku) paiva-ms)))
+     :hk-loppu (->hk loppu)}))
 
 ;; Cache urakat-tilannekuvaan-hauille. TTL 60 minuuttia — urakat eivät muutu kovin usein,
 ;; ja haku on raskas etäyhteyden yli.
@@ -503,17 +514,19 @@
                                 :urakat urakat}))))
 
 (defn- hae-toteumien-selitteet
-  [db user {:keys [alue alku loppu] :as tiedot} urakat]
-  (when-not (empty? urakat)
-    (when-let [toimenpidekoodit (toteumien-toimenpidekoodit db tiedot)]
-      {:viimeisin-toteuma (q/hae-viimeisin-toteuma db)
-       :selitteet (q/hae-toteumien-selitteet db
-                                             {:alku (konv/sql-date alku)
-                                              :loppu (konv/sql-date loppu)
-                                              :toimenpidekoodit toimenpidekoodit
-                                              :urakat urakat
-                                              :xmin (:xmin alue) :ymin (:ymin alue)
-                                              :xmax (:xmax alue) :ymax (:ymax alue)})})))
+  [db _user {:keys [alue alku loppu] :as _tiedot} urakat]
+  (let [tulos (when-not (empty? urakat)
+                (when-let [toimenpidekoodit (toteumien-toimenpidekoodit db _tiedot)]
+                  {:viimeisin-toteuma (q/hae-viimeisin-toteuma db)
+                   :selitteet (q/hae-toteumien-selitteet db
+                                (merge {:alku (konv/sql-date alku)
+                                        :loppu (konv/sql-date loppu)
+                                        :toimenpidekoodit toimenpidekoodit
+                                        :urakat urakat
+                                        :xmin (:xmin alue) :ymin (:ymin alue)
+                                        :xmax (:xmax alue) :ymax (:ymax alue)}
+                                  (parsi-hoitokausivali alku loppu)))}))]
+    tulos))
 
 (def tilannekuvan-osiot
   #{:toteumat :tyokoneet :turvallisuuspoikkeamat
