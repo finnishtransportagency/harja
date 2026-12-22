@@ -135,7 +135,7 @@
 
                  ;; JSON -validointikirjastot
                  [webjure/json-schema "0.7.4"]
-                 [com.networknt/json-schema-validator "2.0.1"]
+                 [com.networknt/json-schema-validator "3.0.9"]
 
                  ;; Slingshot -kirjasto poikkeusten käsittelyyn
                  [slingshot "0.12.2"]
