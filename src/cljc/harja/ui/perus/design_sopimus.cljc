@@ -12,6 +12,7 @@
             [harja.ui.perus.sanasto :as sanasto]
             [harja.ui.perus.simulaattori :as simulaattori]
             [harja.ui.perus.tokenit :as tokenit]
+            #?(:cljs [goog.crypt :as crypt])
             #?(:clj [clojure.edn :as edn] :cljs [cljs.reader :as edn])))
 
 (def rajat
@@ -282,7 +283,7 @@
 
 (defn- tavumaara [teksti]
   #?(:clj (alength (.getBytes ^String teksti "UTF-8"))
-     :cljs (.-length (.encode (js/TextEncoder.) teksti))))
+     :cljs (.-length (crypt/stringToUtf8ByteArray teksti))))
 
 (defn- pointer-segmentti [s]
   (-> (if (keyword? s) (name s) (str s)) (str/replace "~" "~0") (str/replace "/" "~1")))

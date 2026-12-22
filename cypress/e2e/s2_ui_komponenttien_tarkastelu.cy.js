@@ -168,7 +168,8 @@ describe('UI-komponenttien tarkastelun käyttöoikeudet', () => {
   it('piilottaa tarkasteluvälilehden ja suoran reitin sisällön ilman JVH-oikeutta', () => {
     const verkkovirheet = vieraileTarkastelussa(testiprofiilit.ilmanJvhOikeutta);
     cy.get('[data-cy="tabs-taso2-UI-komponenttien tarkastelu"]').should('not.exist');
-    cy.get('[data-cy="tabs-taso2-Viestitestaus"]').should('be.visible');
+    cy.contains('a', 'Hallinta').should('not.exist');
+    cy.contains('a', 'Urakat').should('be.visible');
     cy.get('[data-cy=ui-komponenttien-tarkastelu-sivu]').should('not.exist');
     cy.get('[data-cy=ui-komponenttien-tarkastelu-simulaattori-valinta]').should('not.exist');
     cy.contains('UI-komponenttien tarkastelu').should('not.exist');
@@ -247,6 +248,89 @@ describe('UI-komponenttien sivusimulaattori', () => {
     });
   });
 
+  it('säilyttää valinnan siirryttäessä omaan sisältöön', () => {
+    valitseEsimerkkisivu('Lomake: valinta ja tallennus');
+    korvaaEdnKerralla(`{:formaattiversio "1.0.0" :puu [{:komponentti :pino :lapset [
+      {:komponentti :livi-pudotusvalikko :asetukset {:otsikko "Valinta"
+       :valinnat [{:arvo :a :nimi "A"} {:arvo :b :nimi "B"} {:arvo :c :nimi "C"}]
+       :valinta {:arvo :a :nimi "A"} :optiot {:data-cy "oma-valinta"}}}]}]}`);
+    painaJaTarkistaValinta('[data-cy=oma-valinta]', 'C');
+    valitseEsimerkkisivu('Muokkaa omaa lähdettä (EDN)');
+    cy.get('[data-cy=oma-valinta]').find('button').should('contain', 'C');
+  });
+
+  it('antaa kenttäryhmille yksilölliset ja toimivat saavutettavuustunnisteet', () => {
+    korvaaEdnKerralla(`{:formaattiversio "1.0.0" :puu [{:komponentti :pino :lapset [
+      {:komponentti :kenttaryhma :asetukset {:otsikko "A" :ohje "Ohje A"} :lapset [{:komponentti :tekstikentta}]}
+      {:komponentti :kenttaryhma :asetukset {:otsikko "B" :ohje "Ohje B"} :lapset [{:komponentti :tekstikentta}]}]}]}`);
+    const tunnisteet = [];
+    ['0-0', '0-1'].forEach((polku) => {
+      cy.get(`[data-cy=ui-simulaattori-kenttaryhma-${polku}]`).should('be.visible').should(($ryhma) => {
+        const $input = $ryhma.find('input');
+        const id = $input.attr('id');
+        const ohje = $input.attr('aria-describedby');
+        expect(id).to.be.a('string').and.not.be.empty;
+        expect(ohje).to.be.a('string').and.not.be.empty;
+        expect($ryhma.find('label').attr('for')).to.equal(id);
+        expect($ryhma.find('[id]').toArray().some((elementti) => elementti.id === ohje)).to.equal(true);
+      }).then(($ryhma) => {
+        const $input = $ryhma.find('input');
+        tunnisteet.push([$input.attr('id'), $input.attr('aria-describedby')]);
+      });
+    });
+    cy.then(() => {
+      expect(new Set(tunnisteet.map(([id]) => id)).size).to.equal(2);
+      expect(new Set(tunnisteet.map(([, ohje]) => ohje)).size).to.equal(2);
+    });
+  });
+
+  it('antaa vanhan dokumentin lomakkeille yksilölliset tunnisteet', () => {
+    korvaaEdnKerralla(`{:formaattiversio "1.0.0" :puu [{:komponentti :pino :lapset [
+      {:komponentti :lomake :asetukset {:otsikko "A"} :lapset [
+        {:komponentti :kenttaryhma :asetukset {:otsikko "Kenttä A" :ohje "Ohje A"} :lapset [{:komponentti :tekstikentta}]}]}
+      {:komponentti :lomake :asetukset {:otsikko "B"} :lapset [
+        {:komponentti :kenttaryhma :asetukset {:otsikko "Kenttä B" :ohje "Ohje B"} :lapset [{:komponentti :tekstikentta}]}]}]}]}`);
+    const tunnisteet = [];
+    ['0-0', '0-1'].forEach((polku) => {
+      cy.get(`[data-cy=ui-simulaattori-lomake-${polku}]`).should('be.visible').should(($lomake) => {
+        expect($lomake.attr('id')).to.be.a('string').and.not.be.empty;
+        const otsikko = $lomake.attr('aria-labelledby');
+        expect(otsikko).to.be.a('string').and.not.be.empty;
+        expect($lomake.find('[id]').toArray().some((elementti) => elementti.id === otsikko)).to.equal(true);
+      }).then(($lomake) => {
+        tunnisteet.push([$lomake.attr('id'), $lomake.attr('aria-labelledby')]);
+      });
+      cy.get(`[data-cy=ui-simulaattori-kenttaryhma-${polku}-0]`).should('be.visible');
+    });
+    cy.then(() => {
+      expect(new Set(tunnisteet.map(([id]) => id)).size).to.equal(2);
+      expect(new Set(tunnisteet.map(([, otsikko]) => otsikko)).size).to.equal(2);
+    });
+  });
+
+  it('säilyttää valinnan EDN:n muotoilussa ja palauttaa muuttuneen alkuarvon', () => {
+    const edn = (alkuarvo) => `{:formaattiversio "1.0.0" :puu [{:komponentti :pino :lapset [
+      {:komponentti :livi-pudotusvalikko :asetukset {:otsikko "Valinta"
+       :valinnat [{:arvo :a :nimi "A"} {:arvo :b :nimi "B"} {:arvo :c :nimi "C"}]
+       :valinta {:arvo :${alkuarvo} :nimi "${alkuarvo.toUpperCase()}"} :optiot {:data-cy "testi-valinta"}}}]}]}`;
+    valitseEsimerkkisivu('Muokkaa omaa lähdettä (EDN)');
+    korvaaEdnKerralla(edn('a'));
+    cy.get('[data-cy=testi-valinta]').should('contain', 'A');
+    painaJaTarkistaValinta('[data-cy=testi-valinta]', 'C');
+    korvaaEdnKerralla(`\n${edn('a')}\n`);
+    cy.get('[data-cy=testi-valinta]').should('contain', 'C');
+    korvaaEdnKerralla(edn('b'));
+    cy.get('[data-cy=testi-valinta]').should('contain', 'B');
+  });
+
+  it('nollaa esimerkin tilan toiseen esimerkkiin siirryttäessä', () => {
+    valitseEsimerkkisivu('Napit ja kentät');
+    cy.get('[data-cy=ui-simulaattori-valintaruutu]').find('input').check().should('be.checked');
+    valitseEsimerkkisivu('Lomake: valinta ja tallennus');
+    valitseEsimerkkisivu('Napit ja kentät');
+    cy.get('[data-cy=ui-simulaattori-valintaruutu]').find('input').should('not.be.checked');
+  });
+
   it('validoi kelvollisen lähteen, hylkää virheellisen ja renderöi korjatun lähteen', () => {
     kirjoitaEdn(kelvollinenEdn);
     tarkistaKelvollinenEsikatselu();
@@ -274,21 +358,24 @@ describe('UI-komponenttien sivusimulaattori', () => {
       .should('contain', 'Muutokset ovat päivittyneet esikatseluun');
   });
 
-  it('näyttää virheen puuttuvasta liitetuesta myös esimerkin palautuksen jälkeen', () => {
-    valitseEsimerkkisivu('Pilotti: kulujen kirjaus');
-    cy.get('[data-cy=ui-simulaattori-syote]')
-      .invoke('val').should('contain', ':formaattiversio').and('contain', ':liitteet');
-    cy.get('[data-cy=ui-simulaattori-validointi]')
-      .should('contain', 'tuntematon-komponentti').and('contain', ':liitteet');
-    cy.get('[data-cy=ui-simulaattori-esikatselu-virhe]').should('be.visible');
+  it('näyttää liitekomponentin design-tuen varoituksen myös esimerkin palautuksen jälkeen', () => {
+    const tarkistaLiitevaroitus = () => {
+      cy.get('[data-cy=ui-simulaattori-syote]')
+        .invoke('val').should('contain', ':formaattiversio').and('contain', ':liitteet');
+      cy.get('[data-cy=ui-simulaattori-validointi-tila]')
+        .should('contain', 'Lähde on rakenteellisesti kelvollinen');
+      cy.get('[data-cy=ui-simulaattori-varoitukset]')
+        .should('contain', 'ei-design-tukea').and('contain', ':liitteet');
+      cy.get('[data-cy=ui-simulaattori-esikatselu]').should('be.visible');
+      cy.get('[data-cy=ui-simulaattori-esikatselu-virhe]').should('not.exist');
+    };
 
+    valitseEsimerkkisivu('Pilotti: kulujen kirjaus');
+    tarkistaLiitevaroitus();
     kirjoitaEdn(kelvollinenEdn);
     tarkistaKelvollinenEsikatselu();
     cy.get('[data-cy=ui-simulaattori-palauta]').click();
-    cy.get('[data-cy=ui-simulaattori-syote]').invoke('val').should('contain', ':liitteet');
-    cy.get('[data-cy=ui-simulaattori-validointi]')
-      .should('contain', 'tuntematon-komponentti').and('contain', ':liitteet');
-    cy.get('[data-cy=ui-simulaattori-esikatselu-virhe]').should('be.visible');
+    tarkistaLiitevaroitus();
   });
 
   it('renderöi simulaattorin kortin tiiviillä asetuksella', () => {

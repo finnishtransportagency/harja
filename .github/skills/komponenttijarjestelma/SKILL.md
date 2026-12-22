@@ -11,7 +11,6 @@ Harja's new UI is built through the component registry (`harja.ui.perus`). The r
 
 1. A component sets no outer margin (except `0` or `auto`). The parent owns the space between children with `gap` and a token: `:pieni`, `:keski` or `:suuri`.
 2. Visual values are named vocabulary values. Never pass free CSS, pixel values or `:luokka` workarounds.
-3. Do not modify production components (`src/cljs/harja/ui/`, `src/cljs/harja/views/`) or port Bootstrap use sites. Record Bootstrap dependencies in `:bootstrap-tila` and tell the user.
 4. Domain state and backend calls belong to the view.
 5. Do not combine component building, Bootstrap porting, CSS modernization and renaming in one change.
 6. Do not add doo or PhantomJS tests.

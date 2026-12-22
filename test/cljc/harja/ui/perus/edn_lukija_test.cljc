@@ -198,6 +198,8 @@
                                      [{:vali false} :vaara-tyyppi "/puu/0/asetukset/vali"]
                                      [{:vali :tuntematon} :tuntematon-arvo "/puu/0/asetukset/vali"]
                                      [{:luokka nil} :tuntematon-asetus "/puu/0/asetukset/luokka"]
+                                     [{:luokka "vanha-luokka"} :tuntematon-asetus "/puu/0/asetukset/luokka"]
+                                     [{:ei-olevaa nil} :tuntematon-asetus "/puu/0/asetukset/ei-olevaa"]
                                      [{:data-cy "Väärin"} :virheellinen-data-cy "/puu/0/asetukset/data-cy"]]]
       (is (= [[koodi polku]] (koodit (teksti asetukset))) (pr-str asetukset)))
     (is (= [] (koodit (teksti {}))))

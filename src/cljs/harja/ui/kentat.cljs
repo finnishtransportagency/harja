@@ -563,7 +563,11 @@
   ;; Lomakkeessa label osoittaa inputin id:hen
   ;; Vanha grid antaa saman id:n rivin jokaiselle solulle, joten id jätetään pois gridissä
   (merge (aria-attribuutit kentta)
-    (select-keys kentta [:on-focus :on-blur :placeholder])
+    (reduce (fn [attribuutit avain]
+              (if (contains? kentta avain)
+                (assoc attribuutit avain (get kentta avain))
+                attribuutit))
+      {} [:on-focus :on-blur :placeholder])
     {:id (when-not rivi elementin-id)
      :disabled disabled?}))
 

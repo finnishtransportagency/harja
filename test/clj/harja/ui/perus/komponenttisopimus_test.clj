@@ -52,6 +52,7 @@
       :numero (or valinta 1)
       :boolean (not (boolean oletus))
       :keyword valinta
+      :yksi-naista valinta
       :funktio callback
       :hiccup [:span "näyte"]
       :vektori [(esimerkkiarvo avain alkio)]

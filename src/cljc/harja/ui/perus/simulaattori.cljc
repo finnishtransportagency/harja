@@ -205,7 +205,7 @@
     (when (and (some? sivuta)
             (not (kielletty-tyyppi sivuta))
             (or (not (number? sivuta))
-              (not #?(:clj (Double/isFinite (double sivuta)) :cljs (js/Number.isFinite sivuta)))
+              (not #?(:clj (Double/isFinite (double sivuta)) :cljs (js/isFinite sivuta)))
               (not (== sivuta #?(:clj (Math/floor (double sivuta)) :cljs (js/Math.floor sivuta))))
               (not (pos? sivuta))))
       [(str (name id) ": :sivuta pitää olla positiivinen kokonaisluku")])))

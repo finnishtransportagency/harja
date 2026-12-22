@@ -17,6 +17,6 @@
        #(reset! muutos [%1 %2])
        "Valinta"
        {}]
-      (u/click "input[type='checkbox']")
+      (.click (u/sel1 "input[type='checkbox']"))
       --
       (is (= [valinta true] @muutos)))))
