@@ -9,8 +9,7 @@
   "devDependencies": {
     "cypress": "10.2.0",
     "less": "4.2.0",
-    "nodemon": "^3.1.11",
-    "source-map": "~0.6.1"
+    "nodemon": "^3.1.11"
   },
   "scripts": {
     "build-css": "lessc dev-resources/less/application.less resources/public/css/application.css && lessc dev-resources/less/laadunseuranta/laadunseuranta.less resources/public/css/laadunseuranta.css",
