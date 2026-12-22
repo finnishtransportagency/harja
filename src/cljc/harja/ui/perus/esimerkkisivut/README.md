@@ -53,7 +53,9 @@ Esimerkki on kelvollinen vain, jos se:
 
 `harja.ui.perus.esimerkkisivut-test` valvoo näitä. Sivusimulaattori käyttää myös design-dokumentin validaattoria: renderer ei yksin riitä, vaan jokaisen komponentin ja sen asetusten on oltava design-tuettuja. Julkinen validaattori hylkää tukemattoman komponentin virheellä eikä esikatselua renderöidä. Sivusimulaattori kutsuu validaattoria valinnalla `{:tukematon :varoitus}`: rekisterin komponentti ilman design-tukea tuottaa varoituksen `:ei-design-tukea` ja renderöityy, mutta legacy-komponentti (`legacy-paatos` `:legacy`) ei anna havaintoa, ja rekisterin ulkopuolinen tunnus on edelleen virhe. `harja.ui.perus.design-esimerkkisivut-test` tarkistaa esimerkit myös tästä näkökulmasta.
 
-Osa esimerkkisivuista sisältää vielä komponentteja tai asetuksia, joilla ei ole design-tukea. Ne eivät renderöidy Sivusimulaattorissa ennen kuin niiden käyttämä tuki on toteutettu.
+Komponentti, jolle design-tukea ei ole tarkoitus lisätä, merkitään rekisterissä legacyksi (`:legacy-paatos :legacy`, esimerkiksi `:suositus :vanha`). Se ei tuota varoitusta. Muu komponentti ilman design-tukea tuottaa varoituksen, ja tuen lisääminen poistaa sen. Asetus, jota design-sopimus ei tunne, on aina virhe, eikä esikatselua renderöidä.
+
+Esimerkki [renderoijien_kattavuus](renderoijien_kattavuus.edn) sisältää tarkoituksella myös legacy-komponentteja. Se validoituu Sivusimulaattorissa ilman virheitä ja varoituksia, mutta tiukka `lein design validoi` hylkää legacy-komponentit.
 
 Design-validointi tarkistaa rakenteen, mutta ei takaa tuotantokomponenttien toimivuutta tai lukujen oikeellisuutta. Esikatselu on tarkoitettu suunnitteluun esimerkkidatalla. Numerokentän näyttämä arvo voi poiketa syötetystä arvosta; sivutettu grid voi puolestaan virhetilanteessa kaatua datan muuttuessa. Esikatselu nollaa sivun, kun suodatettujen rivien määrä tai sivukoko muuttuu, mutta tämä ei korjaa tuotantogridiä. Simulaattori näyttää riskivaroituksen, kun dokumentti sisältää kyseisen komponentin tai sivutusasetuksen.
 
