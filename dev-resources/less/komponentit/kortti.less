@@ -16,10 +16,7 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: @ui-vali-keski;
-  padding-top: var(--ui-ylasisennys, var(--ui-sisennys, 0));
-  padding-right: var(--ui-oikeasisennys, var(--ui-sisennys, 0));
-  padding-bottom: var(--ui-alasisennys, 0);
-  padding-left: var(--ui-vasensisennys, var(--ui-sisennys, 0));
+  padding: var(--ui-sisennys, 0) var(--ui-sisennys, 0) 0;
 }
 
 .ui-kortti-otsake-sisalto {
@@ -81,10 +78,7 @@
 
 .ui-kortti-sisalto,
 .ui-kortti-alatunniste {
-  padding-top: var(--ui-ylasisennys, var(--ui-sisennys, 0));
-  padding-right: var(--ui-oikeasisennys, var(--ui-sisennys, 0));
-  padding-bottom: var(--ui-alasisennys, var(--ui-sisennys, 0));
-  padding-left: var(--ui-vasensisennys, var(--ui-sisennys, 0));
+  padding: var(--ui-sisennys, 0);
 }
 
 .ui-kortti-sisalto {
@@ -101,7 +95,14 @@
 }
 
 .ui-kortti-kiinni > .ui-kortti-otsake {
-  padding-bottom: var(--ui-alasisennys, var(--ui-sisennys, 0));
+  padding-bottom: var(--ui-sisennys, 0);
+}
+
+.ui-kortti-tiiviys-normaali { --ui-kortti-sisalto-ylasisennys: var(--ui-sisennys, 0); }
+.ui-kortti-tiiviys-tiivis { --ui-kortti-sisalto-ylasisennys: 0; }
+
+.ui-kortti-otsake + .ui-kortti-sisalto {
+  padding-top: var(--ui-kortti-sisalto-ylasisennys, var(--ui-sisennys, 0));
 }
 
 .ui-kortti-alatunniste {

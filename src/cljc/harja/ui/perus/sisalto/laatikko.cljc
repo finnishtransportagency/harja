@@ -10,10 +10,6 @@
   (into [:div {:class (apurit/luokat "ui-laatikko"
                         (sanasto/luokat {:savy :savy
                                          :sisennys :sisennys
-                                         :ylasisennys :ylasisennys
-                                         :oikeasisennys :oikeasisennys
-                                         :alasisennys :alasisennys
-                                         :vasensisennys :vasensisennys
                                          :vali :vali
                                          :leveys :leveys}
                           asetukset)

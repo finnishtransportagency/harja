@@ -814,8 +814,7 @@
              ;; Otsikon ja avausnapin id:t muodostuvat kortin data-cy-arvosta
              (merge {:id (:data-cy asetukset)}
                (select-keys asetukset
-                 [:otsikko :otsikkotaso :kuvaus :toiminto :merkki :alatunniste :sisennys :vali :savy
-                  :ylasisennys :oikeasisennys :alasisennys :vasensisennys
+                 [:otsikko :otsikkotaso :kuvaus :toiminto :merkki :alatunniste :sisennys :tiiviys :vali :savy
                   :reuna :merkki-sijainti :avattava? :data-cy :luokka])
                (when (:avattava? asetukset)
                  {:auki? @auki?

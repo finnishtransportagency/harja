@@ -62,33 +62,24 @@
   (is (= "ui-tekstivari-virhe" (sanasto/luokka :tekstivari :virhe)))
   (is (= "ui-tekstivari-perus" (sanasto/luokka :tekstivari))))
 
-(deftest sisennys-sanastot-kattavat-nollauksen-ja-sivut
+(deftest sisennys-sanasto-kattaa-nollauksen
   (let [asteikko #{:minimi :pieni :keskipieni :keski :suuri :erittain-suuri :valtava}]
     (is (= (conj asteikko :ei) (get-in sanasto/sanastot [:sisennys :arvot])))
-    (doseq [[sanasto-id kanava] [[:sisennys "--ui-sisennys"]
-                                 [:ylasisennys "--ui-ylasisennys"]
-                                 [:oikeasisennys "--ui-oikeasisennys"]
-                                 [:alasisennys "--ui-alasisennys"]
-                                 [:vasensisennys "--ui-vasensisennys"]]]
-      (testing (str sanasto-id)
-        (is (= (conj asteikko :ei) (get-in sanasto/sanastot [sanasto-id :arvot])))
-        (is (= [:ei :minimi :pieni :keskipieni :keski :suuri :erittain-suuri :valtava]
-               (get-in sanasto/sanastot [sanasto-id :jarjestys])))
-        (is (= #{kanava} (get-in sanasto/sanastot [sanasto-id :kanavat])))
-        (is (= :jaettu (get-in sanasto/sanastot [sanasto-id :omistaja])))))
+    (is (= [:ei :minimi :pieni :keskipieni :keski :suuri :erittain-suuri :valtava]
+           (get-in sanasto/sanastot [:sisennys :jarjestys])))
+    (is (= #{"--ui-sisennys"} (get-in sanasto/sanastot [:sisennys :kanavat])))
+    (is (= :jaettu (get-in sanasto/sanastot [:sisennys :omistaja])))
     (is (= :keski (get-in sanasto/sanastot [:sisennys :oletus])))
-    (doseq [sanasto-id [:ylasisennys :oikeasisennys :alasisennys :vasensisennys]]
-      (is (contains? (get sanasto/sanastot sanasto-id) :oletus))
-      (is (nil? (get-in sanasto/sanastot [sanasto-id :oletus]))))))
+    (is (= "ui-sisennys-ei" (sanasto/luokka :sisennys :ei)))))
 
-(deftest sisennys-sivut-ohittavat-yleisen-sanaston-luokkina
-  (is (= "ui-sisennys-ei" (sanasto/luokka :sisennys :ei)))
-  (is (= "ui-ylasisennys-suuri" (sanasto/luokka :ylasisennys :suuri)))
-  (is (= "ui-oikeasisennys-ei" (sanasto/luokka :oikeasisennys :ei)))
-  (is (nil? (sanasto/luokka :ylasisennys)))
-  (is (= "ui-sisennys-ei ui-ylasisennys-suuri"
-         (sanasto/luokat {:sisennys :sisennys :ylasisennys :ylasisennys}
-           {:sisennys :ei :ylasisennys :suuri}))))
+(deftest sivukohtaisia-sisennyksia-ei-ole
+  (doseq [sanasto-id [:ylasisennys :oikeasisennys :alasisennys :vasensisennys]]
+    (is (not (contains? sanasto/sanastot sanasto-id)))))
+
+(deftest kortti-tiiviys-sanasto
+  (is (= #{:normaali :tiivis} (get-in sanasto/sanastot [:kortti-tiiviys :arvot])))
+  (is (= "ui-kortti-tiiviys-normaali" (sanasto/luokka :kortti-tiiviys)))
+  (is (= "ui-kortti-tiiviys-tiivis" (sanasto/luokka :kortti-tiiviys :tiivis))))
 
 (deftest sanastovariaatio-sailyttaa-eksplisiittisen-nil-oletuksen
   (with-redefs [sanasto/sanastot (assoc sanasto/sanastot :koe

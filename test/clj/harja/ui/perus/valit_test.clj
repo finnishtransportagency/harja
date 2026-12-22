@@ -91,7 +91,7 @@
     (when (zero? exit)
       (with-redefs [less-teksti (constantly out)]
         (doseq [vali valit
-                sanasto ["vali" "sisennys" "ylasisennys" "oikeasisennys" "alasisennys" "vasensisennys"]
+                sanasto ["vali" "sisennys"]
                 :let [valitsin (str ".ui-" sanasto "-" (name vali))
                       kanava (str "--ui-" sanasto)
                       odotettu (get (:ilmoitukset (first (saannot-valitsimelle (str ".testi-vali-" (name vali))))) "--ui-vali")]]
@@ -99,9 +99,8 @@
                 (some #(= odotettu (get (:ilmoitukset %) kanava))
                   (saannot-valitsimelle valitsin)))
             (str valitsin " ei aseta kanavaa " kanava " tokenin arvoon")))
-        (doseq [sanasto ["sisennys" "ylasisennys" "oikeasisennys" "alasisennys" "vasensisennys"]]
-          (is (= "0" (get (:ilmoitukset (first (saannot-valitsimelle (str ".ui-" sanasto "-ei"))))
-                       (str "--ui-" sanasto)))))))))
+        (is (= "0" (get (:ilmoitukset (first (saannot-valitsimelle ".ui-sisennys-ei")))
+                     "--ui-sisennys")))))))
 
 (deftest jaettu-vali-maarittaa-layout-komponenttien-gapin
   (doseq [valitsin vali-gap-valitsimet]
@@ -178,14 +177,18 @@
         kortti-sisalto (apply merge (map :ilmoitukset (saannot-valitsimelle ".ui-kortti-sisalto")))]
     (is (= "var(--ui-vali)" (get laatikko "gap")))
     (is (= "var(--ui-vali)" (get kortti-sisalto "gap")))
-    (doseq [[sivu kanava] [["top" "ylasisennys"] ["right" "oikeasisennys"]
-                           ["bottom" "alasisennys"] ["left" "vasensisennys"]]]
-      (let [ominaisuus (str "padding-" sivu)
-            arvo (str "var(--ui-" kanava ", var(--ui-sisennys, 0))")]
-        (is (= arvo (get laatikko ominaisuus)))
-        (is (= arvo (get kortti-sisalto ominaisuus)))
-        (is (= (if (= sivu "bottom") "var(--ui-alasisennys, 0)" arvo)
-               (get kortti-otsake ominaisuus)))))))
+    (is (= "var(--ui-sisennys, 0)" (get laatikko "padding")))
+    (is (= "var(--ui-sisennys, 0)" (get kortti-sisalto "padding")))
+    (is (= "var(--ui-sisennys, 0) var(--ui-sisennys, 0) 0" (get kortti-otsake "padding")))))
+
+(deftest tiivis-kortti-poistaa-otsakkeen-ja-sisallon-valisen-sisennyksen
+  (is (= "0" (get (:ilmoitukset (first (saannot-valitsimelle ".ui-kortti-tiiviys-tiivis")))
+               "--ui-kortti-sisalto-ylasisennys")))
+  (is (= "var(--ui-sisennys, 0)"
+         (get (:ilmoitukset (first (saannot-valitsimelle ".ui-kortti-tiiviys-normaali")))
+           "--ui-kortti-sisalto-ylasisennys")))
+  (is (some #(= "var(--ui-kortti-sisalto-ylasisennys, var(--ui-sisennys, 0))" (get (:ilmoitukset %) "padding-top"))
+        (saannot-valitsimelle ".ui-kortti-otsake + .ui-kortti-sisalto"))))
 
 (deftest kortti-ja-kentat-kayttavat-sanastoarvoja
   (is (some #(and (= "var(--ui-pinta)" (get (:ilmoitukset %) "background"))

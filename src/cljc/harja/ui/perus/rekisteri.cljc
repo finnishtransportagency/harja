@@ -744,26 +744,17 @@
     :sanastot {:savy :savy
                :reuna :reuna
                :sisennys :sisennys
-               :ylasisennys :ylasisennys
-               :oikeasisennys :oikeasisennys
-               :alasisennys :alasisennys
-               :vasensisennys :vasensisennys
                :vali :vali
                :leveys :leveys}
     :asetukset {:savy {:tyyppi :keyword :pakollinen? false :kuvaus "Laatikon pintasävy."}
                 :reuna {:tyyppi :keyword :pakollinen? false :kuvaus "Laatikon reunasävy."}
                 :sisennys {:tyyppi :keyword :pakollinen? false :kuvaus "Laatikon sisäreuna sisennyssanaston mukaan."}
-                :ylasisennys {:tyyppi :keyword :pakollinen? false :kuvaus "Laatikon yläreunan sisennys; ohittaa yleisen sisennyksen."}
-                :oikeasisennys {:tyyppi :keyword :pakollinen? false :kuvaus "Laatikon oikean reunan sisennys; ohittaa yleisen sisennyksen."}
-                :alasisennys {:tyyppi :keyword :pakollinen? false :kuvaus "Laatikon alareunan sisennys; ohittaa yleisen sisennyksen."}
-                :vasensisennys {:tyyppi :keyword :pakollinen? false :kuvaus "Laatikon vasemman reunan sisennys; ohittaa yleisen sisennyksen."}
                 :vali {:tyyppi :keyword :pakollinen? false :kuvaus "Laatikon lasten väli: :minimi, :pieni, :keskipieni, :keski, :suuri, :erittain-suuri tai :valtava."}
                 :leveys {:tyyppi :keyword :pakollinen? false :kuvaus "Laatikon leveys."}
                 :data-cy {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "E2E-testien tunniste."}
                 :luokka {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "Lisäluokka juurielementille."}}
     :design-sopimus {:asetukset {:savy {:arvot #{:ei :neutraali}}
-                                 :sisennys {} :ylasisennys {} :oikeasisennys {}
-                                 :alasisennys {} :vasensisennys {} :vali {} :leveys {} :reuna {} :data-cy {}}}}
+                                 :sisennys {} :vali {} :leveys {} :reuna {} :data-cy {}}}}
    {:id :osio
     :nimi "Osio"
     :ryhma :layout
@@ -832,12 +823,9 @@
                                  :merkki {:avaimet {:teksti {}
                                                     :savy {:oletus :ei}
                                                     :muoto {:oletus :pilleri}}}
-                                 :merkki-sijainti {} :sisennys {} :ylasisennys {} :oikeasisennys {}
-                                 :alasisennys {} :vasensisennys {} :vali {} :savy {} :reuna {}
+                                 :merkki-sijainti {} :sisennys {} :tiiviys {} :vali {} :savy {} :reuna {}
                                  :avattava? {} :auki? {} :data-cy {:simulaattori-asetus? true}}}
-    :sanastot {:savy :savy :reuna :reuna :sisennys :sisennys
-               :ylasisennys :ylasisennys :oikeasisennys :oikeasisennys
-               :alasisennys :alasisennys :vasensisennys :vasensisennys
+    :sanastot {:savy :savy :reuna :reuna :sisennys :sisennys :tiiviys :kortti-tiiviys
                :vali :vali}
     :asetukset {:id {:tyyppi :merkkijono :pakollinen? true :ei-tyhja? true :oletus nil :kuvaus "Vakaa kortin id ja otsikkoyhteyden perusta."}
                 :otsikko {:tyyppi :hiccup :pakollinen? false :pakollinen-kun :avattava? :oletus nil :kuvaus "Kortin otsikko. Pakollinen avattavalla kortilla."}
@@ -851,10 +839,7 @@
                 :merkki-sijainti {:tyyppi :keyword :arvot #{:oikealle :otsikon-jalkeen} :pakollinen? false :oletus :oikealle :kuvaus "Merkin sijainti: otsakkeen oikea reuna tai heti otsikon jälkeen."}
                 :alatunniste {:tyyppi :hiccup :pakollinen? false :oletus nil :kuvaus "Kortin alatunniste, esimerkiksi toiminnot."}
                 :sisennys {:tyyppi :keyword :pakollinen? false :kuvaus "Kortin sisäreuna sisennyssanaston mukaan."}
-                :ylasisennys {:tyyppi :keyword :pakollinen? false :kuvaus "Kortin yläreunan sisennys; ohittaa yleisen sisennyksen."}
-                :oikeasisennys {:tyyppi :keyword :pakollinen? false :kuvaus "Kortin oikean reunan sisennys; ohittaa yleisen sisennyksen."}
-                :alasisennys {:tyyppi :keyword :pakollinen? false :kuvaus "Kortin alareunan sisennys; ohittaa yleisen sisennyksen."}
-                :vasensisennys {:tyyppi :keyword :pakollinen? false :kuvaus "Kortin vasemman reunan sisennys; ohittaa yleisen sisennyksen."}
+                :tiiviys {:tyyppi :keyword :pakollinen? false :kuvaus "Kortin tiiviys: :normaali tai :tiivis. Tiivis poistaa otsakkeen ja sisällön välisen sisennyksen."}
                 :vali {:tyyppi :keyword :pakollinen? false :kuvaus "Kortin sisällön lasten väli: :minimi, :pieni, :keskipieni, :keski, :suuri, :erittain-suuri tai :valtava."}
                 :savy {:tyyppi :keyword :pakollinen? false :kuvaus "Kortin pintasävy."}
                 :reuna {:tyyppi :keyword :pakollinen? false :kuvaus "Kortin reunasävy. Sävy ei muuta kortin pintaa."}

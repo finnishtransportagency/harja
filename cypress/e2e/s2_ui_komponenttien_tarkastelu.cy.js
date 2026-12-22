@@ -177,17 +177,19 @@ describe('UI-komponenttien tarkastelun käyttöoikeudet', () => {
 });
 
 describe('UI-komponenttien sanastot', () => {
-  it('näyttää kortin ja laatikon, kun sivusisennyksiä ei ole asetettu', () => {
+  it('näyttää kortin ja laatikon sekä poistaa tiiviillä kortilla otsakkeen ja sisällön välin', () => {
     avaaTarkastelu('kortti');
     cy.get('[data-cy=ui-komponenttien-tarkastelu-kortti-variaatio]')
       .should('contain', 'Valitse sävy')
       .find('header').should('have.css', 'padding-bottom', '0px');
-    cy.get('[data-cy=ui-variaatio-kortti-alasisennys]').contains('label', /^suuri$/).click();
     cy.get('[data-cy=ui-komponenttien-tarkastelu-kortti-variaatio]')
-      .find('header').should('have.css', 'padding-bottom', '24px');
-    cy.get('[data-cy=ui-variaatio-kortti-alasisennys]').contains('label', /^ei asetettu$/).click();
+      .find('.ui-kortti-sisalto').should('not.have.css', 'padding-top', '0px');
+    cy.get('[data-cy=ui-variaatio-kortti-tiiviys]').contains('label', /^tiivis$/).click();
     cy.get('[data-cy=ui-komponenttien-tarkastelu-kortti-variaatio]')
-      .find('header').should('have.css', 'padding-bottom', '0px');
+      .find('.ui-kortti-sisalto').should('have.css', 'padding-top', '0px');
+    cy.get('[data-cy=ui-variaatio-kortti-tiiviys]').contains('label', /^normaali$/).click();
+    cy.get('[data-cy=ui-komponenttien-tarkastelu-kortti-variaatio]')
+      .find('.ui-kortti-sisalto').should('not.have.css', 'padding-top', '0px');
     cy.get('[data-cy=ui-komponenttien-tarkastelu-laatikko-valinta]').click();
     cy.get('[data-cy=ui-komponenttien-tarkastelu-laatikko-variaatio]')
       .should('be.visible');
@@ -289,16 +291,16 @@ describe('UI-komponenttien sivusimulaattori', () => {
     cy.get('[data-cy=ui-simulaattori-esikatselu-virhe]').should('be.visible');
   });
 
-  it('renderöi simulaattorin kortin sivukohtaisella alasisennyksellä', () => {
+  it('renderöi simulaattorin kortin tiiviillä asetuksella', () => {
     cy.get('[data-cy=ui-simulaattori-syote]').clear().type(
-      '{:formaattiversio "1.0.0" :puu [{:komponentti :pino :asetukset {:data-cy "test-pino"} :lapset [{:komponentti :kortti :asetukset {:data-cy "test-kortti" :otsikko "Testikortti" :alasisennys :suuri}}]}]}',
+      '{:formaattiversio "1.0.0" :puu [{:komponentti :pino :asetukset {:data-cy "test-pino"} :lapset [{:komponentti :kortti :asetukset {:data-cy "test-kortti" :otsikko "Testikortti" :tiiviys :tiivis}}]}]}',
       { parseSpecialCharSequences: false },
     );
     cy.get('[data-cy=ui-simulaattori-validointi-tila]')
       .should('contain', 'Lähde on rakenteellisesti kelvollinen');
     cy.get('[data-cy="test-kortti"]')
-      .find('header')
-      .should('have.css', 'padding-bottom', '24px');
+      .find('.ui-kortti-sisalto')
+      .should('have.css', 'padding-top', '0px');
   });
 
   it('näyttää riskit vain numerokentän ja sivutetun gridin esikatselussa', () => {

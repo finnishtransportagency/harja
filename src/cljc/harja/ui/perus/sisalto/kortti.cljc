@@ -52,10 +52,7 @@
                :class (apurit/luokat "ui-kortti"
                         (sanasto/luokat {:savy :savy :reuna :reuna
                                          :sisennys :sisennys
-                                         :ylasisennys :ylasisennys
-                                         :oikeasisennys :oikeasisennys
-                                         :alasisennys :alasisennys
-                                         :vasensisennys :vasensisennys
+                                         :tiiviys :kortti-tiiviys
                                          :vali :vali}
                           asetukset)
                         (when avattava? "ui-kortti-avattava")

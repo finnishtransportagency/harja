@@ -7,9 +7,17 @@
             [harja.ui.perus.sanasto :as sanasto]))
 
 (defn- resetit [css]
-  (into {}
-    (for [[_ juuri sisalto] (re-seq #":where\(\.([\w-]+)\)\s*\{([^{}]*)\}" css)]
-      [juuri (into #{} (map second) (re-seq #"(--ui-[\w-]+)\s*:\s*initial\s*;" sisalto))])))
+  (reduce (fn [tulos [_ juuri sisalto]]
+            (update tulos juuri (fnil set/union #{})
+              (into #{} (map second) (re-seq #"(--ui-[\w-]+)\s*:\s*initial\s*;" sisalto))))
+    {}
+    (re-seq #":where\(\.([\w-]+)\)\s*\{([^{}]*)\}" css)))
+
+(deftest saman-juuren-css-saantojen-resetit-yhdistetaan
+  (is (= {"ui-kortti" #{"--ui-vali" "--ui-pinta"}}
+         (resetit (str ":where(.ui-kortti) { --ui-vali: initial; }"
+                    ":where(.ui-kortti) { --ui-pinta: initial; }"
+                    ":where(.ui-laatikko), :where(.ui-kortti) { --ui-leveys: var(--ui-vali, 0); }")))))
 
 (deftest tietolistan-rivien-valikanava-sailyy-jalkelaisille
   (let [{:keys [exit out err]} (shell/sh "node_modules/.bin/lessc" "dev-resources/less/application.less")

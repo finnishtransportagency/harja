@@ -20,17 +20,6 @@
                               :keski :vali-keski :suuri :vali-suuri
                               :erittain-suuri :vali-erittain-suuri :valtava :vali-valtava})
 
-(defn- sisennys-sanasto
-  [kanava oletus]
-  (asteikko
-    {:kuvaus "Komponentin sisäreunan askel (0/4/8/12/16/24/32/48 px)."
-     :omistaja :jaettu
-     :less "sanasto.less"
-     :kanavat #{kanava}
-     :jarjestys (into [:ei] vali-jarjestys)
-     :sidonnat vali-sidonnat
-     :oletus oletus}))
-
 (def sanastot
   {:vali (asteikko
            {:kuvaus "Komponenttien ja ryhmien välin askel (4/8/12/16/24/32/48 px)."
@@ -40,11 +29,20 @@
             :jarjestys vali-jarjestys
             :sidonnat vali-sidonnat
             :oletus :keski})
-   :sisennys (sisennys-sanasto "--ui-sisennys" :keski)
-   :ylasisennys (sisennys-sanasto "--ui-ylasisennys" nil)
-   :oikeasisennys (sisennys-sanasto "--ui-oikeasisennys" nil)
-   :alasisennys (sisennys-sanasto "--ui-alasisennys" nil)
-   :vasensisennys (sisennys-sanasto "--ui-vasensisennys" nil)
+   :sisennys (asteikko
+               {:kuvaus "Komponentin sisäreunan askel (0/4/8/12/16/24/32/48 px)."
+                :omistaja :jaettu
+                :less "sanasto.less"
+                :kanavat #{"--ui-sisennys"}
+                :jarjestys (into [:ei] vali-jarjestys)
+                :sidonnat vali-sidonnat
+                :oletus :keski})
+   :kortti-tiiviys {:kuvaus "Kortin tiiviys: normaali tai tiivis. Tiivis poistaa otsakkeen ja sisällön välisen sisennyksen."
+                    :omistaja :kortti
+                    :less "kortti.less"
+                    :kanavat #{"--ui-kortti-sisalto-ylasisennys"}
+                    :arvot #{:normaali :tiivis}
+                    :oletus :normaali}
    :sailio-leveys (asteikko
                     {:kuvaus "Sailion leveys: pieni, keski, suuri tai täysi."
                      :omistaja :sailio

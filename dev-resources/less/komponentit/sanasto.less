@@ -1,18 +1,10 @@
 @import (reference) "muuttujat";
 
 .ui-sisennys-ei { --ui-sisennys: 0; }
-.ui-ylasisennys-ei { --ui-ylasisennys: 0; }
-.ui-oikeasisennys-ei { --ui-oikeasisennys: 0; }
-.ui-alasisennys-ei { --ui-alasisennys: 0; }
-.ui-vasensisennys-ei { --ui-vasensisennys: 0; }
 
 .luo-vali-ja-sisennysluokat(@nimi; @arvo) {
   .ui-vali-@{nimi} { --ui-vali: @arvo; }
   .ui-sisennys-@{nimi} { --ui-sisennys: @arvo; }
-  .ui-ylasisennys-@{nimi} { --ui-ylasisennys: @arvo; }
-  .ui-oikeasisennys-@{nimi} { --ui-oikeasisennys: @arvo; }
-  .ui-alasisennys-@{nimi} { --ui-alasisennys: @arvo; }
-  .ui-vasensisennys-@{nimi} { --ui-vasensisennys: @arvo; }
 }
 
 .luo-vali-ja-sisennysluokat(minimi; @ui-vali-minimi);
