@@ -235,8 +235,9 @@
         kulu_kohdistus {:id (:kohdistus-id kohdistus)
                         :summa (:summa kohdistus)
                         :maara (:maara kohdistus)
-                        :yksikkohinta (or (get-in kohdistus [:tehtava :yksikkohinta])
-                                         (:yksikkohinta kohdistus))
+                        :yksikkohinta (or (get-in kohdistus [:tehtava :indeksikorjattu_yksikkohinta])
+                                        (get-in kohdistus [:tehtava :yksikkohinta])
+                                        (:yksikkohinta kohdistus))
                         :toimenpideinstanssi (:toimenpideinstanssi kohdistus)
                         :tehtavaryhma (:tehtavaryhma kohdistus)
                         ;; Jos kyseessä on "Muu tehtävä", tehtävä-id:tä ei tallenneta
@@ -248,6 +249,7 @@
                                           (:lisatyo? kohdistus))
                         :kayttaja (:id user)
                         :lisatyon-lisatieto (:lisatyon-lisatieto kohdistus)
+                        :lisatyonumero (:lisatyonumero kohdistus)
                         :rahavarausid (when (:rahavaraus kohdistus) (:id (:rahavaraus kohdistus)))
                         :tyyppi (name (:tyyppi kohdistus))
                         :tavoitehintainen (name (:tavoitehintainen kohdistus))}

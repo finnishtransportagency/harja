@@ -161,6 +161,7 @@ SELECT m.numero                  AS "maksuera-numero",
        kk.toimenpideinstanssi    AS "toimenpideinstanssi",
        kk.tehtavaryhma           AS "tehtavaryhma",
        kk.lisatyon_lisatieto     AS "lisatyon-lisatieto",
+       kk.lisatyonumero          AS "lisatyonumero",
        kk.maksueratyyppi         AS "maksueratyyppi",
        kk.rahavaraus_id          AS rahavaraus,
        kk.tyyppi                 AS tyyppi,
@@ -219,6 +220,7 @@ SELECT kk.id                                      AS "kohdistus-id",
        kk.luotu                                   AS "luontiaika",
        kk.muokattu                                AS "muokkausaika",
        kk.lisatyon_lisatieto                      AS "lisatyon-lisatieto",
+       kk.lisatyonumero                           AS "lisatyonumero",
        kk.maksueratyyppi                          AS "maksueratyyppi",
        kk.rahavaraus_id                           AS rahavaraus_id,
        COALESCE(NULLIF(ru.urakkakohtainen_nimi,''), rv.nimi) AS rahavaraus_nimi,
@@ -270,10 +272,10 @@ UPDATE
 INSERT
 INTO kulu_kohdistus (kulu, rivi, summa, maara, yksikkohinta, toimenpideinstanssi, tehtavaryhma,
                      maksueratyyppi, tyyppi, luotu, luoja,
-                     lisatyon_lisatieto, rahavaraus_id, tavoitehintainen, tehtava, "muu-tehtava-kaytossa")
+                     lisatyon_lisatieto, lisatyonumero, rahavaraus_id, tavoitehintainen, tehtava, "muu-tehtava-kaytossa")
 VALUES (:kulu, :rivi, :summa, :maara, :yksikkohinta, :toimenpideinstanssi, :tehtavaryhma,
         :maksueratyyppi::MAKSUERATYYPPI, :tyyppi::KOHDISTUSTYYPPI, current_timestamp, :kayttaja,
-        :lisatyon-lisatieto, :rahavarausid, :tavoitehintainen::BOOLEAN, :tehtava-id,
+        :lisatyon-lisatieto, :lisatyonumero, :rahavarausid, :tavoitehintainen::BOOLEAN, :tehtava-id,
         :muu-tehtava-kaytossa);
 
 -- name: paivita-kulun-kohdistus<!
@@ -288,6 +290,7 @@ SET summa = :summa,
     muokattu = current_timestamp,
     muokkaaja = :kayttaja,
     lisatyon_lisatieto = :lisatyon-lisatieto,
+    lisatyonumero = :lisatyonumero,
     rahavaraus_id = :rahavarausid,
     tavoitehintainen = :tavoitehintainen::BOOLEAN,
     tehtava = :tehtava-id,

@@ -313,15 +313,15 @@
                                               maara-validointi (when vhu-urakka?
                                                                  [[:kohdistukset i :maara]
                                                                   (:kulut/maara validoinnit)])
-                                              lisatieto-validointi (when-not vhu-urakka?
-                                                                     [[:kohdistukset i :lisatyon-lisatieto]
-                                                                      (:kulut/lisatyon-lisatieto validoinnit)])]
+                                              lisatieto-validointi [[:kohdistukset i :lisatyon-lisatieto]
+                                                                    (:kulut/lisatyon-lisatieto validoinnit)]]
                                           (cond
                                             (= :lisatyo (:tyyppi kohdistus))
-                                            [[:kohdistukset i :summa] (:kulut/summa validoinnit)
-                                             [:kohdistukset i :lisatyon-lisatieto] (:kulut/lisatyon-lisatieto validoinnit)
-                                             [:kohdistukset i :toimenpideinstanssi] (:kulut/toimenpideinstanssi validoinnit)
-                                             [:kohdistukset i :toimenpide] (:kulut/toimenpide validoinnit)]
+                                            (concat [[:kohdistukset i :summa] (:kulut/summa validoinnit)
+                                                     [:kohdistukset i :lisatyon-lisatieto] (:kulut/lisatyon-lisatieto validoinnit)]
+                                              (when-not vhu-urakka?
+                                                [[:kohdistukset i :toimenpideinstanssi] (:kulut/toimenpideinstanssi validoinnit)
+                                                 [:kohdistukset i :toimenpide] (:kulut/toimenpide validoinnit)]))
 
                                             (= :erillisrahoitettu-muutos (:tyyppi kohdistus))
                                             [[:kohdistukset i :summa] (:kulut/summa validoinnit)
@@ -340,19 +340,17 @@
                                              [:kohdistukset i :rahavaraus] (:kulut/rahavaraus validoinnit)]
 
                                             ;; Tavoitehintaisella Muu kululla tarkistetaan summa, tehtäväryhmä ja tehtävä;
-                                            ;; VHU:lla lisätiedon sijaan vaaditaan määrä.
                                             (and (= :muukulu (:tyyppi kohdistus)) (= :true (:tavoitehintainen kohdistus)))
                                             (concat [[:kohdistukset i :summa] (:kulut/summa validoinnit)]
                                               tehtavaryhma-validointi lisatieto-validointi maara-validointi
                                               tehtava-validointi)
 
-                                            ;; Ei-tavoitehintaisella Muu kululla tarkistetaan summa ja toimenpide;
-                                            ;; lisätieto vaaditaan vain muilla kuin VHU-urakoilla.
+                                            ;; Ei-tavoitehintaisella Muu kululla tarkistetaan summa ja toimenpide
                                             (and (= :muukulu (:tyyppi kohdistus)) (= :false (:tavoitehintainen kohdistus)))
-                                            (concat [[:kohdistukset i :summa] (:kulut/summa validoinnit)
-                                                     [:kohdistukset i :toimenpide] (:kulut/toimenpide validoinnit)]
-                                              lisatieto-validointi)
-                                            )))
+                                            (concat [[:kohdistukset i :summa] (:kulut/summa validoinnit)]
+                                              (when-not vhu-urakka?
+                                                [[:kohdistukset i :toimenpide] (:kulut/toimenpide validoinnit)])
+                                              lisatieto-validointi))))
                                 (range (count kohdistukset)))
          liitevalidoinnit (when (and vhu-urakka?
                                   (some #(= :hankintakulu (:tyyppi %)) kohdistukset))

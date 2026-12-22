@@ -25,6 +25,7 @@
 (defrecord ValitseMuutostyoKohdistukselle [muutostyo nro])
 (defrecord ValitseTehtavaKohdistukselle [tehtava nro])
 (defrecord KohdistuksenLisatieto [lisatieto nro])
+(defrecord KohdistuksenLisatyonumero [lisatyonumero nro])
 (defrecord KohdistuksenSumma [summa nro])
 (defrecord KohdistuksenMaara [maara nro])
 (defrecord KoontilaskunKuukausi [arvo])
@@ -422,11 +423,17 @@
                 (assoc-in [:lomake :kohdistukset nro :tyyppi] tyyppi)
                 (assoc-in [:lomake :kohdistukset nro :lisatyo?] lisatyo?)
                 (assoc-in [:lomake :kohdistukset nro :lisatyon-lisatieto] nil)
+                (assoc-in [:lomake :kohdistukset nro :lisatyonumero] nil)
                 (assoc-in [:lomake :kohdistukset nro :tehtavaryhma] nil)
                 (assoc-in [:lomake :kohdistukset nro :rahavaraus] nil)
                 (assoc-in [:lomake :kohdistukset nro :toimenpide] nil)
-                (assoc-in [:lomake :kohdistukset nro :tavoitehintainen] :false)
+                (assoc-in [:lomake :kohdistukset nro :tavoitehintainen] :true)
                 (assoc-in [:lomake :kohdistukset nro :toimenpideinstanssi] nil))
+          vhu-urakka? (= :vesivayla-hoito (-> @tila/yleiset :urakka :tyyppi))
+          app (if (and vhu-urakka? (#{:lisatyo :muukulu} tyyppi))
+                (assoc-in app [:lomake :kohdistukset nro :toimenpideinstanssi]
+                  (:toimenpideinstanssi (first (:toimenpiteet app))))
+                app)
           lomake (:lomake app)
           lomake (-> lomake
                    (with-meta (tila/kulun-validointi-meta lomake)))
@@ -455,11 +462,21 @@
 
   TavoitehintaanKuuluminen
   (process-event [{tavoitehinta :tavoitehinta nro :nro} app]
-    (let [app (-> app
+    (let [vhu-urakka? (= :vesivayla-hoito (-> @tila/yleiset :urakka :tyyppi))
+          app (-> app
                 (assoc-in [:lomake :kohdistukset nro :tavoitehintainen] tavoitehinta)
                 (assoc-in [:lomake :kohdistukset nro :tehtavaryhma] nil)
+                (assoc-in [:lomake :kohdistukset nro :tehtava] nil)
+                (assoc-in [:lomake :kohdistukset nro :tehtavaryhman-tehtavat] nil)
                 (assoc-in [:lomake :kohdistukset nro :toimenpideinstanssi] nil)
-                (assoc-in [:lomake :kohdistukset nro :toimenpide] nil))
+                (assoc-in [:lomake :kohdistukset nro :toimenpide] nil)
+                (assoc-in [:lomake :kohdistukset nro :maara] nil)
+                (assoc-in [:lomake :kohdistukset nro :summa] nil))
+          ;; VHU:lla toimenpidettä ei valita, joten toimenpideinstanssi asetetaan automaattisesti
+          app (if vhu-urakka?
+                (assoc-in app [:lomake :kohdistukset nro :toimenpideinstanssi]
+                  (:toimenpideinstanssi (first (:toimenpiteet app))))
+                app)
           lomake (:lomake app)
           lomake (-> lomake
                    (with-meta (tila/kulun-validointi-meta lomake)))
@@ -501,13 +518,22 @@
   (process-event [{lisatieto :lisatieto nro :nro} app]
     (assoc-in app [:lomake :kohdistukset nro :lisatyon-lisatieto] lisatieto))
 
+  KohdistuksenLisatyonumero
+  (process-event [{lisatyonumero :lisatyonumero nro :nro} app]
+    (assoc-in app [:lomake :kohdistukset nro :lisatyonumero]
+      (cond
+        (integer? lisatyonumero) lisatyonumero
+        (and (string? lisatyonumero) (re-matches #"\d+" lisatyonumero)) (js/parseInt lisatyonumero 10)
+        :else nil)))
+
   KohdistuksenSumma
   (process-event [{summa :summa nro :nro} app]
     (assoc-in app [:lomake :kohdistukset nro :summa] summa))
 
   KohdistuksenMaara
   (process-event [{maara :maara nro :nro} app]
-    (let [yksikkohinta (get-in app [:lomake :kohdistukset nro :tehtava :yksikkohinta])
+    (let [yksikkohinta (or (get-in app [:lomake :kohdistukset nro :tehtava :indeksikorjattu_yksikkohinta])
+                         (get-in app [:lomake :kohdistukset nro :tehtava :yksikkohinta]))
           maara (when-not (or (nil? maara) (and (string? maara) (str/blank? maara)))
                   (parsi-summa maara))
           summa (when (and (number? maara) (number? yksikkohinta))

@@ -159,6 +159,7 @@
                         :loppupvm laskutuspvm
                         :kayttaja (:id kayttaja)
                         :lisatyon-lisatieto lisatiedot
+                        :lisatyonumero nil
                         :rahavarausid nil
                         :tavoitehintainen tavoitehintainen?
                         :tyyppi "paatos"

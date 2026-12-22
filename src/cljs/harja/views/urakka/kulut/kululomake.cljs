@@ -90,10 +90,38 @@
           {:nayta-lisatyt-liitteet? false
            :liite-ladattu #(e! (tiedot/->LiiteLisatty %))}]])]]))
 
-(defn- kulun-tyyppi->tekstiksi [tyyppi]
+(defn- liitteet-vhu [e! kulu-lukittu? lomake]
+  (let [liitteet (:liitteet lomake)
+        nykyinen-liite (first liitteet)
+        nayta-varoitus? (nayta-liitteen-lisaysohje? lomake)]
+    [:div.palsta
+     [:h5 {:class (when nayta-varoitus? "punainen-teksti")} "Liite*"]
+     [:div.liitelaatikko-vhu
+      [:div.liiterivit
+       [:span.liiteohje (str liitteen-lisaysohje ".")]
+       (when nayta-varoitus?
+         [yleiset/info-laatikko :varoitus
+          "Liite on pakollinen tieto"
+          "Lisää toimenpiteen lisätiedot liitteenä."
+          nil])
+       (when nykyinen-liite
+         [liitteen-naytto e! nykyinen-liite])]
+      (when-not kulu-lukittu?
+        ^{:key (str "liitenappi-" (:liite-id nykyinen-liite))}
+        [:div.liitenappi
+         [liitteet/lisaa-liite
+          (-> @tila/yleiset :urakka :id)
+          {:nayta-lisatyt-liitteet? false
+           :nappi-teksti (if nykyinen-liite "Vaihda liite" "Lisää liite")
+           :liite-ladattu (fn [uusi-liite]
+                            (when nykyinen-liite
+                              (e! (tiedot/->PoistaLiite (:liite-id nykyinen-liite))))
+                            (e! (tiedot/->LiiteLisatty uusi-liite)))}]])]]))
+
+(defn- kulun-tyyppi->tekstiksi [tyyppi urakan-tyyppi]
   (case tyyppi
     :muukulu "Muu kulu"
-    :hankintakulu "Hankintakulu (kiinteä tai määrämitattava)"
+    :hankintakulu (if (= urakan-tyyppi :vesivayla-hoito) "Hankintakulu" "Hankintakulu (kiinteä tai määrämitattava)")
     :rahavaraus "Rahavaraukselle kohdistettava kulu"
     :lisatyo "Lisätyö"
     :paatos "Hoitovuoden päätös"
@@ -186,19 +214,20 @@
                                                      (e! (tiedot/->TavoitehintaanKuuluminen :true nro))
                                                      (e! (tiedot/->ValitseTehtavaryhmaKohdistukselle % nro)))}
          tehtavaryhmat]]]
-      [:div.col-xs-12.col-md-3 {:style {:width "350px"}}
-       [tehtavan-valinta {:valitse-fn #(e! (tiedot/->ValitseTehtavaKohdistukselle % nro))
-                          :disabled tehtava-haku-menossa
-                          :virhe? (nayta-kohdistuksen-virhe? lomake nro :tehtava)
-                          :valinta (:tehtava kohdistus)
-                          :format-fn :nimi
-                          :tehtava-haku-menossa tehtava-haku-menossa}
-        tehtavat]]
+      (when (or (seq tehtavat) (:tehtava kohdistus) tehtava-haku-menossa)
+        [:div.col-xs-12.col-md-3 {:style {:width "350px"}}
+         [tehtavan-valinta {:valitse-fn #(e! (tiedot/->ValitseTehtavaKohdistukselle % nro))
+                            :disabled tehtava-haku-menossa
+                            :virhe? (nayta-kohdistuksen-virhe? lomake nro :tehtava)
+                            :valinta (:tehtava kohdistus)
+                            :format-fn :nimi
+                            :tehtava-haku-menossa tehtava-haku-menossa}
+          tehtavat]])
       [:div.col-xs-12.col-md-3
        [lisatieto e! (:lisatyon-lisatieto kohdistus) lomake nro]]]]))
 
 (defn- vhu-maara-ja-hinnat [e! lomake maara tehtava nro data-cy]
-  (let [yksikkohinta (:yksikkohinta tehtava)
+  (let [yksikkohinta (or (:indeksikorjattu_yksikkohinta tehtava) (:yksikkohinta tehtava))
         yhteensa (when (and (number? maara) (number? yksikkohinta))
                    (* maara yksikkohinta))]
     [:<>
@@ -210,7 +239,7 @@
           "Tehtävään liittyvää yksikköhintaa ei löydy Harjasta. Tehtävien yksikköhinnat tulee määritellä Harjan osiossa \"Kulut > Yksikköhinnat\"."
           nil]]])
      [:div.row
-      [:div.col-xs-12.col-md-2
+      [:div.col-xs-12.col-md-3.col-lg-2
        [kentat/tee-otsikollinen-kentta
         {:otsikko "Määrä *"
          :arvo-atom (r/wrap maara #(e! (tiedot/->KohdistuksenMaara % nro)))
@@ -223,13 +252,13 @@
                          :muokattu? true
                          :virhe? (nayta-kohdistuksen-virhe? lomake nro :maara)
                          :data-cy data-cy}}]]
-      [:div.col-xs-12.col-md-2
+      [:div.col-xs-12.col-md-2.col-lg-2
        [kentat/nayta-otsikollinen-kentta
         {:otsikko "Yksikköhinta"
          :kentta-params {:tyyppi (if (nil? yksikkohinta) :string :euro)}
          :arvo-atom (kentat/vain-luku-atomina
                       (if (nil? yksikkohinta) "Ei saatavilla" yksikkohinta))}]]
-      [:div.col-xs-12.col-md-2
+      [:div.col-xs-12.col-md-2.col-lg-2
        [:div {:data-cy (str data-cy "-yhteensa")}
         [kentat/nayta-otsikollinen-kentta
          {:otsikko "Yhteensä"
@@ -316,7 +345,7 @@
     [:div
      [:div.row
       [:div.col-xs-12.col-md-6
-       [:div.label-ja-alasveto {:style {:width "320px"}}
+       [:div.label-ja-alasveto {:style {:width "500px"}}
         [:span.alasvedon-otsikko "Tavoitehintaan kuuluminen*"]
         [kentat/tee-kentta {:tyyppi :radio-group
                             :vaihtoehdot [:true :false]
@@ -352,29 +381,31 @@
                              :tehtava-haku-menossa tehtava-haku-menossa}
            tehtavat]]]
         ;; Ei tavoitehintaisella muulla kululla on toimenpide
-        [:div.col-xs-12.col-md-3 {:style {:width "350px"}}
-         [:div.label-ja-alasveto {:style {:width "320px"}}
-          [:span.alasvedon-otsikko "Toimenpide*"]
-          [yleiset/livi-pudotusvalikko {:valinta (:toimenpide kohdistus)
-                                        :vayla-tyyli? true
-                                        :muokattu? true
-                                        :virhe? (nayta-kohdistuksen-virhe? lomake nro :toimenpide)
-                                        :format-fn :toimenpide
-                                        :valitse-fn #(e! (tiedot/->ValitseToimenpideKohdistukselle % nro))}
-           toimenpiteet]]])
+        (when-not (and vhu-urakka? (= :false @tavoitehinta))
+          [:div.col-xs-12.col-md-3 {:style {:width "350px"}}
+           [:div.label-ja-alasveto {:style {:width "320px"}}
+            [:span.alasvedon-otsikko "Toimenpide*"]
+            [yleiset/livi-pudotusvalikko {:valinta (:toimenpide kohdistus)
+                                          :vayla-tyyli? true
+                                          :muokattu? true
+                                          :virhe? (nayta-kohdistuksen-virhe? lomake nro :toimenpide)
+                                          :format-fn :toimenpide
+                                          :valitse-fn #(e! (tiedot/->ValitseToimenpideKohdistukselle % nro))}
+             toimenpiteet]]]))]
+     [:div.row
       [:div.col-xs-12.col-md-6 {:style {:max-width "350px"}}
        [kentat/tee-otsikollinen-kentta
-        {:otsikko (if vhu-urakka? "Lisätieto" "Lisätieto *")
+        {:otsikko "Lisätieto *"
          :vayla-tyyli? true
          :tyylit {:width "150px"}
          :otsikon-luokka ""
          :arvo-atom (r/wrap lisatyon-lisatieto
                       #(e! (tiedot/->KohdistuksenLisatieto % nro)))
-         :kentta-params {:tyyppi :string
+         :kentta-params {:tyyppi :text
                          :vayla-tyyli? true
+                         :pituus-rajoittamaton? true
                          :muokattu? true
-                         :virhe? (and (not vhu-urakka?)
-                                   (nayta-kohdistuksen-virhe? lomake nro :lisatyon-lisatieto))}}]]]
+                         :virhe? (nayta-kohdistuksen-virhe? lomake nro :lisatyon-lisatieto)}}]]]
      (when (and vhu-urakka? (= :true @tavoitehinta))
        [vhu-maara-ja-hinnat e! lomake maara tehtava nro "vhu-muukulu-maara"])]))
 
@@ -408,19 +439,30 @@
      [:div.col-xs-12.col-md-3
       [lisatieto e! (:lisatyon-lisatieto kohdistus) lomake nro]]]))
 
-(defn- lisatyo-kohdistus [e! lomake kohdistus toimenpiteet nro]
+(defn- lisatyo-kohdistus [e! lomake kohdistus toimenpiteet nro urakan-tyyppi]
   (let [lisatyon-lisatieto (:lisatyon-lisatieto kohdistus)]
     [:div.row
      [:div.col-xs-12.col-md-3 {:style {:width "350px"}}
-      [:div.label-ja-alasveto {:style {:width "320px"}}
-       [:span.alasvedon-otsikko "Toimenpide*"]
-       [yleiset/livi-pudotusvalikko {:valinta (:toimenpide kohdistus)
-                                     :vayla-tyyli? true
-                                     :format-fn :toimenpide
-                                     :muokattu? true
-                                     :virhe? (nayta-kohdistuksen-virhe? lomake nro :toimenpide)
-                                     :valitse-fn #(e! (tiedot/->ValitseToimenpideKohdistukselle % nro))}
-        toimenpiteet]]]
+      (if (= :vesivayla-hoito urakan-tyyppi)
+        [kentat/tee-otsikollinen-kentta
+         {:otsikko "Lisätyönumero"
+          :vayla-tyyli? true
+          :otsikon-luokka ""
+          :arvo-atom (r/wrap (:lisatyonumero kohdistus)
+                       #(e! (tiedot/->KohdistuksenLisatyonumero % nro)))
+          :kentta-params {:tyyppi :numero
+                          :vaadi-ei-negatiivinen? true
+                          :vayla-tyyli? true
+                          :muokattu? true}}]
+        [:div.label-ja-alasveto {:style {:width "320px"}}
+         [:span.alasvedon-otsikko "Toimenpide*"]
+         [yleiset/livi-pudotusvalikko {:valinta (:toimenpide kohdistus)
+                                       :vayla-tyyli? true
+                                       :format-fn :toimenpide
+                                       :muokattu? true
+                                       :virhe? (nayta-kohdistuksen-virhe? lomake nro :toimenpide)
+                                       :valitse-fn #(e! (tiedot/->ValitseToimenpideKohdistukselle % nro))}
+          toimenpiteet]])]
      [:div.col-xs-12.col-md-6 {:style {:width "350px"}}
       [kentat/tee-otsikollinen-kentta
        {:otsikko "Lisätieto *"
@@ -522,7 +564,7 @@
                                  [:hankintakulu :rahavaraus :lisatyo :muukulu :erillisrahoitettu-muutos]
                                  [:hankintakulu :rahavaraus :lisatyo :muukulu])
         kohdistustyyppit (cond
-                           (= :vesivayla-hoito urakan-tyyppi) [:muukulu :hankintakulu :lisatyo]
+                           (= :vesivayla-hoito urakan-tyyppi) [:hankintakulu :lisatyo :muukulu]
                            (:vuoden-paatos-valittu? lomake) [:paatos]
                            :else kaikki-kohdistustyypit)
         voiko-muokata? (cond
@@ -551,7 +593,7 @@
         [yleiset/livi-pudotusvalikko {:vayla-tyyli? true
                                       :valinta kohdistustyyppi
                                       :disabled (not voiko-muokata?)
-                                      :format-fn #(kulun-tyyppi->tekstiksi %)
+                                      :format-fn #(kulun-tyyppi->tekstiksi % urakan-tyyppi)
                                       :valitse-fn #(e! (tiedot/->KohdistusTyyppi % nro))}
          kohdistustyyppit]]]]
 
@@ -564,7 +606,7 @@
                        [vhu-hankintakulu-kohdistus e! lomake kohdistus tehtavaryhmat nro]
                        [mhu-hankintakulu-kohdistus e! lomake kohdistus tehtavaryhmat nro])
        :rahavaraus [rahavaraus-kohdistus e! lomake kohdistus rahavaraukset nro]
-       :lisatyo [lisatyo-kohdistus e! lomake kohdistus toimenpiteet nro]
+       :lisatyo [lisatyo-kohdistus e! lomake kohdistus toimenpiteet nro urakan-tyyppi]
        :paatos [hoitovuodenpaatos-kohdistus e! lomake kohdistus nro]
        :erillisrahoitettu-muutos [erillisrahoitettu-muutostyo-kohdistus e! lomake urakan-muutostyot kohdistus toimenpiteet nro]
        :jjh-muutos nil
@@ -586,7 +628,7 @@
          [:div
           [kentat/tee-otsikollinen-kentta
            {:otsikko (if (and (= :vesivayla-hoito urakan-tyyppi)
-                           (= :muukulu kohdistustyyppi)
+                           (or (= :lisatyo kohdistustyyppi) (= :muukulu kohdistustyyppi))
                            (not= :true (:tavoitehintainen kohdistus)))
                        "Hinta € *"
                        "Määrä *")
@@ -682,28 +724,7 @@
        [napit/takaisin "Takaisin"
         #(e! (tiedot/->KulujenSyotto (not syottomoodi)))
         {:vayla-tyyli? true :teksti-nappi? true :style {:font-size "14px" :padding-right "16px"}}]
-       [:h2 (str (if-not (nil? (:id lomake)) "Muokkaa kulua" "Uusi kulu"))]]
-
-      (when (and (pvm/onko-hoitovuosi-loppunut?) (not paatos-tehty?))
-        [yleiset/info-laatikko :vahva-ilmoitus
-         [:<>
-          [:div
-           (str (gstring/unescapeEntities "&ensp;&#x2022;&ensp;")
-             "Hoitovuoden " (pvm/kuluva-hoitovuosi)
-             " kulujen kirjauksen määräpäivä on " (pvm/kulujen-kirjauksen-maarapaiva))]
-          [:div.info-laatikko-kohta-vali
-           (str (gstring/unescapeEntities "&ensp;&#x2022;&ensp;")
-             "Olethan syöttänyt kuluihin liittyvät toteumat?")
-           [:div.info-laatikko-sisennetty-kohta
-            (gstring/unescapeEntities "&ensp;&#x2022;&ensp;")
-            [:span.info-laatikko-teksti-normaali
-             "Urakoisijan velvollisuuksiin kuuluu ilmoittaa toimenpiteiden toteumat. Voit syöttää tiedot "]
-            [yleiset/linkki "Toteumat" #(siirtymat/avaa-toteumat)]
-            [:span.info-laatikko-teksti-normaali
-             " sivulla."]]]]
-         nil
-         "100%"
-         {:luokka "ala-margin-16 max-width-full max-width-full"}])]
+       [:h2 (str (if-not (nil? (:id lomake)) "Muokkaa kulua" "Uusi kulu"))]]]
 
      #_[debug/debug lomake]
      (map-indexed
@@ -812,7 +833,9 @@
       [:div.col-xs-12.col-md-4 {:style {:padding-left "20px"}} [:h5 "Määrä € *"]
        [:h2 lopullinen-summa]]
       [:div.col-xs-12.col-md-6
-       [liitteet e! kulu-lukittu? lomake]]]
+       (if (= urakan-tyyppi :vesivayla-hoito)
+         [liitteet-vhu e! kulu-lukittu? lomake]
+         [liitteet e! kulu-lukittu? lomake])]]
 
      [:div.row.kulu-valistys-top
       [:div.col-xs-12.col-md-6
