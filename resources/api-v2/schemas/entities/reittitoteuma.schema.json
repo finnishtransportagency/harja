@@ -12,6 +12,7 @@
         "tunniste": { "$ref": "./tunniste.schema.json" },
         "alueurakkanumero": { "type": ["string", "integer"] },
         "sopimusId": { "type": "integer" },
+        "lahde": { "enum": ["koneellinen", "kasin", "korjaus"] },
         "alkanut": { "type": "string", "format": "date-time" },
         "paattynyt": { "type": "string", "format": "date-time" },
         "suorittaja": {

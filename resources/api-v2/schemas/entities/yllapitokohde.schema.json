@@ -14,6 +14,17 @@
     "sijainti": { "$ref": "./tiesijainti-myos-vanhat-kaistat.schema.json" },
     "yllapitoluokka": { "type": "integer" },
     "keskimaarainen-vuorokausiliikenne": { "type": "integer" },
+    "nykyinen-paallyste": {
+      "enum": [
+        "betoni", "kivi", "avoin asfaltti", "asfalttibetoni", "epäjatkuva asfaltti",
+        "kivimastiksiasfaltti", "kantavan kerroksen AB", "bit.sidottu kantava ker.",
+        "valuasfaltti", "pehmeä asfalttibetoni (b)", "pehmeä asfalttibetoni (v)",
+        "pehmeä asfalttibetoni (o)", "sirotepintaus", "soratien pintaus", "sora",
+        "EAB, asfalttibetoni", "AB tiivis", "EABK, Kantavan kerroksen EAB",
+        "EPAB-B, Pehmeät asfalttibetonit", "EPAB-V, Pehmeät asfalttibetonit",
+        "komposiittiasfaltti", "teräs", "puu"
+      ]
+    },
     "alikohteet": { "type": "array", "maxItems": 500 },
     "aikataulu": { "type": "object" },
     "geometria": { "type": "string" }

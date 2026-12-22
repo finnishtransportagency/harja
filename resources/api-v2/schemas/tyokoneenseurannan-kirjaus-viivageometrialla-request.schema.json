@@ -28,7 +28,14 @@
                   "tyokonetyyppi": { "type": "string" }
                 }
               },
-              "sijainti": { "$ref": "./entities/viivageometriasijainti.schema.json" },
+              "sijainti": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["viivageometria"],
+                "properties": {
+                  "viivageometria": { "$ref": "./entities/viivageometriasijainti.schema.json" }
+                }
+              },
               "suunta": {
                 "type": ["number", "null"]
               },
