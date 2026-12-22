@@ -1,29 +1,48 @@
 # Design document validator guide
 
-## Material
+A design document is an EDN file that describes a view as a component tree. The validator checks it
+against the component catalog, and the Page simulator previews it.
 
-Start from the generated EDN catalog `resources/design-sopimus/katalogi.edn` and the ticket's brief.
-The catalog contains only design-supported components and their design settings,
-vocabularies and tokens. Production metadata is in the registry, not in the catalog.
+## Designer handover package
 
-Kirjoita dokumenttiin katalogin `formaattiversio`. Myös vanhempi dokumentin tai
-vertailukatalogin versio hyväksytään, kun major-versio on sama ja versio on muotoa
-`major.minor.patch` numeerisin osin.
+The source is the Harja repository. You need a JDK, Leiningen and Harja's dependencies
+(the first run may download them). Validation takes about five seconds on a warm machine.
 
-The document's `sisaltotunniste` is an optional hint computed from the catalog contents
-and is not included in the catalog file.
-The current identifier is available in the `lein design ero` report field
-`sisaltotunniste.nykyinen`. The old `julkaisuversio` is an optional informative
-field, not a validation gate.
+- Export the current catalog: `lein design katalogi <path.edn>`.
+- List components: `lein design komponentit`. Renderer support alone does not guarantee design support; check support and allowed settings from the catalog.
+- Example pages: [example pages README](../../../../src/cljc/harja/ui/perus/esimerkkisivut/README.md). Validate with `lein design validoi --esimerkki <page.edn>`.
+- Design section: [component system README](../../../../src/cljc/harja/ui/perus/README.md).
+- Appearance to the editor: `lein design vie <directory>` (needs a development instance and Cypress). See [komponenttivienti](../../../../tools/komponenttivienti/README.md).
 
-The design document and the catalog are in EDN format (format version 1.0.0); the CLI's
-error report is JSON. `lein design katalogi` prints the catalog to stdout and
-`lein design katalogi <path>` writes it to a file. `lein design generoi`
-updates the catalog at `resources/design-sopimus/katalogi.edn`.
+If a component or setting is missing from the catalog, record the gap as follow-up work. Do not work
+around the validator with free CSS values. The document has no responsive breakpoints; components handle them themselves.
 
-## Document
+### Generated files
 
-Write a UTF-8 encoded EDN file with `:formaattiversio` and `:puu`. The version is `"1.0.0"`; vocabulary values are keywords and texts are strings. Integers must be in the range -9007199254740991–9007199254740991 so that they stay the same in JavaScript too. A decimal number must be finite; its precision is determined by the floating-point representation:
+`resources/design-sopimus/katalogi.edn` and `dev-resources/less/muuttujat/tokenit-generoitu.less`
+are produced by `lein design generoi`. Re-run it after a relevant change or merge conflict
+instead of editing the output by hand. `lein design generoi --tarkista` checks that the outputs are
+up to date, and CI runs the same check in the test `repon-tuotokset-ovat-ajantasalla`. The catalog EDN
+does not pass cljfmt, so do not format it.
+
+### Known production risks
+
+Design validation does not fix defects in production components:
+
+- Perusgrid: paging can throw `Index out of bounds` when data or page size changes.
+- Perusgrid: euro formatting is missing unless every column has a numeric `:leveys`.
+- Perusgrid: certain reserved row keys and a page size over 9,000 produce a warning.
+- Muokkausgrid: a repeated row `id` can drop rows from the preview.
+- Numerokentta: the input regex and formatting of large or precise numbers can deviate.
+- The accessible name of the hoitokausi filter button does not include the filter title.
+- The narrow simulator view of the listing page can overflow horizontally.
+
+## Document format
+
+The document is UTF-8 EDN with `:formaattiversio` and `:puu`. The version is `"1.0.0"`.
+Write the catalog's `formaattiversio` in it; an older version is also accepted when the major version matches.
+Vocabulary values are keywords and texts are strings. Integers must be within
+-9007199254740991–9007199254740991 and decimals must be finite.
 
 ```edn
 {:formaattiversio "1.0.0"
@@ -33,125 +52,64 @@ Write a UTF-8 encoded EDN file with `:formaattiversio` and `:puu`. The version i
                   :asetukset {:data-cy "esimerkki"}}]}]}
 ```
 
-Use the registered settings and named values of components; do not give
-free CSS measurements. Whether a `data-cy` anchor is mandatory is determined by the component's catalog description,
-and the given identifier must follow the catalog's pattern. A numeric setting's `:arvot`,
-`:kokonaisluku`, `:minimi` and `:maksimi` limit the allowed values when the fields are present in the description.
-`:pakollinenKun` names a boolean setting; when it is true, the setting in question is mandatory.
-Use the components exported to the catalog and values that follow their design setting descriptions.
-The registry's production settings do not by themselves grant permission to use
-settings in a design document. A missing token binding does not automatically forbid a vocabulary value.
-The contract diff does not classify changes to production settings; they are checked from the registry
-diff and the registry's contract test.
+Rules:
 
-Syötekenttien arvot ja callbackit ovat renderöijän vastuulla, eivät design-dokumentin
-asetuksia. `:checkbox`-komponentin `:tila-avain` on simulaattorin yhteisen tilan
-avainsana, ei ulkoasusanaston arvo. Päivämääräkenttä ja tekstialue voivat käyttää
-`:placeholder`- ja `:disabled?`-asetuksia.
+- Use only catalog components and their settings and named values. A component's production settings alone do not permit using a setting.
+- Use the tokens in the catalog's `:tokenit` section and vocabulary values instead of hard-coded CSS values. Semantic color bindings, font size tokens and padding tokens are still missing; that is follow-up work.
+- Whether `data-cy` is mandatory, and its pattern, come from the component's catalog description.
+- A numeric setting is limited by the description's `:arvot`, `:kokonaisluku`, `:minimi` and `:maksimi`. `:pakollinenKun` names a boolean setting; when it is true, the setting is mandatory.
+- Input values and callbacks belong to the renderer, not the document. `:checkbox`'s `:tila-avain` is a key in the simulator's shared state. The date field and text area support `:placeholder` and `:disabled?`.
+- A dropdown's `:valinnat` is a vector of strings or maps `{:arvo :tunnus :nimi "Name"}`. `:valinta` has the same form, but the validator does not check that it belongs to the vector. Only `:data-cy` is allowed in the `:optiot` map.
+- Perusgrid does not support `:vali`; the parent, for example `:pino`, sets the spacing between children. A column cannot have its own format or conditional color. A `:euro` column shows the euro format when every column has a numeric `:leveys`. The catalog's `:anatomia` is a drawing aid, not a complete recipe.
+- A muokkausgrid row `id` is a mandatory number. A repeated id, overlapping columns and an id column type conflict give a warning; conflicting columns and invalid values are errors.
 
-Perusgridin `:euro`-sarake esittää numeroarvon euromuodossa, kun jokaisella
-sarakkeella on numeerinen `:leveys`. Jos leveyksiä puuttuu, tuotantogridin
-nykyinen skeeman käsittely voi näyttää arvon ilman euromuotoilua; kyse on
-kirjatusta tuotantoriskistä. Design-dokumentissa sarakkeelle ei voi antaa omaa
-formaattia tai ehdollista värikorostusta:
+The catalog and the document are EDN; the CLI's error report is JSON. `lein design katalogi` prints the catalog
+to stdout and `lein design katalogi <path>` writes it to a file. The catalog contains only design-supported
+components, their settings, vocabularies and tokens. Production metadata is in the registry.
 
-```edn
-{:formaattiversio "1.0.0"
- :puu [{:komponentti :perusgrid
-        :asetukset {:data-cy "kulut-grid"
-                    :sarakkeet [{:nimi :summa :otsikko "Summa" :tyyppi :euro :leveys 1}]
-                    :rivit [{:id 1 :summa 12.5}]}}]}
-```
+The document's `sisaltotunniste` is an optional hint computed from the catalog contents. The current value is in the
+`lein design ero` report field `sisaltotunniste.nykyinen`. The old `julkaisuversio` is informative only
+and does not block validation.
 
-Katalogin perusgridin valinnainen `:anatomia` kuvaa otsikkorivin, datarivin ja
-solun sekä viittaa sarakeasetuksiin ja katalogin tokeneihin. Käytä kuvausta
-piirtämisen apuna, kun työkalu ei tunne perusgridiä. Anatomia on rajattu kuvaus,
-ei täydellinen resepti kaikille gridin tiloille; tarkista ulkoasu esikatselusta.
-
-Perusgrid ei tue `:vali`-asetusta; lasten välistyksen määrittää vanhempi,
-esimerkiksi `:pino`. Perusgrid ja livi-pudotusvalikko ovat edelleen riippuvaisia
-Bootstrapista.
-
-Käytä katalogin `:tokenit`-osassa olevia nimettyjä tokeneita ja komponenttien
-sanastoarvoja kovakoodattujen CSS-arvojen sijaan. Kattavuudesta puuttuvat vielä
-useimpien värien semanttiset sidonnat, fonttikokoja kuvaavat tokenit sekä erilliset
-padding-tokenit; nykyistä väliasteikkoa käytetään nimetyille sisennyksille. Nämä
-puutteet kuuluvat tokenikattavuuden jatkotyöhön, eivät vapaisiin CSS-arvoihin.
-
-Muokkausgridin rivin `id` on pakollinen numero. Toistuvasta tunnisteesta, samanlaisista
-päällekkäisistä sarakkeista ja tunnistesarakkeen tyyppiristiriidasta annetaan varoitus.
-Toistuvan tunnisteen vuoksi rivi voi jäädä pois muokkausgridin esikatselusta.
-Ristiriitaiset sarakkeet ja muiden kenttien virheelliset arvot ovat virheitä.
-
-A dropdown's `:valinnat` is a vector whose items are strings or maps
-`{:arvo :tunnus :nimi "Nimi"}`. The map's `:arvo` can also be a string or a number.
-`:valinta` has the same form as an item of the selection vector; the validator does not check that it
-belongs to the vector. Only `:data-cy` is allowed in the `:optiot` map; state and callbacks are the renderer's
-responsibility. The catalog type `:yksi-naista` lists the alternative item types in the `:vaihtoehdot` vector.
-
-## Validation and fixing errors
-
-Run for a file:
+## Validation
 
 ```bash
 lein design validoi path/design.edn
-```
-
-You can also pass the EDN text via stdin:
-
-```bash
 cat path/design.edn | lein design validoi -
 ```
 
-Kelvollinen dokumentti tulostaa stderr-virtaan `OK`-kuittauksen ja palauttaa poistumiskoodin `0`.
-JSON-tulos sisältää erilliset `virheet`- ja `varoitukset`-listat. Varoitus ei estä
-esikatselua tai vientiä, mutta se kertoo mahdollisesta ulkoasu- tai ajonaikaisesta
-poikkeamasta; tarkista varoituksen viesti ja polku. Virhe estää dokumentin käytön.
-Esimerkiksi yli 9 000:n sivukoko, toistuva rivitunniste ja turvallinen varattu
-perusgridin sarakenimi aiheuttavat varoituksen. Vapaata CSS-luokkaa ei hyväksytä.
-An invalid document returns exit code `1`. The output has one line per error:
-`code path message Korjaus: instruction`. Use the code and the document path (e.g. `/puu/0/asetukset/vali`)
-to locate the error, fix it as instructed and run the command again. An EDN syntax error and a forbidden value are reported with a machine-readable error code; the exact code is determined by the implementation.
-A missing file or incorrect usage returns exit code `2`.
+- Valid document: `OK` to stderr and exit code `0`.
+- Invalid document: exit code `1` and one line per error in the form `code path message Korjaus: instruction`. Locate the error by the code and path (e.g. `/puu/0/asetukset/vali`), fix it and run again.
+- Missing file or incorrect usage: exit code `2`.
+- The JSON result has separate `virheet` and `varoitukset` lists. An error blocks use of the document. A warning does not block the preview but reports a possible appearance or runtime deviation.
+- A free CSS class is not accepted. Old JSON documents and catalogs are rejected.
+- The command does not write the input file or run the generator. `lein design generoi --tarkista` checks only the generated files.
 
-The old `julkaisuversio` no longer causes the `tuntematon-julkaisuversio` error,
-and changing the field or the content identifier does not fix content errors. Compare
-the old export to the current contract with the diff command described below, fix the errors
-reported by the validator and run validation again.
+### Lenient validation in the Page simulator
 
-Old JSON documents or catalogs are not supported; they are rejected with a clear error. The CLI's machine-readable error report stays JSON. Validation is done with a runtime validator; JSON Schema is not in use.
-The command does not write the input file or call the design contract generator.
-`lein design generoi --tarkista` checks only the generator's outputs, not this document.
+The CLI is strict: a document that uses a component without design support is rejected. The Page simulator
+calls the validator with `{:tukematon :varoitus}`:
+
+- A registry component without design support gives the warning `ei-design-tukea`.
+- A legacy component (`:legacy-paatos :legacy`) gives no finding. Mark a component legacy when design support will not be added.
+- A component outside the registry and an unknown setting are always errors.
 
 ## Updating an old design
 
-By default update the design to the latest contract; do not ask for maintenance of an old runtime version. Preserve the purpose, texts, child order and `data-cy` anchors;
-justify structural changes and also report unresolved decisions.
+By default update the design to the latest contract. Preserve the purpose, texts, child order and
+`data-cy` anchors. Justify structural changes and report unresolved items.
 
-1. Obtain the old export that belongs to the document separately, for example
-   `git show <ref>:<EDN-catalog-path>`. The diff command does not
-   use Git itself. Export the current contract with `lein design katalogi`
-   or into a file with `lein design katalogi current-catalog.edn`.
-2. Run `lein design ero design.edn old-catalog.edn`. `erot`
-   describes the whole catalog, `havainnot` the document's paths and effects. Check
-   the comparison constraints and the identifier link before interpreting historical effects. An old full EDN catalog and a catalog containing a stored content identifier
-   are rejected with the error `vaara-formaatti`; use the slimmed catalog.
-   A compatible addition does not require changing the document.
-3. If the snapshot is missing, run `lein design ero design.edn`: you get the
-   current diagnostics, not the history. If a replacement is ambiguous, ask for
-   a decision; do not remove content silently or choose the nearest token. An unknown
-   format must not be interpreted as current merely by changing the version: obtain a
-   description of the format and the required conversion before continuing.
-4. Fix the document, record the justifications and unresolved items, validate
-   with the normal CLI and check the same EDN document in a fresh Page simulator.
+1. Obtain the old catalog export of the document separately, e.g. `git show <ref>:<catalog-path>`. Export the current catalog with `lein design katalogi current.edn`.
+2. Run `lein design ero design.edn old-catalog.edn`. The report's `erot` describes the whole catalog and `havainnot` the document's paths. A full old catalog and a catalog containing a stored content identifier are rejected with the error `vaara-formaatti`; use the slimmed catalog. A compatible addition does not require changing the document.
+3. Without an old catalog, `lein design ero design.edn` gives only current findings, not history. If a replacement is ambiguous, ask for a decision; do not silently remove content or pick the nearest token. Do not treat an unknown format as current merely by changing the version.
+4. Fix the document, record the justifications and open items, validate with the CLI and check in the Page simulator.
 
 ## Preview and approval
 
 1. In Harja, open **Hallinta → Työkalut → UI-komponenttien tarkastelu → Sivusimulaattori**.
-2. Paste the same EDN document, found valid by the CLI, into the Page simulator's input field.
-3. Verify from the validation panel that there are no errors, and check the rendered preview.
+2. Paste the EDN that the CLI found valid into the input field.
+3. Check from the validation panel that there are no errors, and check the preview.
 4. Save the command output, exit code and preview state to the approval path.
 
-Before making changes to component support or other changes that affect classification,
-repeat the original input with the command and record the runtime validator's `koodi` and `polku`.
-If the original input is missing, the change is not made; first obtain a reproducible input.
+Before a change to component support or anything affecting classification, repeat the original input with the command and
+record the validator's `koodi` and `polku`. If the original input is missing, do not make the change; obtain a reproducible input first.
