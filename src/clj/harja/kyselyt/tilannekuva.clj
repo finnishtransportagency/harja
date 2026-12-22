@@ -12,4 +12,5 @@
 (declare hae-tyokoneselitteet hae-ilmoitukset hae-paikkaukset-nykytilanteeseen hae-paikkaukset-historiakuvaan
   hae-paikkauskohteet-tilannekuvaan hae-paallystysten-viimeisin-muokkaus hae-laatupoikkeamat hae-turvallisuuspoikkeamat
   hae-toimenpidekoodit hae-toteumat hae-tarkastukset hae-tyokonereitit-kartalle hae-paallystysten-reitit hae-tietyomaat
-  hae-viimeisin-toteuma hae-toteumien-selitteet hae-toteumien-asiat)
+  hae-viimeisin-toteuma hae-toteumien-selitteet hae-toteumien-asiat hae-tyokoneiden-asiat hae-tarkastusten-asiat
+  hae-paallystysten-tiedot)

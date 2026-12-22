@@ -217,7 +217,7 @@
                     (keyword (get-in % [:ilmoittaja :tyyppi]))))))
 
 (defn- hae-ilmoitukset
-  [db user {:keys [toleranssi] {:keys [tyypit]} :ilmoitukset :as tiedot} urakat]
+  [db _user {:keys [toleranssi] {:keys [tyypit]} :ilmoitukset :as tiedot} urakat]
   (when-not (empty? urakat)
     (let [haettavat (haettavat tyypit)]
       (when-not (empty? haettavat)
@@ -432,7 +432,7 @@
         koodit))))
 
 (defn- hae-toteumien-reitit
-  [db ch user {:keys [toleranssi alue alku loppu] :as tiedot} urakat]
+  [db ch _user {:keys [toleranssi alue alku loppu] :as tiedot} urakat]
   (if (empty? urakat)
     (log/warn "hae-toteumien-reitit: urakat on tyhjä, ei haeta mitään")
     (let [toimenpidekoodit (toteumien-toimenpidekoodit db tiedot)]
@@ -454,7 +454,7 @@
                            :ymax (:ymax alue)}))))))
 
 (defn- hae-tarkastusten-reitit
-  [db ch user {:keys [toleranssi alue alku loppu tarkastukset] :as tiedot} urakat]
+  [db ch user {:keys [toleranssi alue alku loppu tarkastukset] :as _tiedot} urakat]
   (when-not (empty? urakat)
     (q/hae-tarkastukset db ch
                         {:toleranssi toleranssi
@@ -469,7 +469,7 @@
                          :kayttaja_on_urakoitsija (roolit/urakoitsija? user)})))
 
 (defn- hae-tyokoneiden-reitit
-  [db ch user {:keys [toleranssi alue alku loppu toimenpiteet talvi kesa yllapito valaistus tarkastukset] :as tiedot} urakat]
+  [db ch user {:keys [_toleranssi alue alku loppu _toimenpiteet talvi kesa yllapito valaistus tarkastukset] :as _tiedot} urakat]
   (q/hae-tyokonereitit-kartalle
     db ch
     (merge
@@ -520,7 +520,7 @@
     :laatupoikkeamat :paikkaus :paallystys :ilmoitukset :tietyomaat
     :tietyoilmoitukset :tieluvat})
 
-(defmulti hae-osio (fn [db user tiedot urakat osio] osio))
+(defmulti hae-osio (fn [_db _user _tiedot _urakat osio] osio))
 
 (defmethod hae-osio :toteumat [db user tiedot urakat _]
   (tulosta-tulos! "uniikkia toteuman tehtävää"
@@ -592,7 +592,7 @@
                                            urakat))})
                               (group-by :elinvoimakeskus)
                               (filter
-                                (fn [[evk urakat]]
+                                (fn [[_evk urakat]]
                                   (some #(oikeudet/on-muu-oikeus? "oman-urakan-ely"
                                            oikeus-nakyma
                                            (:id %)
@@ -675,7 +675,7 @@
 
 (defn- karttakuvan-suodattimet
   "Tekee karttakuvan URL parametreistä suodattimet"
-  [{:keys [extent parametrit] :as arg}]
+  [{:keys [extent parametrit] :as _arg}]
   (let [[x1 y1 x2 y2] extent]
     (as-> parametrit p
           (suodattimet-parametreista p)
@@ -856,7 +856,6 @@ paallystyskohdeosan-tiedot-xf
   component/Lifecycle
   (start [{karttakuvat :karttakuvat
            db :db
-           fim :fim
            http :http-palvelin
            :as this}]
     ;; Tämä palvelu palauttaa tilannekuvaan asiat, jotka piirretään frontilla
