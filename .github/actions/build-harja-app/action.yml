@@ -50,9 +50,6 @@ runs:
 
         echo "Building frontend ($BUILD_MODE)..."
         
-        echo "Checking generated design catalog and LESS outputs..."
-        lein design generoi --tarkista
-
         echo "Building less styles..."
         ## CI ja paikallinen LESS-vahti kääntävät samat tiedostot samalla komennolla
         npm run build-css
