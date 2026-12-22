@@ -70,6 +70,104 @@
       :suositus :kaytossa
     }
     {
+      :asetukset {
+        :teksti {
+          :pakollinen true
+          :tyyppi :yksi-naista
+          :vaihtoehdot [
+            {
+              :oletus nil
+              :tyyppi :merkkijono
+            }
+            {
+              :alkio {
+                :oletus nil
+                :tyyppi :merkkijono
+              }
+              :tyyppi :vektori
+            }
+          ]
+        }
+        :valinnat {
+          :alkio {
+            :avaimet {
+              :nimi {
+                :pakollinen true
+                :tyyppi :yksi-naista
+                :vaihtoehdot [
+                  {
+                    :oletus nil
+                    :tyyppi :merkkijono
+                  }
+                ]
+              }
+              :valittu? {
+                :oletus nil
+                :pakollinen true
+                :tyyppi :totuusarvo
+              }
+            }
+            :tyyppi :olio
+          }
+          :pakollinen true
+          :tyyppi :vektori
+        }
+      }
+      :bootstrapTila :riippuvainen
+      :designTuki true
+      :id :checkbox-pudotusvalikko
+      :legacyPaatos :aktiivinen
+      :luonne :shared-komponentti
+      :nimi "Checkbox-pudotusvalikko"
+      :rooli :syote
+      :ryhma :alasvedot
+      :sallitutVanhemmat [
+        :pino
+        :suodatin
+        :suodatinrivi
+      ]
+      :slotit [
+        :arvo
+      ]
+      :suositus :kaytossa
+    }
+    {
+      :asetukset {
+        :disabloi {
+          :oletus nil
+          :tyyppi :totuusarvo
+        }
+        :palstoja {
+          :oletus nil
+          :tyyppi :numero
+        }
+        :vaihtoehdot {
+          :alkio {
+            :oletus nil
+            :tyyppi :merkkijono
+          }
+          :pakollinen true
+          :tyyppi :vektori
+        }
+      }
+      :bootstrapTila :osittain-riippuvainen
+      :designTuki true
+      :id :checkbox-ryhma
+      :legacyPaatos :aktiivinen
+      :luonne :shared-komponentti
+      :nimi "Checkbox-ryhmä"
+      :rooli :syote
+      :ryhma :lomakkeet
+      :sallitutVanhemmat [
+        :pino
+        :suodatin
+      ]
+      :slotit [
+        :arvo
+      ]
+      :suositus :kaytossa
+    }
+    {
       :asetukset {}
       :bootstrapTila :riippuvainen
       :designTuki true
@@ -931,6 +1029,72 @@
     }
     {
       :asetukset {
+        :data-cy {
+          :eiTyhja true
+          :kuvio "^[a-z][a-z0-9-]{0,63}$"
+          :oletus nil
+          :pakollinen true
+          :tyyppi :merkkijono
+        }
+        :muoto {
+          :arvot [
+            :pilleri
+            :tunniste
+          ]
+          :oletus :pilleri
+          :sanasto :merkki-muoto
+          :tyyppi :sanasto
+        }
+        :savy {
+          :arvot [
+            :ei
+            :info
+            :neutraali
+            :onnistui
+            :varoitus
+            :virhe
+          ]
+          :oletus :ei
+          :sanasto :savy
+          :tyyppi :sanasto
+        }
+        :teksti {
+          :eiTyhja true
+          :oletus nil
+          :pakollinen true
+          :tyyppi :merkkijono
+        }
+      }
+      :bootstrapTila :ei-riippuvuutta
+      :designTuki true
+      :id :merkki
+      :korvaa [
+        "sivukohtainen badge-merkki"
+      ]
+      :legacyPaatos :aktiivinen
+      :luonne :shared-komponentti
+      :nimi "Merkki"
+      :rooli :palaute
+      :ryhma :palautteet
+      :sallitutVanhemmat [
+        :kortti
+        :laatikko
+        :osio
+        :pino
+        :ruudukko
+        :sailio
+        :sivu
+        :vaaka
+      ]
+      :sanastot {
+        :muoto :merkki-muoto
+        :savy :savy
+      }
+      :slotit []
+      :suositus :uuteen-ui
+    }
+    {
+      :asetukset {
         :otsikko {
           :oletus nil
           :tyyppi :merkkijono
@@ -1526,6 +1690,79 @@
       :legacyPaatos :aktiivinen
       :luonne :shared-komponentti
       :nimi "Puhelinkenttä"
+      :rooli :syote
+      :ryhma :lomakkeet
+      :sallitutVanhemmat [
+        :pino
+        :suodatin
+      ]
+      :slotit [
+        :arvo
+      ]
+      :suositus :kaytossa
+    }
+    {
+      :asetukset {
+        :disabloitu? {
+          :oletus nil
+          :tyyppi :totuusarvo
+        }
+        :nayta-rivina? {
+          :oletus nil
+          :tyyppi :totuusarvo
+        }
+        :vaihtoehdot {
+          :alkio {
+            :oletus nil
+            :tyyppi :merkkijono
+          }
+          :pakollinen true
+          :tyyppi :vektori
+        }
+        :vayla-tyyli? {
+          :oletus nil
+          :tyyppi :totuusarvo
+        }
+      }
+      :bootstrapTila :osittain-riippuvainen
+      :designTuki true
+      :id :radio-group
+      :legacyPaatos :aktiivinen
+      :luonne :shared-komponentti
+      :nimi "Radio-ryhmä (tee-kentta)"
+      :rooli :syote
+      :ryhma :lomakkeet
+      :sallitutVanhemmat [
+        :kenttaryhma
+        :pino
+        :suodatin
+      ]
+      :slotit [
+        :arvo
+      ]
+      :suositus :kaytossa
+    }
+    {
+      :asetukset {
+        :disabled? {
+          :oletus nil
+          :tyyppi :totuusarvo
+        }
+        :valinnat {
+          :alkio {
+            :oletus nil
+            :tyyppi :merkkijono
+          }
+          :pakollinen true
+          :tyyppi :vektori
+        }
+      }
+      :bootstrapTila :ei-riippuvuutta
+      :designTuki true
+      :id :radiokentta
+      :legacyPaatos :aktiivinen
+      :luonne :shared-komponentti
+      :nimi "Radiokenttä"
       :rooli :syote
       :ryhma :lomakkeet
       :sallitutVanhemmat [
@@ -2213,6 +2450,51 @@
         :toiminnot
       ]
       :suositus :kaytossa
+    }
+    {
+      :asetukset {
+        :leveys {
+          :arvot [
+            :levea
+            :ohut
+          ]
+          :tyyppi :avain
+        }
+        :sisalto {
+          :oletus nil
+          :pakollinen true
+          :tyyppi :merkkijono
+        }
+        :suunta {
+          :arvot [
+            :alas
+            :oikea
+            :vasen
+            :ylos
+          ]
+          :tyyppi :avain
+        }
+        :tooltip-disabloitu? {
+          :oletus nil
+          :tyyppi :totuusarvo
+        }
+      }
+      :bootstrapTila :riippuvainen
+      :designTuki true
+      :id :tooltip
+      :legacyPaatos :aktiivinen
+      :luonne :shared-komponentti
+      :nimi "Tooltip"
+      :rooli :overlay
+      :ryhma :palautteet
+      :sallitutVanhemmat [
+        :pino
+        :sivu
+      ]
+      :slotit [
+        :komponentti
+      ]
+      :suositus :uuteen-ui
     }
     {
       :asetukset {

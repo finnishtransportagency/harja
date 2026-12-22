@@ -386,7 +386,7 @@
 
 (deftest tuotannon-aktiiviset-komponentit-erotetaan-avoimista
   (is (contains? rekisteri/suositukset :kaytossa))
-  (is (= #{:dropdown :dropdown-panel}
+  (is (= #{:dropdown :dropdown-panel :puu}
          (set (map :id (filter #(= :ei-suositusta (:suositus %))
                          rekisteri/komponentit)))))
   (doseq [id [:nappi :perusgrid :muokkausgrid :modal :ajax-loader :info-laatikko]]

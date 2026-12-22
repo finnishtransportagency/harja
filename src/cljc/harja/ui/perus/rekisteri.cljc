@@ -177,12 +177,17 @@
     :rooli :syote
     :suositus :kaytossa
     :korvaa []
-    :slotit #{:arvo :vaihtoehdot}
+    :slotit #{:arvo}
     :tilat #{:normaali :tyhja :estetty}
     :sallitut-vanhemmat #{:pino :suodatin :suodatinrivi}
     :bootstrap-tila :riippuvainen
     :kuvaus "Pudotusvalikko, jossa on monivalinta-checkboxit. Rakentuu livi-pudotusvalikon päälle, joten käyttää .dropdown- ja .dropdown-menu-rakennetta."
     :funktio "harja.ui.valinnat/checkbox-pudotusvalikko"
+    :design-sopimus {:asetukset {:valinnat {:alkio {:avaimet {:nimi {:vaihtoehdot [{:kuvaus {:tyyppi :merkkijono}}]}
+                                                          :valittu? {}}}}
+                                 :teksti {:vaihtoehdot [{:kuvaus {:tyyppi :merkkijono}}
+                                                        {:kuvaus {:tyyppi :vektori}
+                                                         :alkio {:kuvaus {:tyyppi :merkkijono}}}]}}}
     :asetukset {:valinnat {:tyyppi :vektori :pakollinen? true :oletus nil :kuvaus "Vaihtoehdot, joissa on :nimi ja :valittu?. Lisäavaimet säilyvät callbackille."
                            :alkio {:tyyppi :map :dynaaminen? true
                                    :avaimet {:id {:tyyppi :muu}
@@ -514,15 +519,16 @@
     :rooli :syote
     :suositus :kaytossa
     :korvaa []
-    :slotit #{:arvo :valinnat}
+    :slotit #{:arvo}
     :tilat #{:normaali :tyhja :estetty}
     :sallitut-vanhemmat #{:pino :suodatin}
     :bootstrap-tila :ei-riippuvuutta
     :kuvaus "Vaihtoehdoista yksi valitaan radiopainikkeella. Arvo on atomi."
     :funktio "harja.ui.kentat/tee-kentta"
+    :design-sopimus {:asetukset {:valinnat {:alkio {:tyyppi :merkkijono}} :disabled? {}}}
     :asetukset {:tyyppi {:tyyppi :keyword :pakollinen? true :oletus nil :kuvaus "Kentän tyyppi, tässä :radio."}
                 :arvo {:tyyppi :atomi :pakollinen? true :oletus nil :kuvaus "Atomi, johon valinta tallennetaan."}
-                :valinnat {:tyyppi :vektori :pakollinen? true :oletus nil :kuvaus "Valittavat vaihtoehdot."}
+                :valinnat {:tyyppi :vektori :pakollinen? true :oletus nil :kuvaus "Valittavat vaihtoehdot." :alkio {:tyyppi :muu}}
                 :valinta-nayta {:tyyppi :funktio :pakollinen? false :oletus nil :kuvaus "Muodostaa vaihtoehdon näytettävän tekstin."}
                 :valinta-arvo {:tyyppi :funktio :pakollinen? false :oletus nil :kuvaus "Muodostaa vaihtoehdon arvon."}
                 :disabled? {:tyyppi :boolean :pakollinen? false :oletus nil :kuvaus "Jos true, kenttä on disabloitu."}}}
@@ -533,16 +539,17 @@
     :rooli :syote
     :suositus :kaytossa
     :korvaa []
-    :slotit #{:arvo :vaihtoehdot}
+    :slotit #{:arvo}
     :tilat #{:normaali :tyhja :estetty}
     :sallitut-vanhemmat #{:pino :suodatin}
     :bootstrap-tila :osittain-riippuvainen
     :bootstrap-luokat ["col-sm-"]
     :kuvaus "Monivalinta, jossa arvo on joukko. Yksi palsta ei käytä Bootstrap-luokkia, useampi palsta käyttää col-sm-*-luokkia."
     :funktio "harja.ui.kentat/tee-kentta"
+    :design-sopimus {:asetukset {:vaihtoehdot {:alkio {:tyyppi :merkkijono}} :palstoja {} :disabloi {}}}
     :asetukset {:tyyppi {:tyyppi :keyword :pakollinen? true :oletus nil :kuvaus "Kentän tyyppi, tässä :checkbox-group."}
                 :arvo {:tyyppi :atomi :pakollinen? true :oletus nil :kuvaus "Atomi, johon valitut arvot tallennetaan."}
-                :vaihtoehdot {:tyyppi :vektori :pakollinen? true :oletus nil :kuvaus "Valittavat vaihtoehdot."}
+                :vaihtoehdot {:tyyppi :vektori :pakollinen? true :oletus nil :kuvaus "Valittavat vaihtoehdot." :alkio {:tyyppi :muu}}
                 :vaihtoehto-nayta {:tyyppi :funktio :pakollinen? false :oletus nil :kuvaus "Muodostaa vaihtoehdon näytettävän tekstin."}
                 :palstoja {:tyyppi :numero :pakollinen? false :oletus nil :kuvaus "Vaihtoehtojen palstamäärä."}
                 :disabloi {:tyyppi :boolean :pakollinen? false :oletus nil :kuvaus "Jos true, ryhmä on disabloitu."}}}
@@ -553,15 +560,16 @@
     :rooli :syote
     :suositus :kaytossa
     :korvaa []
-    :slotit #{:arvo :vaihtoehdot}
+    :slotit #{:arvo}
     :tilat #{:normaali :tyhja :estetty}
     :sallitut-vanhemmat #{:pino :suodatin :kenttaryhma}
     :bootstrap-tila :osittain-riippuvainen
     :bootstrap-luokat ["radio"]
     :kuvaus "Vaihtoehdoista yksi valitaan radiopainikkeella. Vayla-tyylissä käytetään omaa markupia, muuten Bootstrapin radio-luokkaa."
     :funktio "harja.ui.kentat/tee-kentta"
+    :design-sopimus {:asetukset {:vaihtoehdot {:alkio {:tyyppi :merkkijono}} :nayta-rivina? {} :vayla-tyyli? {} :disabloitu? {}}}
     :asetukset {:tyyppi {:tyyppi :keyword :pakollinen? true :oletus nil :kuvaus "Kentän tyyppi, tässä :radio-group."}
-                :vaihtoehdot {:tyyppi :vektori :pakollinen? true :oletus nil :kuvaus "Valittavat vaihtoehdot."}
+                :vaihtoehdot {:tyyppi :vektori :pakollinen? true :oletus nil :kuvaus "Valittavat vaihtoehdot." :alkio {:tyyppi :muu}}
                 :vaihtoehto-nayta {:tyyppi :funktio :pakollinen? false :oletus nil :kuvaus "Muodostaa vaihtoehdon näytettävän tekstin."}
                 :vaihtoehto-arvo {:tyyppi :funktio :pakollinen? false :oletus nil :kuvaus "Muodostaa vaihtoehdon arvon."}
                 :oletusarvo {:tyyppi :muu :pakollinen? false :oletus nil :kuvaus "Valitaan, jos arvoa ei ole vielä asetettu."}
@@ -708,7 +716,8 @@
     :ryhma :sisalto
     :luonne :shared-komponentti
     :rooli :sisalto
-    :suositus :uuteen-ui
+    :suositus :ei-suositusta
+    :legacy-paatos :legacy
     :korvaa ["Sivukohtainen ul/li-puu"]
     :slotit #{}
     :tilat #{:normaali}
@@ -862,13 +871,14 @@
     :rooli :palaute
     :suositus :uuteen-ui
     :korvaa ["sivukohtainen badge-merkki"]
-    :slotit #{:teksti}
+    :slotit #{}
     :tilat #{:normaali}
     :sallitut-vanhemmat #{:sivu :sailio :pino :vaaka :osio :ruudukko :kortti :laatikko}
     :bootstrap-tila :ei-riippuvuutta
     :kuvaus "Lyhyt tila- tai päätösteksti jaetulla pintasävyllä. Syy ja teksti tulevat käyttöpaikalta."
     :funktio "harja.ui.perus.sisalto.merkki/merkki"
     :sanastot {:savy :savy :muoto :merkki-muoto}
+    :design-sopimus {:asetukset {:teksti {} :savy {} :muoto {} :data-cy {}}}
     :asetukset {:id {:tyyppi :merkkijono :pakollinen? true :ei-tyhja? true :oletus nil :kuvaus "Vakaa merkin id."}
                 :teksti {:tyyppi :merkkijono :pakollinen? true :ei-tyhja? true :oletus nil :kuvaus "Merkin näytettävä teksti."}
                 :savy {:tyyppi :keyword :pakollinen? false :kuvaus "Merkin pintasävy."}
@@ -1216,6 +1226,7 @@
     :luonne :shared-komponentti
     :rooli :rakenne
     :suositus :ei-suositusta
+    :legacy-paatos :legacy
     :korvaa []
     :slotit #{:otsikko :sisalto}
     :tilat #{:auki :kiinni}
@@ -1289,17 +1300,18 @@
     :rooli :overlay
     :suositus :uuteen-ui
     :korvaa []
-    :slotit #{:komponentti :sisalto}
+    :slotit #{:komponentti}
     :tilat #{:normaali :tooltip-disabloitu}
     :sallitut-vanhemmat #{:pino :sivu}
     :bootstrap-tila :riippuvainen
     :bootstrap-luokat ["tooltip" "tooltip-inner" "tooltip-arrow"]
     :kuvaus "Kietoo olemassa olevan komponentin ja näyttää sisällön hoverilla tai fokuksella. Eroaa vihjeestä, joka näkyy aina. Sijainti lasketaan komponentin mukaan, paitsi piilotetuissa elementeissä, joissa käytetään wrapperin-kokoa."
     :funktio "harja.ui.yleiset/tooltip"
+    :design-sopimus {:asetukset {:sisalto {:tyyppi :merkkijono} :suunta {} :leveys {} :tooltip-disabloitu? {}}}
     :asetukset {:komponentti {:tyyppi :hiccup :pakollinen? true :oletus nil :kuvaus "Komponentti, jolle tooltip asetetaan."}
                 :sisalto {:tyyppi :hiccup :pakollinen? true :oletus nil :kuvaus "Tooltipin teksti tai hiccup-html."}
-                :suunta {:tyyppi :keyword :pakollinen? false :oletus nil :kuvaus ":vasen, :oikea, :ylos tai :alas."}
-                :leveys {:tyyppi :keyword :pakollinen? false :oletus nil :kuvaus ":levea tai :ohut."}
+                :suunta {:tyyppi :keyword :arvot #{:vasen :oikea :ylos :alas} :pakollinen? false :oletus nil :kuvaus ":vasen, :oikea, :ylos tai :alas."}
+                :leveys {:tyyppi :keyword :arvot #{:levea :ohut} :pakollinen? false :oletus nil :kuvaus ":levea tai :ohut."}
                 :wrapper-luokka {:tyyppi :muu :pakollinen? false :oletus nil :kuvaus "Lisäluokka tai luokkavektori wrapperille."}
                 :wrapperin-koko {:tyyppi :map :pakollinen? false :oletus nil :kuvaus "Wrapperin koko {:leveys :korkeus}, kun automaattinen mittaus ei onnistu."}
                 :tooltip-disabloitu? {:tyyppi :boolean :pakollinen? false :oletus nil :kuvaus "Jos true, palautetaan vain komponentti ilman tooltipia."}}}
@@ -1420,7 +1432,8 @@
     :ryhma :lomakkeet
     :luonne :shared-komponentti
     :rooli :taulukko
-    :suositus :kaytossa
+    :suositus :vanha
+    :legacy-paatos :legacy
     :korvaa []
     :slotit #{:otsikot-ja-arvot}
     :tilat #{:normaali}
@@ -1687,7 +1700,7 @@
     (cond
       (contains? #{:merkkijono :numero :boolean :keyword} tyyppi) true
       (= :hiccup tyyppi) (= :merkkijono (:tyyppi rajaus))
-      (= :muu tyyppi) (or (= :merkkijono (:tyyppi rajaus))
+      (contains? #{:muu :yksi-naista} tyyppi) (or (and (= :muu tyyppi) (= :merkkijono (:tyyppi rajaus)))
                         (and (seq (:vaihtoehdot rajaus))
                           (every? #(design-vaihtoehto-sallittu? (:kuvaus %) %) (:vaihtoehdot rajaus))))
       (= :vektori tyyppi) (when-let [alkio (:alkio rajaus)]

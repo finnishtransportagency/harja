@@ -706,24 +706,25 @@
          (koodit (dokumentti "[{:komponentti :pino,:lapset [{:komponentti :pino,:lapset [{:komponentti :liitteet}]}]}]")))))
 
 (deftest tukematon-komponentti-voidaan-sallia-varoituksena
-  (let [teksti (dokumentti "[{:komponentti :pino,:lapset [{:komponentti :tooltip}]}]")
-        tulos (ds/tarkista nil teksti {:tukematon :varoitus})]
-    (testing "oletuksena virhe"
-      (is (= [[:tuntematon-komponentti "/puu/0/lapset/0/komponentti"]] (koodit teksti))))
-    (testing "rekisterin komponentti ilman design-tukea on varoitus ja puu säilyy"
-      (is (empty? (:virheet tulos)))
-      (is (= [[:ei-design-tukea "/puu/0/lapset/0/komponentti"]]
-             (mapv (juxt :koodi :polku) (:varoitukset tulos))))
-      (is (some? (:puu tulos))))
-    (testing "legacy-komponentti ei anna havaintoa mutta puu säilyy"
-      (let [legacy (ds/tarkista nil (dokumentti "[{:komponentti :pino,:lapset [{:komponentti :panel}]}]") {:tukematon :varoitus})]
-        (is (empty? (:virheet legacy)))
-        (is (empty? (:varoitukset legacy)))
-        (is (some? (:puu legacy)))))
-    (testing "rekisterin ulkopuolinen tunnus on aina virhe"
-      (is (= [[:tuntematon-komponentti "/puu/0/komponentti"]]
-             (mapv (juxt :koodi :polku)
-               (:virheet (ds/tarkista nil (dokumentti "[{:komponentti :olematon}]") {:tukematon :varoitus}))))))))
+  (with-redefs [rekisteri/komponentit (mapv #(if (= :merkki (:id %)) (dissoc % :design-sopimus) %) rekisteri/komponentit)]
+    (let [teksti (dokumentti "[{:komponentti :pino,:lapset [{:komponentti :merkki,:asetukset {:teksti \"Valmis\",:data-cy \"merkki-1\"}}]}]")
+          tulos (ds/tarkista nil teksti {:tukematon :varoitus})]
+      (testing "oletuksena virhe"
+        (is (= [[:tuntematon-komponentti "/puu/0/lapset/0/komponentti"]] (koodit teksti))))
+      (testing "rekisterin komponentti ilman design-tukea on varoitus ja puu säilyy"
+        (is (empty? (:virheet tulos)))
+        (is (= [[:ei-design-tukea "/puu/0/lapset/0/komponentti"]]
+               (mapv (juxt :koodi :polku) (:varoitukset tulos))))
+        (is (some? (:puu tulos))))
+      (testing "legacy-komponentti ei anna havaintoa mutta puu säilyy"
+        (let [legacy (ds/tarkista nil (dokumentti "[{:komponentti :pino,:lapset [{:komponentti :panel}]}]") {:tukematon :varoitus})]
+          (is (empty? (:virheet legacy)))
+          (is (empty? (:varoitukset legacy)))
+          (is (some? (:puu legacy)))))
+      (testing "rekisterin ulkopuolinen tunnus on aina virhe"
+        (is (= [[:tuntematon-komponentti "/puu/0/komponentti"]]
+               (mapv (juxt :koodi :polku)
+                 (:virheet (ds/tarkista nil (dokumentti "[{:komponentti :olematon}]") {:tukematon :varoitus})))))))))
 
 (deftest tuntematon-kentta-ja-vaara-lapset-syvalla-saavat-polun
   (is (= [[:tuntematon-kentta "/puu/0/lapset/0/lapset/0/ylimaarainen"]]
