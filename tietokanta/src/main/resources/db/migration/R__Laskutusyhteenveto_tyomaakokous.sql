@@ -1088,7 +1088,7 @@ BEGIN
     hankinnat_ja_hoidon_val_yht := 0.0;
 
     hankinnat_ja_hoidon_val_yht := hankinnat_val_aika_yht + hoidonjohto_val_aika_yht;
-    hankinnat_ja_hoidon_hk_yht := hankinnat_hoitokausi_yht + hoidonjohto_hoitokausi_yht hk_siirrot_ed_vuodelta_val_aika_yht;
+    hankinnat_ja_hoidon_hk_yht := hankinnat_hoitokausi_yht + hoidonjohto_hoitokausi_yht;
 
     -----------------------------------------------------------
     -- Muutokset 
@@ -1354,7 +1354,6 @@ BEGIN
             muutostyo_val_aika_yht +
             kaikki_rahavaraukset_val_yht + 
             muut_kulut_val_aika_yht +
-            pysyvat_muutokset_val_aika_yht +
             hk_siirrot_ed_vuodelta_val_aika_yht;
 
     -- Budjettia jäljellä
