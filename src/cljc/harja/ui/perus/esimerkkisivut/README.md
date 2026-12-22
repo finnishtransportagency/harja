@@ -51,7 +51,7 @@ Esimerkki on kelvollinen vain, jos se:
 - noudattaa komponenttien vanhempisuhteita
 - testaa olennaisen normaali- tai rajatilan.
 
-`harja.ui.perus.esimerkkisivut-test` valvoo näitä. Sivusimulaattori käyttää myös design-dokumentin validaattoria: renderer ei yksin riitä, vaan jokaisen komponentin ja sen asetusten on oltava design-tuettuja. Julkinen validaattori hylkää tukemattoman komponentin virheellä eikä esikatselua renderöidä. Sivusimulaattori kutsuu validaattoria valinnalla `{:tukematon :varoitus}`: rekisterin komponentti ilman design-tukea tuottaa varoituksen `:ei-design-tukea` ja renderöityy, mutta rekisterin ulkopuolinen tunnus on edelleen virhe. `harja.ui.perus.design-esimerkkisivut-test` tarkistaa esimerkit myös tästä näkökulmasta.
+`harja.ui.perus.esimerkkisivut-test` valvoo näitä. Sivusimulaattori käyttää myös design-dokumentin validaattoria: renderer ei yksin riitä, vaan jokaisen komponentin ja sen asetusten on oltava design-tuettuja. Julkinen validaattori hylkää tukemattoman komponentin virheellä eikä esikatselua renderöidä. Sivusimulaattori kutsuu validaattoria valinnalla `{:tukematon :varoitus}`: rekisterin komponentti ilman design-tukea tuottaa varoituksen `:ei-design-tukea` ja renderöityy, mutta legacy-komponentti (`legacy-paatos` `:legacy`) ei anna havaintoa, ja rekisterin ulkopuolinen tunnus on edelleen virhe. `harja.ui.perus.design-esimerkkisivut-test` tarkistaa esimerkit myös tästä näkökulmasta.
 
 Osa esimerkkisivuista sisältää vielä komponentteja tai asetuksia, joilla ei ole design-tukea. Ne eivät renderöidy Sivusimulaattorissa ennen kuin niiden käyttämä tuki on toteutettu.
 

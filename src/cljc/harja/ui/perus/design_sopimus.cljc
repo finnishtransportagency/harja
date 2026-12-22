@@ -763,21 +763,29 @@
                             :else [(conj nahdyt tunniste) virheet])))
                 [#{} []] (map-indexed vector (:rivit asetukset))))))))))
 
-(defn- rekisterin-komponentti? [id]
-  (boolean (some #(= id (:id %)) rekisteri/komponentit)))
+(defn- rekisterin-komponentti [id]
+  (first (filter #(= id (:id %)) rekisteri/komponentit)))
 
 (defn- tukematon-komponentti
-  "Komponentti, jota katalogi ei vie. Rekisterin komponentti ilman design-tukea on
-  valinnalla :tukematon :varoitus varoitus; muu tunnus on aina virhe."
+  "Havainnot komponentista, jota katalogi ei vie. Valinnalla :tukematon :varoitus rekisterin
+  komponentti ilman design-tukea on varoitus :ei-design-tukea; legacy-komponentille ei anneta
+  havaintoa, koska sille ei ole tarkoitus lisätä design-tukea. Muu tunnus on aina virhe."
   [komponentit id polku valinnat]
-  (if (and (= :varoitus (:tukematon valinnat)) (rekisterin-komponentti? id))
-    (assoc (virhe :ei-design-tukea (conj polku :komponentti)
-             (str "komponentilla " (pr-str id) " ei ole design-tukea")
-             "Komponentti renderöidään, mutta sen asetuksia ei validoida.")
-      :vakavuus :varoitus)
-    (virhe :tuntematon-komponentti (conj polku :komponentti)
-      (str "komponentti " (pr-str id) " ei ole viety")
-      (str "Käytä vain: " (str/join ", " (sort (keys komponentit)))))))
+  (let [rekisterin-kuvaus (rekisterin-komponentti id)]
+    (cond
+      (not (and (= :varoitus (:tukematon valinnat)) rekisterin-kuvaus))
+      [(virhe :tuntematon-komponentti (conj polku :komponentti)
+         (str "komponentti " (pr-str id) " ei ole viety")
+         (str "Käytä vain: " (str/join ", " (sort (keys komponentit)))))]
+
+      (= :legacy (rekisteri/legacy-paatos rekisterin-kuvaus))
+      []
+
+      :else
+      [(assoc (virhe :ei-design-tukea (conj polku :komponentti)
+                (str "komponentilla " (pr-str id) " ei ole design-tukea")
+                "Komponentti renderöidään, mutta sen asetuksia ei validoida.")
+         :vakavuus :varoitus)])))
 
 (defn- solmun-rakennevirheet
   "Rakennevirheet yhdelle solmulle ja sen lapsille. Tuottaa myös listan (polku komponentti)
@@ -805,7 +813,7 @@
           [(virhe :vaara-tyyppi (conj polku :komponentti) "komponentin pitää olla avainsana"
              "Anna komponentin tunnus avainsanana, esimerkiksi :pino.")]
           (nil? kuvaus)
-          [(tukematon-komponentti komponentit id polku valinnat)])
+          (tukematon-komponentti komponentit id polku valinnat))
         (cond
           kuvaus (asetuksen-virheet kuvaus (conj polku :asetukset) (get solmu :asetukset {}))
           (contains? solmu :asetukset)
@@ -970,7 +978,8 @@
   hylätään :vaara-formaatti-koodilla. Palauttaa kelvolliselle dokumentille :puu ja
   :virheet sekä tarvittaessa :varoitukset. Havainnot sisältävät :koodi, :polku, :viesti ja :korjaus.
   Valinta {:tukematon :varoitus} muuttaa rekisterin komponentin, jolla ei ole design-tukea,
-  virheestä :ei-design-tukea-varoitukseksi; muut tuntemattomat komponentit ovat aina virheitä."
+  virheestä :ei-design-tukea-varoitukseksi. Legacy-komponentti (`rekisteri/legacy-paatos`) ei anna
+  havaintoa. Muut tuntemattomat komponentit ovat aina virheitä."
   ([teksti] (tarkista nil teksti))
   ([annettu-katalogi teksti] (tarkista annettu-katalogi teksti nil))
   ([annettu-katalogi teksti valinnat]

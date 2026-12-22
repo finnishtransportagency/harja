@@ -715,6 +715,11 @@
       (is (= [[:ei-design-tukea "/puu/0/lapset/0/komponentti"]]
              (mapv (juxt :koodi :polku) (:varoitukset tulos))))
       (is (some? (:puu tulos))))
+    (testing "legacy-komponentti ei anna havaintoa mutta puu säilyy"
+      (let [legacy (ds/tarkista nil (dokumentti "[{:komponentti :pino,:lapset [{:komponentti :panel}]}]") {:tukematon :varoitus})]
+        (is (empty? (:virheet legacy)))
+        (is (empty? (:varoitukset legacy)))
+        (is (some? (:puu legacy)))))
     (testing "rekisterin ulkopuolinen tunnus on aina virhe"
       (is (= [[:tuntematon-komponentti "/puu/0/komponentti"]]
              (mapv (juxt :koodi :polku)
