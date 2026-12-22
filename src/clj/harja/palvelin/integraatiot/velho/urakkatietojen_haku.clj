@@ -1,9 +1,14 @@
 (ns harja.palvelin.integraatiot.velho.urakkatietojen-haku
-  (:require [clojure.data.json :as json]
-            [taoensso.timbre :as log]
+  (:require [taoensso.timbre :as log]
+            [clojure.data.json :as json]
+
             [harja.kyselyt.urakat :as q-urakat]
-            [harja.palvelin.integraatiot.integraatiotapahtuma :as integraatiotapahtuma]
-            [harja.palvelin.integraatiot.velho.yhteiset :as velho-yhteiset]))
+            [harja.kokoelmat :refer [distinct-by]]
+            [harja.palvelin.integraatiot.velho.yhteiset :as velho-yhteiset]
+            [harja.palvelin.integraatiot.integraatiotapahtuma :as integraatiotapahtuma]))
+
+(defn- poista-duplikaatit [urakat]
+  (vec (distinct-by #(or (:oid %) %) urakat)))
 
 (defn- hae-mh-urakoiden-oidit-velhosta [integraatioloki db asetukset urakka-numerot]
   (integraatiotapahtuma/suorita-integraatio db integraatioloki "velho" "velho-oidien-haku" nil
@@ -32,7 +37,7 @@
                                      ["joukossa" [kohdeluokka ominaisuudet "urakkakoodi"]
                                       urakka-numerot]])}
                 {vastaus :body} (integraatiotapahtuma/laheta konteksti :http http-asetukset (json/write-str payload))]
-            (:osumat (json/read-str vastaus :key-fn keyword))))))))
+            (poista-duplikaatit (:osumat (json/read-str vastaus :key-fn keyword)))))))))
 
 (defn- paivita-oid-ja-lyhytnimi [db urakka]
   (q-urakat/paivita-velho_oid-ja-lyhytnimi-urakalle! db {:urakkanro (:urakkakoodi (:ominaisuudet urakka))
@@ -41,7 +46,7 @@
 
 (defn hae-mh-urakoiden-oidit-ja-lyhytnimet
   [integraatioloki db asetukset]
-  (let [urakka-numerot (mapv :urakkanro (q-urakat/hae-mh-urakat-ilman-velho-oidia db))
+  (let [urakka-numerot (mapv :urakkanro (q-urakat/hae-mh-urakat-ilman-lyhytnimea db))
         _ (log/debug "Urakkanumerot joita vastaava velho oid null: " (pr-str urakka-numerot))]
     (if (empty? urakka-numerot)
       (log/debug "Urakkataulussa ei tyhjiä velho oid arvoja, ei tarpeen hakea velhosta")
