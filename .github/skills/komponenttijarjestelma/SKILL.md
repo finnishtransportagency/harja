@@ -26,7 +26,8 @@ Never start with the implementation. Details: [component-development.md](referen
 4. Add the registry entry and review card.
 5. Write a test that fails without the change.
 6. Implement the component and LESS.
-7. Validate with tests and in the browser.
+7. If the registry, vocabularies or tokens changed, run `lein design generoi` (regenerates `resources/design-sopimus/katalogi.edn` and `tokenit-generoitu.less`; never edit them by hand).
+8. Validate with tests and in the browser.
 
 ## Read when needed
 
@@ -43,6 +44,7 @@ Never start with the implementation. Details: [component-development.md](referen
 ## Done when
 
 - API and `data-cy` anchors are in the registry, the review page and tests
+- `lein design generoi --tarkista` passes (generated outputs are committed; CI fails on stale ones)
 - `valit-test` passes and the browser path works in normal and edge states
 - `:bootstrap-tila` is up to date and no Bootstrap use sites were changed
 
