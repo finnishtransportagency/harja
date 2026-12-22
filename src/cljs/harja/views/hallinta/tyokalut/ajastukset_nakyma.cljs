@@ -1,5 +1,5 @@
 (ns harja.views.hallinta.tyokalut.ajastukset-nakyma
-  "Työkalu kaikkien yöllisten ja muiden ajastusten käynnistämiseen käsin.
+  "Työkalu tuotannon ajastusten käynnistämiseen käsin. Vain testiympäristöissä näkyvät ajot ovat omalla välilehdellään (Testiympäristön ajot).
   Uusissa ajonäkymissä kannattaa hyödyntää harja.ui.ajon-hallinta-komponentteja;
   rajaukset ja mittarit ovat tehtäväkohtaisia."
   (:require [harja.ui.debug :as debug]
@@ -7,6 +7,7 @@
             [harja.domain.oikeudet :as oikeudet]
             [harja.ui.komponentti :as komp]
             [harja.ui.napit :as napit]
+            [harja.tiedot.istunto :as istunto]
             [harja.ui.yleiset :as yleiset]
             [harja.tiedot.hallinta.tyokalut.ajastukset-tiedot :as ajastukset-tiedot]
             [harja.views.hallinta.tyokalut.tieturvallisuuspeitto-nakyma :as tieturvallisuuspeitto-nakyma]))
@@ -24,8 +25,33 @@
        e! (:tieturvallisuuspeiton-historiataytto app)]]]
     [:div.row
      [:div.col-md-6
-      [tieturvallisuuspeitto-nakyma/jumittunut-ajo e! app]]]
+      [tieturvallisuuspeitto-nakyma/jumittunut-ajo e! app]]]]
+   [:aside.ajastukset-kehittajaohje
+    [yleiset/info-laatikko :neutraali "Kehittäjälle"
+     [:div "Ajon tilan, edistymisen ja ohjainten näyttämiseen käytetään yhteisiä komponentteja harja.ui.ajon-hallinta. Jatkuville ajoille on harja.palvelin.tyokalut.jatkuva-ajo. Uusi ajo tarvitsee tehtäväkohtaisen sovittimen, ja uuden ajotyypin lisääminen voi edellyttää tietokantamuutosta."]
+     nil {:luokka "ajastukset-kehittajaohje-laatikko"}]]])
 
+(defn nayta-ajastukset* [e! _app]
+  (if (oikeudet/voi-kirjoittaa? oikeudet/hallinta-toteumatyokalu)
+    (komp/luo
+      (komp/sisaan-ulos
+        #(e! (ajastukset-tiedot/->AloitaAjastustenTilaseuranta))
+        #(e! (ajastukset-tiedot/->LopetaAjastustenTilaseuranta)))
+      (fn [e! app]
+        [:div
+         [debug/debug app]
+         [:h2 "Ajastukset"]
+         [ajastukset-listattuna e! app]]))
+    [:div "Ei oikeuksia"]))
+
+(defn nayta-ajastukset []
+  [tuck ajastukset-tiedot/tila nayta-ajastukset*])
+
+(defn kasikaynnistykset-listattuna
+  "Ajot, joita ei ole tarkoitettu tuotantoon. Yöajo tekee saman päivittäin ja Sampo-integraatio luo maksuerät."
+  [e! app]
+  [:div.ajastukset-asettelu
+   [:div.ajastukset-ajot
     [:div.row
      [:div.col-md-6
       [:h3 "Suunniteltujen kustannusten siirto toteumiksi"]]]
@@ -56,25 +82,20 @@
       (if (:maksuerat-kaynnissa app)
         [:div "Ajo käynnissä"]
         [:div [napit/tallenna "Muodosta maksuerät"
-               #(e! (ajastukset-tiedot/->AjaKasitteleUrakatMaksueriksi))]])]]]
-   [:aside.ajastukset-kehittajaohje
-    [yleiset/info-laatikko :neutraali "Kehittäjälle"
-     [:div "Ajon tilan, edistymisen ja ohjainten näyttämiseen käytetään yhteisiä komponentteja harja.ui.ajon-hallinta. Jatkuville ajoille on harja.palvelin.tyokalut.jatkuva-ajo. Uusi ajo tarvitsee tehtäväkohtaisen sovittimen, ja uuden ajotyypin lisääminen voi edellyttää tietokantamuutosta."]
-     nil {:luokka "ajastukset-kehittajaohje-laatikko"}]]])
+               #(e! (ajastukset-tiedot/->AjaKasitteleUrakatMaksueriksi))]])]]]])
 
-(defn nayta-ajastukset* [e! _app]
-  (if
-    (oikeudet/voi-kirjoittaa? oikeudet/hallinta-toteumatyokalu)
-    (komp/luo
-      (komp/sisaan-ulos
-        #(e! (ajastukset-tiedot/->AloitaAjastustenTilaseuranta))
-        #(e! (ajastukset-tiedot/->LopetaAjastustenTilaseuranta)))
-      (fn [e! app]
-        [:div
-         [debug/debug app]
-         [:h2 "Aja käsin erilaisia yöllisiä ja muita ajastuksia."]
-         [ajastukset-listattuna e! app]]))
+(defn nayta-kasikaynnistykset* [e! app]
+  (if (and (istunto/ominaisuus-kaytossa? :toteumatyokalu)
+        (oikeudet/voi-kirjoittaa? oikeudet/hallinta-toteumatyokalu))
+    [:div
+     [debug/debug app]
+     [:h2 "Testiympäristön ajot"]
+     [yleiset/info-laatikko :huolto
+      "Näkyy vain lokaalissa kehitysympäristössä, ei tuotannossa."
+      "Tuotannossa kustannusten siirto tehdään yöajona ja maksuerät Sampo-integraation yhteydessä."
+      nil {:luokka "ajastukset-ymparistohuomio"}]
+     [kasikaynnistykset-listattuna e! app]]
     [:div "Ei oikeuksia"]))
 
-(defn nayta-ajastukset []
-  [tuck ajastukset-tiedot/tila nayta-ajastukset*])
+(defn nayta-kasikaynnistykset []
+  [tuck ajastukset-tiedot/tila nayta-kasikaynnistykset*])
