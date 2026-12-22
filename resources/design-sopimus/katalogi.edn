@@ -3,6 +3,32 @@
   :komponentit [
     {
       :asetukset {
+        :sama-rivi? {
+          :oletus nil
+          :tyyppi :totuusarvo
+        }
+        :viesti {
+          :oletus nil
+          :tyyppi :merkkijono
+        }
+      }
+      :bootstrapTila :ei-riippuvuutta
+      :designTuki true
+      :id :ajax-loader
+      :legacyPaatos :aktiivinen
+      :luonne :shared-komponentti
+      :nimi "Latausindikaattori"
+      :rooli :palaute
+      :ryhma :palautteet
+      :sallitutVanhemmat [
+        :pino
+        :sivu
+      ]
+      :slotit []
+      :suositus :kaytossa
+    }
+    {
+      :asetukset {
         :data-cy {
           :kuvio "^[a-z][a-z0-9-]{0,63}$"
           :oletus nil
@@ -1485,6 +1511,69 @@
     }
     {
       :asetukset {
+        :disabled? {
+          :oletus nil
+          :tyyppi :totuusarvo
+        }
+        :placeholder {
+          :oletus nil
+          :tyyppi :merkkijono
+        }
+      }
+      :bootstrapTila :osittain-riippuvainen
+      :designTuki true
+      :id :puhelinkentta
+      :legacyPaatos :aktiivinen
+      :luonne :shared-komponentti
+      :nimi "Puhelinkenttä"
+      :rooli :syote
+      :ryhma :lomakkeet
+      :sallitutVanhemmat [
+        :pino
+        :suodatin
+      ]
+      :slotit [
+        :arvo
+      ]
+      :suositus :kaytossa
+    }
+    {
+      :asetukset {
+        :disabled? {
+          :oletus nil
+          :tyyppi :totuusarvo
+        }
+        :teksti {
+          :oletus nil
+          :tyyppi :merkkijono
+        }
+        :tiivis? {
+          :oletus nil
+          :tyyppi :totuusarvo
+        }
+      }
+      :bootstrapTila :riippuvainen
+      :designTuki true
+      :id :raksiboksi
+      :legacyPaatos :aktiivinen
+      :luonne :shared-komponentti
+      :nimi "Raksiboksi"
+      :rooli :syote
+      :ryhma :lomakkeet
+      :sallitutVanhemmat [
+        :pino
+        :sivu
+        :suodatin
+      ]
+      :slotit [
+        :arvo
+        :info
+        :komponentti
+      ]
+      :suositus :kaytossa
+    }
+    {
+      :asetukset {
         :data-cy {
           :kuvio "^[a-z][a-z0-9-]{0,63}$"
           :oletus nil
@@ -1595,6 +1684,35 @@
         :lapset
       ]
       :suositus :uuteen-ui
+    }
+    {
+      :asetukset {
+        :disabled? {
+          :oletus nil
+          :tyyppi :totuusarvo
+        }
+        :placeholder {
+          :oletus nil
+          :tyyppi :merkkijono
+        }
+      }
+      :bootstrapTila :osittain-riippuvainen
+      :designTuki true
+      :id :sahkopostikentta
+      :legacyPaatos :aktiivinen
+      :luonne :shared-komponentti
+      :nimi "Sähköpostikenttä"
+      :rooli :syote
+      :ryhma :lomakkeet
+      :sallitutVanhemmat [
+        :kenttaryhma
+        :pino
+        :suodatin
+      ]
+      :slotit [
+        :arvo
+      ]
+      :suositus :kaytossa
     }
     {
       :asetukset {
@@ -1997,6 +2115,33 @@
       }
       :slotit []
       :suositus :uuteen-ui
+    }
+    {
+      :asetukset {
+        :tila {
+          :oletus nil
+          :pakollinen true
+          :tyyppi :merkkijono
+        }
+      }
+      :bootstrapTila :osittain-riippuvainen
+      :designTuki true
+      :id :tila-indikaattori
+      :legacyPaatos :aktiivinen
+      :luonne :shared-komponentti
+      :nimi "Tila-indikaattori"
+      :rooli :palaute
+      :ryhma :palautteet
+      :sallitutVanhemmat [
+        :muokkausgrid
+        :perusgrid
+        :pino
+        :sivu
+      ]
+      :slotit [
+        :teksti
+      ]
+      :suositus :kaytossa
     }
     {
       :asetukset {

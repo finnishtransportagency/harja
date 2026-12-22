@@ -436,6 +436,7 @@
     :bootstrap-tila :osittain-riippuvainen
     :kuvaus "Sähköpostiosoitteen syöttökenttä selaimen omalla tyypillä. Lomake-tilassa kenttä saa Bootstrapin form-control-luokan."
     :funktio "harja.ui.kentat/tee-kentta"
+    :design-sopimus {:asetukset {:placeholder {} :disabled? {}}}
     :asetukset {:tyyppi {:tyyppi :keyword :pakollinen? true :oletus nil :kuvaus "Kentän tyyppi, tässä :email."}
                 :arvo {:tyyppi :atomi :pakollinen? true :oletus nil :kuvaus "Atomi, johon arvo tallennetaan."}
                 :placeholder {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "Paikkamerkkiteksti."}
@@ -456,6 +457,7 @@
     :bootstrap-tila :osittain-riippuvainen
     :kuvaus "Puhelinnumeron syöttökenttä. Lomake-tilassa kenttä saa Bootstrapin form-control-luokan, ellei vayla-tyyli? ole päällä."
     :funktio "harja.ui.kentat/tee-kentta"
+    :design-sopimus {:asetukset {:placeholder {} :disabled? {}}}
     :asetukset {:tyyppi {:tyyppi :keyword :pakollinen? true :oletus nil :kuvaus "Kentän tyyppi, tässä :puhelin."}
                 :arvo {:tyyppi :atomi :pakollinen? true :oletus nil :kuvaus "Atomi, johon arvo tallennetaan."}
                 :placeholder {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "Paikkamerkkiteksti."}
@@ -497,6 +499,7 @@
     :bootstrap-tila :riippuvainen
     :kuvaus "Valintaruutu teksti- ja infoalueella. Käärii valintaruudun span.raksiboksi-elementtiin ja input-group-rakenteeseen, joten Bootstrap-luokat tulevat mukaan."
     :funktio "harja.ui.kentat/raksiboksi"
+    :design-sopimus {:asetukset {:teksti {} :tiivis? {} :disabled? {}}}
     :asetukset {:teksti {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "Ruudun vieressä näkyvä teksti."}
                 :toiminto {:tyyppi :funktio :pakollinen? false :oletus nil :kuvaus "Kutsutaan valinnan muuttuessa."}
                 :tiivis? {:tyyppi :boolean :pakollinen? false :oletus nil :kuvaus "Jos true, ruutu on tiiviimmässä muodossa."}
@@ -1251,12 +1254,13 @@
     :rooli :palaute
     :suositus :kaytossa
     :korvaa []
-    :slotit #{:viesti}
+    :slotit #{}
     :tilat #{:lataus}
     :sallitut-vanhemmat #{:pino :sivu}
     :bootstrap-tila :ei-riippuvuutta
     :kuvaus "Latauskuva ja optionaalinen viesti. Näkyy, kun sisältö on hakuvaiheessa."
     :funktio "harja.ui.yleiset/ajax-loader"
+    :design-sopimus {:asetukset {:viesti {} :sama-rivi? {}}}
     :asetukset {:viesti {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "Latausviesti."}
                 :luokka {:tyyppi :merkkijono :pakollinen? false :oletus nil :kuvaus "CSS-luokka."}
                 :sama-rivi? {:tyyppi :boolean :pakollinen? false :oletus nil :kuvaus "Jos true, indikaattori on samalla rivillä."}}}
@@ -1441,6 +1445,7 @@
     :bootstrap-luokat ["caption"]
     :funktio "harja.ui.yleiset/tila-indikaattori"
     :kuvaus "Pallo ja teksti tilan näyttämiseen. Tila on käyttöpaikan antama merkkijono. Ilman class-skeemaa tunnistetaan tilat tilattu, ehdotettu, valmis, ei-tehda, hylatty ja kesken. Muut tilat saavat tyylin tila-ehdotettu."
+    :design-sopimus {:asetukset {:tila {:tyyppi :merkkijono}}}
     :asetukset {:tila {:tyyppi :muu :pakollinen? true :oletus nil :kuvaus "Näytettävä tila merkkijonona."}
                 :fmt-fn {:tyyppi :funktio :pakollinen? false :oletus nil :kuvaus "Muotoilee tilan tekstiksi. Oletuksena tila sellaisenaan."}
                 :class-skeema {:tyyppi :map :pakollinen? false :oletus nil :kuvaus "Tilan ja CSS-luokan vastaavuudet."}
