@@ -79,6 +79,12 @@
 (defrecord GeneroiLupausvastauksetOnnistui [vastaus])
 (defrecord GeneroiLupausvastauksetEpaonnistui [vastaus])
 
+(def tulevaisuuteen-vastaus-viesti "Lupauksen antaminen tulevaisuuteen ei onnistu.")
+
+;; Vastaa palvelimen tarkistusta: hoitovuoden kuukauden alku ei saa olla tulevaisuudessa
+(defn- tulevaisuuteen-vastaus? [kohdevuosi kohdekuukausi]
+  (pvm/jalkeen? (pvm/luo-pvm kohdevuosi (dec kohdekuukausi) 1) (pvm/nyt)))
+
 ;; Monivalintojen naytettavat valinnat alustus
 (def naytettavat-valinnat-alustus [1])
 
@@ -348,6 +354,9 @@
 
   ValitseVaihtoehto
   (process-event [{vaihtoehto :vaihtoehto lupaus :lupaus kohdekuukausi :kohdekuukausi kohdevuosi :kohdevuosi} app]
+    (if (tulevaisuuteen-vastaus? kohdevuosi kohdekuukausi)
+      (do (viesti/nayta-toast! tulevaisuuteen-vastaus-viesti :varoitus)
+          app)
     (let [vastaus (merge
                     ;; Lisätään vastauksen id palvelupyyntöön vastauksen editoimiseksi, jos sellainen on tarjolla
                     (when (:kuukauden-vastaus-id vaihtoehto)
@@ -372,7 +381,7 @@
       (-> app 
         (aseta-naytettavat-monivalinnat)
         (assoc-in [:vastaus-lomake :lahetetty-vastaus] vastaus)
-        (assoc :lupausta-lahetataan {:kohdekuukausi kohdekuukausi :lupaus-id (:lupaus-id lupaus)}))))
+        (assoc :lupausta-lahetataan {:kohdekuukausi kohdekuukausi :lupaus-id (:lupaus-id lupaus)})))))
 
   ValitseVaihtoehtoOnnistui
   (process-event [{vastaus :vastaus} app]
@@ -398,24 +407,27 @@
   
   ValitseKE
   (process-event [{vastaus :vastaus lupaus :lupaus kohdekuukausi :kohdekuukausi kohdevuosi :kohdevuosi} app]
-    (let [vastaus-map (merge (when (:kuukauden-vastaus-id vastaus)
-                               {:id (:kuukauden-vastaus-id vastaus)})
-                             {:lupaus-id (:lupaus-id lupaus)
-                              :urakka-id (-> @tila/tila :yleiset :urakka :id)
-                              :kuukausi kohdekuukausi
-                              :vuosi kohdevuosi
-                              :paatos (if (or (some #(= % kohdekuukausi) (:paatos-kk lupaus))
-                                            (= 0 (first (:paatos-kk lupaus))))
-                                        true false)
-                              :vastaus (:vastaus vastaus)
-                              :lupaus-vaihtoehto-id nil})]
-      (tuck-apurit/post! :vastaa-lupaukseen
-        vastaus-map
-        {:onnistui ->ValitseKEOnnistui
-         :epaonnistui ->ValitseKEEpaonnistui})
-      (-> app
-        (assoc-in [:vastaus-lomake :lahetetty-vastaus] vastaus-map)
-        (assoc :lupausta-lahetataan {:kohdekuukausi kohdekuukausi :lupaus-id (:lupaus-id lupaus)}))))
+    (if (tulevaisuuteen-vastaus? kohdevuosi kohdekuukausi)
+      (do (viesti/nayta-toast! tulevaisuuteen-vastaus-viesti :varoitus)
+          app)
+      (let [vastaus-map (merge (when (:kuukauden-vastaus-id vastaus)
+                                 {:id (:kuukauden-vastaus-id vastaus)})
+                               {:lupaus-id (:lupaus-id lupaus)
+                                :urakka-id (-> @tila/tila :yleiset :urakka :id)
+                                :kuukausi kohdekuukausi
+                                :vuosi kohdevuosi
+                                :paatos (if (or (some #(= % kohdekuukausi) (:paatos-kk lupaus))
+                                              (= 0 (first (:paatos-kk lupaus))))
+                                          true false)
+                                :vastaus (:vastaus vastaus)
+                                :lupaus-vaihtoehto-id nil})]
+        (tuck-apurit/post! :vastaa-lupaukseen
+          vastaus-map
+          {:onnistui ->ValitseKEOnnistui
+           :epaonnistui ->ValitseKEEpaonnistui})
+        (-> app
+          (assoc-in [:vastaus-lomake :lahetetty-vastaus] vastaus-map)
+          (assoc :lupausta-lahetataan {:kohdekuukausi kohdekuukausi :lupaus-id (:lupaus-id lupaus)})))))
 
   ValitseKEOnnistui
   (process-event [{vastaus :vastaus} app]
