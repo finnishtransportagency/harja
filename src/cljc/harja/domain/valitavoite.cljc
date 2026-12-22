@@ -58,3 +58,12 @@
 
 (defn valmiustilan-kuvaus-yksinkertainen [valitavoite]
   (valmiustila-fmt-yksinkertainen (valmiustila valitavoite)))
+
+(defn myohastynyt?
+  "Onko takaraja ylittynyt ilman valmistumista tai valmistuminen on takarajan jälkeen."
+  [{:keys [valmispvm takaraja] :as valitavoite}]
+  (boolean
+    (and takaraja
+      (if valmispvm
+        (t/after? (->datetime valmispvm) (->datetime takaraja))
+        (= :myohassa (valmiustila valitavoite))))))
