@@ -7,6 +7,7 @@
             [harja.domain.tieturvallisuuspeitto :as peitto-domain]
             [harja.kyselyt.tieturvallisuuspeitto-kyselyt :as tieturvallisuuspeitto-kyselyt]
             [harja.palvelin.ajastetut-tehtavat.tieturvallisuuspeitto :as tieturvallisuuspeitto]
+            [harja.palvelin.asetukset :as asetukset]
             [harja.palvelin.tyokalut.jatkuva-ajo :as jatkuva-ajo]
             [harja.palvelin.tyokalut.lukot :as lukitus]
             [harja.palvelin.komponentit.tietokanta :as tietokanta]
@@ -1074,3 +1075,10 @@
   (is (thrown? Exception
         (kutsu-palvelua (:http-palvelin jarjestelma)
           :vapauta-jumittunut-tieturvallisuuspeiton-ajo +kayttaja-urakan-vastuuhenkilo+ {}))))
+
+(deftest testiajot-vaativat-toteumatyokalu-ominaisuuden
+  (with-redefs [asetukset/ominaisuus-kaytossa? (fn [ominaisuus] (not= :toteumatyokalu ominaisuus))]
+    (doseq [palvelu [:aja-kustannusarviot-toteumiksi :aja-kasittele-maksuerat]]
+      (is (thrown? Exception
+            (kutsu-palvelua (:http-palvelin jarjestelma) palvelu +kayttaja-jvh+ {}))
+        (str palvelu " ei saa toimia, kun toteumatyökalu on pois käytöstä")))))
