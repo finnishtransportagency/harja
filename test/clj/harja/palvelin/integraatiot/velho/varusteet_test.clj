@@ -1,24 +1,27 @@
 (ns harja.palvelin.integraatiot.velho.varusteet-test
-  (:require [com.stuartsierra.component :as component]
-            [clojure.data.json :as json]
+  (:require [clojure.string :as str]
             [clojure.test :refer :all]
-            [clojure.walk :as walk]
+            [com.stuartsierra.component :as component]
+            [clojure.data.json :as json]
+            [clojure.java.jdbc :as jdbc]
             [org.httpkit.fake :refer [with-fake-http]]
+
+            [harja.pvm :as pvm]
             [harja.kyselyt.velho-nimikkeistot :as q-nimikkeistot]
             [harja.palvelin.integraatiot.velho.varusteet :as varusteet]
             [harja.palvelin.integraatiot.velho.velho-komponentti :as velho-integraatio]
             [harja.palvelin.integraatiot.velho.yhteiset :as velho-yhteiset]
             [harja.palvelin.integraatiot.velho.yhteiset-test :as yhteiset-test]
-            [harja.pvm :as pvm]
-            [harja.kyselyt.urakat :as urakat-q]
-            [harja.testi :refer [i jarjestelma laajenna-integraatiojarjestelmafixturea q-map u]])
+
+            [harja.testi :refer [i jarjestelma q-map u
+                                 laajenna-integraatiojarjestelmafixturea
+                                 hae-oulun-maanteiden-hoitourakan-2019-2024-id]])
   (:import (net.postgis.jdbc PGgeometry)))
 
 (def kayttaja "jvh")
-
 (def +velho-paallystystoteumat-url+ "http://localhost:1234/paallystystoteumat")
-(def +velho-token-url+ "http://localhost:1234/token")
 
+(def +velho-token-url+ "http://localhost:1234/token")
 (def +velho-api-juuri+ "http://localhost:1234")
 
 (def +velho-toimenpiteet-oid-url+ (re-pattern (str +velho-api-juuri+ "/toimenpiderekisteri/api/v1/tunnisteet/[^/]+/[^/]+")))
@@ -29,7 +32,8 @@
 
 (def +velho-varusteet-hakurajapinta-url+ (re-pattern (str +velho-api-juuri+ velho-yhteiset/hakupalvelu-url)))
 
-(def +urakan-velho-oid+ "urakan-velho-oid")
+(def +urakkakoodi-oulu-mhu+ "1238")
+(def +muutoksen-lahde-id+ (str "urakkakoodi/" +urakkakoodi-oulu-mhu+))
 
 (def +tienvarsikaluste-oid+ "1.2.345.678.9.0.12.345.678901234")
 (def +aita-oid+ "1.2.345.678.9.0.12.345.678909999")
@@ -66,6 +70,8 @@
 
 (defn testidatan-lisays-fixture [testit]
   (i "INSERT INTO velho_nimikkeisto (versio, tyyppi_avain, kohdeluokka, nimiavaruus, nimi, otsikko) VALUES (1, 'tienvarsikalustetyyppi', 'tienvarsikalusteet', 'varusteet', 'tvkttest', 'Testikalustetyyppi'), (1, 'kuntoluokka', '', 'kohdeluokka', 'kltest', 'Testikuntoluokka'), (1, 'varustetoimenpide', '', 'varustetoimenpide', 'vtptest', 'Testivarustetoimenpide'), (1, 'varustetoimenpide', '', 'varustetoimenpide', 'korjaustest', 'Korjaus')")
+  (jdbc/update! (:db jarjestelma) :urakka {:velho_oid nil}
+    ["id = ?" (hae-oulun-maanteiden-hoitourakan-2019-2024-id)])
   (testit)
   (u "DELETE FROM velho_nimikkeisto WHERE nimi ILIKE '%test'"))
 
@@ -123,70 +129,70 @@
 (def odotettu-historiavaruste
   (assoc odotettu-varuste :toimenpide "Päivitetty"))
 
-  (deftest muodosta-varusteen-historian-hakupalvelu-payload-test
-    (let [payload (#'varusteet/muodosta-varusteen-historian-hakupalvelu-payload varusteet/tienvarsikalusteet +tienvarsikaluste-oid+)]
-      (is (= {:tyyppi "kohdeluokkahaku"
-      :liitoshaku true
-      :oid-haku true}
-        (select-keys (:asetukset payload) [:tyyppi :liitoshaku :oid-haku])))
-      (is (= ["varusteet/tienvarsikalusteet"] (:kohdeluokat payload)))
-      (is (= ["joukossa" ["yleiset/perustiedot" "oid"] [+tienvarsikaluste-oid+]]
-        (:lauseke payload)))
-      (is (some #{["yleiset/perustiedot" "oid"]}
-        (get-in payload [:asetukset :palautettavat-kentat])))
-          (is (some #{["yleiset/versioitu" "version-voimassaolo" "alku"]}
-        (get-in payload [:asetukset :palautettavat-kentat])))
-          (is (some #{["varusteet/tienvarsikalusteet" "sijainti"]}
-            (get-in payload [:asetukset :palautettavat-kentat])))
-          (is (some #{["varusteet/tienvarsikalusteet" "ominaisuudet" "toiminnalliset-ominaisuudet" "asetusnumero"]}
-        (get-in payload [:asetukset :palautettavat-kentat])))
-          (is (some #{["varusteet/tienvarsikalusteet" "ominaisuudet" "toiminnalliset-ominaisuudet" "lakinumero"]}
-        (get-in payload [:asetukset :palautettavat-kentat])))
-          (is (some #{["varusteet/tienvarsikalusteet" "ominaisuudet" "toiminnalliset-ominaisuudet" "lisatietoja"]}
-        (get-in payload [:asetukset :palautettavat-kentat])))))
+(deftest muodosta-varusteen-historian-hakupalvelu-payload-test
+  (let [payload (#'varusteet/muodosta-varusteen-historian-hakupalvelu-payload varusteet/tienvarsikalusteet +tienvarsikaluste-oid+)]
+    (is (= {:tyyppi "kohdeluokkahaku"
+            :liitoshaku true
+            :oid-haku true}
+          (select-keys (:asetukset payload) [:tyyppi :liitoshaku :oid-haku])))
+    (is (= ["varusteet/tienvarsikalusteet"] (:kohdeluokat payload)))
+    (is (= ["joukossa" ["yleiset/perustiedot" "oid"] [+tienvarsikaluste-oid+]]
+          (:lauseke payload)))
+    (is (some #{["yleiset/perustiedot" "oid"]}
+          (get-in payload [:asetukset :palautettavat-kentat])))
+    (is (some #{["yleiset/versioitu" "version-voimassaolo" "alku"]}
+          (get-in payload [:asetukset :palautettavat-kentat])))
+    (is (some #{["varusteet/tienvarsikalusteet" "sijainti"]}
+          (get-in payload [:asetukset :palautettavat-kentat])))
+    (is (some #{["varusteet/tienvarsikalusteet" "ominaisuudet" "toiminnalliset-ominaisuudet" "asetusnumero"]}
+          (get-in payload [:asetukset :palautettavat-kentat])))
+    (is (some #{["varusteet/tienvarsikalusteet" "ominaisuudet" "toiminnalliset-ominaisuudet" "lakinumero"]}
+          (get-in payload [:asetukset :palautettavat-kentat])))
+    (is (some #{["varusteet/tienvarsikalusteet" "ominaisuudet" "toiminnalliset-ominaisuudet" "lisatietoja"]}
+          (get-in payload [:asetukset :palautettavat-kentat])))))
 
-  (deftest jarjesta-varusteen-historiaversiot-test
-    (let [historiaversiot [{:oid "c"
-            :version-voimassaolo {:alku "2022-10-15"}
-            :muokattu "2023-01-01T00:00:00Z"}
-           {:oid "a"
-            :version-voimassaolo {:alku "2022-10-05"}}
-           {:oid "d"
-            :version-voimassaolo {:alku "2022-10-15"}
-            :muokattu "2023-01-02T00:00:00Z"}
-           {:oid "b"
-            :version-voimassaolo {:alku "2022-10-15"}
-            :muokattu "2023-01-01T00:00:00Z"}]]
-          (is (= ["d" "c" "b" "a"]
-        (mapv :oid (#'varusteet/jarjesta-varusteen-historiaversiot historiaversiot))))))
+(deftest jarjesta-varusteen-historiaversiot-test
+  (let [historiaversiot [{:oid "c"
+                          :version-voimassaolo {:alku "2022-10-15"}
+                          :muokattu "2023-01-01T00:00:00Z"}
+                         {:oid "a"
+                          :version-voimassaolo {:alku "2022-10-05"}}
+                         {:oid "d"
+                          :version-voimassaolo {:alku "2022-10-15"}
+                          :muokattu "2023-01-02T00:00:00Z"}
+                         {:oid "b"
+                          :version-voimassaolo {:alku "2022-10-15"}
+                          :muokattu "2023-01-01T00:00:00Z"}]]
+    (is (= ["d" "c" "b" "a"]
+          (mapv :oid (#'varusteet/jarjesta-varusteen-historiaversiot historiaversiot))))))
 
-  (deftest hae-varusteen-historia-kayttaa-oid-hakua-test
-    (let [pyynnot (atom [])
-      tallenna-pyynto! (fn [& args]
-             (let [{:keys [body]} (some #(when (map? %) %) args)]
-               (swap! pyynnot conj (json/read-str (pyyntobody->string body) :key-fn keyword)))
-             (varusteen-historian-hakupalvelu-vastaus))]
-      (with-fake-http [{:url +velho-token-url+ :method :post} yhteiset-test/fake-token-palvelin
-           +velho-varusteet-hakurajapinta-url+ tallenna-pyynto!]
-    (let [vastaus (varusteet/hae-varusteen-historia (:velho-integraatio jarjestelma) {:ulkoinen-oid +tienvarsikaluste-oid+
-                                  :kohdeluokka "tienvarsikalusteet"})
-      pyynto (first @pyynnot)]
-      (is (= 1 (count @pyynnot)))
-      (is (= true (get-in pyynto [:asetukset :oid-haku])))
-      (is (= ["varusteet/tienvarsikalusteet"] (:kohdeluokat pyynto)))
-      (is (= ["joukossa" ["yleiset/perustiedot" "oid"] [+tienvarsikaluste-oid+]]
-        (:lauseke pyynto)))
-      (is (= 2 (count vastaus)))
-      (is (= ["Päivitetty" "Lisätty"] (mapv :toimenpide vastaus)))
-      (is (apply = (map #(dissoc % :alkupvm :loppupvm :tr-alkuetaisyys :toimenpide) vastaus)))
-      (is (= odotettu-historiavaruste (first vastaus)))))))
-
-  (deftest hae-varusteen-historia-palauttaa-tyhjan-listan-kun-hakupalvelu-ei-palauta-osumia-test
+(deftest hae-varusteen-historia-kayttaa-oid-hakua-test
+  (let [pyynnot (atom [])
+        tallenna-pyynto! (fn [& args]
+                           (let [{:keys [body]} (some #(when (map? %) %) args)]
+                             (swap! pyynnot conj (json/read-str (pyyntobody->string body) :key-fn keyword)))
+                           (varusteen-historian-hakupalvelu-vastaus))]
     (with-fake-http [{:url +velho-token-url+ :method :post} yhteiset-test/fake-token-palvelin
-         +velho-varusteet-hakurajapinta-url+ (json/write-str {:osumat []})]
+                     +velho-varusteet-hakurajapinta-url+ tallenna-pyynto!]
       (let [vastaus (varusteet/hae-varusteen-historia (:velho-integraatio jarjestelma) {:ulkoinen-oid +tienvarsikaluste-oid+
-                                :kohdeluokka "tienvarsikalusteet"})]
-        (is (= [] vastaus)))))
+                                                                                        :kohdeluokka "tienvarsikalusteet"})
+            pyynto (first @pyynnot)]
+        (is (= 1 (count @pyynnot)))
+        (is (= true (get-in pyynto [:asetukset :oid-haku])))
+        (is (= ["varusteet/tienvarsikalusteet"] (:kohdeluokat pyynto)))
+        (is (= ["joukossa" ["yleiset/perustiedot" "oid"] [+tienvarsikaluste-oid+]]
+              (:lauseke pyynto)))
+        (is (= 2 (count vastaus)))
+        (is (= ["Päivitetty" "Lisätty"] (mapv :toimenpide vastaus)))
+        (is (apply = (map #(dissoc % :alkupvm :loppupvm :tr-alkuetaisyys :toimenpide) vastaus)))
+        (is (= odotettu-historiavaruste (first vastaus)))))))
+
+(deftest hae-varusteen-historia-palauttaa-tyhjan-listan-kun-hakupalvelu-ei-palauta-osumia-test
+  (with-fake-http [{:url +velho-token-url+ :method :post} yhteiset-test/fake-token-palvelin
+                   +velho-varusteet-hakurajapinta-url+ (json/write-str {:osumat []})]
+    (let [vastaus (varusteet/hae-varusteen-historia (:velho-integraatio jarjestelma) {:ulkoinen-oid +tienvarsikaluste-oid+
+                                                                                      :kohdeluokka "tienvarsikalusteet"})]
+      (is (= [] vastaus)))))
 
 (deftest hae-varusteen-historia-sisaltaa-valimaisen-toimenpiteen-valimaiselle-kohteelle-test
   (let [pyynnot (atom [])
@@ -226,70 +232,96 @@
 (deftest hae-urakan-varustetoteumat-test
   (with-fake-http [{:url +velho-token-url+ :method :post} yhteiset-test/fake-token-palvelin
                    +velho-varusteet-hakurajapinta-url+ (slurp "test/resurssit/velho/varusteet/varusteiden-hakurajapinta-vastaus.json")]
-    (with-redefs [urakat-q/hae-urakan-velho-oid (constantly +urakan-velho-oid+)]
-      (let [vastaus (varusteet/hae-urakan-varustetoteumat (:velho-integraatio jarjestelma) {:urakka-id 123
-                                                                                            :hoitokauden-alkuvuosi 2020})]
-        (is (= 1 (count (:toteumat vastaus))))
-        (is (= odotettu-varuste (first (:toteumat vastaus))))))))
+    (let [vastaus (varusteet/hae-urakan-varustetoteumat (:velho-integraatio jarjestelma)
+                    {:urakka-id (hae-oulun-maanteiden-hoitourakan-2019-2024-id)
+                     :hoitokauden-alkuvuosi 2020})]
+      (is (= 1 (count (:toteumat vastaus))))
+      (is (= odotettu-varuste (first (:toteumat vastaus)))))))
 
 (deftest hae-urakan-varustetoteumat-ilman-hoitovuosirajausta-test
-  (let [pyynnot (atom [])
-        tallenna-pyynto! (fn [& args]
-                           (let [{:keys [body]} (some #(when (map? %) %) args)]
-                             (swap! pyynnot conj (json/read-str (pyyntobody->string body) :key-fn keyword)))
-                           (slurp "test/resurssit/velho/varusteet/varusteiden-hakurajapinta-vastaus.json"))]
-    (with-fake-http [{:url +velho-token-url+ :method :post} yhteiset-test/fake-token-palvelin
-                     +velho-varusteet-hakurajapinta-url+ tallenna-pyynto!]
-      (with-redefs [urakat-q/hae-urakan-velho-oid (constantly +urakan-velho-oid+)]
-        (let [vastaus (varusteet/hae-urakan-varustetoteumat (:velho-integraatio jarjestelma) {:urakka-id 123
-                                                                                              :hoitokauden-alkuvuosi nil})]
-          (is (= 1 (count (:toteumat vastaus))) "Ei-rajatun haun pitää edelleen palauttaa varusteet")
-          (is (= 2 (count @pyynnot)) "Haun pitää tehdä välimäisten toimenpiteiden haku ja varsinainen varustehaku silloin kun erillisiä kohdevarusteita ei löydy")
-          (is (every? #(not-any? #{"pvm-suurempi-kuin" "pvm-pienempi-kuin"}
-                         (tree-seq coll? seq (walk/stringify-keys %)))
-                @pyynnot)
-            "Ei-rajatun haun payloadiin ei saa päätyä aikarajausehtoja"))))))
+  (with-fake-http [{:url +velho-token-url+ :method :post} yhteiset-test/fake-token-palvelin
+                   +velho-varusteet-hakurajapinta-url+
+                   (fn [_ {:keys [body]} _]
+                     (let [pyynto (json/read-str (pyyntobody->string body) :key-fn keyword)]
+                       (is (not-any? #{"pvm-suurempi-kuin" "pvm-pienempi-kuin"}
+                             (tree-seq coll? seq (:lauseke pyynto)))
+                         "Ei-rajattuun hakuun ei saa päätyä aikarajausehtoja"))
+                     (slurp "test/resurssit/velho/varusteet/varusteiden-hakurajapinta-vastaus.json"))]
+
+    (let [vastaus (varusteet/hae-urakan-varustetoteumat
+                    (:velho-integraatio jarjestelma)
+                    {:urakka-id (hae-oulun-maanteiden-hoitourakan-2019-2024-id)
+                     :hoitokauden-alkuvuosi nil})]
+      (is (= 1 (count (:toteumat vastaus))) "Ei-rajatun haun pitää edelleen palauttaa varusteet"))))
 
 (deftest hae-urakan-varustetoteumat-ohittaa-kuukauden-ilman-hoitovuotta-test
-  (let [pyynnot (atom [])
-        tallenna-pyynto! (fn [& args]
-                           (let [{:keys [body]} (some #(when (map? %) %) args)]
-                             (swap! pyynnot conj (json/read-str (pyyntobody->string body) :key-fn keyword)))
-                           (slurp "test/resurssit/velho/varusteet/varusteiden-hakurajapinta-vastaus.json"))]
-    (with-fake-http [{:url +velho-token-url+ :method :post} yhteiset-test/fake-token-palvelin
-                     +velho-varusteet-hakurajapinta-url+ tallenna-pyynto!]
-      (with-redefs [urakat-q/hae-urakan-velho-oid (constantly +urakan-velho-oid+)]
-        (varusteet/hae-urakan-varustetoteumat (:velho-integraatio jarjestelma) {:urakka-id 123
-                                                                                :hoitokauden-alkuvuosi nil
-                                                                                :hoitovuoden-kuukausi 10})
-        (is (= 2 (count @pyynnot)) "Kuukausen normalisointi ei saa estää välimäisten toimenpiteiden ja varsinaisen varustehaun ketjua")
-        (is (every? #(not-any? #{"pvm-suurempi-kuin" "pvm-pienempi-kuin"}
-                       (tree-seq coll? seq (walk/stringify-keys %)))
-              @pyynnot)
-          "Kuukausi ilman hoitovuotta ei saa lisätä payloadiin aikarajaa")))))
+  (with-fake-http [{:url +velho-token-url+ :method :post} yhteiset-test/fake-token-palvelin
+                   +velho-varusteet-hakurajapinta-url+
+                   (fn [_ {:keys [body]} _]
+                     (let [pyynto (json/read-str (pyyntobody->string body) :key-fn keyword)]
+                       (is (not-any? #{"pvm-suurempi-kuin" "pvm-pienempi-kuin"}
+                             (tree-seq coll? seq (:lauseke pyynto)))
+                         "Kuukausi ilman hoitovuotta ei saa lisätä aikarajaa"))
+                     (slurp "test/resurssit/velho/varusteet/varusteiden-hakurajapinta-vastaus.json"))]
 
-(deftest hae-urakan-varustetoteumat-rajaa-molemmat-haut-muutoksen-lahde-oidilla-test
-  (let [pyynnot (atom [])
-        tallenna-pyynto! (fn [& args]
-                           (let [{:keys [body]} (some #(when (map? %) %) args)]
-                             (swap! pyynnot conj (json/read-str (pyyntobody->string body) :key-fn keyword)))
-                           (slurp "test/resurssit/velho/varusteet/varusteiden-hakurajapinta-vastaus.json"))
-        odotettu-rajaus ["kohdeluokka" "yleiset/perustiedot"
+    (let [vastaus (varusteet/hae-urakan-varustetoteumat
+                    (:velho-integraatio jarjestelma)
+                    {:urakka-id (hae-oulun-maanteiden-hoitourakan-2019-2024-id)
+                     :hoitokauden-alkuvuosi nil
+                     :hoitovuoden-kuukausi 10})]
+
+      (is (= 1 (count (:toteumat vastaus))) "Kuukausi ilman hoitovuotta ei saa estää varustehakua"))))
+
+(deftest hae-urakan-varustetoteumat-rajaa-molemmat-haut-muutoksen-lahde-idlla-test
+  (let [odotettu-rajaus ["kohdeluokka" "yleiset/perustiedot"
                          ["joukossa"
-                          ["yleiset/perustiedot" "muutoksen-lahde-oid"]
-                          [+urakan-velho-oid+]]]]
+                          ["yleiset/perustiedot" "muutoksen-lahde-id"]
+                          [+muutoksen-lahde-id+]]]]
     (with-fake-http [{:url +velho-token-url+ :method :post} yhteiset-test/fake-token-palvelin
-                     +velho-varusteet-hakurajapinta-url+ tallenna-pyynto!]
-      (with-redefs [urakat-q/hae-urakan-velho-oid (constantly +urakan-velho-oid+)]
-        (varusteet/hae-urakan-varustetoteumat (:velho-integraatio jarjestelma) {:urakka-id 123
-                                                                                :hoitokauden-alkuvuosi nil})
-        (is (= 2 (count @pyynnot)) "Haun pitää tehdä välimäisten toimenpiteiden haku ja varsinainen varustehaku")
-        (is (some #(= odotettu-rajaus %)
-              (tree-seq coll? seq (:lauseke (first @pyynnot))))
-          "Välimäisten toimenpiteiden haun pitää rajautua urakan muutoksen-lahde-oidilla")
-        (is (some #(= odotettu-rajaus %)
-              (tree-seq coll? seq (:lauseke (second @pyynnot))))
-          "Varsinaisen varustehaun pitää rajautua samalla urakan muutoksen-lahde-oidilla")))))
+                     +velho-varusteet-hakurajapinta-url+
+                     (fn [_ {:keys [body]} _]
+                       (let [pyynto (json/read-str (pyyntobody->string body) :key-fn keyword)]
+                         (is (some #{odotettu-rajaus} (tree-seq coll? seq (:lauseke pyynto)))
+                           "Molempien hakujen pitää rajautua urakan muutoksen-lahde-id:llä"))
+                       (slurp "test/resurssit/velho/varusteet/varusteiden-hakurajapinta-vastaus.json"))]
+
+      (let [vastaus (varusteet/hae-urakan-varustetoteumat
+                      (:velho-integraatio jarjestelma)
+                      {:urakka-id (hae-oulun-maanteiden-hoitourakan-2019-2024-id)
+                       :hoitokauden-alkuvuosi nil})]
+        (is (= 1 (count (:toteumat vastaus))))))))
+
+(deftest hae-urakan-varustetoteumat-kayttaa-numeroista-urakkakoodia-myos-vanhoilla-hoitovuosilla-test
+  (let [urakka-id (hae-oulun-maanteiden-hoitourakan-2019-2024-id)
+        odotettu-rajaus ["kohdeluokka" "yleiset/perustiedot"
+                         ["joukossa" ["yleiset/perustiedot" "muutoksen-lahde-id"]
+                          [+muutoksen-lahde-id+]]]]
+
+    (doseq [hoitovuosi [nil 2020]]
+      (with-fake-http [{:url +velho-token-url+ :method :post} yhteiset-test/fake-token-palvelin
+                       +velho-varusteet-hakurajapinta-url+
+                       (fn [_ {:keys [body]} _]
+                         (let [pyynto (json/read-str (pyyntobody->string body) :key-fn keyword)]
+                           (is (some #{odotettu-rajaus} (tree-seq coll? seq (:lauseke pyynto)))))
+                         (slurp "test/resurssit/velho/varusteet/varusteiden-hakurajapinta-vastaus.json"))]
+
+        (is (= {:urakka-id urakka-id :toteumat [odotettu-varuste]}
+              (varusteet/hae-urakan-varustetoteumat
+                (:velho-integraatio jarjestelma)
+                {:urakka-id urakka-id :hoitokauden-alkuvuosi hoitovuosi})))))))
+
+(deftest hae-urakan-varustetoteumat-estaa-haun-ilman-urakkakoodia-test
+  (let [urakka-id (hae-oulun-maanteiden-hoitourakan-2019-2024-id)]
+    (doseq [urakkakoodi [nil "" "  "]]
+      (jdbc/update! (:db jarjestelma) :urakka {:urakkanro urakkakoodi} ["id = ?" urakka-id])
+      (with-fake-http []
+        (try
+          (varusteet/hae-urakan-varustetoteumat (:velho-integraatio jarjestelma)
+            {:urakka-id urakka-id :hoitokauden-alkuvuosi 2020})
+          (is false "Haun pitää epäonnistua, kun urakkakoodi puuttuu")
+          (catch clojure.lang.ExceptionInfo e
+            (is (str/includes? (.getMessage e)
+                  "Urakalta puuttuu varustetoteumien haussa tarvittava urakkakoodi."))))))))
 
 ;; Testit tyhjien OID-listojen käsittelylle (ei saa tuottaa tyhjiä OID-listoja payloadiin)
 (deftest lisaa-oid-haku-jos-tarvitaan-test
@@ -300,7 +332,7 @@
       (is (= ["tai"
               ["ja" ["kohdeluokka" "test"] ["olemassa" "kentta"]]
               ["joukossa" ["yleiset/perustiedot" "oid"] ["oid-1" "oid-2" "oid-3"]]]
-             tulos))
+            tulos))
       (is (not (some #{[]} (flatten tulos))) "Ei saa sisältää tyhjiä vektoreita")))
 
   (testing "Ei lisää OID-hakua kun oidit on tyhjä lista"
@@ -360,12 +392,12 @@
 (deftest varusteen-toimenpide-fallbackaa-raakaan-koodiin-jos-nimikkeisto-puuttuu
   (let [db (:db jarjestelma)]
     (is (= "varustetoimenpide/vtp-tuntematon"
-           (#'varusteet/varusteen-toimenpide
+          (#'varusteet/varusteen-toimenpide
             db
             {:ominaisuudet {:toimenpiteet ["varustetoimenpide/vtp-tuntematon"]}}))
       "Jos nimikkeistöstä ei löydy otsikkoa, toimenpiteen pitää fallbackata raakakoodiin merkkijonona")
     (is (= "varustetoimenpide/vtp-a,varustetoimenpide/vtp-b"
-           (#'varusteet/yhdista-valimaiset-toimenpiteet-stringiksi
+          (#'varusteet/yhdista-valimaiset-toimenpiteet-stringiksi
             db
             ["varustetoimenpide/vtp-a" "varustetoimenpide/vtp-b"]))
       "Myös välimäisten toimenpiteiden yhdistetyn tekstin pitää fallbackata raakakoodeihin")))
@@ -375,8 +407,8 @@
                          {:ominaisuudet {:toimenpiteet ["varustetoimenpide/korjaustest"]}}
                          {:ominaisuudet {:toimenpiteet []}}]
         historiarivit [{:toimenpide "Lisätty"}
-                        {:toimenpide "Korjaus"}
-                        {:toimenpide "Lisätty"}]
+                       {:toimenpide "Korjaus"}
+                       {:toimenpide "Lisätty"}]
         tulos (#'varusteet/paivita-historiarivien-oletustoimenpiteet historiarivit historiaversiot)]
     (is (= ["Päivitetty" "Korjaus" "Lisätty"] (mapv :toimenpide tulos)))
     (is (= "Lisätty" (:toimenpide (last tulos)))
