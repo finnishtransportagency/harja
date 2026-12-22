@@ -23,7 +23,28 @@
               "havainnot": { "type": "string", "maxLength": 4096 },
               "laadunalitus": { "type": "boolean" },
               "naytetaan-urakoitsijalle": { "type": "boolean" },
-              "liitteet": { "type": "object" },
+              "liitteet": {
+                "type": "array",
+                "maxItems": 100,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["liite"],
+                  "properties": {
+                    "liite": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": ["nimi", "tyyppi", "sisalto"],
+                      "properties": {
+                        "nimi": { "type": "string" },
+                        "tyyppi": { "type": "string" },
+                        "kuvaus": { "type": "string" },
+                        "sisalto": { "type": "string" }
+                      }
+                    }
+                  }
+                }
+              },
               "aika": { "type": "string", "format": "date-time" },
               "tarkastaja": { "type": ["object", "null"] },
               "alkusijainti": { "$ref": "./entities/koordinaattisijainti.schema.json" },

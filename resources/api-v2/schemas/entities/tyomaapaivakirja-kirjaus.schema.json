@@ -45,8 +45,8 @@
       "minItems": 1,
       "items": { "type": "object", "required": ["kalusto"], "properties": { "kalusto": { "$ref": "#/$defs/kalusto" } } }
     },
-    "paivystajan-tiedot": { "$ref": "#/$defs/henkilotiedot" },
-    "tyonjohtajan-tiedot": { "$ref": "#/$defs/henkilotiedot" },
+    "paivystajan-tiedot": { "$ref": "#/$defs/paivystajat" },
+    "tyonjohtajan-tiedot": { "$ref": "#/$defs/tyonjohtajat" },
     "tieston-toimenpiteet": {
       "type": "array",
       "minItems": 1,
@@ -72,10 +72,38 @@
         "lisakaluston-lkm": { "type": "integer", "minimum": 0 }
       }
     },
-    "henkilotiedot": {
+    "paivystajat": {
       "type": "array",
       "minItems": 1,
-      "items": { "type": "object", "required": ["aloitus", "nimi"], "properties": { "aloitus": { "type": "string", "format": "date-time" }, "lopetus": { "type": "string", "format": "date-time" }, "nimi": { "type": "string", "minLength": 1 } } }
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["paivystaja"],
+        "properties": {
+          "paivystaja": { "$ref": "#/$defs/henkilotieto" }
+        }
+      }
+    },
+    "tyonjohtajat": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["tyonjohtaja"],
+        "properties": {
+          "tyonjohtaja": { "$ref": "#/$defs/henkilotieto" }
+        }
+      }
+    },
+    "henkilotieto": {
+      "type": "object",
+      "required": ["aloitus", "nimi"],
+      "properties": {
+        "aloitus": { "type": "string", "format": "date-time" },
+        "lopetus": { "type": "string", "format": "date-time" },
+        "nimi": { "type": "string", "minLength": 1 }
+      }
     },
     "toimenpide": {
       "type": "object",

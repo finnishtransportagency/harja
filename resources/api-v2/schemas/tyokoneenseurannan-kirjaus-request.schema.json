@@ -28,7 +28,14 @@
                   "tyokonetyyppi": { "type": "string" }
                 }
               },
-              "sijainti": { "$ref": "./entities/koordinaattisijainti.schema.json" },
+              "sijainti": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["koordinaatit"],
+                "properties": {
+                  "koordinaatit": { "$ref": "./entities/koordinaattisijainti.schema.json" }
+                }
+              },
               "suunta": {
                 "type": ["number", "null"]
               },
