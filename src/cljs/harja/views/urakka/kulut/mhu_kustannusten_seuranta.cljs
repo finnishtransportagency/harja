@@ -162,6 +162,8 @@
                               (:toimenpide-toteutunut-summa toimenpide)
                               (:toimenpide-budjetoitu-summa toimenpide))
              pysyva-muutos-toimenpide? (= "Pysyvät muutokset" toimenpide-nimi)
+             siirto-toimenpide? (= "Siirto edelliseltä vuodelta" toimenpide-nimi)
+             alatasoja? (and (> (count (:tehtavat toimenpide)) 0) (not siirto-toimenpide?))
              rivi-avain (keyword (str paaryhma "-" toimenpide-nimi))
              muutokset-jjh (filter #(= "jjh-muutos" (:kulu_tyyppi %)) (:tehtavat toimenpide))
              muutos-jjh? (boolean (seq muutokset-jjh))
@@ -222,7 +224,7 @@
          (doall (concat [^{:key (str "otsikko-" (hash toimenpide) "-" (hash toimenpiteet))}
                          [:tr.bottom-border
                           (merge
-                            (when (> (count (:tehtavat toimenpide)) 0)
+                            (when alatasoja?
                               {:id (str "tr-toimenpide-" rivi-avain)
                                :class "selectable"
                                :tabIndex 0
@@ -230,7 +232,7 @@
                                :on-key-down #(avaa-tai-sulje-haitari %)}))
                           [:td.paaryhma-center {:style {:width (:caret-paaryhma leveydet)}}]
                           [:td.paaryhma-center {:style {:width (:paaryhma-vari leveydet)}}
-                           (when (> (count (:tehtavat toimenpide)) 0)
+                           (when alatasoja?
                              [ikonit/navigation-ympyrassa
                                  (if avattu? :down :right)
                                  {:id (str "expander-" rivi-avain)
@@ -434,9 +436,6 @@
                              (toimenpidetason-rivitys e! app arv false true)
                              ;; Kaksiportainen malli: domain palauttaa mapin, jonka :tehtavat sisältää rivit
                              (taulukoi-paaryhman-tehtavat :arvonvahennykset (:tehtavat arv))))
-        siirto-toteutunut (get-in rivit-paaryhmittain [:siirto :siirto-toteutunut])
-        siirto-negatiivinen? (neg? (or siirto-toteutunut 0))
-        siirtoa-viime-vuodelta? (not (or (nil? siirto-toteutunut) (= 0 siirto-toteutunut)))
         tavoitehinnanoikaisut (taulukoi-paaryhman-tehtavat :hoidonjohdonpalkkio (get-in rivit-paaryhmittain [:tavoitehinnanoikaisu :tehtavat]))
         tavoitepalkkio (get rivit-paaryhmittain :tavoitepalkkio)
         tavoitehinnan-ylitys (get rivit-paaryhmittain :tavoitehinnan-ylitys)
@@ -507,24 +506,6 @@
          ;; Näytetään tavoitehinnanoikaisut vain, jos niitä on oikeasti lisätty ja käytetty
          (when (> (count (get-in rivit-paaryhmittain [:tavoitehinnanoikaisu :tehtavat])) 0)
            (paaryhman-rivitys e! app "Tavoitehinnan muutokset" :tavoitehinnanoikaisu tavoitehinnanoikaisut rivit-paaryhmittain false false true))
-         ;; Siirto rivi
-         (when siirtoa-viime-vuodelta?
-           [:tr.bottom-border
-            [:td.paaryhma-center {:style {:width (:caret-paaryhma leveydet)}}]
-            [:td.paaryhma-center {:style {:width (:paaryhma-vari leveydet)}}]
-            [:td {:style {:width (:tehtava leveydet)
-                          :font-weight "700"}}
-             "Siirto edelliseltä vuodelta"]
-
-            [:td.numero {:style {:width (:suunniteltu leveydet)}}]
-            [:td.numero {:style {:width (:indeksikorjattu leveydet)}}]
-            [:td.numero {:style {:width (:muutokset leveydet)}}]
-            ;; Näytetään plusmerkkinen siirto punaisena, siksi positiivinen->negatiivinen
-            [:td.numero {:class "numero"
-                         :style {:width (:toteuma leveydet)}} (str (when-not siirto-negatiivinen? "+ ") (fmt->big (get-in rivit-paaryhmittain [:siirto :siirto-toteutunut])))]
-            [:td {:style {:width (:erotus leveydet)}}]
-            [:td {:style {:width (:prosentti leveydet)}}]])
-
          ; Näytä yhteensä rivi
          [:tr.bottom-border.sininen-tausta
           [:td.paaryhma-center {:style {:width (:caret-paaryhma leveydet)}}]

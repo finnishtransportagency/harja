@@ -79,13 +79,20 @@
           (cheshire/decode (:body vastaus))))))
 
 (deftest hoidon-paikkauskustannukset-haku-toimii
-  (let [odotettu-vastaus (slurp "test/resurssit/api/paikkaukset/analytiikka-hoidon-paikkauskustannusten-haku-response-example.json")
+  (let [urakka-id (hae-urakan-id-nimella "Raahen MHU 2023-2028")
+        ;; Kulun id riippuu testidatan latausjärjestyksestä, joten haetaan se tietokannasta
+        kulu-id (ffirst (q (str "SELECT id FROM kulu WHERE urakka = " urakka-id
+                             " AND erapaiva = '2023-11-01' AND kokonaissumma = 1000")))
+        odotettu-vastaus (-> (slurp "test/resurssit/api/paikkaukset/analytiikka-hoidon-paikkauskustannusten-haku-response-example.json")
+                           cheshire/decode
+                           (update "kulut" (fn [kulut]
+                                             (mapv #(assoc % "urakka" urakka-id "harjaId" kulu-id) kulut))))
         alkuaika "2023-11-01T00:00:00Z"
         loppuaika "2023-11-01T23:59:59Z"
         vastaus (api-tyokalut/get-kutsu [(str "/api/analytiikka/hoidon-paikkauskustannukset/" alkuaika "/" loppuaika)]
                   "analytiikka-testeri" portti)]
     (is (=
-          (cheshire/decode odotettu-vastaus)
+          odotettu-vastaus
           (cheshire/decode (:body vastaus))))))
 
 (deftest paikkauskohteiden-haku-toimii

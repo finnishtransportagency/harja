@@ -5,7 +5,7 @@
 ;; Raportin pääryhmät jäsennettynä samaan järjestykseen, kuin ui suunnitelmissa on tarkoitettu
 (def raportin-paaryhmat
   ["hankintakustannukset", "johto-ja-hallintokorvaus", "hoidonjohdonpalkkio", "muutokset", "erillishankinnat", "rahavaraukset",
-   "bonukset", "siirto", "tavoitehinnanoikaisu", "tavoitepalkkio", "tavoitehinnan-ylitys", "kattohinnan-ylitys",
+   "bonukset", "tavoitehinnanoikaisu", "tavoitepalkkio", "tavoitehinnan-ylitys", "kattohinnan-ylitys",
    "sanktiot", "arvonvahennykset", "ulkopuoliset-rahavaraukset", "lisatyo", "muukulu-tavoitehintainen", "muukulu-eitavoitehintainen"])
 
 (def tavoitehintaan-kuulumattomat-paaryhmat
@@ -21,6 +21,7 @@
     "MHU Ylläpito" 5
     "MHU Korvausinvestointi" 6
     "MHU Hoidonjohto" 7
+    "Siirto edelliseltä vuodelta" 9
     8))
 
 (defn- summaa-toimenpidetaso
@@ -203,7 +204,6 @@
         erillishankinnat (hae-paaryhma "erillishankinnat")
         rahavaraukset (hae-paaryhma "rahavaraukset")
         bonukset (hae-paaryhma "bonukset")
-        siirrot (hae-paaryhma "siirto")
         tavoitehinnanoikaisut (hae-paaryhma "tavoitehinnanoikaisu")
         tavoitepalkkiot (hae-paaryhma "tavoitepalkkio")
         tavoitehinnan-ylitykset (hae-paaryhma "tavoitehinnan-ylitys")
@@ -235,7 +235,6 @@
          "erillishankinnat" {:tehtavat (summaa-paaryhman-tehtavat erillishankinnat "erillishankinnat")}
          "rahavaraukset" {:toimenpiteet (summaa-toimenpidetaso rahavaraukset "rahavaraukset")}
          "bonukset" {:tehtavat (summaa-paaryhman-tehtavat bonukset "bonukset")}
-         "siirto" {:tehtavat (summaa-paaryhman-tehtavat siirrot "siirto")}
          "tavoitehinnanoikaisu" {:tehtavat (summaa-paaryhman-tehtavat tavoitehinnanoikaisut "tavoitehinnanoikaisu")}
          "tavoitepalkkio" {:toimenpiteet (summaa-hoitokauden-paattamisen-kulut tavoitepalkkiot "tavoitepalkkio")}
          "tavoitehinnan-ylitys" {:toimenpiteet (summaa-hoitokauden-paattamisen-kulut tavoitehinnan-ylitykset "tavoitehinnan-ylitys")}
@@ -268,7 +267,11 @@
                                :else taulukko)))
                          {}
                          raportin-paaryhmat)
-        taulukon-rivit (into (sorted-map) taulukon-rivit)
+        ;; Siirto kuuluu hankintakustannuksiin toimenpiteenä, mutta sen summa tarvitaan erikseen
+        ;; välikatselmuksen yhteenvetoa varten, jotta sitä ei lasketa hankintakustannuksiin kahteen kertaan.
+        siirrot-toteutunut (reduce + 0 (map #(or (:toteutunut_summa %) 0)
+                                         (filter #(= "siirto" (:toimenpideryhma %)) hankintakustannukset)))
+        taulukon-rivit (into (sorted-map) (assoc taulukon-rivit :siirto {:siirto-toteutunut siirrot-toteutunut}))
 
         toteutunut #(get taulukon-rivit (keyword (str % "-toteutunut")))
         budjetoitu #(get taulukon-rivit (keyword (str % "-budjetoitu")))

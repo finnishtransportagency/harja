@@ -54,6 +54,19 @@ DO $$
         kayttajaid              INTEGER;
         tavoitehinta_           DECIMAL(10, 2)     := 1988273.5;
         kattohinta_             DECIMAL(10, 2)     := 2385928.2;
+        tavoitehinnan_oikaisu_  DECIMAL(10, 2)     := 10000;
+        tavoitehinta_indeksikorjattu_ DECIMAL(14, 6);
+        kattohinta_indeksikorjattu_ DECIMAL(14, 6);
+        kattohintakerroin_      DECIMAL(4, 2)      := 1.1;
+        indeksikuukaudet_       indeksikorjauskuukausi[];
+        kuukausien_keskiarvo_   DECIMAL(10, 1);
+        alkuperainen_pisteluku_ DECIMAL(10, 1);
+        pistelukujen_muutos_    DECIMAL(10, 1);
+        muutos_prosentteina_    DECIMAL(10, 1);
+        indeksikorotuksen_osuus_ DECIMAL(10, 1);
+        hoitovuoden_lopun_tavoitehinta_ DECIMAL(12, 2);
+        hoitovuoden_lopun_indeksikorjaus_ DECIMAL(10, 2);
+        hoitovuoden_lopun_kattohinta_ DECIMAL(12, 2);
         sopimusid               INTEGER;
         toimenpideinstanssi1    INTEGER;
         toimenpideinstanssi2    INTEGER;
@@ -62,6 +75,7 @@ DO $$
         toimenpideinstanssi5    INTEGER;
         toimenpideinstanssi6    INTEGER;
         toimenpideinstanssi7    INTEGER;
+        kulu_id_                INTEGER;
         vahvistettavat_osiot    SUUNNITTELU_OSIO[] := ARRAY ['hankintakustannukset', 'erillishankinnat', 'johto-ja-hallintokorvaus', 'hoidonjohtopalkkio', 'tavoite-ja-kattohinta', 'tavoitehintaiset-rahavaraukset'];
         osio_                   SUUNNITTELU_OSIO;
         toimenkuva_vtyonjohtaja INTEGER;
@@ -73,6 +87,60 @@ DO $$
         -- Hae käyttäjän id
         SELECT id INTO kayttajaid FROM kayttaja WHERE kayttajanimi = 'jvh';
 
+        SELECT COALESCE(
+                   (SELECT up.hoitokauden_lopun_kattohinta_kerroin
+                    FROM urakka_parametrit up
+                    WHERE up.urakkaid = (SELECT u.id FROM urakka u WHERE u.nimi = 'EPO MHU Kokkola 2024-2029, P')),
+                   1.1)
+        INTO kattohintakerroin_;
+
+        tavoitehinta_indeksikorjattu_ := testidata_indeksikorjaa(tavoitehinta_, 2024, 9, urakkaid);
+        kattohinta_indeksikorjattu_ := testidata_indeksikorjaa(kattohinta_, 2024, 9, urakkaid);
+
+        SELECT array_agg(
+                   ROW(i.vuosi || ' ' || CASE i.kuukausi
+                                                WHEN 1 THEN 'Tammikuu'
+                                                WHEN 2 THEN 'Helmikuu'
+                                                WHEN 3 THEN 'Maaliskuu'
+                                                WHEN 4 THEN 'Huhtikuu'
+                                                WHEN 5 THEN 'Toukokuu'
+                                                WHEN 6 THEN 'Kesäkuu'
+                                                WHEN 7 THEN 'Heinäkuu'
+                                                WHEN 8 THEN 'Elokuu'
+                                                WHEN 9 THEN 'Syyskuu'
+                                                WHEN 10 THEN 'Lokakuu'
+                                                WHEN 11 THEN 'Marraskuu'
+                                                WHEN 12 THEN 'Joulukuu'
+                       END,
+                       round(i.arvo, 1))::indeksikorjauskuukausi
+                   ORDER BY i.vuosi, i.kuukausi),
+               round(avg(round(i.arvo, 1)), 1)
+        INTO indeksikuukaudet_, kuukausien_keskiarvo_
+        FROM indeksi i
+        WHERE i.nimi = (SELECT indeksi FROM urakka WHERE id = urakkaid)
+          AND ((i.vuosi = 2024 AND i.kuukausi BETWEEN 9 AND 12)
+            OR (i.vuosi = 2025 AND i.kuukausi BETWEEN 1 AND 8));
+
+        SELECT arvo
+        INTO alkuperainen_pisteluku_
+        FROM indeksi
+        WHERE nimi = (SELECT indeksi FROM urakka WHERE id = urakkaid)
+          AND vuosi = 2024
+          AND kuukausi = 8;
+
+        IF array_length(indeksikuukaudet_, 1) <> 12 OR alkuperainen_pisteluku_ IS NULL THEN
+            RAISE EXCEPTION 'Kokkola 2024: indeksikorjauspäätöstä varten tarvitaan 12 hoitovuoden indeksiä ja elokuun 2024 vertailuindeksi';
+        END IF;
+
+        pistelukujen_muutos_ := round(kuukausien_keskiarvo_ - alkuperainen_pisteluku_, 1);
+        muutos_prosentteina_ := round((pistelukujen_muutos_ / alkuperainen_pisteluku_) * 100, 1);
+        indeksikorotuksen_osuus_ := greatest(muutos_prosentteina_ - 2, 0);
+        hoitovuoden_lopun_tavoitehinta_ := round(tavoitehinta_indeksikorjattu_ + tavoitehinnan_oikaisu_, 2);
+        hoitovuoden_lopun_indeksikorjaus_ := round(hoitovuoden_lopun_tavoitehinta_ * indeksikorotuksen_osuus_ / 100, 2);
+        hoitovuoden_lopun_kattohinta_ := round(kattohinta_indeksikorjattu_
+                                                + (tavoitehinnan_oikaisu_ * 1.1)
+                                                + (hoitovuoden_lopun_indeksikorjaus_ * kattohintakerroin_), 2);
+
         select id into toimenpideinstanssi1 FROM toimenpideinstanssi where nimi = 'EPO MHU Kokkola 2024-2029, P Talvihoito TP';
         select id into toimenpideinstanssi2 FROM toimenpideinstanssi where nimi = 'EPO MHU Kokkola 2024-2029, P Liikenneympäristön hoito TP';
         select id into toimenpideinstanssi3 FROM toimenpideinstanssi where nimi = 'EPO MHU Kokkola 2024-2029, P Soratien hoito TP';
@@ -83,8 +151,41 @@ DO $$
 
         select id into toimenkuva_vtyonjohtaja from johto_ja_hallintokorvaus_toimenkuva where toimenkuva = 'vastuunalainen työnjohtaja' AND "urakka-id" is null;
 
+        -- Lisää vuoden 2024 tavoitehintaan 10 000 euron oikaisu.
+        insert into tavoitehinnan_oikaisu ("urakka-id", "luoja-id", luotu, "muokkaaja-id", muokattu,
+                                          otsikko, selite, "hoitokauden-alkuvuosi", summa, poistettu)
+        values (urakkaid, kayttajaid, NOW(), kayttajaid, NOW(), 'Tavoitehinnan oikaisu',
+                'Kokkola 2024 indeksikorjauspäätöksen testidata', 2024, tavoitehinnan_oikaisu_, false);
+
+        -- Vuoden 2024 toteuma ylittää indeksikorjatun kattohinnan täsmälleen 60 000 eurolla.
+        insert into kulu (erapaiva, kokonaissumma, urakka, luotu, luoja, koontilaskun_kuukausi)
+        values ('2025-09-30', hoitovuoden_lopun_kattohinta_ + 60000, urakkaid, NOW(), kayttajaid, 'syyskuu/1-hoitovuosi')
+        returning id into kulu_id_;
+        insert into kulu_kohdistus (kulu, rivi, toimenpideinstanssi, maksueratyyppi, tyyppi, summa, tavoitehintainen, luotu, luoja)
+        values (kulu_id_, 1, toimenpideinstanssi1, 'kokonaishintainen'::MAKSUERATYYPPI, 'hankintakulu', hoitovuoden_lopun_kattohinta_ + 60000, true, NOW(), kayttajaid);
+
         insert into urakka_tavoite (urakka, hoitokausi, tavoitehinta, kattohinta, luotu, luoja, muokattu, muokkaaja, tavoitehinta_indeksikorjattu, kattohinta_indeksikorjattu, indeksikorjaus_vahvistettu, vahvistaja, versio, tarjous_tavoitehinta, tarjous_kattohinta, laskutusraja, laskutusraja_alkuperainen) values
-            (urakkaid, 1, tavoitehinta_, kattohinta_, NOW(), kayttajaid, null, null,testidata_indeksikorjaa(tavoitehinta_, 2024, 9, urakkaid), testidata_indeksikorjaa(kattohinta_, 2024, 9, urakkaid), null, null, 0, 1988273.5, null, NULL, NULL);
+            (urakkaid, 1, tavoitehinta_, kattohinta_, NOW(), kayttajaid, null, null, tavoitehinta_indeksikorjattu_, kattohinta_indeksikorjattu_, null, null, 0, 1988273.5, null, NULL, NULL);
+
+        insert into paatos_tavoitehinnan_muutos (urakkaid, hoitokauden_alkuvuosi, tavoitehinta, kattohinta, muokkaa_kattohinta, luoja, luotu, poistettu)
+        values (urakkaid, 2024, hoitovuoden_lopun_tavoitehinta_,
+                round(kattohinta_indeksikorjattu_ + (tavoitehinnan_oikaisu_ * 1.1), 2), false, kayttajaid, NOW(), false);
+
+        insert into paatos_hoitokauden_indeksikorjaus (urakkaid, hoitokauden_alkuvuosi, hv_alun_indkorj_tavoitehinta,
+                                                        tavoitehinnan_muutokset, hv_lopun_tavoitehinta_ennen_indkorj,
+                                                        hoitokauden_kuukaudet, kuukausien_keskiarvo, alkuperainen_pisteluku,
+                                                        alkuperaisen_pisteluvun_kuukausi, pistelukujen_muutos,
+                                                        pistelukujen_muutos_prosentteina, indeksikorotuksen_prosenttiosuus,
+                                                        hoitokauden_lopun_indeksikorjaus, luoja, luotu, poistettu)
+        values (urakkaid, 2024, tavoitehinta_indeksikorjattu_, tavoitehinnan_oikaisu_, hoitovuoden_lopun_tavoitehinta_,
+                indeksikuukaudet_, kuukausien_keskiarvo_, alkuperainen_pisteluku_, 'elokuu 2024', pistelukujen_muutos_,
+                muutos_prosentteina_, indeksikorotuksen_osuus_, hoitovuoden_lopun_indeksikorjaus_, kayttajaid, NOW(), false);
+
+        -- Vuoden 2024 kattohinnan ylityksestä siirtyy 60 000 euroa seuraavalle hoitovuodelle.
+        insert into paatos_kattohinta (urakkaid, hoitokauden_alkuvuosi, kattohinta, toteutuneet_kustannukset, ylityksen_maara, urakoitsija_maksaa, siirrettava_maara, maksimi_siirrettava_maara, siirtorajoitus_prosentti, kulu_id, viimeinen_hoitokausi, luotu, luoja, poistettu)
+        values (urakkaid, 2024, hoitovuoden_lopun_kattohinta_, hoitovuoden_lopun_kattohinta_ + 60000, 60000, 0, 60000,
+                round(hoitovuoden_lopun_kattohinta_ * 0.03, 2), 0.03, null, false, NOW(), kayttajaid, false);
+
         insert into urakka_tavoite (urakka, hoitokausi, tavoitehinta, kattohinta, luotu, luoja, muokattu, muokkaaja, tavoitehinta_indeksikorjattu, kattohinta_indeksikorjattu, indeksikorjaus_vahvistettu, vahvistaja, versio, tarjous_tavoitehinta, tarjous_kattohinta, laskutusraja, laskutusraja_alkuperainen) values
             (urakkaid, 2, tavoitehinta_, kattohinta_, NOW(), kayttajaid, null, null,testidata_indeksikorjaa(tavoitehinta_, 2025, 9, urakkaid), testidata_indeksikorjaa(kattohinta_, 2025, 9, urakkaid), null, null, 0, 1988273.5, null, NULL, NULL);
         insert into urakka_tavoite (urakka, hoitokausi, tavoitehinta, kattohinta, luotu, luoja, muokattu, muokkaaja, tavoitehinta_indeksikorjattu, kattohinta_indeksikorjattu, indeksikorjaus_vahvistettu, vahvistaja, versio, tarjous_tavoitehinta, tarjous_kattohinta, laskutusraja, laskutusraja_alkuperainen) values

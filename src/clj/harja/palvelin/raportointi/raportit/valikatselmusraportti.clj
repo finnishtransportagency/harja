@@ -49,6 +49,8 @@
                                        (* (if (:id indeksikorjaus-paatos) 0 hoitokauden-lopun-indeksikorjaus) kattohinta-kerroin)
                                        (* pysyvat-muutokset kattohinta-kerroin)
                                        (* tavoitehintaan-vaikuttavat-arvonvahennykset kattohinta-kerroin))
+        siirrot-edelliselta-vuodelta (or (get-in yhteenveto [:kustannukset :siirto :siirto-toteutunut]) 0)
+        ;; Siirto edelliseltä vuodelta on jo mukana hankintakustannuksissa, joten sitä ei lisätä tähän uudelleen.
         hankintakustannukset (+ (or (:hankintakustannukset-toteutunut kustannukset) 0)
                                (or (:rahavaraukset-toteutunut kustannukset) 0))
         erillishankinnat (or (:erillishankinnat-toteutunut kustannukset) 0)
@@ -107,10 +109,12 @@
 
                      true (conj ["Hoitovuoden lopun tavoitehinta" (euro hoitovuoden-lopun-tavoitehinta) true])
                      true (conj ["Hoitovuoden lopun kattohinta" (euro hoitovuoden-lopun-kattohinta) true]))
-     :kustannukset (cond-> [["Hankintakustannukset" (euro hankintakustannukset)]
-                            ["Erillishankinnat" (euro erillishankinnat)]
-                            ["Johto- ja hallintokorvaus" (euro johto-ja-hallintokorvaus)]
-                            ["Hoidonjohtopalkkio" (euro hoidonjohtopalkkio)]]
+     :kustannukset (cond-> (-> [["Hankintakustannukset" (euro hankintakustannukset)]]
+                             (cond-> (not= siirrot-edelliselta-vuodelta 0)
+                               (conj ["  • Siirto edelliseltä vuodelta" (euro siirrot-edelliselta-vuodelta)]))
+                             (conj ["Erillishankinnat" (euro erillishankinnat)])
+                             (conj ["Johto- ja hallintokorvaus" (euro johto-ja-hallintokorvaus)])
+                             (conj ["Hoidonjohtopalkkio" (euro hoidonjohtopalkkio)]))
                      muutosten-hallinta? (conj ["Muutostyöt (erillisrahoitetut)" (euro muutokset-toteutunut)])
                      arvonvah-vaikk-tavoitehintaan? (conj ["Arvonvähennykset" (euro tavoitehintaan-vaikuttavat-arvonvahennykset)])
                      (pos? muut-kulut) (conj ["Muut kulut" (euro muut-kulut)])
