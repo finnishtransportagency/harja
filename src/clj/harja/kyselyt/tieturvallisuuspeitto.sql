@@ -223,7 +223,6 @@ tarkastusreitit AS (
 -- Puskurin hinta riippuu lähdegeometrian pisteiden määrästä, ei säteestä. GPS-reitin lähes suorat
 -- pistejonot yksinkertaistetaan ennen puskurointia: 1 m puskurille 0,05 m ja 100 m puskurille 1 m
 -- (1 % säteestä). quad_segs=16 pitää puskurin reunan virheen alle 0,1 m:n tarkkuudessa.
--- Mitattu urakalla 1513: puskurit 609 s -> 36 s, toleroidun peiton pituusero -0,09 m / 167 704 m.
 puskurit AS MATERIALIZED (
     SELECT
         r.geometria AS reitti,
