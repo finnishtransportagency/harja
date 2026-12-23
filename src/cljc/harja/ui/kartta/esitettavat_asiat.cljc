@@ -461,6 +461,7 @@
 (def tehtavien-nimet
   {"AURAUS JA SOHJONPOISTO" "Auraus tai sohjonpoisto"
    "SUOLAUS" "Liukkaudentorjunta suolaamalla (materiaali)"
+   "LIUKKAUDENTORJUNTA SUOLAAMALLA (MATERIAALI)" "Liukkaudentorjunta suolaamalla (materiaali)"
    ;; Liuossuolausta ei ymmärtääkseni enää seurata, mutta kesälomien takia tässä on korjauksen
    ;; hetkellä pieni informaatiouupelo. Nämä rivit voi poistaa tulevaisuudessa, jos lukija
    ;; kokee tietävänsä asian varmaksi.
@@ -544,6 +545,14 @@
      :else viivat)
    nuoli])
 
+(def ^:private tehtavan-tyyli
+  ;; Tyyli riippuu vain tehtävien nimistä, joten tulos muistetaan. Näin tyyliä ei lasketa
+  ;; (eikä generoidun tyylin lokia kirjoiteta) uudelleen jokaiselle toteumalle.
+  (memoize
+    (fn [tehtava]
+      (or (maaritelty-tyyli tehtava)
+        (generoitu-tyyli (str/join ", " tehtava))))))
+
 (defn tehtavan-viivat-ja-nuolitiedosto
   "Hakee toimenpiteelle esitysasetukset joko yllä määritellystä mäpistä, tai
   generoi sellaisen itse."
@@ -553,8 +562,7 @@
   ;; ja jos viivoille on määritelty leveydet (monivärinen nuoli),
   ;; niin kasvatetaan niitä jos toteuma on valittu.
   (let [tehtava (remove nil? tehtava)]  ;; suodata nil-arvot heti alussa
-   (-> (or (and tehtava (maaritelty-tyyli tehtava))
-         (generoitu-tyyli (str/join ", " tehtava)))
+   (-> (tehtavan-tyyli (vec tehtava))
      validoi-viiva
      (viimeistele-asetukset valittu?))))
 
