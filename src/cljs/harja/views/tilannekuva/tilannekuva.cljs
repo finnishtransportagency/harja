@@ -386,6 +386,7 @@
            (tiedot/seuraa-alueita!))
       #(do (kartta/aseta-paivitetaan-karttaa-tila! false)
            (reset! tilannekuva-kartalla/karttataso-tilannekuva false)
+           (kartta-tiedot/piilota-infopaneeli!)
            (kartta-tiedot/kasittele-infopaneelin-linkit! nil)
            (reset! tiedot/valittu-urakka-tilannekuvaan-tullessa nil)
            (reset! kartta-tiedot/pida-geometriat-nakyvilla?

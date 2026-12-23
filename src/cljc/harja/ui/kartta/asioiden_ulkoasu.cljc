@@ -207,6 +207,7 @@
    ;; tilannekuva/talvihoito
    #{"AURAUS JA SOHJONPOISTO"} [(viiva-mustalla-rajalla puhtaat/oranssi) "oranssi"]
    #{"SUOLAUS"} [(viiva-mustalla-rajalla puhtaat/syaani) "syaani"]
+   #{"LIUKKAUDENTORJUNTA SUOLAAMALLA (MATERIAALI)"} [(viiva-mustalla-rajalla puhtaat/syaani) "syaani"]
    ;; Liuossuolausta ei ymmärtääkseni enää seurata, mutta kesälomien takia tässä on korjauksen
    ;; hetkellä pieni informaatiouupelo. Nämä rivit voi poistaa tulevaisuudessa, jos lukija
    ;; kokee tietävänsä asian varmaksi.
