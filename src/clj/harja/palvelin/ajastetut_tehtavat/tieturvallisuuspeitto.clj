@@ -19,6 +19,9 @@
 (def +lukon-vanhenemisaika-sekunteina+ (* 15 60))
 ;; Yksittäinen jakso keskeytetään tietokannassa, ettei jumittunut kysely pidä kantaa kuormitettuna.
 (def +jakson-aikakatkaisu-sekunteina+ (* 10 60))
+;; Historiatäytön jakson aikaraja on oma vakionsa, jotta sitä voi nostaa ilman yöajon rajaa.
+;; Pidetään toistaiseksi yöajon kanssa samana, jotta hitaat urakka-jaksot paljastuvat ja ne voidaan optimoida.
+(def +historiatayton-jakson-aikakatkaisu-sekunteina+ (* 10 60))
 ;; Kattavuuden tarkistus käy läpi kaikkien tallennettujen jaksojen sormenjäljet, joten sillekin on aikaraja.
 (def +kattavuuden-aikakatkaisu-ms+ (* 3 60 1000))
 (def ^:private +kyselyn-peruutuksen-sqlstate+ "57014")
@@ -125,12 +128,13 @@
 
 (defn- kasittele-jakso!
   [db integraatiokayttaja-id
-   {:keys [urakka-id jakso-alku jakso-loppu]}]
+   {:keys [urakka-id jakso-alku jakso-loppu aikakatkaisu-sekunteina]
+    :or {aikakatkaisu-sekunteina +jakson-aikakatkaisu-sekunteina+}}]
   (try
     (jdbc/with-db-transaction [tx db]
       ;; set_config(..., true) vaikuttaa vain tähän transaktioon, joten muut kyselyt eivät saa aikarajaa.
       (jdbc/query tx ["SELECT set_config('statement_timeout', ?, true)"
-                      (str (* 1000 +jakson-aikakatkaisu-sekunteina+))])
+                      (str (* 1000 aikakatkaisu-sekunteina))])
       (let [tulos (varmista-laskentatulos!
                     (first
                       (q/laske-urakan-tieturvallisuuspeitto
@@ -393,7 +397,9 @@
          :kasittele-tyo
          (fn [ajo-db tyoyksikko]
            (let [tulos (kasittele-jakso!
-                         ajo-db @integraatiokayttajan-id tyoyksikko)]
+                         ajo-db @integraatiokayttajan-id
+                         (assoc tyoyksikko :aikakatkaisu-sekunteina
+                           +historiatayton-jakson-aikakatkaisu-sekunteina+))]
              (when-not (and (map? tulos)
                          (nat-int? (:tarkastuksia tulos)))
                (throw (ex-info "Tieturvallisuuspeiton historiatäytön tulos ei vastaa sopimusta"

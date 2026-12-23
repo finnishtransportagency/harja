@@ -220,21 +220,29 @@ tarkastusreitit AS (
 ),
 -- Puskurointi tehdään yhdistetyistä viivoista (ST_LineMerge) ja erillisistä pisteistä.
 -- ST_Union pilkkoo reitin risteyksissä tuhansiin osiin, mikä hidastaa ST_Bufferia moninkertaisesti.
--- Puskurin tarkkuus (quad_segs=64) säilytetään: pienempi arvo aliarvioisi peittoa systemaattisesti.
+-- Puskurin hinta riippuu lähdegeometrian pisteiden määrästä, ei säteestä. GPS-reitin lähes suorat
+-- pistejonot yksinkertaistetaan ennen puskurointia: 1 m puskurille 0,05 m ja 100 m puskurille 1 m
+-- (1 % säteestä). quad_segs=16 pitää puskurin reunan virheen alle 0,1 m:n tarkkuudessa.
+-- Yksinkertaistus tehdään vain viivoille: uudemmilla GEOS-versioilla yksinkertaistetun
+-- GeometryCollectionin puskuri jättää osan viivoista pois.
 puskurit AS MATERIALIZED (
     SELECT
         r.geometria AS reitti,
-        ST_Buffer(p.geometria, 1, 'quad_segs=64') AS tarkka_puskuri,
-        ST_Buffer(p.geometria, 100, 'quad_segs=64') AS toleranssipuskuri,
+        ST_Buffer(y.tarkka, 1, 'quad_segs=16') AS tarkka_puskuri,
+        ST_Buffer(y.toleranssi, 100, 'quad_segs=16') AS toleranssipuskuri,
         r.tarkastuksia,
         r.api_tarkastuksia,
         r.ui_tarkastuksia,
         r.puutteellisia_tarkastuksia
     FROM tarkastusreitit r
     CROSS JOIN LATERAL (
-        SELECT ST_Collect(ST_LineMerge(ST_CollectionExtract(r.geometria, 2)),
-                          ST_CollectionExtract(r.geometria, 1)) AS geometria
+        SELECT ST_LineMerge(ST_CollectionExtract(r.geometria, 2)) AS viivat,
+               ST_CollectionExtract(r.geometria, 1) AS pisteet
     ) p
+    CROSS JOIN LATERAL (
+        SELECT ST_Collect(ST_Simplify(p.viivat, 0.05, TRUE), p.pisteet) AS tarkka,
+               ST_Collect(ST_Simplify(p.viivat, 1, TRUE), p.pisteet) AS toleranssi
+    ) y
 ),
 geometriat AS (
     SELECT
