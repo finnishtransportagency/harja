@@ -535,7 +535,7 @@
       (is (= 1 (tieturvallisuuspeitto/laske-laskettavat-jaksot db laskenta-aika rajaus)))
       (let [uusi (ffirst (q (str "SELECT muokattu FROM tieturvallisuuden_tarkastuspeitto
                                  WHERE urakka = " urakka-id " AND jakso_alku = '2023-10-01'
-                                 AND laskentaversio = 1")))]
+                                 AND laskentaversio = " tieturvallisuuspeitto/+laskentaversio+)))]
         (is (= uusi (peittokartan-laskettu)))
         (is (.after (peittokartan-laskettu) vanha-laskenta)))
       (finally
@@ -898,9 +898,9 @@
         pisteen-peitto (fn []
                          (first (q-map
                                   (str "SELECT ST_Length(ST_Intersection(verkko.geometria,
-                                            ST_Buffer(piste.geometria, 1, 'quad_segs=64'))) AS tarkka_pituus,
+                                            ST_Buffer(piste.geometria, 1, 'quad_segs=16'))) AS tarkka_pituus,
                                                ST_Length(ST_Intersection(verkko.geometria,
-                                            ST_Buffer(piste.geometria, 100, 'quad_segs=64'))) AS toleroitu_pituus
+                                            ST_Buffer(piste.geometria, 100, 'quad_segs=16'))) AS toleroitu_pituus
                                           FROM (SELECT " verkko-sql " AS geometria) verkko,
                                                (SELECT sijainti AS geometria FROM tarkastus WHERE id = " (first idt) ") piste"))))
         lisaa-tarkastus! (fn [id sijainti-sql]
@@ -954,6 +954,26 @@
         (is (re-find #"ylitti aikarajan" (ex-message poikkeus)))
         (is (< (- (System/currentTimeMillis) alku) 8000) "Kysely keskeytyi aikarajalla")
         (is (false? @tallennettu?))))))
+
+(deftest jakson-oma-aikakatkaisu-ohittaa-oletuksen
+  (let [db (:db jarjestelma)
+        tallennettu? (atom false)]
+    (with-redefs [tieturvallisuuspeitto/+jakson-aikakatkaisu-sekunteina+ 1
+                  q/laske-urakan-tieturvallisuuspeitto (fn [tx _]
+                                                         (jdbc/query tx ["SELECT pg_sleep(2)"])
+                                                         [{:tarkastuksia 0 :laskennan_tila :valmis}])
+                  tieturvallisuuspeitto/varmista-laskentatulos! identity
+                  q/tallenna-urakan-jakso! (fn [& _] (reset! tallennettu? true))]
+      (let [jakso {:urakka-id 1
+                   :jakso-alku #inst "2023-10-01T00:00:00.000-00:00"
+                   :jakso-loppu #inst "2023-10-15T00:00:00.000-00:00"}]
+        (is (thrown? Exception
+              (#'tieturvallisuuspeitto/kasittele-jakso! db 1 jakso)) "Oletusraja 1 s keskeyttää")
+        (is (false? @tallennettu?))
+        (is (= {:tarkastuksia 0 :tila :valmis}
+               (#'tieturvallisuuspeitto/kasittele-jakso!
+                db 1 (assoc jakso :aikakatkaisu-sekunteina 10))))
+        (is (true? @tallennettu?))))))
 
 (deftest muu-virhe-ei-tunnistu-aikakatkaisuksi
   (is (false? (tieturvallisuuspeitto/aikakatkaisu? (ex-info "virhe" {}))))
