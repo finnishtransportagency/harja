@@ -634,3 +634,4 @@ palveluja ja työkaluja, kuten AWS Secrets manageria.
 ## Lisenssi
 
 https://github.com/finnishtransportagency/harja/blob/develop/LICENSE.txt
+
