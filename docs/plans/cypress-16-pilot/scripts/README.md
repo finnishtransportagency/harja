@@ -10,7 +10,7 @@ How the pilot scripts work. When to run them and with which approval is owned by
 | [pilotti.cjs](pilotti.cjs) | One phase preflight (`varmista`), one workload, or the four-workload series (`aja`); shared environment ([prelude](../references/run-protocol.md#mandatory-shell-prelude)), baseline source-checkpoint guard, exact spec/browser selection, hang observation, and teardown. |
 | [ajoyhteenveto.cjs](ajoyhteenveto.cjs) | Compact post-run summary from this run's JUnit files and a draft progress-log row with the next free R-ID. |
 | [tcp-silta.cjs](tcp-silta.cjs) | Fixed `CONNECT localhost:5432` bridge bound only to sandbox loopback; SQL-free PostgreSQL protocol check and cleanup. Library for `pilotti.cjs` only. |
-| [chrome-testiselain.cjs](chrome-testiselain.cjs) | Inspect or explicitly prepare pinned Chrome for Testing 157.0.8103.78/Linux x64 in the project cache. |
+| [chrome-testiselain.cjs](chrome-testiselain.cjs) | Inspect or explicitly prepare pinned Chrome for Testing 157.0.8103.78/Linux x64 and its version-output adapter in the project cache. |
 | [tarkista-dokumentit.cjs](tarkista-dokumentit.cjs) | Documentation guard for this package; see [Documentation guard](#documentation-guard). |
 
 `bash docs/plans/cypress-16-pilot/scripts/pilotti.sh --help` prints the argument forms.
@@ -51,7 +51,10 @@ At a hang bound the runner stops only its captured process tree (exit 124); SIGI
 ```sh
 bash docs/plans/cypress-16-pilot/scripts/pilotti.sh chrome tarkista
 bash docs/plans/cypress-16-pilot/scripts/pilotti.sh chrome asenna
+bash docs/plans/cypress-16-pilot/scripts/pilotti.sh chrome sovita
 ```
+
+`sovita`, only with preparation approval, creates `chrome-cypress` beside the installed `chrome-linux64` directory; no download. It verifies the real pinned binary, normalizes only its sole `--version` response (including trailing spaces) to `Google Chrome <version>`, and rejects another version. Every other invocation uses `exec` with unchanged arguments and the same binary. The runner selects this adapter in both versions: preflight checks the real version and adapter integrity; each run checks adapter path/content/executability without repeating the version probe. Existing mismatched adapters are not overwritten. This is version-detection compatibility, not acceptance evidence (F-013).
 
 `tarkista` inspects an existing installation without downloading. `asenna` uses the pinned official HTTPS Google CfT archive, validates archive paths/integrity and the executable version, and refuses an incomplete or wrong existing installation rather than overwriting it. It does not use apt/dpkg, change PATH/profiles, install dependencies, change sandbox permissions, or auto-update. Location: `node_modules/.cache/chrome-157.0.8103.78/chrome-linux64/chrome`. ZIP integrity validation is not a cryptographic signature. CfT 157 is outdated: use it only with trusted local pilot content, never with the main browser profile.
 

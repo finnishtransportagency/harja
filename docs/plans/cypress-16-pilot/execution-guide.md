@@ -49,12 +49,12 @@ Entry point for executing the [pilot plan](plan-cypress-16-migration.md). It sel
 - **Do:**
   1. `bash docs/plans/cypress-16-pilot/scripts/pilotti.sh chrome tarkista`
   2. Only if missing and approved: `bash docs/plans/cypress-16-pilot/scripts/pilotti.sh chrome asenna`, then repeat step 1.
-  3. `bash docs/plans/cypress-16-pilot/scripts/pilotti.sh varmista baseline silta`
+  3. With separate preparation approval, `bash docs/plans/cypress-16-pilot/scripts/pilotti.sh chrome sovita`; it creates only the [version-output adapter](scripts/README.md#test-browser), not a browser installation. Then `bash docs/plans/cypress-16-pilot/scripts/pilotti.sh varmista baseline silta`.
   4. The [baseline series](references/run-protocol.md#pilot-run-commands) (`aja baseline sarja`); inspect every run summary. Expected counts: [Agreed pilot](plan-cypress-16-migration.md#agreed-pilot-three-complete-specs), as in R-004–R-006.
   5. Apply the [Compaction rules](#compaction-rules); the guard exits 0.
 - **Stop:** any non-zero exit, count mismatch, new error, or a spec using over half its [bound](references/run-protocol.md#hang-observation-bound): stop, record, hand to the strong tier.
-- **Record:** one R-row per run; update F-012; Current state.
-- **Exit:** four runs on the pinned browser recorded; F-012 updated. Then [PC](#pc-compaction).
+- **Record:** one R-row per run; findings; Current state.
+- **Exit:** four runs on the pinned browser recorded. Then [PC](#pc-compaction).
 
 ## P2 Packages and config
 

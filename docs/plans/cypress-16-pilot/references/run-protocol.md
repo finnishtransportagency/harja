@@ -12,7 +12,7 @@ Both current helpers use the `terminaaliKomento` discovery function; the runner 
 
 ## Explicit run settings
 
-Every run in both versions uses the pinned Chrome for Testing executable via `--browser` and `video=false,videoCompression=false`, against the normal local development build ([workload realism](../plan-cypress-16-migration.md#implementation-constraints)). Never select the system Chrome by name: Chrome 158+ breaks the 10.2.0 combined run (F-012). The saved runner applies these settings.
+Every run in both versions uses the pinned Chrome for Testing [adapter](../scripts/README.md#test-browser) via `--browser` and `video=false,videoCompression=false`, against the normal local development build ([workload realism](../plan-cypress-16-migration.md#implementation-constraints)). Never select the system Chrome by name: Chrome 158+ breaks the 10.2.0 combined run (F-012). The saved runner applies these settings.
 
 ## Fixtures and reset
 

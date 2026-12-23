@@ -311,7 +311,7 @@ function ajaCypress(valitut, selain, {
 
 function ohje() {
     console.log('Käyttö: bash docs/plans/cypress-16-pilot/scripts/pilotti.sh');
-    console.log('  chrome tarkista|asenna');
+    console.log('  chrome tarkista|asenna|sovita');
     console.log('  varmista baseline|target silta|suora');
     console.log('  aja baseline|target navigointi|kustannussuunnittelu|sanktiot|kaikki|sarja silta|suora --vahvistettu');
     console.log('Varmista kerran per Phase; sarja ajaa neljä työkuormaa ja pysähtyy ensimmäiseen epäonnistumiseen.');
@@ -323,7 +323,7 @@ async function paatoiminto(argumentit) {
     const [toiminto, vaihe, kolmas, neljas, vahvistus] = argumentit;
     if (!toiminto || toiminto === '--help') return ohje();
     if (toiminto === 'chrome') {
-        if (argumentit.length !== 2 || !['tarkista', 'asenna'].includes(vaihe)) throw new Error('Valitse chrome tarkista tai chrome asenna.');
+        if (argumentit.length !== 2 || !['tarkista', 'asenna', 'sovita'].includes(vaihe)) throw new Error('Valitse chrome tarkista, chrome asenna tai chrome sovita.');
         // Aliprosessi tulostaa oman virheensä; välitetään vain exit-koodi.
         const tulos = spawnSync(process.execPath, [path.join(__dirname, 'chrome-testiselain.cjs'), vaihe], { cwd: juuri, stdio: 'inherit' });
         if (tulos.error) throw tulos.error;
@@ -347,7 +347,7 @@ async function paatoiminto(argumentit) {
             if (komento('bash', ['-c', `which ${nimi} > /dev/null 2>&1; echo $?`], false).trim() !== '0') throw new Error('Puuttuva työkalu: ' + nimi);
         }
         console.log('Node ' + process.version + '; npm ' + komento('npm', ['--version'], false).trim());
-        const selain = chrome.tarkistaChrome(juuri);
+        const selain = chrome.tarkistaKaare(juuri);
         console.log('Chrome for Testing ' + chrome.SELAINVERSIO + '; ' + selain);
         suoritaCypressVarmistukset(versio);
         await tarkistaBaseUrl(versio);
@@ -355,8 +355,7 @@ async function paatoiminto(argumentit) {
         return;
     }
 
-    const selain = chrome.selainpolku(juuri);
-    fs.accessSync(selain, fs.constants.X_OK);
+    const selain = chrome.tarkistaKaarepolku(juuri);
     const progressLog = fs.readFileSync(path.join(__dirname, '../progress-log.md'), 'utf8');
     const ajaYksi = (tyokuorma, askel) => ajaTyokuorma({ vaihe, tyokuorma, reitti, selain, versio, tunniste: yhteenveto.seuraavaAjotunniste(progressLog, askel) });
     process.exitCode = kolmas === SARJA ? await ajaSarja(ajaYksi) : (await ajaYksi(kolmas, 0)).koodi;

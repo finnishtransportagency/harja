@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
-const { SELAINVERSIO, selainpolku, tarkistaChrome, asennaChrome, tarkistaArkistopolut } = require('./chrome-testiselain.cjs');
+const { SELAINVERSIO, selainpolku, tarkistaChrome, asennaChrome, tarkistaArkistopolut, valmisteleKaare, tarkistaKaare } = require('./chrome-testiselain.cjs');
 
 function testijuuri(t) {
   // Scratch pysyy projektissa eikä käytä koneen jaettua väliaikaishakemistoa.
@@ -155,6 +155,66 @@ test('suoritusoikeus tarkistetaan ennen version kysymistä', t => {
   const fake = adapteri();
   assert.throws(() => tarkistaChrome(juuri, fake), { code: 'EACCES' });
   assert.equal(fake.kutsut.length, 0);
+});
+
+function luoTestiselain(juuri, versio = '157.0.8103.78') {
+  const binaari = selainpolku(juuri);
+  fs.mkdirSync(path.dirname(binaari), { recursive: true });
+  fs.writeFileSync(binaari, `#!${process.execPath}\n` +
+    `const argumentit = process.argv.slice(2);\n` +
+    `if (argumentit.length === 1 && argumentit[0] === '--version') {\n` +
+    `  console.log('Google Chrome for Testing ${versio}');\n` +
+    `} else {\n` +
+    `  console.log(JSON.stringify({ argumentit, tyohakemisto: process.cwd() }));\n` +
+    `  console.error('selaimen virhetuloste');\n` +
+    `  process.exitCode = 7;\n` +
+    `}\n`, { mode: 0o755 });
+  return binaari;
+}
+
+test('yhteensopivuuskääre antaa Cypressille numeerisen version myös CfT:n loppuvälilyönneillä', t => {
+  for (const loppu of ['', ' ', '   ']) {
+    const juuri = testijuuri(t);
+    const binaari = luoTestiselain(juuri, '157.0.8103.78' + loppu);
+    const alkuperainen = fs.readFileSync(binaari, 'utf8');
+    let kaare;
+    assert.doesNotThrow(() => { kaare = valmisteleKaare(juuri); });
+    const tulos = spawnSync(kaare, ['--version'], { encoding: 'utf8' });
+    assert.equal(tulos.status, 0, tulos.stderr);
+    assert.equal(tulos.stdout, 'Google Chrome 157.0.8103.78\n');
+    assert.equal(fs.readFileSync(binaari, 'utf8'), alkuperainen);
+    assert.equal(tarkistaKaare(juuri), kaare);
+    assert.equal(valmisteleKaare(juuri), kaare);
+  }
+});
+
+test('yhteensopivuuskääre välittää käynnistysargumentit, työhakemiston ja exit-koodin', t => {
+  const juuri = testijuuri(t);
+  luoTestiselain(juuri);
+  let kaare;
+  assert.doesNotThrow(() => { kaare = valmisteleKaare(juuri); });
+  for (const argumentit of [
+    ['about:blank', '--user-data-dir=polku jossa välilyönti', '--proxy-server=http://localhost:12345'],
+    ['--version', '--muu-argumentti'],
+  ]) {
+    const tulos = spawnSync(kaare, argumentit, { cwd: juuri, encoding: 'utf8' });
+    assert.equal(tulos.status, 7);
+    assert.deepEqual(JSON.parse(tulos.stdout), { argumentit, tyohakemisto: juuri });
+    assert.equal(tulos.stderr, 'selaimen virhetuloste\n');
+  }
+});
+
+test('yhteensopivuuskääre ei peitä binäärin myöhemmin vaihtunutta versiota', t => {
+  const juuri = testijuuri(t);
+  luoTestiselain(juuri);
+  let kaare;
+  assert.doesNotThrow(() => { kaare = valmisteleKaare(juuri); });
+  luoTestiselain(juuri, '159.0.8154.112');
+  const tulos = spawnSync(kaare, ['--version'], { encoding: 'utf8' });
+  assert.equal(tulos.status, 1);
+  assert.equal(tulos.stdout, '');
+  assert.match(tulos.stderr, /Chrome-version/);
+  assert.throws(() => tarkistaKaare(juuri), /Chrome-version/);
 });
 
 test('oletus ja --help tulostavat vain ohjeen', t => {

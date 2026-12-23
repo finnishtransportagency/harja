@@ -12,6 +12,54 @@ function selainpolku(juuri) {
     return path.resolve(juuri, `node_modules/.cache/chrome-${SELAINVERSIO}/chrome-linux64/chrome`);
 }
 
+function kaarepolku(juuri) {
+    return path.join(path.dirname(path.dirname(selainpolku(juuri))), 'chrome-cypress');
+}
+
+const KAARESISALTO = `#!/bin/sh
+set -eu
+binaari="\${0%/*}/chrome-linux64/chrome"
+if [ "$#" -eq 1 ] && [ "$1" = "--version" ]; then
+    versio=$("$binaari" --version)
+    while [ "$versio" != "\${versio% }" ]; do
+        versio=\${versio% }
+    done
+    case "$versio" in
+        "Google Chrome for Testing ${SELAINVERSIO}"|"Google Chrome ${SELAINVERSIO}")
+            printf '%s\\n' 'Google Chrome ${SELAINVERSIO}' ;;
+        *)
+            printf '%s\\n' "Chrome-version on oltava ${SELAINVERSIO}; saatiin: $versio" >&2
+            exit 1 ;;
+    esac
+else
+    exec "$binaari" "$@"
+fi
+`;
+
+function tarkistaKaare(juuri) {
+    tarkistaChrome(juuri);
+    return tarkistaKaarepolku(juuri);
+}
+
+function tarkistaKaarepolku(juuri) {
+    const kaare = kaarepolku(juuri);
+    tarkistaPolku(juuri, path.dirname(kaare));
+    const tiedot = olemassa(kaare);
+    if (!tiedot) throw new Error('Chrome-yhteensopivuuskääre puuttuu. Valmistele se komennolla chrome sovita.');
+    if (!tiedot.isFile() || tiedot.isSymbolicLink() || fs.readFileSync(kaare, 'utf8') !== KAARESISALTO) {
+        throw new Error(`Chrome-yhteensopivuuskääre on turvaton tai sen sisältö poikkeaa: ${kaare}`);
+    }
+    fs.accessSync(kaare, fs.constants.X_OK);
+    return kaare;
+}
+
+function valmisteleKaare(juuri) {
+    tarkistaChrome(juuri);
+    const kaare = kaarepolku(juuri);
+    if (!olemassa(kaare)) fs.writeFileSync(kaare, KAARESISALTO, { flag: 'wx', mode: 0o755 });
+    return tarkistaKaarepolku(juuri);
+}
+
 function olemassa(kohde) {
     try {
         return fs.lstatSync(kohde);
@@ -154,9 +202,10 @@ function asennaChrome(juuri, adapterit = {}) {
 }
 
 function ohje() {
-    return `Käyttö: node chrome-testiselain.cjs tarkista | asenna\n\n` +
+    return `Käyttö: node chrome-testiselain.cjs tarkista | asenna | sovita\n\n` +
         `tarkista: varmista projektin CfT-binäärin suoritusoikeus ja täysi versio.\n` +
         `asenna: valmistele erillinen Chrome ${SELAINVERSIO} (Linux x64) projektin välimuistiin.\n` +
+        `sovita: luo versiontulosteen yhteensopivuuskääre jo tarkistetulle binäärille; ei latausta.\n` +
         `Oletus ja --help eivät lataa tai luo tiedostoja.\n` +
         `ZIP-eheystesti ei ole kryptografinen allekirjoituksen tarkistus.\n${VAROITUS}\n`;
 }
@@ -166,9 +215,10 @@ if (require.main === module) {
     try {
         if (argumentit.length === 0 || (argumentit.length === 1 && argumentit[0] === '--help')) {
             process.stdout.write(ohje());
-        } else if (argumentit.length === 1 && ['tarkista', 'asenna'].includes(argumentit[0])) {
+        } else if (argumentit.length === 1 && ['tarkista', 'asenna', 'sovita'].includes(argumentit[0])) {
             const juuri = path.resolve(__dirname, '../../../..');
-            const binaari = argumentit[0] === 'asenna' ? asennaChrome(juuri) : tarkistaChrome(juuri);
+            const toiminnot = { tarkista: tarkistaChrome, asenna: asennaChrome, sovita: valmisteleKaare };
+            const binaari = toiminnot[argumentit[0]](juuri);
             process.stdout.write(`${binaari}\n${VAROITUS}\n`);
         } else {
             throw new Error(ohje());
@@ -179,4 +229,4 @@ if (require.main === module) {
     }
 }
 
-module.exports = { SELAINVERSIO, selainpolku, tarkistaChrome, asennaChrome, tarkistaArkistopolut };
+module.exports = { SELAINVERSIO, selainpolku, tarkistaChrome, asennaChrome, tarkistaArkistopolut, valmisteleKaare, tarkistaKaare, tarkistaKaarepolku };
