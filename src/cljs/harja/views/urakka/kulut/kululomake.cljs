@@ -95,7 +95,7 @@
         nykyinen-liite (first liitteet)
         nayta-varoitus? (nayta-liitteen-lisaysohje? lomake)]
     [:div.palsta
-     [:h5 {:class (when nayta-varoitus? "punainen-teksti")} "Liite*"]
+     [:h5 {:class (when nayta-varoitus? "punainen-teksti")} "Liite *"]
      [:div.liitelaatikko-vhu
       [:div.liiterivit
        [:span.liiteohje (str liitteen-lisaysohje ".")]
@@ -141,7 +141,7 @@
   [:<>
    (when (or (seq tehtavat) valinta)
      [:div.label-ja-alasveto {:style {:width "100%"}}
-      [:span.alasvedon-otsikko "Tehtävä*"]
+      [:span.alasvedon-otsikko "Tehtävä " [:span.pakollinen-tahti "*"]]
       [yleiset/livi-pudotusvalikko
        {:data-cy "tehtava-dropdown"
         :placeholder "Valitse tehtävä"
@@ -200,7 +200,7 @@
      [:div.row
       [:div.col-xs-12.col-md-3 {:style {:width "350px"}}
        [:div.label-ja-alasveto {:style {:width "320px"}}
-        [:span.alasvedon-otsikko "Tehtäväryhmä*"]
+        [:span.alasvedon-otsikko "Tehtäväryhmä " [:span.pakollinen-tahti "*"]]
         [yleiset/livi-pudotusvalikko {:data-cy "hankintakulu-tehtavaryhma-dropdown"
                                       :vayla-tyyli? true
                                       :muokattu? true
@@ -241,7 +241,7 @@
      [:div.row
       [:div.col-xs-12.col-md-3.col-lg-2
        [kentat/tee-otsikollinen-kentta
-        {:otsikko "Määrä *"
+        {:otsikko [:<> "Määrä " [:span.pakollinen-tahti "*"]]
          :arvo-atom (r/wrap maara #(e! (tiedot/->KohdistuksenMaara % nro)))
          :tyylit {:width "110px"}
          :kentta-tyylit {:width "100%"}
@@ -249,6 +249,7 @@
                          :vaadi-ei-negatiivinen? true
                          :yksikko (:yksikko tehtava)
                          :vayla-tyyli? true
+                         :veda-oikealle? true
                          :muokattu? true
                          :virhe? (nayta-kohdistuksen-virhe? lomake nro :maara)
                          :data-cy data-cy}}]]
@@ -290,7 +291,7 @@
      [:div.row
       [:div.col-xs-12.col-md-6
        [:div.label-ja-alasveto {:style {:width "100%"}}
-        [:span.alasvedon-otsikko "Tehtäväryhmä*"]
+        [:span.alasvedon-otsikko "Tehtäväryhmä " [:span.pakollinen-tahti "*"]]
         [yleiset/livi-pudotusvalikko {:data-cy "hankintakulu-tehtavaryhma-dropdown"
                                       :vayla-tyyli? true
                                       :muokattu? true
@@ -346,7 +347,7 @@
      [:div.row
       [:div.col-xs-12.col-md-6
        [:div.label-ja-alasveto {:style {:width "500px"}}
-        [:span.alasvedon-otsikko "Tavoitehintaan kuuluminen*"]
+        [:span.alasvedon-otsikko "Tavoitehintaan kuuluminen " [:span.pakollinen-tahti "*"]]
         [kentat/tee-kentta {:tyyppi :radio-group
                             :vaihtoehdot [:true :false]
                             :vayla-tyyli? true
@@ -362,7 +363,7 @@
         [:<>
          [:div.col-xs-12.col-md-3 {:style {:width "350px"}}
           [:div.label-ja-alasveto {:style {:width "320px"}}
-           [:span.alasvedon-otsikko "Tehtäväryhmä*"]
+           [:span.alasvedon-otsikko "Tehtäväryhmä " [:span.pakollinen-tahti "*"]]
            [yleiset/livi-pudotusvalikko {:vayla-tyyli? true
                                          :muokattu? true
                                          :pakollinen? true
@@ -384,7 +385,7 @@
         (when-not (and vhu-urakka? (= :false @tavoitehinta))
           [:div.col-xs-12.col-md-3 {:style {:width "350px"}}
            [:div.label-ja-alasveto {:style {:width "320px"}}
-            [:span.alasvedon-otsikko "Toimenpide*"]
+            [:span.alasvedon-otsikko "Toimenpide " [:span.pakollinen-tahti "*"]]
             [yleiset/livi-pudotusvalikko {:valinta (:toimenpide kohdistus)
                                           :vayla-tyyli? true
                                           :muokattu? true
@@ -395,13 +396,14 @@
      [:div.row
       [:div.col-xs-12.col-md-6 {:style {:max-width "350px"}}
        [kentat/tee-otsikollinen-kentta
-        {:otsikko "Lisätieto *"
+        {:otsikko [:<> "Lisätieto " [:span.pakollinen-tahti "*"]]
          :vayla-tyyli? true
          :tyylit {:width "150px"}
          :otsikon-luokka ""
          :arvo-atom (r/wrap lisatyon-lisatieto
                       #(e! (tiedot/->KohdistuksenLisatieto % nro)))
          :kentta-params {:tyyppi :text
+                         :koko [80 4]
                          :vayla-tyyli? true
                          :pituus-rajoittamaton? true
                          :muokattu? true
@@ -414,7 +416,7 @@
     [:div.row
      [:div.col-xs-12.col-md-3 {:style {:width "350px"}}
       [:div.label-ja-alasveto {:style {:width "320px"}}
-       [:span.alasvedon-otsikko "Rahavaraus*"]
+       [:span.alasvedon-otsikko "Rahavaraus " [:span.pakollinen-tahti "*"]]
        [yleiset/livi-pudotusvalikko {:valinta (:rahavaraus kohdistus)
                                      :format-fn :nimi
                                      :vayla-tyyli? true
@@ -427,7 +429,7 @@
         rahavaraukset]]]
      [:div.col-xs-12.col-md-3 {:style {:width "350px"}}
       [:div.label-ja-alasveto {:style {:width "320px"}}
-       [:span.alasvedon-otsikko "Tehtäväryhmä*"]
+       [:span.alasvedon-otsikko "Tehtäväryhmä " [:span.pakollinen-tahti "*"]]
        [yleiset/livi-pudotusvalikko {:valinta (:tehtavaryhma kohdistus)
                                      :format-fn :tehtavaryhma
                                      :vayla-tyyli? true
@@ -455,7 +457,7 @@
                           :vayla-tyyli? true
                           :muokattu? true}}]
         [:div.label-ja-alasveto {:style {:width "320px"}}
-         [:span.alasvedon-otsikko "Toimenpide*"]
+         [:span.alasvedon-otsikko "Toimenpide " [:span.pakollinen-tahti "*"]]
          [yleiset/livi-pudotusvalikko {:valinta (:toimenpide kohdistus)
                                        :vayla-tyyli? true
                                        :format-fn :toimenpide
@@ -465,7 +467,7 @@
           toimenpiteet]])]
      [:div.col-xs-12.col-md-6 {:style {:width "350px"}}
       [kentat/tee-otsikollinen-kentta
-       {:otsikko "Lisätieto *"
+       {:otsikko [:<> "Lisätieto " [:span.pakollinen-tahti "*"]]
         :vayla-tyyli? true
         :otsikon-luokka ""
         :arvo-atom (r/wrap lisatyon-lisatieto
@@ -482,11 +484,11 @@
     [:div.row
      [:div.col-xs-12.col-md-3 {:style {:width "350px"}}
       [:div.label-ja-alasveto {:style {:width "320px"}}
-       [:span.alasvedon-otsikko "Hoitovuoden päätöksen tyyppi*"]
+       [:span.alasvedon-otsikko "Hoitovuoden päätöksen tyyppi " [:span.pakollinen-tahti "*"]]
        [:p (@hoitovuoden-paatostyyppi tiedot/vuoden-paatoksen-kulun-tyypit)]]]
      [:div.col-xs-12.col-md-3
       [:div.label-ja-alasveto {:style {:width "320px"}}
-       [:span.alasvedon-otsikko "Tavoitehintaan kuuluminen*"]
+       [:span.alasvedon-otsikko "Tavoitehintaan kuuluminen " [:span.pakollinen-tahti "*"]]
        [kentat/tee-kentta {:tyyppi :radio-group
                            :vaihtoehdot [:true :false]
                            :vayla-tyyli? true
@@ -498,7 +500,7 @@
         tavoitehinta]]]
      [:div.col-xs-12.col-md-6 {:style {:width "350px"}}
       [kentat/tee-otsikollinen-kentta
-       {:otsikko "Lisätieto *"
+       {:otsikko [:<> "Lisätieto " [:span.pakollinen-tahti "*"]]
         :vayla-tyyli? true
         :otsikon-luokka ""
         :arvo-atom (r/wrap lisatyon-lisatieto
@@ -515,7 +517,7 @@
      [:div.row
       [:div.col-xs-12.col-md-3 {:style {:width "350px"}}
        [:div.label-ja-alasveto {:style {:width "320px"}}
-        [:span.alasvedon-otsikko "Muutostyö*"]
+        [:span.alasvedon-otsikko "Muutostyö " [:span.pakollinen-tahti "*"]]
         [yleiset/livi-pudotusvalikko {:valinta (:valittu-muutostyo kohdistus)
                                       ;; Jos muutostöitä ei urakalle ole ollenkaan tehty, näytä "Ei muutostöitä."
                                       :format-fn #(if (seq urakan-muutostyot) (:nimi %) "Ei muutostöitä.")
@@ -531,7 +533,7 @@
            (filter #(= "erillisrahoitus" (:alityyppi %)) urakan-muutostyot))]]
 
        [:div.label-ja-alasveto {:style {:width "320px"}}
-        [:span.alasvedon-otsikko "Toimenpide*"]
+        [:span.alasvedon-otsikko "Toimenpide " [:span.pakollinen-tahti "*"]]
         [yleiset/livi-pudotusvalikko {:valinta (:toimenpide kohdistus)
                                       :vayla-tyyli? true
                                       :format-fn :toimenpide
@@ -543,7 +545,7 @@
      [:div.row
       [:div.col-xs-12.lomakeryhman-rivi-tausta {:style {:width "350px"}}
        [kentat/tee-otsikollinen-kentta
-        {:otsikko "Lisätieto *"
+        {:otsikko [:<> "Lisätieto " [:span.pakollinen-tahti "*"]]
          :vayla-tyyli? true
          :otsikon-luokka ""
          :arvo-atom (r/wrap lisatyon-lisatieto
@@ -589,7 +591,7 @@
       [:div.col-xs-12.col-md-6
        ;; Kulun tyyppi
        [:div.label-ja-alasveto {:style {:width "320px"}}
-        [:span.alasvedon-otsikko "Kulun tyyppi*"]
+        [:span.alasvedon-otsikko "Kulun tyyppi " [:span.pakollinen-tahti "*"]]
         [yleiset/livi-pudotusvalikko {:vayla-tyyli? true
                                       :valinta kohdistustyyppi
                                       :disabled (not voiko-muokata?)
@@ -628,10 +630,10 @@
          [:div
           [kentat/tee-otsikollinen-kentta
            {:otsikko (if (and (= :vesivayla-hoito urakan-tyyppi)
-                           (or (= :lisatyo kohdistustyyppi) (= :muukulu kohdistustyyppi))
-                           (not= :true (:tavoitehintainen kohdistus)))
-                       "Hinta € *"
-                       "Määrä *")
+                           (or (= :lisatyo kohdistustyyppi) (and (= :muukulu kohdistustyyppi)
+                                                      (not= :true (:tavoitehintainen kohdistus)))))
+                       [:<> "Hinta " [:span.pakollinen-tahti "*"]]
+                       [:<> "Määrä " [:span.pakollinen-tahti "*"]])
             :otsikon-tag "span"
             :arvo-atom (r/wrap (:summa kohdistus) #(e! (tiedot/->KohdistuksenSumma % nro)))
             :kentta-params {:elementin-id (str "kohdistuksen-summa-" nro)
@@ -640,7 +642,9 @@
                             :tyylit {:width "110px" :height "34px"}
                             :vaadi-negatiivinen? urakoitsija-maksaa?
                             :vaadi-positiivinen-numero? (not urakoitsija-maksaa?)
-                            ;; TODO: Kehitä validointi tähän :virhe? (not (validi-ei-tarkistettu-tai-ei-koskettu? summa-meta))
+                            :muokattu? true
+                            :virhe? (when (= :vesivayla-hoito urakan-tyyppi) (nayta-kohdistuksen-virhe? lomake nro :summa))
+                            ;; TODO: Kehitä mhu-urakoille validointi tähän :virhe? (not (validi-ei-tarkistettu-tai-ei-koskettu? summa-meta))
                             :input-luokka "maara-input"
                             :vayla-tyyli? true}}]]]])]))
 
@@ -749,7 +753,7 @@
      [:div.row
       [:div.col-xs-12.col-md-4
        [:div.label-ja-alasveto
-        [:span.alasvedon-otsikko "Koontilaskun kuukausi*"]
+        [:span.alasvedon-otsikko "Koontilaskun kuukausi " [:span.pakollinen-tahti "*"]]
         [yleiset/livi-pudotusvalikko {:data-cy "koontilaskun-kk-dropdown"
                                       :disabled kk-droppari-disabled
                                       :tyylit {:margin-left "0px"}
@@ -788,7 +792,7 @@
      [:div.row
       [:div.col-xs-12.col-md-2
        [:div.label-ja-alasveto {:style {:max-width "250px"}}
-        [:label "Laskun pvm*"]
+        [:label "Laskun pvm " [:span.pakollinen-tahti "*"]]
         [pvm-valinta/pvm-valintakalenteri-inputilla
          {:valitse #(e! (tiedot/->ValitseErapaiva %))
           :paivamaara (or

@@ -276,7 +276,7 @@
 ;; pituus-max oletusarvo on 256, koska se on toteuman lisätiedon tietokantasarakkeissa
 (defmethod tee-kentta :text [{:keys [placeholder nimi koko on-focus on-blur lomake?
                                      disabled? pituus-max pituus-rajoittamaton? toiminta-f aputeksti
-                                     elementin-id aria-label data-cy]} data]
+                                     elementin-id aria-label data-cy virhe? muokattu?]} data]
   (let [[koko-sarakkeet koko-rivit] koko
         rivit (atom (if (= :auto koko-rivit)
                       1
@@ -312,7 +312,7 @@
                (swap! rivit + (/ erotus 19)))))})
 
       (fn [{:keys [nimi koko on-focus on-blur lomake? disabled?
-                   aputeksti elementin-id aria-label]} data]
+                   aputeksti elementin-id aria-label virhe? muokattu?]} data]
         [:span.kentta-text
          [:textarea (merge
                       {:value @data
@@ -326,6 +326,7 @@
                        :rows @rivit
                        :class (cond-> nil
                                 lomake? (str "form-control ")
+                                (and muokattu? virhe?) (str "input-error-default ")
                                 disabled? (str "disabled"))
                        :placeholder placeholder}
                       (when aria-label
