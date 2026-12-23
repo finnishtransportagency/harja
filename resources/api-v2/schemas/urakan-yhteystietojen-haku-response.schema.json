@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["urakka"],
+  "properties": {
+    "urakka": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "alkupvm": { "type": ["string", "null"] },
+        "alueurakkanro": { "type": ["string", "null"] },
+        "elynro": { "type": ["number", "null"] },
+        "elynimi": { "type": ["string", "null"] },
+        "loppupvm": { "type": ["string", "null"] },
+        "nimi": { "type": ["string", "null"] },
+        "sampoid": { "type": ["string", "null"] },
+        "urakoitsija": {
+          "type": ["object", "null"],
+          "additionalProperties": false,
+          "properties": {
+            "katuosoite": { "type": ["string", "null"] },
+            "nimi": { "type": ["string", "null"] },
+            "postinumero": { "type": ["string", "null"] },
+            "ytunnus": { "type": ["string", "null"] }
+          }
+        },
+        "yhteyshenkilot": {
+          "type": ["array", "null"],
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "yhteyshenkilo": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["rooli"],
+                "properties": {
+                  "email": { "type": ["string", "null"] },
+                  "nimi": { "type": ["string", "null"] },
+                  "puhelinnumero": { "type": ["string", "null"] },
+                  "rooli": { "type": "string" },
+                  "vastuuhenkilo": { "type": ["boolean", "null"] },
+                  "varahenkilo": { "type": ["boolean", "null"] },
+                  "organisaatio": { "type": ["string", "null"] }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

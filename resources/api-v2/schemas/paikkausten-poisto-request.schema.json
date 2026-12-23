@@ -1,0 +1,12 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["otsikko"],
+  "properties": {
+    "otsikko": { "$ref": "./entities/otsikko.schema.json" },
+    "poistettavat-paikkauskohteet": { "type": "array", "maxItems": 200, "items": { "type": "integer" } },
+    "poistettavat-paikkaukset": { "type": "array", "maxItems": 200, "items": { "type": "integer" } },
+    "poistettavat-paikkauskustannukset": { "type": "array", "maxItems": 200, "items": { "type": "integer" } }
+  }
+}
