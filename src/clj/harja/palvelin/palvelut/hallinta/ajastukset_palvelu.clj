@@ -9,6 +9,7 @@
             [harja.domain.tieturvallisuuspeitto :as peitto-domain]
             [harja.domain.tieturvallisuuspeiton-ajoloki :as peitto-ajoloki]
             [harja.palvelin.integraatiot.sampo.kasittely.maksuerat :as kasittely-maksuerat]
+            [harja.palvelin.asetukset :refer [ominaisuus-kaytossa?]]
             [harja.palvelin.komponentit.http-palvelin :refer [julkaise-palvelu poista-palvelut]]
             [harja.palvelin.tyokalut.jatkuva-ajo :as jatkuva-ajo]
             [harja.pvm :as pvm]
@@ -21,6 +22,11 @@
             [harja.kyselyt.maksuerat :as maksuerat-kyselyt]
             [harja.kyselyt.kustannussuunnitelmat :as kustannussuunnitelma-kyselyt]
             [harja.kyselyt.tieturvallisuuspeitto-kyselyt :as tieturvallisuuspeitto-kyselyt]))
+
+(defn- vaadi-testiymparisto []
+  (when-not (ominaisuus-kaytossa? :toteumatyokalu)
+    (throw (IllegalStateException.
+             "Ajo on sallittu vain ympäristöissä, joissa toteumatyökalu on käytössä."))))
 
 (defn- varmista-ajon-kysely! [tiedot]
   (when-not (s/valid? ::peitto-domain/ajon-kysely tiedot)
@@ -312,6 +318,7 @@
   tapahtuu, niin tätä kutsumalla sama prosessi voidaan käynnistää heti (esim gc ympäristöissä tai lokaalitestauksessa"
   [db kayttaja]
   (oikeudet/vaadi-kirjoitusoikeus oikeudet/hallinta-toteumatyokalu kayttaja)
+  (vaadi-testiymparisto)
   (log/debug "aja-kustannusarviot-toteumiksi käynnistetty!")
   (let [;; ajopäivän täytyy olla aina kuukauden ensimmäinen, joten otetaan ensi kuun ensimmäinen päivä defaultiksi
         kuukauden-viimeinen (pvm/kuukauden-viimeinen-paiva (pvm/nyt))
@@ -326,6 +333,7 @@
    Nyt sen voi tarvittaessa voidaan kutsua myös manuaalisesti hallinta-paneelista."
   [db kayttaja]
   (oikeudet/vaadi-kirjoitusoikeus oikeudet/hallinta-toteumatyokalu kayttaja)
+  (vaadi-testiymparisto)
   (log/debug "aja-kasittele-maksuerat käynnistetty!")
   (try
     (jdbc/with-db-transaction [db db]
