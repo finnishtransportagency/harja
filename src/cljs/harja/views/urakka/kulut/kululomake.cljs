@@ -25,7 +25,7 @@
 (def liitteen-lisaysohje "Lisää toimenpiteen lisätiedot liitteenä")
 
 (defn- kulun-poistovarmistus-modaali
-  [{:keys [varmistus-fn koontilaskun-kuukausi laskun-pvm kohdistukset tehtavaryhmat]}]
+  [{:keys [varmistus-fn koontilaskun-kuukausi laskun-pvm kohdistukset tehtavaryhmat urakan-tyyppi]}]
   [:div#kulun-poisto-modaali
    (for [k kohdistukset]
      ^{:key (gensym "trpoisto")}
@@ -38,9 +38,7 @@
       [:div.flex-row (str "Määrä: "
                        (:summa k))]])
    [:div.flex-row (str "Koontilaskun kuukausi: "
-                    (let [[kk hv] (str/split koontilaskun-kuukausi #"/")]
-                      (str (pvm/kuukauden-nimi (pvm/kuukauden-numero kk) true) " - "
-                        (get kulut/hoitovuodet-strs (keyword hv)))))]
+                    (tiedot/koontilaskun-kk-formatter koontilaskun-kuukausi urakan-tyyppi))]
    [:div.flex-row (str "Laskun päivämäärä: " laskun-pvm)]
    [:div.flex-row (str "Kokonaissumma: "
                     (reduce
@@ -352,6 +350,7 @@
                             :vaihtoehdot [:true :false]
                             :vayla-tyyli? true
                             :nayta-rivina? true
+                            :radio-luokka "matala"
                             :vaihtoehto-nayta {:true "Kuuluu tavoitehintaan"
                                                :false "Ei kuulu tavoitehintaan"}
                             :valitse-fn #(e! (tiedot/->TavoitehintaanKuuluminen % nro))}
@@ -760,7 +759,7 @@
                                       :vayla-tyyli? true
                                       :skrollattava? true
                                       :valinta koontilaskun-kuukausi
-                                      :format-fn tiedot/koontilaskun-kk-formatter
+                                      :format-fn #(tiedot/koontilaskun-kk-formatter % urakan-tyyppi)
                                       :itemit-komponentteja? true}
          ;; Ongelma: livi-pudotusvalikko
          ;; -> komp/klikattu-ulkopuolelle
@@ -768,7 +767,7 @@
          ; Jos tätä kutsutaan parillinen määrä, alasveto jää auki
          (mapv (fn [kk]
                  [:div.koontilaskun-kuukaudet-komp {:on-click #(e! (tiedot/->KoontilaskunKuukausi kk))}
-                  [:div (tiedot/koontilaskun-kk-formatter kk)]
+                  [:div (tiedot/koontilaskun-kk-formatter kk urakan-tyyppi)]
                   [:div (when (tiedot/paatos-tehty-rivin-vuodelle? app kk) [ikonit/locked-svg])]])
            koontilaskun-kuukaudet)]
 
@@ -877,6 +876,7 @@
                [kulun-poistovarmistus-modaali {:varmistus-fn (fn []
                                                                (modal/piilota!)
                                                                (e! (tiedot/->PoistaKulu (:id lomake))))
+                                               :urakan-tyyppi urakan-tyyppi
                                                :kohdistukset kohdistukset
                                                :koontilaskun-kuukausi koontilaskun-kuukausi
                                                :tehtavaryhma tehtavaryhma

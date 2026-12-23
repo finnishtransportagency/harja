@@ -37,11 +37,11 @@ function valitseEnsimmainenAlasvedosta(otsikko) {
 }
 
 function valitseKulunTyyppi(tyyppi) {
-    valitseAlasvedosta('Kulun tyyppi*', tyyppi);
+    valitseAlasvedosta('Kulun tyyppi *', tyyppi);
 }
 
 function valitseTehtava() {
-    valitseAlasvedosta('Tehtäväryhmä*', tehtavaryhma);
+    valitseAlasvedosta('Tehtäväryhmä *', tehtavaryhma);
     cy.get('[data-cy="tehtava-dropdown"]', {timeout: 20000})
         .should('be.visible')
         .within(() => {
@@ -83,7 +83,7 @@ function tehtavarivi(tehtavanNimi) {
         .closest('tr');
 }
 
-function asetaYksikkohinta({tehtava: tehtavanNimi, hinta}) {
+function asetaYksikkohinta({tehtava: tehtavanNimi, hinta, indeksikorjaus = false}) {
     // Ilman indeksikorjausta yksikköhinta näkyy kulu-lomakkeella sellaisenaan.
     tehtavarivi(tehtavanNimi)
         .find('td')
@@ -93,7 +93,9 @@ function asetaYksikkohinta({tehtava: tehtavanNimi, hinta}) {
     tehtavarivi(tehtavanNimi)
         .find('td')
         .eq(2)
-        .contains('li a', 'Ei indeksikorjausta')
+        .find('li a')
+        .filter((_, el) => el.textContent.includes('Ei indeksikorjausta') !== indeksikorjaus)
+        .first()
         .click({force: true});
 
     tehtavarivi(tehtavanNimi)
@@ -183,12 +185,12 @@ let valitseKulunPvm = () => {
     // Lomake alustaa koontilaskun kuukauden asynkronisesti, joten odotetaan että arvo on valittu
     // ennen kuin sitä luetaan. Muuten teksti on "Ei valittu" eikä hoitovuotta löydy.
     cy.get('[data-cy="koontilaskun-kk-dropdown"] .valittu')
-        .should(($valittu) => expect($valittu.text()).to.match(/\d+\.\s*hoitovuosi/i))
+        .should(($valittu) => expect($valittu.text()).to.match(/\d+\.\s*urakkavuosi/i))
         .invoke('text')
         .then((valittuKuukausi) => {
-            const hoitovuosi = valittuKuukausi.match(/(\d+)\.\s*hoitovuosi/i)?.[1];
+            const hoitovuosi = valittuKuukausi.match(/(\d+)\.\s*urakkavuosi/i)?.[1];
             expect(hoitovuosi, 'valitun koontilaskun kuukauden hoitovuosi').to.exist;
-            const oikeaKuukausi = `${kuukaudenNimi} - ${hoitovuosi}. hoitovuosi`;
+            const oikeaKuukausi = `${kuukaudenNimi} - ${hoitovuosi}. urakkavuosi`;
 
             if (kuukausiHoitovuosi(valittuKuukausi) !== kuukausiHoitovuosi(oikeaKuukausi)) {
                 cy.get('[data-cy="koontilaskun-kk-dropdown"]')
@@ -238,6 +240,53 @@ function tarkistaYhteensa(maara, yksikkohinnanOdotus, dataCy = 'vhu-muukulu-maar
                 });
         });
 }
+function avaaTehtavaryhmaJosSuljettu() {
+    cy.get('[data-cy="tehtavat-ja-maarat-grid"]', {timeout: 30000})
+        .should('be.visible');
+    cy.get('body').then(($body) => {
+        const tehtavaNakyvissa = $body
+            .find('[data-cy^="yksikkohinta-tehtava-"]')
+            .filter((_, el) => el.textContent.includes(kirjattavaTehtava))
+            .length > 0;
+        if (!tehtavaNakyvissa) {
+            cy.get('[data-cy="tehtavat-ja-maarat-grid"]')
+                .contains('tr', tehtavaryhma)
+                .find('img[alt="Avaa tai sulje tehtävät"]')
+                .click();
+        }
+    });
+}
+
+function asetaYksikkohintaVuodelle(vuosi, hinta, indeksikorjaus = false) {
+    cy.contains('label.alasvedon-otsikko', 'Urakkavuosi')
+        .parent()
+        .find('button')
+        .click();
+    cy.contains('ul li a', `${vuosi}. urakkavuosi`).click();
+    cy.wait('@haeYksikkohinnat');
+
+    avaaTehtavaryhmaJosSuljettu();
+
+    cy.get('[data-cy="btn-muokkaa-oletushintoja"]').click();
+    asetaYksikkohinta({tehtava: kirjattavaTehtava, hinta, indeksikorjaus});
+    tallennaYksikkohinnat();
+}
+
+function valitseKoontilaskunVuosi(vuosi) {
+    cy.get('[data-cy="koontilaskun-kk-dropdown"]').find('button').click({force: true});
+    cy.get('ul.livi-alasvetolista:visible')
+        .find('.koontilaskun-kuukaudet-komp')
+        .contains(`${vuosi}. urakkavuosi`)
+        .click({force: true});
+}
+
+function rekisteroiYksikkohintaIntercepts() {
+    cy.intercept('POST', '**/_/yksikkohintaiset-tyot').as('haeYksikkohinnat');
+    cy.intercept('POST', '**/_/urakan-yksikkohintaiset-toimenpiteet-ja-tehtavat')
+        .as('haeYksikkohintaisetTehtavat');
+    cy.intercept('POST', '**/_/tallenna-urakan-yksikkohintaiset-tyot')
+        .as('tallennaYksikkohinnat');
+}
 
 describe('Sisävesiväylän urakan kulujen kirjaus', function () {
     function avaaKulut() {
@@ -286,6 +335,13 @@ describe('Sisävesiväylän urakan kulujen kirjaus', function () {
         valitseKulunTyyppi('Muu kulu');
         cy.contains('label', 'Kuuluu tavoitehintaan').click();
         valitseTehtava();
+        cy.contains('button', 'Tallenna').should('be.disabled');
+
+        cy.contains('label', /^Lisätieto \*$/)
+            .parent()
+            .find('textarea')
+            .type('Cypressin tekemä muun kulun lisätieto')
+            .blur();
 
         cy.get('[data-cy="vhu-muukulu-maara"]').type('1').blur();
         tarkistaYhteensa(1, tehtavanYksikkohinta);
@@ -311,9 +367,16 @@ describe('Sisävesiväylän urakan kulujen kirjaus', function () {
         valitseKulunPvm();
         valitseKulunTyyppi('Muu kulu');
         cy.contains('label', 'Ei kuulu tavoitehintaan').click();
-        valitseEnsimmainenAlasvedosta('Toimenpide*');
+        cy.contains('button', 'Tallenna').should('be.disabled');
+
+        cy.contains('label', /^Lisätieto \*$/)
+            .parent()
+            .find('textarea')
+            .type('Cypressin tekemä muun kulun lisätieto')
+            .blur();
+
         cy.contains(yksikkohinnanPuuttumisviesti).should('not.exist');
-        cy.contains('span.kentan-otsikko', 'Hinta € *').should('be.visible');
+        cy.contains('span.kentan-otsikko', 'Hinta').should('be.visible');
         cy.get('#kohdistuksen-summa-0').type('100').blur();
 
         tallennaKulu('E2E-VHU-MUU-EI-TAVOITE');
@@ -323,7 +386,6 @@ describe('Sisävesiväylän urakan kulujen kirjaus', function () {
         aloitaKulunKirjaus('E2E-VHU-LISATYO');
         valitseKulunPvm();
         valitseKulunTyyppi('Lisätyö');
-        valitseEnsimmainenAlasvedosta('Toimenpide*');
         cy.contains('label', /^Lisätieto \*$/)
             .parent()
             .find('input')
@@ -337,11 +399,12 @@ describe('Sisävesiväylän urakan kulujen kirjaus', function () {
 
     it('Hankintakulu - Tarkista liitteen pakollisuus', function () {
         aloitaKulunKirjaus('E2E-VHU-HANKINTA-EI-LIITETTA');
-        valitseKulunTyyppi('Hankintakulu (kiinteä tai määrämitattava)');
+        valitseKulunTyyppi('Hankintakulu');
         valitseTehtava();
         cy.get('[data-cy="vhu-hankintakulu-maara"]').type('1').blur();
 
-        cy.contains('.punainen-teksti', 'Lisää toimenpiteen lisätiedot liitteenä.').should('be.visible');
+        cy.contains('.info-laatikko.varoitus', 'Lisää toimenpiteen lisätiedot liitteenä.')
+            .should('be.visible');
         cy.contains('button', 'Tallenna').should('be.disabled');
     });
 
@@ -357,7 +420,7 @@ describe('Sisävesiväylän urakan kulujen kirjaus', function () {
             .find('.lukutila-arvo')
             .invoke('text')
             .then((summa) => {
-                cy.contains('span.alasvedon-otsikko', 'Tehtäväryhmä*')
+                cy.contains('span.alasvedon-otsikko', 'Tehtäväryhmä *')
                     .parent()
                     .find('button')
                     .click();
@@ -381,7 +444,7 @@ describe('Sisävesiväylän urakan kulujen kirjaus', function () {
     it('Lisää liitteellinen Hankintakulu', function () {
         aloitaKulunKirjaus('E2E-VHU-HANKINTA');
         valitseKulunPvm();
-        valitseKulunTyyppi('Hankintakulu (kiinteä tai määrämitattava)');
+        valitseKulunTyyppi('Hankintakulu');
         valitseTehtava();
 
         cy.get('[data-cy="vhu-hankintakulu-maara"]')
@@ -412,5 +475,30 @@ describe('Sisävesiväylän urakan kulujen kirjaus', function () {
         tarkistaYhteensa(1, tehtavanYksikkohinta, 'vhu-hankintakulu-maara-yhteensa');
         cy.contains('.liiterivi', tiedostonNimi)
             .should('be.visible');
+    });
+
+    it('hakee yksikköhinnan koontilaskun vuoden mukaan', function () {
+        rekisteroiYksikkohintaIntercepts();
+
+        cy.get('[data-cy="tabs-taso2-Yksikkohinnat"]').should('be.visible').click();
+        asetaYksikkohintaVuodelle(2, 125.50, true);
+        asetaYksikkohintaVuodelle(3, 125.50, true);
+        // Avaa Kulut-välilehti uudelleen ennen kululomaketta
+        cy.get('[data-cy="tabs-taso2-Kulujen kohdistus"]').click();
+
+        aloitaKulunKirjaus('E2E-VHU-VUOSI');
+        valitseKoontilaskunVuosi(2);
+        valitseKulunTyyppi('Hankintakulu');
+        valitseTehtava();
+        cy.contains('span.kentan-otsikko', 'Yksikköhinta')
+            .parent()
+            .find('.lukutila-arvo')
+            .should('contain', '128,76');
+
+        valitseKoontilaskunVuosi(3);
+        cy.contains('span.kentan-otsikko', 'Yksikköhinta')
+            .parent()
+            .find('.lukutila-arvo')
+            .should('contain', '125,50');
     });
 });

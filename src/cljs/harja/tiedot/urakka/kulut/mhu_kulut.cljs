@@ -1232,12 +1232,16 @@ PaivitaKohdistuksenYksikkohintaEpaonnistui
     tehtavaryhmat))
 
 (defn koontilaskun-kk-formatter
-  [a]
-  (if (nil? a)
-    "Ei valittu"
-    (let [[kk hv] (str/split a #"/")]
-      (str (pvm/kuukauden-nimi (pvm/kuukauden-numero kk) true) " - "
-        (get kulut/hoitovuodet-strs (keyword hv))))))
+  ([a] (koontilaskun-kk-formatter a nil))
+  ([a urakan-tyyppi]
+   (if (nil? a)
+     "Ei valittu"
+     (let [[kk hv] (str/split a #"/")
+           vuosi-nro (re-find #"\d+" hv)]
+       (str (pvm/kuukauden-nimi (pvm/kuukauden-numero kk) true) " - "
+         (if (= :vesivayla-hoito urakan-tyyppi)
+           (str vuosi-nro ". urakkavuosi")
+           (get kulut/hoitovuodet-strs (keyword hv))))))))
 
 (defn validoi-lomake [lomake]
   (let [lomake (with-meta lomake (tila/kulun-validointi-meta lomake))

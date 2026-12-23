@@ -638,7 +638,7 @@
   {:maksuera-numero 115 :id 9, :tyyppi "lisatyo", :tavoitehintainen false,
    :kokonaissumma 400.77M, :erapaiva #inst "2019-10-15T21:00:00.000-00:00",
    :laskun-numero nil, :maksuera-alias nil, :koontilaskun-kuukausi "lokakuu/1-hoitovuosi",
-   :liitteet [], :lisatyon-lisatieto nil, :maksueratyyppi "lisatyo",
+   :liitteet [], :lisatyon-lisatieto nil, :lisatyonumero nil, :maksueratyyppi "lisatyo",
    :tehtava {:nimi nil, :id nil},
    :muu-tehtava-kaytossa false
    :summa 400.77M, :kohdistus-id 12,
