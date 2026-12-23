@@ -19,8 +19,9 @@
 (def +lukon-vanhenemisaika-sekunteina+ (* 15 60))
 ;; Yksittäinen jakso keskeytetään tietokannassa, ettei jumittunut kysely pidä kantaa kuormitettuna.
 (def +jakson-aikakatkaisu-sekunteina+ (* 10 60))
-;; Historiatäytössä raskaimmatkin urakka-jaksot saavat valmistua. Lukko uusitaan taustalla, joten pitkä jakso ei vapauta sitä.
-(def +historiatayton-jakson-aikakatkaisu-sekunteina+ (* 30 60))
+;; Historiatäytön jakson aikaraja on oma vakionsa, jotta sitä voi nostaa ilman yöajon rajaa.
+;; Pidetään toistaiseksi yöajon kanssa samana, jotta hitaat urakka-jaksot paljastuvat ja ne voidaan optimoida.
+(def +historiatayton-jakson-aikakatkaisu-sekunteina+ (* 10 60))
 ;; Kattavuuden tarkistus käy läpi kaikkien tallennettujen jaksojen sormenjäljet, joten sillekin on aikaraja.
 (def +kattavuuden-aikakatkaisu-ms+ (* 3 60 1000))
 (def ^:private +kyselyn-peruutuksen-sqlstate+ "57014")
