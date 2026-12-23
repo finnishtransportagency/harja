@@ -149,6 +149,8 @@
                         :rivi 0
                         :kulu uusi-kulu-id
                         :summa (:kokonaissumma kulu)
+                        :maara nil
+                        :yksikkohinta nil
                         :toimenpideinstanssi toimenpideinstanssi-id
                         :tehtavaryhma (:id tehtavaryhma)
                         :tehtava-id nil
@@ -157,6 +159,7 @@
                         :loppupvm laskutuspvm
                         :kayttaja (:id kayttaja)
                         :lisatyon-lisatieto lisatiedot
+                        :lisatyonumero nil
                         :rahavarausid nil
                         :tavoitehintainen tavoitehintainen?
                         :tyyppi "paatos"

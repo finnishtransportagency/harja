@@ -12,6 +12,21 @@
       margin-top: 0;
     }
   }
+  .select-error-default, .input-error-default {
+    border-width: 2px;
+    border-style: solid;
+    border-color: @red-default;
+    border-radius: @valistys-4;
+  }
+  textarea.input-error-default {
+    height: auto;
+  }
+  .pakollinen-tahti {
+    color: @red-default;
+  }
+  .vayla-radio.matala + label {
+    margin-top: 0;
+  }
 }
 .kulujen-listaus {
   @media screen and (min-width: 954px) {
@@ -95,6 +110,26 @@
       display: flex;
       flex-direction: column;
       flex: 3;
+    }
+
+    .liitenappi {
+      flex: 1;
+      align-self: start;
+    }
+  }
+
+  .liitelaatikko-vhu {
+    .liiterivit {
+      margin-bottom: @valistys-24;
+
+      .liiteohje {
+        display: block;
+      }
+
+      .liiteohje,
+      .info-laatikko {
+        margin-bottom: @valistys-24;
+      }
     }
 
     .liitenappi {

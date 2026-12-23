@@ -9,6 +9,7 @@
     [harja.asiakas.kommunikaatio :as k]
     [harja.tiedot.istunto :as istunto]
     [harja.tyokalut.tuck :as tuck-apurit]
+    [harja.tiedot.urakka :as urakka-tila]
     [harja.tiedot.urakka.urakka :as tila]
     [harja.tiedot.navigaatio :as navigaatio])
   (:require-macros [harja.tyokalut.tuck :refer [varmista-kasittelyjen-jarjestys]]))
@@ -24,7 +25,9 @@
 (defrecord ValitseMuutostyoKohdistukselle [muutostyo nro])
 (defrecord ValitseTehtavaKohdistukselle [tehtava nro])
 (defrecord KohdistuksenLisatieto [lisatieto nro])
+(defrecord KohdistuksenLisatyonumero [lisatyonumero nro])
 (defrecord KohdistuksenSumma [summa nro])
+(defrecord KohdistuksenMaara [maara nro])
 (defrecord KoontilaskunKuukausi [arvo])
 (defrecord ValitseErapaiva [erapaiva])
 (defrecord KoontilaskunNumero [koontilaskunnumero])
@@ -62,6 +65,9 @@
 (defrecord HaeTehtavatKaikilleKohdistuksille [lomake])
 (defrecord HaeUrakanToimenpiteetJaTehtavaryhmat [urakka])
 (defrecord HaeUrakanTehtavaryhmanTehtavat [urakka tehtavaryhma nro])
+(defrecord GeneroiVhuYksikkohinnat [])
+(defrecord GeneroiVhuYksikkohinnatOnnistui [vastaus])
+(defrecord GeneroiVhuYksikkohinnatEpaonnistui [vastaus])
 (defrecord HaeUrakanKulut [hakuparametrit])
 (defrecord HaeUrakanToimenpiteet [hakuparametrit])
 (defrecord OnkoLaskunNumeroKaytossa [laskun-numero])
@@ -91,8 +97,28 @@
 
 (defrecord HaeKaikkiTehtavaryhmat [hakuparametrit])
 (defrecord HaeKaikkiTehtavaryhmatOnnistui [vastaus])
+(defrecord PaivitaKohdistustenYksikkohinnat [erapaiva])
+(defrecord PaivitaKohdistuksenYksikkohintaOnnistui [tulos parametrit])
+(defrecord PaivitaKohdistuksenYksikkohintaEpaonnistui [tulos parametrit])
 
 (defonce kuukaudet [:lokakuu :marraskuu :joulukuu :tammikuu :helmikuu :maaliskuu :huhtikuu :toukokuu :kesakuu :heinakuu :elokuu :syyskuu])
+
+(defn erapaivan-hoitokausi
+  "Palauttaa urakan hoitokauden [alku loppu], johon eräpäivä kuuluu."
+  [erapaiva]
+  (when erapaiva
+    (some (fn [[alku loppu :as hk]]
+            (when (pvm/valissa? erapaiva alku loppu) hk))
+      @urakka-tila/valitun-urakan-hoitokaudet)))
+
+(defn- aseta-erapaiva
+  [app erapaiva]
+  (let [vanha-erapaiva (get-in app [:lomake :erapaiva])]
+    (when (and (= :vesivayla-hoito (-> @tila/yleiset :urakka :tyyppi))
+            (not= (erapaivan-hoitokausi vanha-erapaiva)
+              (erapaivan-hoitokausi erapaiva)))
+      ((tuck/current-send-function) (->PaivitaKohdistustenYksikkohinnat erapaiva)))
+    (assoc-in app [:lomake :erapaiva] erapaiva)))
 
 (def muu-tehtava
   {:id -1
@@ -187,7 +213,15 @@
                                                 hoitovuoden-paatostyyppi (when tehtavaryhma
                                                                            (first (keep #(when (= (val %) (:tehtavaryhma tehtavaryhma))
                                                                                            (key %)) vuoden-paatoksen-tehtavaryhmien-nimet)))
-                                                kohdistustyyppi (keyword (:tyyppi kohdistus))]
+                                                kohdistustyyppi (keyword (:tyyppi kohdistus))
+                                                tehtava (if (and (nil? (:tehtava kohdistus))
+                                                              (:muu-tehtava-kaytossa kohdistus))
+                                                          muu-tehtava
+                                                          (:tehtava kohdistus))
+                                                tehtava (cond-> tehtava
+                                                          (and (map? tehtava)
+                                                            (some? (:yksikkohinta kohdistus)))
+                                                          (assoc :yksikkohinta (:yksikkohinta kohdistus)))]
                                             (-> kohdistus
                                               (assoc :lisatyo? (if (= "lisatyo" (:maksueratyyppi kohdistus)) true false))
                                               (assoc :tyyppi kohdistustyyppi)
@@ -195,10 +229,7 @@
                                               (assoc :tehtavaryhma tehtavaryhma)
                                               (assoc :valittu-muutostyo valittu-muutostyo)
                                               (assoc :hoitovuoden-paatostyyppi hoitovuoden-paatostyyppi)
-                                              (assoc :tehtava (if (and (nil? (:tehtava kohdistus))
-                                                                    (:muu-tehtava-kaytossa kohdistus))
-                                                                muu-tehtava
-                                                                (:tehtava kohdistus))))))
+                                              (assoc :tehtava tehtava))))
                                     kohdistukset))))
         kl (with-meta kl (tila/kulun-validointi-meta kl))]
     kl))
@@ -339,6 +370,43 @@
       {:tuck.effect/type :laukaise-event
        :event ->HaeUrakanHintapaatokset})))
 
+(defn- paivita-tehtavien-yksikkohinnat [app generoitu-tehtavat]
+  (let [yksikkohinnat (into {} (map (juxt :tehtava :yksikkohinta) generoitu-tehtavat))
+        paivita-tehtava (fn [tehtava]
+                          (if (contains? yksikkohinnat (:id tehtava))
+                            (assoc tehtava :yksikkohinta (get yksikkohinnat (:id tehtava)))
+                            tehtava))]
+    (update-in app [:lomake :kohdistukset]
+      (fn [kohdistukset]
+        (when kohdistukset
+          (mapv (fn [kohdistus]
+                  (let [kohdistus (-> kohdistus
+                                    (update :tehtavaryhman-tehtavat
+                                      (fn [tehtavat]
+                                        (when tehtavat (mapv paivita-tehtava tehtavat))))
+                                    (update :tehtava
+                                      (fn [tehtava]
+                                        (when tehtava (paivita-tehtava tehtava)))))
+                        maara (:maara kohdistus)
+                        yksikkohinta (get-in kohdistus [:tehtava :yksikkohinta])]
+                    (if (and (number? maara) (number? yksikkohinta))
+                      (assoc kohdistus :summa (* maara yksikkohinta))
+                      kohdistus)))
+            kohdistukset))))))
+
+(defn- aseta-haku-menossa
+  "Asettaa :tehtava-haku-menossa -lipun kaikille kohdistuksille, joilla on annettu tehtäväryhmä.
+   Jos tehtavaryhma-id on nil, lippu asetetaan kaikille kohdistuksille."
+  [app tehtavaryhma-id arvo]
+  (update-in app [:lomake :kohdistukset]
+    (fn [kohdistukset]
+      (mapv (fn [kohdistus]
+              (if (or (nil? tehtavaryhma-id)
+                    (= tehtavaryhma-id (get-in kohdistus [:tehtavaryhma :id])))
+                (assoc kohdistus :tehtava-haku-menossa arvo)
+                kohdistus))
+        kohdistukset))))
+
 (extend-protocol tuck/Event
 
   AsetaNykyhetki
@@ -388,11 +456,24 @@
                 (assoc-in [:lomake :kohdistukset nro :tyyppi] tyyppi)
                 (assoc-in [:lomake :kohdistukset nro :lisatyo?] lisatyo?)
                 (assoc-in [:lomake :kohdistukset nro :lisatyon-lisatieto] nil)
+                (assoc-in [:lomake :kohdistukset nro :lisatyonumero] nil)
                 (assoc-in [:lomake :kohdistukset nro :tehtavaryhma] nil)
+                (assoc-in [:lomake :kohdistukset nro :tehtava] nil)
+                (assoc-in [:lomake :kohdistukset nro :tehtavaryhman-tehtavat] nil)
+                (assoc-in [:lomake :kohdistukset nro :tehtava-haku-menossa] false)
+                (assoc-in [:lomake :kohdistukset nro :muu-tehtava-kaytossa] nil)
                 (assoc-in [:lomake :kohdistukset nro :rahavaraus] nil)
                 (assoc-in [:lomake :kohdistukset nro :toimenpide] nil)
-                (assoc-in [:lomake :kohdistukset nro :tavoitehintainen] :false)
+                (assoc-in [:lomake :kohdistukset nro :tavoitehintainen] :true)
                 (assoc-in [:lomake :kohdistukset nro :toimenpideinstanssi] nil))
+          vhu-urakka? (= :vesivayla-hoito (-> @tila/yleiset :urakka :tyyppi))
+          app (cond-> app
+                vhu-urakka? (assoc-in [:lomake :kohdistukset nro :maara] nil)
+                vhu-urakka? (assoc-in [:lomake :kohdistukset nro :summa] nil))
+          app (if (and vhu-urakka? (#{:lisatyo :muukulu} tyyppi))
+                (assoc-in app [:lomake :kohdistukset nro :toimenpideinstanssi]
+                  (:toimenpideinstanssi (first (:toimenpiteet app))))
+                app)
           lomake (:lomake app)
           lomake (-> lomake
                    (with-meta (tila/kulun-validointi-meta lomake)))
@@ -402,13 +483,17 @@
   ValitseTehtavaryhmaKohdistukselle
   (process-event [{:keys [nro tehtavaryhma]} app]
     (let [urakka (-> @tila/yleiset :urakka)
+          vhu-urakka? (= :vesivayla-hoito (:tyyppi urakka))
           ;; Toimenpideinstanssi on saatavilla tehtäväryhmän tiedoista, joten asetetaan se samalla
           app (-> app
                 (assoc-in [:lomake :kohdistukset nro :toimenpideinstanssi] (:toimenpideinstanssi tehtavaryhma))
                 (assoc-in [:lomake :kohdistukset nro :tehtavaryhma] tehtavaryhma)
                 (assoc-in [:lomake :kohdistukset nro :tehtava] nil)
                 (assoc-in [:lomake :kohdistukset nro :tehtavaryhman-tehtavat] nil)
-                (assoc-in [:lomake :kohdistukset nro :tehtava-haku-menossa] true))]
+                (assoc-in [:lomake :kohdistukset nro :tehtava-haku-menossa] true))
+          app (cond-> app
+                vhu-urakka? (assoc-in [:lomake :kohdistukset nro :maara] nil)
+                vhu-urakka? (assoc-in [:lomake :kohdistukset nro :summa] nil))]
       ;; Haetaan tehtävät kun tehtäväryhmä valitaan
       (when (and tehtavaryhma (:id tehtavaryhma))
         ((tuck/current-send-function)
@@ -417,11 +502,21 @@
 
   TavoitehintaanKuuluminen
   (process-event [{tavoitehinta :tavoitehinta nro :nro} app]
-    (let [app (-> app
+    (let [vhu-urakka? (= :vesivayla-hoito (-> @tila/yleiset :urakka :tyyppi))
+          app (-> app
                 (assoc-in [:lomake :kohdistukset nro :tavoitehintainen] tavoitehinta)
                 (assoc-in [:lomake :kohdistukset nro :tehtavaryhma] nil)
+                (assoc-in [:lomake :kohdistukset nro :tehtava] nil)
+                (assoc-in [:lomake :kohdistukset nro :tehtavaryhman-tehtavat] nil)
                 (assoc-in [:lomake :kohdistukset nro :toimenpideinstanssi] nil)
-                (assoc-in [:lomake :kohdistukset nro :toimenpide] nil))
+                (assoc-in [:lomake :kohdistukset nro :toimenpide] nil)
+                (assoc-in [:lomake :kohdistukset nro :maara] nil)
+                (assoc-in [:lomake :kohdistukset nro :summa] nil))
+          ;; VHU:lla toimenpidettä ei valita, joten toimenpideinstanssi asetetaan automaattisesti
+          app (if vhu-urakka?
+                (assoc-in app [:lomake :kohdistukset nro :toimenpideinstanssi]
+                  (:toimenpideinstanssi (first (:toimenpiteet app))))
+                app)
           lomake (:lomake app)
           lomake (-> lomake
                    (with-meta (tila/kulun-validointi-meta lomake)))
@@ -450,18 +545,42 @@
 
   ValitseTehtavaKohdistukselle
   (process-event [{tehtava :tehtava nro :nro} app]
-    (let [muu-tehtava-kaytossa? (= (:id tehtava) -1)]
-      (-> app
-        (assoc-in [:lomake :kohdistukset nro :muu-tehtava-kaytossa] muu-tehtava-kaytossa?)
-        (assoc-in [:lomake :kohdistukset nro :tehtava] tehtava))))
+    (let [muu-tehtava-kaytossa? (= (:id tehtava) -1)
+          vhu-urakka? (= :vesivayla-hoito (-> @tila/yleiset :urakka :tyyppi))
+          app (-> app
+                (assoc-in [:lomake :kohdistukset nro :muu-tehtava-kaytossa] muu-tehtava-kaytossa?)
+                (assoc-in [:lomake :kohdistukset nro :tehtava] tehtava))]
+      (cond-> app
+        vhu-urakka? (assoc-in [:lomake :kohdistukset nro :maara] nil)
+        vhu-urakka? (assoc-in [:lomake :kohdistukset nro :summa] nil))))
 
   KohdistuksenLisatieto
   (process-event [{lisatieto :lisatieto nro :nro} app]
     (assoc-in app [:lomake :kohdistukset nro :lisatyon-lisatieto] lisatieto))
 
+  KohdistuksenLisatyonumero
+  (process-event [{lisatyonumero :lisatyonumero nro :nro} app]
+    (assoc-in app [:lomake :kohdistukset nro :lisatyonumero]
+      (cond
+        (integer? lisatyonumero) lisatyonumero
+        (and (string? lisatyonumero) (re-matches #"\d+" lisatyonumero)) (js/parseInt lisatyonumero 10)
+        :else nil)))
+
   KohdistuksenSumma
   (process-event [{summa :summa nro :nro} app]
     (assoc-in app [:lomake :kohdistukset nro :summa] summa))
+
+  KohdistuksenMaara
+  (process-event [{maara :maara nro :nro} app]
+    (let [yksikkohinta (or (get-in app [:lomake :kohdistukset nro :tehtava :indeksikorjattu_yksikkohinta])
+                         (get-in app [:lomake :kohdistukset nro :tehtava :yksikkohinta]))
+          maara (when-not (or (nil? maara) (and (string? maara) (str/blank? maara)))
+                  (parsi-summa maara))
+          summa (when (and (number? maara) (number? yksikkohinta))
+                  (* maara yksikkohinta))]
+      (-> app
+        (assoc-in [:lomake :kohdistukset nro :maara] maara)
+        (assoc-in [:lomake :kohdistukset nro :summa] summa))))
 
   KoontilaskunKuukausi
   (process-event [{arvo :arvo} app]
@@ -474,11 +593,11 @@
         (assoc-in [:lomake :koontilaskun-kuukausi] arvo)
         (assoc-in [:lomake :paatos-tehty?] paatos-tehty?)
         ;; Eräpäivän pitää olla aina saman koontilaskun kuukauden sisällä.
-        (assoc-in [:lomake :erapaiva] erapaiva))))
+        (aseta-erapaiva erapaiva))))
 
   ValitseErapaiva
   (process-event [{erapaiva :erapaiva} app]
-    (assoc-in app [:lomake :erapaiva] erapaiva))
+    (aseta-erapaiva app erapaiva))
 
   KoontilaskunNumero
   (process-event [{koontilaskunnumero :koontilaskunnumero} app]
@@ -778,7 +897,9 @@
     [{:keys [urakka tehtavaryhma nro]} app]
     (when (and tehtavaryhma (:id tehtavaryhma)) (tuck-apurit/post! :hae-tehtavaryhman-tehtavat-urakalle
                                                   {:urakka-id (:id urakka)
-                                                   :tehtavaryhma-id (:id tehtavaryhma)}
+                                                   :tehtavaryhma-id (:id tehtavaryhma)
+                                                   :valittu-hoitokausi (or (erapaivan-hoitokausi (get-in app [:lomake :erapaiva]))
+                                                                         @urakka-tila/valittu-hoitokausi)}
                                                   {:onnistui ->HaeUrakanTehtavaryhmanTehtavatOnnistui
                                                    :onnistui-parametrit [{:nro nro}]
                                                    :epaonnistui ->KutsuEpaonnistui
@@ -791,18 +912,42 @@
 
   HaeUrakanTehtavaryhmanTehtavatOnnistui
   (process-event [{tulos :tulos {:keys [nro]} :parametrit} app]
-    (let
-      [lomake (:lomake app)
-       lomake (-> lomake
-                (with-meta (tila/kulun-validointi-meta lomake)))
-       app (-> app
-             (assoc :lomake lomake)
-             (assoc-in [:lomake :kohdistukset nro :tehtavaryhman-tehtavat] tulos)
-             (assoc-in [:lomake :kohdistukset nro :tehtava-haku-menossa] false))]
-      (if (= 1 (count tulos))
-        ;; Aseta ainoa tehtävä valinnaksi
-        (assoc-in app [:lomake :kohdistukset nro :tehtava] (first tulos))
-        app)))
+    (let [lomake (-> (:lomake app)
+                   (assoc-in [:kohdistukset nro :tehtavaryhman-tehtavat] tulos)
+                   (assoc-in [:kohdistukset nro :tehtava-haku-menossa] false))
+          ;; Aseta ainoa tehtävä valinnaksi
+          lomake (if (= 1 (count tulos))
+                   (assoc-in lomake [:kohdistukset nro :tehtava] (first tulos))
+                   lomake)
+          lomake (with-meta lomake (tila/kulun-validointi-meta lomake))]
+      (assoc app :lomake lomake)))
+
+  GeneroiVhuYksikkohinnat
+  (process-event [_ app]
+    (let [urakka (:urakka @tila/yleiset)
+          valittu-hoitokausi @urakka-tila/valittu-hoitokausi]
+      (tuck-apurit/post! :generoi-vhu-yksikkohinnat
+        {:urakka-id (:id urakka)
+         :valittu-hoitokausi valittu-hoitokausi}
+        {:onnistui ->GeneroiVhuYksikkohinnatOnnistui
+         :epaonnistui ->GeneroiVhuYksikkohinnatEpaonnistui
+         :paasta-virhe-lapi? true})
+      (assoc-in app [:parametrit :vhu-yksikkohintojen-generointi-kaynnissa?] true)))
+
+  GeneroiVhuYksikkohinnatOnnistui
+  (process-event [{vastaus :vastaus} app]
+    (let [tehtavat (:tehtavat vastaus)
+          app (-> app
+                (paivita-tehtavien-yksikkohinnat tehtavat)
+                (assoc-in [:parametrit :vhu-yksikkohintojen-generointi-kaynnissa?] false))]
+      (viesti/nayta-toast! (str "Yksikköhintoja generoitiin " (count tehtavat) " tehtävälle.") :onnistui)
+      app))
+
+  GeneroiVhuYksikkohinnatEpaonnistui
+  (process-event [{vastaus :vastaus} app]
+    (js/console.error "VHU-yksikköhintojen generointi epäonnistui." (pr-str vastaus))
+    (viesti/nayta-toast! "VHU-yksikköhintojen generointi epäonnistui." :varoitus)
+    (assoc-in app [:parametrit :vhu-yksikkohintojen-generointi-kaynnissa?] false))
 
   HaeKaikkiTehtavaryhmat
   (process-event [{:keys [hakuparametrit]} app]
@@ -966,7 +1111,7 @@
   HaeUrakanHintapaatokset
   (process-event [_ app]
     (tuck-apurit/post! :hae-urakan-hintapaatokset
-      {:urakka-id (-> @tila/yleiset :urakka :id)}
+      {:urakka-id @navigaatio/valittu-urakka-id}
       {:onnistui ->HaeUrakanHintapaatoksetOnnistui
        :epaonnistui ->HaeUrakanHintapaatoksetEpaonnistui})
     app)
@@ -1000,10 +1145,63 @@
     [{:keys [auki?]} app]
     (-> app
       (assoc :lomake (alusta-lomake app))
-      (assoc :syottomoodi auki?))))
+      (assoc :syottomoodi auki?)))
+
+  PaivitaKohdistustenYksikkohinnat
+  (process-event [{erapaiva :erapaiva} app]
+    (let [urakka-id (-> @tila/yleiset :urakka :id)
+          hoitokausi (erapaivan-hoitokausi erapaiva)
+          tehtavaryhma-idt (when hoitokausi
+                             (into #{} (keep #(get-in % [:tehtavaryhma :id]))
+                               (get-in app [:lomake :kohdistukset])))]
+      (doseq [tehtavaryhma-id tehtavaryhma-idt]
+        (tuck-apurit/post! :hae-tehtavaryhman-tehtavat-urakalle
+          {:urakka-id urakka-id
+           :tehtavaryhma-id tehtavaryhma-id
+           :valittu-hoitokausi hoitokausi}
+          {:onnistui ->PaivitaKohdistuksenYksikkohintaOnnistui
+           :onnistui-parametrit [{:tehtavaryhma-id tehtavaryhma-id :hoitokausi hoitokausi}]
+           :epaonnistui ->PaivitaKohdistuksenYksikkohintaEpaonnistui
+           :epaonnistui-parametrit [{:tehtavaryhma-id tehtavaryhma-id :hoitokausi hoitokausi}]
+           :paasta-virhe-lapi? true}))
+      (if hoitokausi
+        ;; Estää tallennuksen ja tehtävän vaihdon, kunnes uudet hinnat on haettu
+        (reduce #(aseta-haku-menossa %1 %2 true) app tehtavaryhma-idt)
+        ;; Eräpäivä ei kuulu mihinkään hoitokauteen: mikään haku ei enää päivitä lippuja, joten nollataan ne (tilanne 2)
+        (aseta-haku-menossa app nil false))))
+
+PaivitaKohdistuksenYksikkohintaOnnistui
+(process-event [{tulos :tulos {:keys [tehtavaryhma-id hoitokausi]} :parametrit} app]
+  ;; Ohitetaan vanhentunut vastaus, jos eräpäivä on ehtinyt vaihtua uudelleen
+  (if (not= hoitokausi (erapaivan-hoitokausi (get-in app [:lomake :erapaiva])))
+    app
+    (update-in app [:lomake :kohdistukset]
+      (fn [kohdistukset]
+        (mapv (fn [kohdistus]
+                (if (= tehtavaryhma-id (get-in kohdistus [:tehtavaryhma :id]))
+                  (let [uusi-tehtava (some #(when (= (:id %) (get-in kohdistus [:tehtava :id])) %) tulos)
+                        maara (:maara kohdistus)
+                        yksikkohinta (:indeksikorjattu_yksikkohinta uusi-tehtava)]
+                    (cond-> (assoc kohdistus
+                              :tehtavaryhman-tehtavat tulos
+                              :tehtava-haku-menossa false)
+                      uusi-tehtava (assoc :tehtava uusi-tehtava
+                                     :summa (when (and (number? maara) (number? yksikkohinta))
+                                              (* maara yksikkohinta)))))
+                  kohdistus))
+          kohdistukset)))))
+
+PaivitaKohdistuksenYksikkohintaEpaonnistui
+(process-event [{{:keys [tehtavaryhma-id hoitokausi]} :parametrit} app]
+  (viesti/nayta-toast! "Yksikköhintojen päivitys epäonnistui. Tarkista hinnat ennen tallennusta."
+    :varoitus viesti/viestin-nayttoaika-pitka)
+  ;; Vanhentuneen haun virhe ohitetaan, koska uudempi haku nollaa lipun itse
+  (if (not= hoitokausi (erapaivan-hoitokausi (get-in app [:lomake :erapaiva])))
+    app
+    (aseta-haku-menossa app tehtavaryhma-id false))))
 
 (defn kasittele-tehtavaryhmat
-  "Lisättäessä tai muokatessa kuluja tehtäväryhmä alasvetovalikosta poistetaan muutamia tehtäväryhmiä, joita ei enää saa valita.
+  "Lisättäessä tai muokatessa kuluja tehtäväryhmä alasvetovalikosta poistetaan muutamia tehtäväryhmiä, joita ei enää saa valita. (Näin MH-urakoilla)
    Jos niitä on saatu kululle jotain muuta kautta, niin ne kuitenkin näytetään.
    Näitä on:
    Hoitovuoden päättäminen / Tavoitepalkkio, yksilöllinen tunniste: '55c920e7-5656-4bb0-8437-1999add714a3'
@@ -1034,12 +1232,16 @@
     tehtavaryhmat))
 
 (defn koontilaskun-kk-formatter
-  [a]
-  (if (nil? a)
-    "Ei valittu"
-    (let [[kk hv] (str/split a #"/")]
-      (str (pvm/kuukauden-nimi (pvm/kuukauden-numero kk) true) " - "
-        (get kulut/hoitovuodet-strs (keyword hv))))))
+  ([a] (koontilaskun-kk-formatter a nil))
+  ([a urakan-tyyppi]
+   (if (nil? a)
+     "Ei valittu"
+     (let [[kk hv] (str/split a #"/")
+           vuosi-nro (re-find #"\d+" hv)]
+       (str (pvm/kuukauden-nimi (pvm/kuukauden-numero kk) true) " - "
+         (if (= :vesivayla-hoito urakan-tyyppi)
+           (str vuosi-nro ". urakkavuosi")
+           (get kulut/hoitovuodet-strs (keyword hv))))))))
 
 (defn validoi-lomake [lomake]
   (let [lomake (with-meta lomake (tila/kulun-validointi-meta lomake))
