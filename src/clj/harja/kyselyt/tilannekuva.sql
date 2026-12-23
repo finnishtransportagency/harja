@@ -483,24 +483,40 @@ SELECT
  WHERE pk."urakka-id" IN (:urakat)
    AND pk.poistettu IS NOT TRUE;
 
--- name: hae-toteumat
--- fetch-size: 64
+-- name: hae-toteumien-reitit-tilannekuvaan
+-- fetch-size: 0
 -- row-fn: muunna-reitti
-SELECT
-  t.tyyppi,
-  ST_Simplify(t.reitti, :toleranssi) as reitti,
-  tt.toimenpidekoodi          AS tehtava_toimenpidekoodi,
-  tpk.nimi                    AS tehtava_toimenpide
-FROM toteuma t
-     JOIN toteuma_tehtava tt ON tt.toteuma = t.id
-       AND (t.alkanut BETWEEN :alku::DATE - interval '1 day' AND :loppu) -- nopeutus ks. selitys seur. SQL
-       AND (t.alkanut, t.paattynyt) OVERLAPS (:alku, :loppu)
-       AND t.poistettu IS NOT TRUE
-       AND tt.toimenpidekoodi IN (:toimenpidekoodit)
-       AND tt.poistettu IS NOT TRUE
-  LEFT JOIN tehtava tpk ON tt.toimenpidekoodi = tpk.id
-WHERE (t.urakka IN (:urakat) OR t.urakka IS NULL) AND
-      ST_Intersects(t.envelope, ST_MakeEnvelope(:xmin, :ymin, :xmax, :ymax));
+-- fetch-size 0 hakee kaikki rivit kerralla. Kursorihaku (fetch-size > 0) tekee yhden verkkokierroksen per erä
+-- eikä salli rinnakkaista planin ajoa. Reitit on yksinkertaistettu, joten tulosjoukko on pieni.
+-- OFFSET 0 on lisätty, jotta haku ei mene liian hitaaksi, kun toteumia on paljon. OFFSET 0 ei muuta tuloksia,
+-- mutta pakottaa tietokannan tekemään ensin kaikki muut filtterit ja vasta sitten hakemaan tulokset.
+-- DISTINCT poistaa samalle tehtävälle täsmälleen samat reitit. Karkean yksinkertaistuksen jälkeen moni
+-- toteuma on identtinen viiva, ja tilen rivimäärästä noin neljäsosa oli tällaisia kaksoiskappaleita.
+-- Eri tehtävien reitit saavat olla päällekkäin.
+SELECT DISTINCT r.tyyppi,
+       -- Reitti leikataan tilen alueeseen (+ reunus), koska koko reitin siirto kantayhteyden yli on hidasta:
+       -- yksi tile voi sisältää kymmeniä megatavuja reittejä, jotka toistuvat jokaisessa tilessä, jonka läpi reitti kulkee.
+       leikattu.reitti                    AS reitti,
+       r.toimenpidekoodi                  AS tehtava_toimenpidekoodi,
+       -- Skalaarialikysely LEFT JOINin sijaan: planner aliarvioi rivimäärän (rows=3) ja valitsi Nested Loop + Materialize
+       -- -yhdistelmän, joka teki kymmeniä miljoonia vertailuja. Alikysely käyttää suoraan primary keytä.
+       (SELECT tpk.nimi FROM tehtava tpk WHERE tpk.id = r.toimenpidekoodi) AS tehtava_toimenpide
+FROM (SELECT t.tyyppi, t.reitti, tt.toimenpidekoodi
+      FROM toteuma_tehtava tt
+               JOIN toteuma t ON t.id = tt.toteuma
+      WHERE tt.urakka_id IN (:urakat)
+        AND tt.hoitokauden_alkuvuosi BETWEEN :hk-alku AND :hk-loppu
+        AND tt.poistettu = FALSE
+        AND tt.toimenpidekoodi IN (:toimenpidekoodit)
+        AND t.urakka IN (:urakat)
+        AND t.alkanut BETWEEN :alku::DATE - interval '1 day' AND :loppu
+        AND (t.alkanut, t.paattynyt) OVERLAPS (:alku, :loppu)
+        AND t.poistettu = FALSE
+        AND ST_Intersects(t.envelope, ST_MakeEnvelope(:xmin, :ymin, :xmax, :ymax))
+      OFFSET 0) r
+         CROSS JOIN LATERAL (SELECT ST_ClipByBox2D(ST_Simplify(r.reitti, :toleranssi),
+                                                   ST_Expand(ST_MakeEnvelope(:xmin, :ymin, :xmax, :ymax), :toleranssi * 2)) AS reitti) leikattu
+WHERE NOT ST_IsEmpty(leikattu.reitti);
 
 -- name: hae-toteumien-selitteet
 -- Selitteiden haku oli tuskaisen hidas, ja tässä oli yksi nopeutuskeino.

@@ -64,6 +64,7 @@
             [harja.palvelin.palvelut
              [karttakuvat :as karttakuvat]
              [interpolointi :as interpolointi]]
+            [harja.pvm :as pvm]
             [harja.ui.kartta.esitettavat-asiat
              :as esitettavat-asiat
              :refer [kartalla-esitettavaan-muotoon-xf]]
@@ -82,6 +83,18 @@
 (defn- tulosta-virhe! [asiat e]
   (log/error (str "*** ERROR *** Yritettiin hakea tilannekuvaan " asiat
                   ", mutta virhe tapahtui: " (.getMessage e))))
+
+(defn- parsi-hoitokausivali
+  "Palauttaa hoitokausien alkuvuodet, joihin haettu aikaväli osuu. Alkuun lisätään 1 päivän
+  marginaali, koska SQL hakee toteumia jo ajasta :alku - 1 päivä alkaen."
+  [^java.util.Date alku ^java.util.Date loppu]
+  (let [->hk (fn [^java.util.Date pvm]
+               (pvm/hoitokauden-alkuvuosi
+                 (org.joda.time.DateTime. (.getTime pvm)
+                   (org.joda.time.DateTimeZone/forID "Europe/Helsinki"))))
+        paiva-ms (* 24 60 60 1000)]
+    {:hk-alku (->hk (java.util.Date. (- (.getTime alku) paiva-ms)))
+     :hk-loppu (->hk loppu)}))
 
 
 ;; Cache urakat-tilannekuvaan-hauille. TTL 60 minuuttia — urakat eivät muutu kovin usein,
@@ -435,23 +448,24 @@
   [db ch user {:keys [toleranssi alue alku loppu] :as tiedot} urakat]
   (if (empty? urakat)
     (log/warn "hae-toteumien-reitit: urakat on tyhjä, ei haeta mitään")
-    (let [toimenpidekoodit (toteumien-toimenpidekoodit db tiedot)]
+    (let [toimenpidekoodit (toteumien-toimenpidekoodit db tiedot)
+          parametrit (merge {:toleranssi toleranssi
+                             :alku (konv/sql-date alku)
+                             :loppu (konv/sql-date loppu)
+                             :toimenpidekoodit toimenpidekoodit
+                             :urakat urakat
+                             :xmin (:xmin alue)
+                             :ymin (:ymin alue)
+                             :xmax (:xmax alue)
+                             :ymax (:ymax alue)}
+                       (parsi-hoitokausivali alku loppu))]
       (if (empty? toimenpidekoodit)
         (log/warn (format "hae-toteumien-reitit: toimenpidekoodit tyhjä! talvi=%s kesa=%s valaistus=%s — onko suodattimia valittuna?"
                           (:talvi tiedot) (:kesa tiedot) (:valaistus tiedot)))
         (do
           (log/info (format "hae-toteumien-reitit: haetaan %d urakalla, %d toimenpidekoodilla, alku=%s loppu=%s alue=%s"
                             (count urakat) (count toimenpidekoodit) alku loppu (pr-str alue)))
-          (q/hae-toteumat db ch
-                          {:toleranssi toleranssi
-                           :alku (konv/sql-date alku)
-                           :loppu (konv/sql-date loppu)
-                           :toimenpidekoodit toimenpidekoodit
-                           :urakat urakat
-                           :xmin (:xmin alue)
-                           :ymin (:ymin alue)
-                           :xmax (:xmax alue)
-                           :ymax (:ymax alue)}))))))
+          (q/hae-toteumien-reitit-tilannekuvaan db ch parametrit))))))
 
 (defn- hae-tarkastusten-reitit
   [db ch user {:keys [toleranssi alue alku loppu tarkastukset] :as tiedot} urakat]
@@ -682,7 +696,8 @@
           (merge p
                  {:alue {:xmin x1 :ymin y1
                          :xmax x2 :ymax y2}})
-          (assoc p :toleranssi (geo/karkeistustoleranssi (:alue p))))))
+          ;; Kokeilu: karkeampi yksinkertaistus (kerroin 15) pienentää siirrettävää datamäärää
+          (assoc p :toleranssi (* 15 (geo/karkeistustoleranssi (:alue p)))))))
 
 (defn- hae-karttakuvan-tiedot [db user parametrit haku-fn xf & [lahde-nimi]]
   (let [tiedot (karttakuvan-suodattimet parametrit)
