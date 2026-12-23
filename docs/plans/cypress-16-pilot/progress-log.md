@@ -15,7 +15,7 @@ Execution state, runs, and findings, executed through the [execution guide](exec
 - Phase start: `a55ebcd2b9` on branch `kokeile-cypress-v16`; pilot package/config/spec/support match source checkpoint `91d169f7f3`, which the baseline guard enforces. Untracked user files remain untouched.
 - Runtime (2026-12-22): Node 24.22.1 / npm 11.19.1; Cypress package/binary 10.2.0 (Electron 18.3.0, bundled Node 16.13.2). Pinned Chrome for Testing 157.0.8103.78 is not yet installed or verified; system Chrome 159 is not the pilot browser (F-012). Project-local caches/HOME/XDG and the Xvfb practice are prepared (F-006, F-008).
 - Readiness: the 2026-12-22 confirmations (Harja/dev build, services, fixtures/attachments, writes to `localhost:5432` database/role `harja` per F-009, reset-on-request, remaining runs) are session-bound; reconfirm before the next execution phase. No credentials are stored.
-- Scripts: script tests pass 32/32, documentation guard exits 0. The `aja` summary/log path has not yet run with real Cypress.
+- Scripts: script tests pass 37/37, documentation guard exits 0. `aja … sarja` and the `(Run Finished)` duration parser are implemented; neither the `aja` summary/log path nor the parser has run with real Cypress (format verified from the installed 10.2.0 source only).
 
 ## Open findings
 

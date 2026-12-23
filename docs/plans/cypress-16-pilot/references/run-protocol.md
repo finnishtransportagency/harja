@@ -115,44 +115,20 @@ Commands run from the repository root, only through `pilotti.sh` after the [agen
 
 `--vahvistettu` is the caller's explicit confirmation of fresh readiness, the approved database identity/write permission, fixtures/attachments, reset-on-request, and hang bounds; the script cannot infer them. The combined `--spec` list selects the files but does not guarantee this listed order; record the actual `Running:` order.
 
-Baseline (10.2.0):
+Baseline (10.2.0) and target (pinned 16.x, after `varmista target silta`) each run as one series:
 
 ```sh
-bash docs/plans/cypress-16-pilot/scripts/pilotti.sh aja baseline navigointi silta --vahvistettu
+bash docs/plans/cypress-16-pilot/scripts/pilotti.sh aja baseline sarja silta --vahvistettu
 ```
 
 ```sh
-bash docs/plans/cypress-16-pilot/scripts/pilotti.sh aja baseline kustannussuunnittelu silta --vahvistettu
+bash docs/plans/cypress-16-pilot/scripts/pilotti.sh aja target sarja silta --vahvistettu
 ```
 
-```sh
-bash docs/plans/cypress-16-pilot/scripts/pilotti.sh aja baseline sanktiot silta --vahvistettu
-```
+`sarja` runs `navigointi`, `kustannussuunnittelu`, `sanktiot`, then `kaikki`, each as a separate Cypress invocation with its own route check, log, summary, and draft row (consecutive R-IDs). It stops at the first run that does not pass (non-zero exit, hang bound, missing JUnit result, or a failed test) and lists the workloads left unrun; evaluate reset before continuing. Passing runs need no reset in between ([Fixtures and reset](#fixtures-and-reset)). For a fix rerun or to resume after a stop, run a single workload: `aja <baseline|target> <navigointi|kustannussuunnittelu|sanktiot|kaikki> silta --vahvistettu`.
 
-```sh
-bash docs/plans/cypress-16-pilot/scripts/pilotti.sh aja baseline kaikki silta --vahvistettu
-```
-
-Target (pinned 16.x, after `varmista target silta`):
-
-```sh
-bash docs/plans/cypress-16-pilot/scripts/pilotti.sh aja target navigointi silta --vahvistettu
-```
-
-```sh
-bash docs/plans/cypress-16-pilot/scripts/pilotti.sh aja target kustannussuunnittelu silta --vahvistettu
-```
-
-```sh
-bash docs/plans/cypress-16-pilot/scripts/pilotti.sh aja target sanktiot silta --vahvistettu
-```
-
-```sh
-bash docs/plans/cypress-16-pilot/scripts/pilotti.sh aja target kaikki silta --vahvistettu
-```
-
-Select **one** command per call, never an unattended batch, so a reset can be requested between runs when needed. Retain the tool's shell/session handle and inspect the complete output/exit status before the next run. If the command remains running, monitor that same invocation against the [hang bounds](#hang-observation-bound); never launch a duplicate or detach it. A denied follow-up does not roll back earlier effects: inspect completed effects before recovery, and do not replay installations or database-writing runs automatically. Keep retries at zero. Do not add `.only`, silently skip tests, use `--config-file false`, globally disable isolation, or increase command timeouts.
+One approval covers the whole series. Retain the tool's shell/session handle and inspect the complete output/exit status. If the command remains running, monitor that same invocation against the [hang bounds](#hang-observation-bound); never launch a duplicate or detach it. A denied follow-up does not roll back earlier effects: inspect completed effects before recovery, and do not replay installations or database-writing runs automatically. Keep retries at zero. Do not add `.only`, silently skip tests, use `--config-file false`, globally disable isolation, or increase command timeouts.
 
 ## Run record
 
-Record each run as one row in the [run log](../progress-log.md#run-log), starting from the `aja` draft row: replace its JUnit-based duration with the Cypress-reported run-finished duration; keep Cypress version, spec(s), and passed/failed/skipped counts; add hang stops, reset requests, route/bridge notes, and the decisive error. Record each failure's decisive error line and root cause as a finding there; versions go into `Current state` ([sequence](#baseline-and-target-sequence) step 1). Keep raw non-sensitive output outside tracked documentation; JUnit files may be overwritten by later runs. Do not add credentials or private data.
+Record each run as one row in the [run log](../progress-log.md#run-log), starting from the `aja` draft row. Its duration is the Cypress-reported `(Run Finished)` total; a value marked `(JUnit)` means that total was not found, so take it from the full log; keep Cypress version, spec(s), and passed/failed/skipped counts; add hang stops, reset requests, route/bridge notes, and the decisive error. Record each failure's decisive error line and root cause as a finding there; versions go into `Current state` ([sequence](#baseline-and-target-sequence) step 1). Keep raw non-sensitive output outside tracked documentation; JUnit files may be overwritten by later runs. Do not add credentials or private data.

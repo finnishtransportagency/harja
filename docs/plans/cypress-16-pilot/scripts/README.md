@@ -7,7 +7,7 @@ How the pilot scripts work. When to run them and with which approval is owned by
 | Script | Purpose |
 | --- | --- |
 | [pilotti.sh](pilotti.sh) | Portable entry point; finds the repository, initializes Node/NVM before HOME changes, then delegates to `pilotti.cjs`. |
-| [pilotti.cjs](pilotti.cjs) | One phase preflight (`varmista`) or one workload (`aja`); shared environment ([prelude](../references/run-protocol.md#mandatory-shell-prelude)), baseline source-checkpoint guard, exact spec/browser selection, hang observation, and teardown. |
+| [pilotti.cjs](pilotti.cjs) | One phase preflight (`varmista`), one workload, or the four-workload series (`aja`); shared environment ([prelude](../references/run-protocol.md#mandatory-shell-prelude)), baseline source-checkpoint guard, exact spec/browser selection, hang observation, and teardown. |
 | [ajoyhteenveto.cjs](ajoyhteenveto.cjs) | Compact post-run summary from this run's JUnit files and a draft progress-log row with the next free R-ID. |
 | [tcp-silta.cjs](tcp-silta.cjs) | Fixed `CONNECT localhost:5432` bridge bound only to sandbox loopback; SQL-free PostgreSQL protocol check and cleanup. Library for `pilotti.cjs` only. |
 | [chrome-testiselain.cjs](chrome-testiselain.cjs) | Inspect or explicitly prepare pinned Chrome for Testing 157.0.8103.78/Linux x64 in the project cache. |
@@ -34,7 +34,7 @@ It sends no SQL, runs no specs, installs nothing, and starts no services.
 
 ## Run summary (aja)
 
-`pilotti.sh aja <baseline|target> <navigointi|kustannussuunnittelu|sanktiot|kaikki> <silta|suora> --vahvistettu` runs one workload. It repeats only cheap package/path/override guards and one SQL-free connection check, because each sandbox invocation has its own network namespace. It does not repeat `version`, `verify`, browser version checks, or the scripted baseUrl check; Cypress performs its own startup check.
+`pilotti.sh aja <baseline|target> <navigointi|kustannussuunnittelu|sanktiot|kaikki|sarja> <silta|suora> --vahvistettu` runs one workload; `sarja` runs the three single specs and then `kaikki`, stopping at the first run that does not pass (non-zero exit, hang bound, missing JUnit result, or a failed test) and listing the workloads left unrun. Each run in a series is a full `aja` with its own route check, log, summary, and draft row. It repeats only cheap package/path/override guards and one SQL-free connection check, because each sandbox invocation has its own network namespace. It does not repeat `version`, `verify`, browser version checks, or the scripted baseUrl check; Cypress performs its own startup check.
 
 The full Cypress stdout/stderr, including JUnit XML, goes to `node_modules/.cache/cypress-pilot/lokit/<timestamp>-<phase>-<workload>.log`. The console shows only `Running:` lines, hang-bound messages, then:
 
@@ -42,7 +42,7 @@ The full Cypress stdout/stderr, including JUnit XML, goes to `node_modules/.cach
 - up to five failures with the first message line;
 - Cypress's run-finished lines;
 - the last 20 non-XML lines on a non-zero exit;
-- a draft run-log row with the next free R-ID, read from `../progress-log.md` (`| R-nnn |` rows anywhere in the file).
+- a draft run-log row with the next free R-ID, read from `../progress-log.md` (`| R-nnn |` rows anywhere in the file; consecutive within a series). Its duration is the Cypress `(Run Finished)` total, parsed from the captured run-finished lines; if not found, the JUnit sum marked `(JUnit)`.
 
 At a hang bound the runner stops only its captured process tree (exit 124); SIGINT/SIGTERM also stop that tree and close the bridge.
 

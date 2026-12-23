@@ -44,13 +44,13 @@ Entry point for executing the [pilot plan](plan-cypress-16-migration.md). It sel
 ## P1 Baseline
 
 - **Tier:** standard (scripted hard stops).
-- **Approvals:** fresh readiness; `chrome asenna` separately; each `aja` separately.
+- **Approvals:** fresh readiness; `chrome asenna` separately; the `aja baseline sarja` series once.
 - **Read:** this guide, progress-log, [run-protocol](references/run-protocol.md).
 - **Do:**
   1. `bash docs/plans/cypress-16-pilot/scripts/pilotti.sh chrome tarkista`
   2. Only if missing and approved: `bash docs/plans/cypress-16-pilot/scripts/pilotti.sh chrome asenna`, then repeat step 1.
   3. `bash docs/plans/cypress-16-pilot/scripts/pilotti.sh varmista baseline silta`
-  4. The four [baseline commands](references/run-protocol.md#pilot-run-commands) (`navigointi`, `kustannussuunnittelu`, `sanktiot`, `kaikki`), one per call; inspect each result before the next. Expected counts: [Agreed pilot](plan-cypress-16-migration.md#agreed-pilot-three-complete-specs), as in R-004–R-006.
+  4. The [baseline series](references/run-protocol.md#pilot-run-commands) (`aja baseline sarja`); inspect every run summary. Expected counts: [Agreed pilot](plan-cypress-16-migration.md#agreed-pilot-three-complete-specs), as in R-004–R-006.
   5. Apply the [Compaction rules](#compaction-rules); the guard exits 0.
 - **Stop:** any non-zero exit, count mismatch, new error, or a spec using over half its [bound](references/run-protocol.md#hang-observation-bound): stop, record, hand to the strong tier.
 - **Record:** one R-row per run; update F-012; Current state.
@@ -105,11 +105,11 @@ Entry point for executing the [pilot plan](plan-cypress-16-migration.md). It sel
 ## P5 Feasibility
 
 - **Tier:** standard for runs; strong for diagnosis.
-- **Approvals:** fresh phase 3 readiness; each `aja` separately.
+- **Approvals:** fresh phase 3 readiness; the `aja target sarja` series once.
 - **Read:** this guide, progress-log, run-protocol, plan; diagnosis on failure.
 - **Do:**
   1. `bash docs/plans/cypress-16-pilot/scripts/pilotti.sh varmista target silta`
-  2. The four [target commands](references/run-protocol.md#pilot-run-commands), one per call, inspecting each.
+  2. The [target series](references/run-protocol.md#pilot-run-commands) (`aja target sarja`), inspecting every run summary.
   3. Report per the plan's [Acceptance rules](plan-cypress-16-migration.md#acceptance-rules).
   4. Apply the Compaction rules; the guard exits 0.
 - **Stop:** as P1.

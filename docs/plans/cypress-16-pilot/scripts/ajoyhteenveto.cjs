@@ -45,9 +45,24 @@ function kesto(sekunnit) {
     return Math.floor(kokonaiset / 60) + ':' + String(kokonaiset % 60).padStart(2, '0');
 }
 
-function seuraavaAjotunniste(progressLog) {
+// Askel siirtää tunnistetta sarjan sisällä, koska progress-logiin ei kirjoiteta kesken sarjan.
+function seuraavaAjotunniste(progressLog, askel = 0) {
     const numerot = [...progressLog.matchAll(/^\| R-(\d{3}) \|/gm)].map(osuma => Number(osuma[1]));
-    return 'R-' + String(Math.max(0, ...numerot) + 1).padStart(3, '0');
+    return 'R-' + String(Math.max(0, ...numerot) + 1 + askel).padStart(3, '0');
+}
+
+// Cypressin (Run Finished) -alatunnisteen kokonaiskesto, esim. 02:31, 1:02:03 tai 523ms.
+function cypressKesto(loppuosa = []) {
+    for (const rivi of loppuosa ?? []) {
+        const osuma = rivi.match(/(?:All specs passed!|\d+ of \d+ failed \(\d+%\)|The run was canceled)\s+(\d+ms|(?:\d+:)?\d{2}:\d{2})(?:\s|$)/);
+        if (osuma) return osuma[1];
+    }
+    return null;
+}
+
+function ajoOnnistui(ajo, tulokset, speksit) {
+    return ajo.koodi === 0 && !ajo.rajapysaytys &&
+        speksit.every(speksi => tulokset.has(speksi) && tulokset.get(speksi).epaonnistuneet === 0);
 }
 
 // Progress-logiin sopiva rivi; Notes jää englanniksi lokin kielisäännön mukaisesti.
@@ -72,7 +87,7 @@ function muodostaRivi({ tunniste, pvm, vaihe, versio, tyokuorma, speksit, tuloks
         versio,
         tyokuorma === 'kaikki' ? 'All three pilot specs' : '`' + lyhyt(speksit[0]) + '`',
         tulos,
-        puuttuvat.length || valmiit.length === 0 ? '—' : kesto(summa('sekunnit')),
+        cypressKesto(ajo.loppuosa) ?? (puuttuvat.length || valmiit.length === 0 ? '—' : kesto(summa('sekunnit')) + ' (JUnit)'),
         huomiot,
     ].join(' | ') + ' |';
 }
@@ -102,4 +117,4 @@ function tulostaYhteenveto({ speksit, tulokset, ajo, loki, rivi }, kirjoita = co
     kirjoita(rivi);
 }
 
-module.exports = { lueJunit, seuraavaAjotunniste, muodostaRivi, tulostaYhteenveto, kesto };
+module.exports = { lueJunit, seuraavaAjotunniste, cypressKesto, ajoOnnistui, muodostaRivi, tulostaYhteenveto, kesto };

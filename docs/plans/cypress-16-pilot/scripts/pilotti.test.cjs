@@ -7,8 +7,8 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
-const { suoritaCypressVarmistukset, valitseSpeksit, paatoiminto, ajaCypress, tarkistaCheckpoint } = require('./pilotti.cjs');
-const { lueJunit, seuraavaAjotunniste, muodostaRivi } = require('./ajoyhteenveto.cjs');
+const { suoritaCypressVarmistukset, valitseSpeksit, paatoiminto, ajaCypress, tarkistaCheckpoint, ajaSarja } = require('./pilotti.cjs');
+const { lueJunit, seuraavaAjotunniste, muodostaRivi, cypressKesto, ajoOnnistui } = require('./ajoyhteenveto.cjs');
 const { kaynnistaSilta, tarkistaPostgresql } = require('./tcp-silta.cjs');
 
 test('Phase-varmistus tarkistaa version ja smoke-testin vain kerran', () => {
@@ -230,4 +230,60 @@ test('baseline-vartija pysähtyy checkpointista poikkeaviin tai seuraamattomiin 
     const poikkeava = argumentit => ({ status: 0, stdout: argumentit[0] === 'diff' ? 'cypress.config.js\n' : '?? cypress/support/uusi.js\n' });
     assert.throws(() => tarkistaCheckpoint(poikkeava), /cypress\.config\.js\n\?\? cypress\/support\/uusi\.js$/);
     assert.throws(() => tarkistaCheckpoint(() => ({ status: 128, stdout: '', stderr: 'bad revision' })), /git diff epäonnistui: bad revision/);
+});
+
+test('Cypressin loppuyhteenvedon kesto luetaan kaikissa Cypressin kestomuodoissa', () => {
+    assert.equal(cypressKesto(['  (Run Finished)', '    ✔  All specs passed!                        02:31       15       15        -        -        -']), '02:31');
+    assert.equal(cypressKesto(['    ✖  1 of 3 failed (33%)                    1:02:03       56       50        6        -        -']), '1:02:03');
+    assert.equal(cypressKesto(['    ✔  All specs passed!                        523ms        1        1        -        -        -']), '523ms');
+    assert.equal(cypressKesto(['    -  The run was canceled                     00:12        3        1        -        -        -']), '00:12');
+    assert.equal(cypressKesto(['  (Run Finished)', '  │ ✔  s3_nakymien_avaus.cy.js   02:31   15   15 │']), null);
+    assert.equal(cypressKesto(undefined), null);
+});
+
+test('ajorivin kesto on Cypressin raportoima, ja JUnit-varakesto merkitään', () => {
+    const speksi = 'cypress/e2e/s2_sanktiot.cy.js';
+    const tulokset = new Map([[speksi, { testit: 19, onnistuneet: 19, epaonnistuneet: 0, ohitetut: 0, sekunnit: 62.4 }]]);
+    const rivi = loppuosa => muodostaRivi({
+        tunniste: 'R-010', pvm: '2026-12-23', vaihe: 'target', versio: '16.3.0', tyokuorma: 'sanktiot',
+        speksit: [speksi], tulokset, ajo: { koodi: 0, rajapysaytys: false, jarjestys: ['s2_sanktiot.cy.js'], loppuosa }, loki: 'l.log',
+    }).split(' | ')[6];
+    assert.equal(rivi(['    ✔  All specs passed!     01:15       19       19        -        -        -']), '01:15');
+    assert.equal(rivi([]), '1:02 (JUnit)');
+});
+
+test('seuraava ajotunniste voi edetä sarjan sisällä ilman progress-login muutosta', () => {
+    assert.equal(seuraavaAjotunniste('| R-007 | y |\n', 2), 'R-010');
+});
+
+test('ajo onnistuu vain, jos exit on 0, hang-rajaa ei ylitetty ja jokaisella speksillä on virheetön JUnit-tulos', () => {
+    const speksit = ['a.cy.js', 'b.cy.js'];
+    const ok = { epaonnistuneet: 0 };
+    const kaikki = new Map([['a.cy.js', ok], ['b.cy.js', ok]]);
+    assert.equal(ajoOnnistui({ koodi: 0, rajapysaytys: false }, kaikki, speksit), true);
+    assert.equal(ajoOnnistui({ koodi: 0, rajapysaytys: false }, new Map([['a.cy.js', ok]]), speksit), false);
+    assert.equal(ajoOnnistui({ koodi: 0, rajapysaytys: false }, new Map([['a.cy.js', ok], ['b.cy.js', { epaonnistuneet: 1 }]]), speksit), false);
+    assert.equal(ajoOnnistui({ koodi: 1, rajapysaytys: false }, kaikki, speksit), false);
+    assert.equal(ajoOnnistui({ koodi: 0, rajapysaytys: true }, kaikki, speksit), false);
+});
+
+test('sarja ajaa erilliset speksit ennen yhdistettyä ajoa ja pysähtyy ensimmäiseen epäonnistumiseen', async () => {
+    const ajetut = [];
+    const tulosteet = [];
+    const lapi = await ajaSarja(async (tyokuorma, indeksi) => {
+        ajetut.push([tyokuorma, indeksi]);
+        return { onnistui: true, koodi: 0 };
+    }, rivi => tulosteet.push(rivi));
+    assert.deepEqual(ajetut, [['navigointi', 0], ['kustannussuunnittelu', 1], ['sanktiot', 2], ['kaikki', 3]]);
+    assert.equal(lapi, 0);
+
+    ajetut.length = 0;
+    tulosteet.length = 0;
+    const kaatui = await ajaSarja(async tyokuorma => {
+        ajetut.push(tyokuorma);
+        return tyokuorma === 'kustannussuunnittelu' ? { onnistui: false, koodi: 124 } : { onnistui: true, koodi: 0 };
+    }, rivi => tulosteet.push(rivi));
+    assert.deepEqual(ajetut, ['navigointi', 'kustannussuunnittelu']);
+    assert.equal(kaatui, 124);
+    assert.match(tulosteet.at(-1), /kustannussuunnittelu.*ajamatta: sanktiot, kaikki.*reset/);
 });

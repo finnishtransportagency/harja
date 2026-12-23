@@ -14,6 +14,8 @@ const speksit = {
 const LAHDE_CHECKPOINT = '91d169f7f353e5850a94b7f63af6592557a7cbd2';
 const BASELINE_POLUT = ['package.json', 'package-lock.json', 'cypress.config.js', 'cypress/plugins', 'cypress/support', ...Object.values(speksit)];
 const LOKIT = 'node_modules/.cache/cypress-pilot/lokit';
+const SARJA = 'sarja';
+const SARJAN_TYOKUORMAT = [...Object.keys(speksit), 'kaikki'];
 
 // Baseline-ajon lähdepolkujen pitää vastata checkpointia; vain luku.
 function tarkistaCheckpoint(git = argumentit => spawnSync('git', argumentit, { cwd: juuri, encoding: 'utf8' })) {
@@ -311,8 +313,8 @@ function ohje() {
     console.log('Käyttö: bash docs/plans/cypress-16-pilot/scripts/pilotti.sh');
     console.log('  chrome tarkista|asenna');
     console.log('  varmista baseline|target silta|suora');
-    console.log('  aja baseline|target navigointi|kustannussuunnittelu|sanktiot|kaikki silta|suora --vahvistettu');
-    console.log('Varmista kerran per Phase; aja vain yksi hyväksytty työkuorma kerrallaan.');
+    console.log('  aja baseline|target navigointi|kustannussuunnittelu|sanktiot|kaikki|sarja silta|suora --vahvistettu');
+    console.log('Varmista kerran per Phase; sarja ajaa neljä työkuormaa ja pysähtyy ensimmäiseen epäonnistumiseen.');
     console.log('Aja tulostaa tiiviin yhteenvedon ja progress-log-rivin luonnoksen; koko tuloste on ' + LOKIT + '/.');
     console.log('Baseline pysähtyy, jos lähdepolut poikkeavat checkpointista ' + LAHDE_CHECKPOINT.slice(0, 10) + '.');
 }
@@ -335,7 +337,7 @@ async function paatoiminto(argumentit) {
     if (toiminto === 'aja' && (argumentit.length !== 5 || vahvistus !== '--vahvistettu')) throw new Error('Ajo edellyttää tuoretta valmiutta ja kirjoituslupaa: --vahvistettu.');
     if (toiminto === 'varmista' && argumentit.length !== 3) throw new Error('Varmista tarvitsee vain vaiheen ja reitin.');
 
-    const valitut = toiminto === 'aja' ? valitseSpeksit(kolmas) : null;
+    if (toiminto === 'aja' && kolmas !== SARJA) valitseSpeksit(kolmas);
     if (vaihe === 'baseline') tarkistaCheckpoint();
     valmisteleYmparisto(juuri, toiminto === 'varmista', reitti);
     const versio = tarkistaCypress(juuri, vaihe);
@@ -355,9 +357,16 @@ async function paatoiminto(argumentit) {
 
     const selain = chrome.selainpolku(juuri);
     fs.accessSync(selain, fs.constants.X_OK);
+    const progressLog = fs.readFileSync(path.join(__dirname, '../progress-log.md'), 'utf8');
+    const ajaYksi = (tyokuorma, askel) => ajaTyokuorma({ vaihe, tyokuorma, reitti, selain, versio, tunniste: yhteenveto.seuraavaAjotunniste(progressLog, askel) });
+    process.exitCode = kolmas === SARJA ? await ajaSarja(ajaYksi) : (await ajaYksi(kolmas, 0)).koodi;
+}
+
+async function ajaTyokuorma({ vaihe, tyokuorma, reitti, selain, versio, tunniste }) {
+    const valitut = valitseSpeksit(tyokuorma);
     const alku = new Date();
     const aikaleima = alku.toISOString().replace(/[:.]/g, '-');
-    const lokipolku = path.join(LOKIT, aikaleima + '-' + vaihe + '-' + kolmas + '.log');
+    const lokipolku = path.join(LOKIT, aikaleima + '-' + vaihe + '-' + tyokuorma + '.log');
     const loki = fs.createWriteStream(path.join(juuri, lokipolku), { flags: 'wx' });
     let ajo;
     try {
@@ -367,17 +376,28 @@ async function paatoiminto(argumentit) {
     }
     const valitutSpeksit = valitut.split(',');
     const tulokset = yhteenveto.lueJunit(path.join(juuri, 'cypress/test-results'), alku.getTime(), valitutSpeksit);
-    const progressLog = fs.readFileSync(path.join(__dirname, '../progress-log.md'), 'utf8');
     const pvm = [alku.getFullYear(), alku.getMonth() + 1, alku.getDate()].map(osa => String(osa).padStart(2, '0')).join('-');
-    const rivi = yhteenveto.muodostaRivi({
-        tunniste: yhteenveto.seuraavaAjotunniste(progressLog),
-        pvm, vaihe, versio, tyokuorma: kolmas, speksit: valitutSpeksit, tulokset, ajo, loki: lokipolku,
-    });
+    const rivi = yhteenveto.muodostaRivi({ tunniste, pvm, vaihe, versio, tyokuorma, speksit: valitutSpeksit, tulokset, ajo, loki: lokipolku });
     yhteenveto.tulostaYhteenveto({ speksit: valitutSpeksit, tulokset, ajo, loki: lokipolku, rivi });
-    process.exitCode = ajo.koodi;
+    return { onnistui: yhteenveto.ajoOnnistui(ajo, tulokset, valitutSpeksit), koodi: ajo.koodi };
 }
 
-module.exports = { paatoiminto, valitseSpeksit, suoritaCypressVarmistukset, ajaCypress, tarkistaCheckpoint };
+// Erilliset speksit ensin, yhdistetty ajo viimeisenä; pysähtyy ensimmäiseen epäonnistumiseen resetin arviointia varten.
+async function ajaSarja(ajaYksi, kirjoita = console.log) {
+    for (const [indeksi, tyokuorma] of SARJAN_TYOKUORMAT.entries()) {
+        const { onnistui, koodi } = await ajaYksi(tyokuorma, indeksi);
+        if (!onnistui) {
+            const jaljella = SARJAN_TYOKUORMAT.slice(indeksi + 1);
+            kirjoita('--- Sarja pysähtyi: ' + tyokuorma + ' ei mennyt läpi (exit ' + koodi + '); ajamatta: ' +
+                (jaljella.join(', ') || '-') + '. Arvioi resetin tarve ennen jatkoa.');
+            return koodi || 1;
+        }
+    }
+    kirjoita('--- Sarja valmis: ' + SARJAN_TYOKUORMAT.length + '/' + SARJAN_TYOKUORMAT.length + ' työkuormaa läpi.');
+    return 0;
+}
+
+module.exports = { paatoiminto, valitseSpeksit, suoritaCypressVarmistukset, ajaCypress, tarkistaCheckpoint, ajaSarja };
 
 if (require.main === module) paatoiminto(process.argv.slice(2)).catch(virhe => {
     console.error(virhe.message);
