@@ -1,0 +1,2926 @@
+{
+  :formaattiversio "1.0.0"
+  :komponentit [
+    {
+      :asetukset {
+        :sama-rivi? {
+          :oletus nil
+          :tyyppi :totuusarvo
+        }
+        :viesti {
+          :oletus nil
+          :tyyppi :merkkijono
+        }
+      }
+      :bootstrapTila :ei-riippuvuutta
+      :designTuki true
+      :id :ajax-loader
+      :legacyPaatos :aktiivinen
+      :luonne :shared-komponentti
+      :nimi "Latausindikaattori"
+      :rooli :palaute
+      :ryhma :palautteet
+      :sallitutVanhemmat [
+        :pino
+        :sivu
+      ]
+      :slotit []
+      :suositus :kaytossa
+    }
+    {
+      :asetukset {
+        :data-cy {
+          :kuvio "^[a-z][a-z0-9-]{0,63}$"
+          :oletus nil
+          :tyyppi :merkkijono
+        }
+        :disabled? {
+          :oletus nil
+          :tyyppi :totuusarvo
+        }
+        :iso-clickalue? {
+          :oletus nil
+          :tyyppi :totuusarvo
+        }
+        :teksti {
+          :oletus nil
+          :pakollinen true
+          :tyyppi :merkkijono
+        }
+        :tila-avain {
+          :tyyppi :avain
+        }
+      }
+      :bootstrapTila :riippuvainen
+      :designTuki true
+      :id :checkbox
+      :legacyPaatos :aktiivinen
+      :luonne :shared-komponentti
+      :nimi "Checkbox"
+      :rooli :syote
+      :ryhma :lomakkeet
+      :sallitutVanhemmat [
+        :pino
+        :suodatin
+        :suodatinrivi
+      ]
+      :slotit [
+        :arvo
+      ]
+      :suositus :kaytossa
+    }
+    {
+      :asetukset {
+        :teksti {
+          :pakollinen true
+          :tyyppi :yksi-naista
+          :vaihtoehdot [
+            {
+              :oletus nil
+              :tyyppi :merkkijono
+            }
+            {
+              :alkio {
+                :oletus nil
+                :tyyppi :merkkijono
+              }
+              :tyyppi :vektori
+            }
+          ]
+        }
+        :valinnat {
+          :alkio {
+            :avaimet {
+              :nimi {
+                :pakollinen true
+                :tyyppi :yksi-naista
+                :vaihtoehdot [
+                  {
+                    :oletus nil
+                    :tyyppi :merkkijono
+                  }
+                ]
+              }
+              :valittu? {
+                :oletus nil
+                :pakollinen true
+                :tyyppi :totuusarvo
+              }
+            }
+            :tyyppi :olio
+          }
+          :pakollinen true
+          :tyyppi :vektori
+        }
+      }
+      :bootstrapTila :riippuvainen
+      :designTuki true
+      :id :checkbox-pudotusvalikko
+      :legacyPaatos :aktiivinen
+      :luonne :shared-komponentti
+      :nimi "Checkbox-pudotusvalikko"
+      :rooli :syote
+      :ryhma :alasvedot
+      :sallitutVanhemmat [
+        :pino
+        :suodatin
+        :suodatinrivi
+      ]
+      :slotit [
+        :arvo
+      ]
+      :suositus :kaytossa
+    }
+    {
+      :asetukset {
+        :disabloi {
+          :oletus nil
+          :tyyppi :totuusarvo
+        }
+        :palstoja {
+          :oletus nil
+          :tyyppi :numero
+        }
+        :vaihtoehdot {
+          :alkio {
+            :oletus nil
+            :tyyppi :merkkijono
+          }
+          :pakollinen true
+          :tyyppi :vektori
+        }
+      }
+      :bootstrapTila :osittain-riippuvainen
+      :designTuki true
+      :id :checkbox-ryhma
+      :legacyPaatos :aktiivinen
+      :luonne :shared-komponentti
+      :nimi "Checkbox-ryhmä"
+      :rooli :syote
+      :ryhma :lomakkeet
+      :sallitutVanhemmat [
+        :pino
+        :suodatin
+      ]
+      :slotit [
+        :arvo
+      ]
+      :suositus :kaytossa
+    }
+    {
+      :asetukset {}
+      :bootstrapTila :riippuvainen
+      :designTuki true
+      :id :hoitokausi
+      :legacyPaatos :aktiivinen
+      :luonne :shared-komponentti
+      :nimi "Hoitokausi"
+      :rooli :syote
+      :ryhma :alasvedot
+      :sallitutVanhemmat [
+        :pino
+        :suodatin
+        :suodatinrivi
+      ]
+      :slotit [
+        :arvo
+        :vaihtoehdot
+      ]
+      :suositus :kaytossa
+    }
+    {
+      :asetukset {
+        :ikoni {
+          :arvot [
+            :huomio
+            :lataa
+            :lisaa
+            :peruuta
+            :raportti
+            :vahvista
+          ]
+          :oletus nil
+          :sanasto :ikoni
+          :tyyppi :sanasto
+        }
+        :teksti {
+          :oletus nil
+          :pakollinen true
+          :tyyppi :merkkijono
+        }
+      }
+      :bootstrapTila :ei-riippuvuutta
+      :designTuki true
+      :id :ikoni-ja-teksti
+      :legacyPaatos :aktiivinen
+      :luonne :shared-komponentti
+      :nimi "Ikoni ja teksti"
+      :rooli :sisalto
+      :ryhma :sisalto
+      :sallitutVanhemmat [
+        :osio
+        :pino
+        :ruudukko
+        :sivu
+        :toimintoryhma
+        :vaaka
+      ]
+      :sanastot {
+        :ikoni :ikoni
+      }
+      :slotit []
+      :suositus :kaytossa
+    }
+    {
+      :asetukset {
+        :ensisijainen-viesti {
+          :oletus nil
+          :pakollinen true
+          :tyyppi :merkkijono
+        }
+        :ikoni {
+          :arvot [
+            :huomio
+            :lataa
+            :lisaa
+            :peruuta
+            :raportti
+            :vahvista
+          ]
+          :oletus nil
+          :sanasto :ikoni
+          :tyyppi :sanasto
+        }
+        :toissijainen-viesti {
+          :oletus nil
+          :tyyppi :merkkijono
+        }
+        :tyyppi {
+          :arvot [
+            :huolto
+            :neutraali
+            :onnistunut
+            :vahva-ilmoitus
+            :varoitus
+          ]
+          :pakollinen true
+          :tyyppi :avain
+        }
+      }
+      :bootstrapTila :ei-riippuvuutta
+      :designTuki true
+      :id :info-laatikko
+      :legacyPaatos :aktiivinen
+      :luonne :shared-komponentti
+      :nimi "Info-laatikko"
+      :rooli :palaute
+      :ryhma :palautteet
+      :sallitutVanhemmat [
+        :kortti
+        :laatikko
+        :osio
+        :pino
+        :ruudukko
+        :sivu
+        :vaaka
+      ]
+      :sanastot {
+        :ikoni :ikoni
+      }
+      :slotit [
+        :ensisijainen
+        :toissijainen
+      ]
+      :suositus :kaytossa
+    }
+    {
+      :asetukset {
+        :data-cy {
+          :eiTyhja true
+          :kuvio "^[a-z][a-z0-9-]{0,63}$"
+          :oletus nil
+          :tyyppi :merkkijono
+        }
+        :disabled? {
+          :oletus false
+          :tyyppi :totuusarvo
+        }
+        :leveys {
+          :arvot [
+            :pieni
+            :keski
+            :suuri
+            :sisalto
+            :taysi
+          ]
+          :oletus :taysi
+          :sanasto :leveys
+          :tyyppi :sanasto
+        }
+        :ohje {
+          :oletus nil
+          :tyyppi :merkkijono
+        }
+        :otsikko {
+          :oletus nil
+          :pakollinen true
+          :tyyppi :merkkijono
+        }
+        :pakollinen? {
+          :oletus false
+          :tyyppi :totuusarvo
+        }
+        :virhe {
+          :oletus nil
+          :tyyppi :merkkijono
+        }
+      }
+      :bootstrapTila :ei-riippuvuutta
+      :designTuki true
+      :id :kenttaryhma
+      :legacyPaatos :aktiivinen
+      :luonne :shared-komponentti
+      :nimi "Kenttäryhmä"
+      :rooli :rakenne
+      :ryhma :lomakkeet
+      :sallitutVanhemmat [
+        :kortti
+        :laatikko
+        :lomake
+        :osio
+        :pino
+        :ruudukko
+        :vaaka
+      ]
+      :sanastot {
+        :leveys :leveys
+      }
+      :slotit [
+        :kentta
+      ]
+      :suositus :uuteen-ui
+    }
+    {
+      :asetukset {
+        :data-cy {
+          :kuvio "^[a-z][a-z0-9-]{0,63}$"
+          :oletus nil
+          :tyyppi :merkkijono
+        }
+        :teksti {
+          :oletus nil
+          :pakollinen true
+          :tyyppi :merkkijono
+        }
+      }
+      :bootstrapTila :ei-riippuvuutta
+      :designTuki true
+      :id :koodi
+      :korvaa [
+        "Sivukohtainen pre/code-lohko"
+      ]
+      :legacyPaatos :aktiivinen
+      :luonne :shared-komponentti
+      :nimi "Koodi"
+      :rooli :sisalto
+      :ryhma :sisalto
+      :sallitutVanhemmat [
+        :kortti
+        :laatikko
+        :osio
+        :pino
+        :ruudukko
+        :sailio
+        :sivu
+        :vaaka
+      ]
+      :slotit []
+      :suositus :uuteen-ui
+    }
+    {
+      :asetukset {
+        :auki? {
+          :oletus nil
+          :pakollinenKun :avattava?
+          :tyyppi :totuusarvo
+        }
+        :avattava? {
+          :oletus false
+          :tyyppi :totuusarvo
+        }
+        :data-cy {
+          :eiTyhja true
+          :kuvio "^[a-z][a-z0-9-]{0,63}$"
+          :oletus nil
+          :pakollinen true
+          :tyyppi :merkkijono
+        }
+        :kuvaus {
+          :oletus nil
+          :tyyppi :merkkijono
+        }
+        :merkki {
+          :avaimet {
+            :muoto {
+              :arvot [
+                :pilleri
+                :tunniste
+              ]
+              :oletus :pilleri
+              :sanasto :merkki-muoto
+              :tyyppi :sanasto
+            }
+            :savy {
+              :arvot [
+                :ei
+                :info
+                :neutraali
+                :onnistui
+                :varoitus
+                :virhe
+              ]
+              :oletus :ei
+              :sanasto :savy
+              :tyyppi :sanasto
+            }
+            :teksti {
+              :eiTyhja true
+              :oletus nil
+              :pakollinen true
+              :tyyppi :merkkijono
+            }
+          }
+          :tyyppi :olio
+        }
+        :merkki-sijainti {
+          :arvot [
+            :oikealle
+            :otsikon-jalkeen
+          ]
+          :tyyppi :avain
+        }
+        :otsikko {
+          :oletus nil
+          :pakollinenKun :avattava?
+          :tyyppi :merkkijono
+        }
+        :otsikkotaso {
+          :arvot [
+            1
+            2
+            3
+            4
+            5
+            6
+          ]
+          :oletus 3
+          :tyyppi :numero
+        }
+        :reuna {
+          :arvot [
+            :ei
+            :info
+            :neutraali
+            :onnistui
+            :varoitus
+            :virhe
+          ]
+          :oletus :ei
+          :sanasto :reuna
+          :tyyppi :sanasto
+        }
+        :savy {
+          :arvot [
+            :ei
+            :info
+            :neutraali
+            :onnistui
+            :varoitus
+            :virhe
+          ]
+          :oletus :ei
+          :sanasto :savy
+          :tyyppi :sanasto
+        }
+        :sisennys {
+          :arvot [
+            :ei
+            :minimi
+            :pieni
+            :keskipieni
+            :keski
+            :suuri
+            :erittain-suuri
+            :valtava
+          ]
+          :oletus :keski
+          :sanasto :sisennys
+          :tyyppi :sanasto
+        }
+        :tiiviys {
+          :arvot [
+            :normaali
+            :tiivis
+          ]
+          :oletus :normaali
+          :sanasto :kortti-tiiviys
+          :tyyppi :sanasto
+        }
+        :toiminto {
+          :oletus nil
+          :tyyppi :merkkijono
+        }
+        :vali {
+          :arvot [
+            :minimi
+            :pieni
+            :keskipieni
+            :keski
+            :suuri
+            :erittain-suuri
+            :valtava
+          ]
+          :oletus :keski
+          :sanasto :vali
+          :tyyppi :sanasto
+        }
+      }
+      :bootstrapTila :ei-riippuvuutta
+      :designTuki true
+      :id :kortti
+      :korvaa [
+        "bootstrap/panel"
+        "Sivukohtainen otsake- ja sisältöwrapper"
+      ]
+      :legacyPaatos :aktiivinen
+      :luonne :shared-komponentti
+      :nimi "Kortti"
+      :rooli :rakenne
+      :ryhma :layout
+      :sallitutVanhemmat [
+        :kortti
+        :laatikko
+        :osio
+        :pino
+        :ruudukko
+        :sailio
+        :sivu
+        :vaaka
+      ]
+      :sanastot {
+        :reuna :reuna
+        :savy :savy
+        :sisennys :sisennys
+        :tiiviys :kortti-tiiviys
+        :vali :vali
+      }
+      :slotit [
+        :alatunniste
+        :otsake
+        :sisalto
+      ]
+      :suositus :uuteen-ui
+    }
+    {
+      :asetukset {
+        :data-cy {
+          :kuvio "^[a-z][a-z0-9-]{0,63}$"
+          :oletus nil
+          :tyyppi :merkkijono
+        }
+        :leveys {
+          :arvot [
+            :pieni
+            :keski
+            :suuri
+            :sisalto
+            :taysi
+          ]
+          :oletus :taysi
+          :sanasto :leveys
+          :tyyppi :sanasto
+        }
+        :reuna {
+          :arvot [
+            :ei
+            :info
+            :neutraali
+            :onnistui
+            :varoitus
+            :virhe
+          ]
+          :oletus :ei
+          :sanasto :reuna
+          :tyyppi :sanasto
+        }
+        :savy {
+          :arvot [
+            :ei
+            :neutraali
+          ]
+          :oletus :ei
+          :sanasto :savy
+          :tyyppi :sanasto
+        }
+        :sisennys {
+          :arvot [
+            :ei
+            :minimi
+            :pieni
+            :keskipieni
+            :keski
+            :suuri
+            :erittain-suuri
+            :valtava
+          ]
+          :oletus :keski
+          :sanasto :sisennys
+          :tyyppi :sanasto
+        }
+        :vali {
+          :arvot [
+            :minimi
+            :pieni
+            :keskipieni
+            :keski
+            :suuri
+            :erittain-suuri
+            :valtava
+          ]
+          :oletus :keski
+          :sanasto :vali
+          :tyyppi :sanasto
+        }
+      }
+      :bootstrapTila :ei-riippuvuutta
+      :designTuki true
+      :id :laatikko
+      :korvaa [
+        "Sivukohtainen värillinen sisältöwrapper"
+      ]
+      :legacyPaatos :aktiivinen
+      :luonne :shared-komponentti
+      :nimi "Laatikko"
+      :rooli :rakenne
+      :ryhma :layout
+      :sallitutVanhemmat [
+        :kortti
+        :laatikko
+        :osio
+        :pino
+        :ruudukko
+        :sailio
+        :sivu
+        :vaaka
+      ]
+      :sanastot {
+        :leveys :leveys
+        :reuna :reuna
+        :savy :savy
+        :sisennys :sisennys
+        :vali :vali
+      }
+      :slotit [
+        :lapset
+      ]
+      :suositus :uuteen-ui
+    }
+    {
+      :asetukset {
+        :disabloitu? {
+          :oletus false
+          :tyyppi :totuusarvo
+        }
+        :ikoni {
+          :arvot [
+            :huomio
+            :lataa
+            :lisaa
+            :peruuta
+            :raportti
+            :vahvista
+          ]
+          :oletus nil
+          :sanasto :ikoni
+          :tyyppi :sanasto
+        }
+        :otsikko {
+          :oletus nil
+          :pakollinen true
+          :tyyppi :merkkijono
+        }
+      }
+      :bootstrapTila :ei-riippuvuutta
+      :designTuki true
+      :id :linkki
+      :legacyPaatos :aktiivinen
+      :luonne :shared-komponentti
+      :nimi "Linkki"
+      :rooli :toiminto
+      :ryhma :toiminnot
+      :sallitutVanhemmat [
+        :osio
+        :pino
+        :ruudukko
+        :sivu
+        :toimintoryhma
+        :vaaka
+      ]
+      :sanastot {
+        :ikoni :ikoni
+      }
+      :slotit [
+        :teksti
+        :toiminto
+      ]
+      :suositus :uuteen-ui
+    }
+    {
+      :asetukset {
+        :optiot {
+          :avaimet {
+            :data-cy {
+              :kuvio "^[a-z][a-z0-9-]{0,63}$"
+              :oletus nil
+              :tyyppi :merkkijono
+            }
+          }
+          :tyyppi :olio
+        }
+        :otsikko {
+          :oletus nil
+          :pakollinen true
+          :tyyppi :merkkijono
+        }
+        :valinnat {
+          :alkio {
+            :tyyppi :yksi-naista
+            :vaihtoehdot [
+              {
+                :oletus nil
+                :tyyppi :merkkijono
+              }
+              {
+                :avaimet {
+                  :arvo {
+                    :pakollinen true
+                    :tyyppi :yksi-naista
+                    :vaihtoehdot [
+                      {
+                        :oletus nil
+                        :tyyppi :merkkijono
+                      }
+                      {
+                        :tyyppi :avain
+                      }
+                      {
+                        :oletus nil
+                        :tyyppi :numero
+                      }
+                    ]
+                  }
+                  :nimi {
+                    :oletus nil
+                    :pakollinen true
+                    :tyyppi :merkkijono
+                  }
+                }
+                :tyyppi :olio
+              }
+            ]
+          }
+          :pakollinen true
+          :tyyppi :vektori
+        }
+        :valinta {
+          :tyyppi :yksi-naista
+          :vaihtoehdot [
+            {
+              :oletus nil
+              :tyyppi :merkkijono
+            }
+            {
+              :avaimet {
+                :arvo {
+                  :pakollinen true
+                  :tyyppi :yksi-naista
+                  :vaihtoehdot [
+                    {
+                      :oletus nil
+                      :tyyppi :merkkijono
+                    }
+                    {
+                      :tyyppi :avain
+                    }
+                    {
+                      :oletus nil
+                      :tyyppi :numero
+                    }
+                  ]
+                }
+                :nimi {
+                  :oletus nil
+                  :pakollinen true
+                  :tyyppi :merkkijono
+                }
+              }
+              :tyyppi :olio
+            }
+          ]
+        }
+      }
+      :bootstrapTila :riippuvainen
+      :designTuki true
+      :id :livi-pudotusvalikko
+      :korvaa [
+        "perus/valintaryhma"
+        "kentat/tee-kentta :valinta"
+      ]
+      :legacyPaatos :aktiivinen
+      :luonne :shared-komponentti
+      :nimi "Livi-pudotusvalikko"
+      :rooli :syote
+      :ryhma :alasvedot
+      :sallitutVanhemmat [
+        :kenttaryhma
+        :osio
+        :pino
+        :ruudukko
+        :suodatinrivi
+        :vaaka
+      ]
+      :slotit [
+        :arvo
+        :vaihtoehdot
+      ]
+      :suositus :kaytossa
+    }
+    {
+      :asetukset {
+        :data-cy {
+          :eiTyhja true
+          :kuvio "^[a-z][a-z0-9-]{0,63}$"
+          :oletus nil
+          :tyyppi :merkkijono
+        }
+        :otsikko {
+          :oletus nil
+          :tyyppi :merkkijono
+        }
+        :vali {
+          :arvot [
+            :minimi
+            :pieni
+            :keskipieni
+            :keski
+            :suuri
+            :erittain-suuri
+            :valtava
+          ]
+          :oletus :keski
+          :sanasto :vali
+          :tyyppi :sanasto
+        }
+      }
+      :bootstrapTila :ei-riippuvuutta
+      :designTuki true
+      :id :lomake
+      :legacyPaatos :aktiivinen
+      :luonne :shared-rakenne
+      :nimi "Lomake"
+      :rooli :lomake
+      :ryhma :lomakkeet
+      :sallitutVanhemmat [
+        :kortti
+        :laatikko
+        :osio
+        :pino
+        :ruudukko
+        :sivu
+        :vaaka
+      ]
+      :sanastot {
+        :vali :vali
+      }
+      :slotit [
+        :kentat
+        :tila
+        :toiminnot
+      ]
+      :suositus :uuteen-ui
+    }
+    {
+      :asetukset {
+        :data-cy {
+          :eiTyhja true
+          :kuvio "^[a-z][a-z0-9-]{0,63}$"
+          :oletus nil
+          :pakollinen true
+          :tyyppi :merkkijono
+        }
+        :muoto {
+          :arvot [
+            :pilleri
+            :tunniste
+          ]
+          :oletus :pilleri
+          :sanasto :merkki-muoto
+          :tyyppi :sanasto
+        }
+        :savy {
+          :arvot [
+            :ei
+            :info
+            :neutraali
+            :onnistui
+            :varoitus
+            :virhe
+          ]
+          :oletus :ei
+          :sanasto :savy
+          :tyyppi :sanasto
+        }
+        :teksti {
+          :eiTyhja true
+          :oletus nil
+          :pakollinen true
+          :tyyppi :merkkijono
+        }
+      }
+      :bootstrapTila :ei-riippuvuutta
+      :designTuki true
+      :id :merkki
+      :korvaa [
+        "sivukohtainen badge-merkki"
+      ]
+      :legacyPaatos :aktiivinen
+      :luonne :shared-komponentti
+      :nimi "Merkki"
+      :rooli :palaute
+      :ryhma :palautteet
+      :sallitutVanhemmat [
+        :kortti
+        :laatikko
+        :osio
+        :pino
+        :ruudukko
+        :sailio
+        :sivu
+        :vaaka
+      ]
+      :sanastot {
+        :muoto :merkki-muoto
+        :savy :savy
+      }
+      :slotit []
+      :suositus :uuteen-ui
+    }
+    {
+      :asetukset {
+        :otsikko {
+          :oletus nil
+          :tyyppi :merkkijono
+        }
+        :rivit {
+          :alkio {
+            :avaimet {
+              :id {
+                :oletus nil
+                :pakollinen true
+                :tyyppi :numero
+              }
+            }
+            :dynaamisetAvaimet {
+              :oletusTyyppi nil
+              :sarakeAsetus :sarakkeet
+              :tyypit {
+                :euro :numero
+                :numero :numero
+                :string :merkkijono
+              }
+            }
+            :tyyppi :olio
+          }
+          :pakollinen true
+          :tyyppi :vektori
+        }
+        :sarakkeet {
+          :alkio {
+            :avaimet {
+              :leveys {
+                :oletus nil
+                :tyyppi :numero
+              }
+              :muokattava? {
+                :oletus nil
+                :tyyppi :totuusarvo
+              }
+              :nimi {
+                :pakollinen true
+                :tyyppi :avain
+              }
+              :otsikko {
+                :oletus nil
+                :pakollinen true
+                :tyyppi :merkkijono
+              }
+              :tyyppi {
+                :arvot [
+                  :euro
+                  :numero
+                  :string
+                ]
+                :pakollinen true
+                :tyyppi :avain
+              }
+            }
+            :tyyppi :olio
+          }
+          :pakollinen true
+          :tyyppi :vektori
+        }
+        :tyhja {
+          :oletus nil
+          :tyyppi :merkkijono
+        }
+        :voi-lisata? {
+          :oletus nil
+          :tyyppi :totuusarvo
+        }
+        :voi-muokata? {
+          :oletus nil
+          :tyyppi :totuusarvo
+        }
+      }
+      :bootstrapTila :riippuvainen
+      :designTuki true
+      :id :muokkausgrid
+      :legacyPaatos :aktiivinen
+      :luonne :shared-komponentti
+      :nimi "Muokkausgrid"
+      :rooli :taulukko
+      :ryhma :gridit
+      :sallitutVanhemmat [
+        :kortti
+        :laatikko
+        :osio
+        :pino
+        :ruudukko
+        :sivu
+        :vaaka
+      ]
+      :slotit []
+      :suositus :kaytossa
+    }
+    {
+      :asetukset {
+        :data-cy {
+          :kuvio "^[a-z][a-z0-9-]{0,63}$"
+          :oletus nil
+          :tyyppi :merkkijono
+        }
+        :disabled {
+          :oletus false
+          :tyyppi :totuusarvo
+        }
+        :ikoni {
+          :arvot [
+            :huomio
+            :lataa
+            :lisaa
+            :peruuta
+            :raportti
+            :vahvista
+          ]
+          :oletus nil
+          :sanasto :ikoni
+          :tyyppi :sanasto
+        }
+        :tallennus-kaynnissa? {
+          :oletus false
+          :tyyppi :totuusarvo
+        }
+        :teksti {
+          :oletus nil
+          :pakollinen true
+          :tyyppi :merkkijono
+        }
+        :variantti {
+          :arvot [
+            :ensisijainen
+            :kielteinen
+            :myonteinen
+            :reunaton
+            :toissijainen
+            :varoitus
+          ]
+          :oletus nil
+          :sanasto :nappivariantti
+          :tyyppi :sanasto
+        }
+      }
+      :bootstrapTila :osittain-riippuvainen
+      :designTuki true
+      :id :nappi
+      :legacyPaatos :aktiivinen
+      :luonne :shared-komponentti
+      :nimi "Nappi"
+      :rooli :toiminto
+      :ryhma :toiminnot
+      :sallitutVanhemmat [
+        :osio
+        :pino
+        :ruudukko
+        :suodatinrivi
+        :toimintoryhma
+        :vaaka
+      ]
+      :sanastot {
+        :ikoni :ikoni
+        :variantti :nappivariantti
+      }
+      :slotit [
+        :toiminto
+      ]
+      :suositus :kaytossa
+    }
+    {
+      :asetukset {
+        :desimaalien-maara {
+          :kokonaisluku true
+          :maksimi 308
+          :minimi 0
+          :oletus nil
+          :tyyppi :numero
+        }
+        :kokonaisluku? {
+          :oletus nil
+          :tyyppi :totuusarvo
+        }
+        :kokonaisosan-maara {
+          :kokonaisluku true
+          :minimi 1
+          :oletus nil
+          :tyyppi :numero
+        }
+        :vaadi-ei-negatiivinen? {
+          :oletus nil
+          :tyyppi :totuusarvo
+        }
+      }
+      :bootstrapTila :osittain-riippuvainen
+      :designTuki true
+      :id :numerokentta
+      :legacyPaatos :aktiivinen
+      :luonne :shared-komponentti
+      :nimi "Numerokenttä"
+      :rooli :syote
+      :ryhma :lomakkeet
+      :sallitutVanhemmat [
+        :kenttaryhma
+        :pino
+        :suodatin
+      ]
+      :slotit [
+        :arvo
+      ]
+      :suositus :kaytossa
+    }
+    {
+      :asetukset {
+        :data-cy {
+          :eiTyhja true
+          :kuvio "^[a-z][a-z0-9-]{0,63}$"
+          :oletus nil
+          :pakollinen true
+          :tyyppi :merkkijono
+        }
+        :otsikko {
+          :oletus nil
+          :pakollinen true
+          :tyyppi :merkkijono
+        }
+        :otsikkotaso {
+          :arvot [
+            1
+            2
+            3
+            4
+            5
+            6
+          ]
+          :oletus 2
+          :tyyppi :numero
+        }
+        :vali {
+          :arvot [
+            :minimi
+            :pieni
+            :keskipieni
+            :keski
+            :suuri
+            :erittain-suuri
+            :valtava
+          ]
+          :oletus :keski
+          :sanasto :vali
+          :tyyppi :sanasto
+        }
+      }
+      :bootstrapTila :ei-riippuvuutta
+      :designTuki true
+      :id :osio
+      :korvaa [
+        "Sivukohtainen otsikollinen wrapper-rakenne"
+      ]
+      :legacyPaatos :aktiivinen
+      :luonne :shared-komponentti
+      :nimi "Osio"
+      :rooli :rakenne
+      :ryhma :layout
+      :sallitutVanhemmat [
+        :kortti
+        :laatikko
+        :osio
+        :pino
+        :ruudukko
+        :sailio
+        :sivu
+        :vaaka
+      ]
+      :sanastot {
+        :vali :vali
+      }
+      :slotit [
+        :lapset
+      ]
+      :suositus :uuteen-ui
+    }
+    {
+      :asetukset {
+        :disabled? {
+          :oletus nil
+          :tyyppi :totuusarvo
+        }
+        :placeholder {
+          :oletus nil
+          :tyyppi :merkkijono
+        }
+      }
+      :bootstrapTila :osittain-riippuvainen
+      :designTuki true
+      :id :paivamakentta
+      :legacyPaatos :aktiivinen
+      :luonne :shared-komponentti
+      :nimi "Päivämääräkenttä"
+      :rooli :syote
+      :ryhma :lomakkeet
+      :sallitutVanhemmat [
+        :kenttaryhma
+        :pino
+      ]
+      :slotit [
+        :arvo
+      ]
+      :suositus :kaytossa
+    }
+    {
+      :anatomia {
+        :kuvaus "Otsikkorivi ja datarivit muodostuvat samoista sarakkeista samassa järjestyksessä. Leveys on sarakkeiden suhteellinen osuus, kun kaikilla on numeerinen leveys."
+        :osat {
+          :datarivi {
+            :kuvaus "Yksi solu kutakin saraketta kohti; arvo haetaan riviltä sarakkeen nimellä."
+            :tokenit [
+              :savy-neutraali-teksti
+            ]
+          }
+          :otsikkorivi {
+            :kuvaus "Yksi otsikkosolu kutakin saraketta kohti."
+            :tokenit [
+              :savy-neutraali-tausta
+            ]
+          }
+          :solu {
+            :kuvaus "Arvotyypit ovat :string, :numero ja :euro; solutyypit ovat :linkki ja :tila-indikaattori. Oletussisäreuna on pystysuunnassa :vali-pieni ja vaakasuunnassa :vali-keski."
+            :tokenit [
+              :vali-pieni
+              :vali-keski
+            ]
+          }
+        }
+        :sarakeasetukset [
+          :nimi
+          :otsikko
+          :leveys
+          :tyyppi
+          :solu
+        ]
+      }
+      :asetukset {
+        :data-cy {
+          :kuvio "^[a-z][a-z0-9-]{0,63}$"
+          :oletus nil
+          :tyyppi :merkkijono
+        }
+        :otsikko {
+          :oletus nil
+          :tyyppi :merkkijono
+        }
+        :rivit {
+          :alkio {
+            :tyyppi :yksi-naista
+            :vaihtoehdot [
+              {
+                :avaimet {
+                  :id {
+                    :oletus nil
+                    :pakollinen true
+                    :tyyppi :numero
+                  }
+                }
+                :dynaamisetAvaimet {
+                  :oletusTyyppi :oletus
+                  :sarakeAsetus :sarakkeet
+                  :tyypit {
+                    :euro :numero
+                    :numero :numero
+                    :oletus :merkkijono-tai-numero
+                    :string :merkkijono
+                  }
+                }
+                :tyyppi :olio
+              }
+              {
+                :avaimet {
+                  :rivityyppi {
+                    :arvot [
+                      :otsikko
+                    ]
+                    :pakollinen true
+                    :tyyppi :avain
+                  }
+                  :teksti {
+                    :eiTyhja true
+                    :oletus nil
+                    :pakollinen true
+                    :tyyppi :merkkijono
+                  }
+                }
+                :tyyppi :olio
+              }
+              {
+                :avaimet {
+                  :id {
+                    :pakollinen true
+                    :tyyppi :yksi-naista
+                    :vaihtoehdot [
+                      {
+                        :oletus nil
+                        :tyyppi :numero
+                      }
+                      {
+                        :tyyppi :avain
+                      }
+                    ]
+                  }
+                  :rivityyppi {
+                    :arvot [
+                      :yhteenveto
+                    ]
+                    :pakollinen true
+                    :tyyppi :avain
+                  }
+                }
+                :dynaamisetAvaimet {
+                  :oletusTyyppi :oletus
+                  :sarakeAsetus :sarakkeet
+                  :tyypit {
+                    :euro :numero
+                    :numero :numero
+                    :oletus :merkkijono-tai-numero
+                    :string :merkkijono
+                  }
+                }
+                :tyyppi :olio
+              }
+            ]
+          }
+          :pakollinen true
+          :tyyppi :vektori
+          :yksilollinenAvain :id
+        }
+        :sarakkeet {
+          :alkio {
+            :avaimet {
+              :leveys {
+                :oletus nil
+                :tyyppi :numero
+              }
+              :nimi {
+                :kielletytArvot [
+                  :colspan
+                  :himmennetty
+                  :isanta-rivin-id
+                  :korosta
+                  :korosta-harmaa
+                  :korosta-hennosti
+                  :koskematon
+                  :lihavoi
+                  :oikealle?
+                  :poistettu
+                  :rivin-luokka
+                  :rivityyppi
+                  :valkoinen
+                  :yhteenveto
+                  :yhteenveto-vayla
+                ]
+                :pakollinen true
+                :tyyppi :avain
+              }
+              :otsikko {
+                :oletus nil
+                :pakollinen true
+                :tyyppi :merkkijono
+              }
+              :solu {
+                :arvot [
+                  :linkki
+                  :tila-indikaattori
+                ]
+                :tyyppi :avain
+              }
+              :tyyppi {
+                :arvot [
+                  :euro
+                  :numero
+                  :string
+                ]
+                :kuvaus "Sarakkeen arvotyyppi. :euro käyttää euromuotoilua, kun kaikille sarakkeille on annettu :leveys; muutoin tuotantogridin tyyppimuotoilu voi puuttua. Omaa formaattia ei voi antaa design-dokumentissa. Puuttuessa arvo on merkkijono tai numero."
+                :tyyppi :avain
+              }
+            }
+            :tyyppi :olio
+          }
+          :pakollinen true
+          :tyyppi :vektori
+        }
+        :sivuta {
+          :tyyppi :yksi-naista
+          :vaihtoehdot [
+            {
+              :kokonaisluku true
+              :minimi 1
+              :oletus nil
+              :tyyppi :numero
+            }
+          ]
+        }
+        :tunniste {
+          :arvot [
+            :id
+          ]
+          :tyyppi :avain
+        }
+        :tyhja {
+          :oletus nil
+          :tyyppi :merkkijono
+        }
+      }
+      :bootstrapTila :riippuvainen
+      :designTuki true
+      :id :perusgrid
+      :legacyPaatos :aktiivinen
+      :luonne :shared-komponentti
+      :nimi "Perusgrid"
+      :rooli :taulukko
+      :ryhma :gridit
+      :sallitutVanhemmat [
+        :kortti
+        :laatikko
+        :osio
+        :pino
+        :ruudukko
+        :sivu
+        :vaaka
+      ]
+      :slotit []
+      :suositus :kaytossa
+    }
+    {
+      :asetukset {
+        :data-cy {
+          :kuvio "^[a-z][a-z0-9-]{0,63}$"
+          :oletus nil
+          :tyyppi :merkkijono
+        }
+        :vali {
+          :arvot [
+            :minimi
+            :pieni
+            :keskipieni
+            :keski
+            :suuri
+            :erittain-suuri
+            :valtava
+          ]
+          :oletus :keski
+          :sanasto :vali
+          :tyyppi :sanasto
+        }
+      }
+      :bootstrapTila :ei-riippuvuutta
+      :designTuki true
+      :id :pino
+      :legacyPaatos :aktiivinen
+      :luonne :shared-komponentti
+      :nimi "Pino"
+      :rooli :asettelu
+      :ryhma :layout
+      :sallitutVanhemmat [
+        :kortti
+        :laatikko
+        :lomake
+        :osio
+        :pino
+        :ruudukko
+        :sailio
+        :sivu
+        :vaaka
+      ]
+      :sanastot {
+        :vali :vali
+      }
+      :slotit [
+        :lapset
+      ]
+      :suositus :uuteen-ui
+    }
+    {
+      :asetukset {
+        :disabled? {
+          :oletus nil
+          :tyyppi :totuusarvo
+        }
+        :placeholder {
+          :oletus nil
+          :tyyppi :merkkijono
+        }
+      }
+      :bootstrapTila :osittain-riippuvainen
+      :designTuki true
+      :id :puhelinkentta
+      :legacyPaatos :aktiivinen
+      :luonne :shared-komponentti
+      :nimi "Puhelinkenttä"
+      :rooli :syote
+      :ryhma :lomakkeet
+      :sallitutVanhemmat [
+        :pino
+        :suodatin
+      ]
+      :slotit [
+        :arvo
+      ]
+      :suositus :kaytossa
+    }
+    {
+      :asetukset {
+        :disabloitu? {
+          :oletus nil
+          :tyyppi :totuusarvo
+        }
+        :nayta-rivina? {
+          :oletus nil
+          :tyyppi :totuusarvo
+        }
+        :vaihtoehdot {
+          :alkio {
+            :oletus nil
+            :tyyppi :merkkijono
+          }
+          :pakollinen true
+          :tyyppi :vektori
+        }
+        :vayla-tyyli? {
+          :oletus nil
+          :tyyppi :totuusarvo
+        }
+      }
+      :bootstrapTila :osittain-riippuvainen
+      :designTuki true
+      :id :radio-group
+      :legacyPaatos :aktiivinen
+      :luonne :shared-komponentti
+      :nimi "Radio-ryhmä (tee-kentta)"
+      :rooli :syote
+      :ryhma :lomakkeet
+      :sallitutVanhemmat [
+        :kenttaryhma
+        :pino
+        :suodatin
+      ]
+      :slotit [
+        :arvo
+      ]
+      :suositus :kaytossa
+    }
+    {
+      :asetukset {
+        :disabled? {
+          :oletus nil
+          :tyyppi :totuusarvo
+        }
+        :valinnat {
+          :alkio {
+            :oletus nil
+            :tyyppi :merkkijono
+          }
+          :pakollinen true
+          :tyyppi :vektori
+        }
+      }
+      :bootstrapTila :ei-riippuvuutta
+      :designTuki true
+      :id :radiokentta
+      :legacyPaatos :aktiivinen
+      :luonne :shared-komponentti
+      :nimi "Radiokenttä"
+      :rooli :syote
+      :ryhma :lomakkeet
+      :sallitutVanhemmat [
+        :pino
+        :suodatin
+      ]
+      :slotit [
+        :arvo
+      ]
+      :suositus :kaytossa
+    }
+    {
+      :asetukset {
+        :disabled? {
+          :oletus nil
+          :tyyppi :totuusarvo
+        }
+        :teksti {
+          :oletus nil
+          :tyyppi :merkkijono
+        }
+        :tiivis? {
+          :oletus nil
+          :tyyppi :totuusarvo
+        }
+      }
+      :bootstrapTila :riippuvainen
+      :designTuki true
+      :id :raksiboksi
+      :legacyPaatos :aktiivinen
+      :luonne :shared-komponentti
+      :nimi "Raksiboksi"
+      :rooli :syote
+      :ryhma :lomakkeet
+      :sallitutVanhemmat [
+        :pino
+        :sivu
+        :suodatin
+      ]
+      :slotit [
+        :arvo
+        :info
+        :komponentti
+      ]
+      :suositus :kaytossa
+    }
+    {
+      :asetukset {
+        :data-cy {
+          :kuvio "^[a-z][a-z0-9-]{0,63}$"
+          :oletus nil
+          :tyyppi :merkkijono
+        }
+        :jako {
+          :arvot [
+            :1-4
+            :2-1
+            :5-7
+            :7-5
+            :tasainen
+          ]
+          :oletus :tasainen
+          :sanasto :ruudukko-jako
+          :tyyppi :sanasto
+        }
+        :palstoja {
+          :kuvaus "Palstamäärä 1–6 tai kartta {:oletus 3 :kapea 2}; kartta vaatii tasaisen jaon."
+          :oletus 2
+          :tyyppi :yksi-naista
+          :vaihtoehdot [
+            {
+              :arvot [
+                1
+                2
+                3
+                4
+                5
+                6
+              ]
+              :oletus nil
+              :tyyppi :numero
+            }
+            {
+              :avaimet {
+                :kapea {
+                  :arvot [
+                    1
+                    2
+                    3
+                    4
+                    5
+                    6
+                  ]
+                  :oletus nil
+                  :pakollinen true
+                  :tyyppi :numero
+                }
+                :oletus {
+                  :arvot [
+                    1
+                    2
+                    3
+                    4
+                    5
+                    6
+                  ]
+                  :oletus nil
+                  :pakollinen true
+                  :tyyppi :numero
+                }
+              }
+              :tyyppi :olio
+            }
+          ]
+        }
+        :vali {
+          :arvot [
+            :minimi
+            :pieni
+            :keskipieni
+            :keski
+            :suuri
+            :erittain-suuri
+            :valtava
+          ]
+          :oletus :keski
+          :sanasto :vali
+          :tyyppi :sanasto
+        }
+      }
+      :bootstrapTila :ei-riippuvuutta
+      :designTuki true
+      :id :ruudukko
+      :korvaa [
+        "Sivukohtainen CSS-grid ja Bootstrapin row/col-*"
+      ]
+      :legacyPaatos :aktiivinen
+      :luonne :shared-komponentti
+      :nimi "Ruudukko"
+      :rooli :asettelu
+      :ryhma :layout
+      :sallitutVanhemmat [
+        :kortti
+        :laatikko
+        :osio
+        :pino
+        :sailio
+        :sivu
+        :vaaka
+      ]
+      :sanastot {
+        :jako :ruudukko-jako
+        :vali :vali
+      }
+      :slotit [
+        :lapset
+      ]
+      :suositus :uuteen-ui
+    }
+    {
+      :asetukset {
+        :disabled? {
+          :oletus nil
+          :tyyppi :totuusarvo
+        }
+        :placeholder {
+          :oletus nil
+          :tyyppi :merkkijono
+        }
+      }
+      :bootstrapTila :osittain-riippuvainen
+      :designTuki true
+      :id :sahkopostikentta
+      :legacyPaatos :aktiivinen
+      :luonne :shared-komponentti
+      :nimi "Sähköpostikenttä"
+      :rooli :syote
+      :ryhma :lomakkeet
+      :sallitutVanhemmat [
+        :kenttaryhma
+        :pino
+        :suodatin
+      ]
+      :slotit [
+        :arvo
+      ]
+      :suositus :kaytossa
+    }
+    {
+      :asetukset {
+        :data-cy {
+          :kuvio "^[a-z][a-z0-9-]{0,63}$"
+          :oletus nil
+          :tyyppi :merkkijono
+        }
+        :keskita? {
+          :oletus false
+          :tyyppi :totuusarvo
+        }
+        :leveys {
+          :arvot [
+            :pieni
+            :keski
+            :suuri
+            :taysi
+          ]
+          :oletus :suuri
+          :sanasto :sailio-leveys
+          :tyyppi :sanasto
+        }
+        :sisareuna {
+          :arvot [
+            :minimi
+            :pieni
+            :keskipieni
+            :keski
+            :suuri
+            :erittain-suuri
+            :valtava
+          ]
+          :oletus :keski
+          :sanasto :vali
+          :tyyppi :sanasto
+        }
+      }
+      :bootstrapTila :ei-riippuvuutta
+      :designTuki true
+      :id :sailio
+      :korvaa [
+        "Sivukohtainen sisällön max-width- ja reunus-LESS"
+      ]
+      :legacyPaatos :aktiivinen
+      :luonne :shared-komponentti
+      :nimi "Säiliö"
+      :rooli :asettelu
+      :ryhma :layout
+      :sallitutVanhemmat [
+        :sivu
+      ]
+      :sanastot {
+        :leveys :sailio-leveys
+        :sisareuna :vali
+      }
+      :slotit [
+        :lapset
+      ]
+      :suositus :uuteen-ui
+    }
+    {
+      :asetukset {
+        :data-cy {
+          :kuvio "^[a-z][a-z0-9-]{0,63}$"
+          :oletus nil
+          :tyyppi :merkkijono
+        }
+        :leveys {
+          :arvot [
+            :pieni
+            :keski
+            :suuri
+            :sisalto
+            :taysi
+          ]
+          :oletus :taysi
+          :sanasto :leveys
+          :tyyppi :sanasto
+        }
+        :otsikko {
+          :oletus nil
+          :tyyppi :merkkijono
+        }
+      }
+      :bootstrapTila :ei-riippuvuutta
+      :designTuki true
+      :id :suodatin
+      :legacyPaatos :aktiivinen
+      :luonne :shared-komponentti
+      :nimi "Suodatin"
+      :rooli :syote
+      :ryhma :lomakkeet
+      :sallitutVanhemmat [
+        :osio
+        :pino
+        :ruudukko
+        :suodatinrivi
+        :vaaka
+      ]
+      :sanastot {
+        :leveys :leveys
+      }
+      :slotit [
+        :kentta
+      ]
+      :suositus :kaytossa
+    }
+    {
+      :asetukset {
+        :data-cy {
+          :kuvio "^[a-z][a-z0-9-]{0,63}$"
+          :oletus nil
+          :tyyppi :merkkijono
+        }
+      }
+      :bootstrapTila :ei-riippuvuutta
+      :designTuki true
+      :id :suodatinrivi
+      :legacyPaatos :aktiivinen
+      :luonne :shared-komponentti
+      :nimi "Suodatinrivi"
+      :rooli :asettelu
+      :ryhma :lomakkeet
+      :sallitutVanhemmat [
+        :osio
+        :pino
+        :ruudukko
+        :sivu
+        :vaaka
+      ]
+      :slotit [
+        :suodattimet
+      ]
+      :suositus :uuteen-ui
+    }
+    {
+      :asetukset {
+        :classes {
+          :oletus nil
+          :tyyppi :merkkijono
+        }
+        :valilehdet {
+          :alkio {
+            :avaimet {
+              :otsikko {
+                :oletus nil
+                :pakollinen true
+                :tyyppi :merkkijono
+              }
+              :teksti {
+                :oletus nil
+                :pakollinen true
+                :tyyppi :merkkijono
+              }
+            }
+            :tyyppi :olio
+          }
+          :pakollinen true
+          :tyyppi :vektori
+        }
+      }
+      :bootstrapTila :riippuvainen
+      :designTuki true
+      :id :tabs
+      :legacyPaatos :aktiivinen
+      :luonne :shared-komponentti
+      :nimi "Tabs"
+      :rooli :navigaatio
+      :ryhma :portatut
+      :sallitutVanhemmat [
+        :sivu
+      ]
+      :slotit [
+        :otsikot
+        :sisallot
+      ]
+      :suositus :kaytossa
+    }
+    {
+      :asetukset {
+        :disabled? {
+          :oletus nil
+          :tyyppi :totuusarvo
+        }
+        :placeholder {
+          :oletus nil
+          :tyyppi :merkkijono
+        }
+      }
+      :bootstrapTila :osittain-riippuvainen
+      :designTuki true
+      :id :tekstialue
+      :legacyPaatos :aktiivinen
+      :luonne :shared-komponentti
+      :nimi "Tekstialue"
+      :rooli :syote
+      :ryhma :lomakkeet
+      :sallitutVanhemmat [
+        :kenttaryhma
+        :pino
+      ]
+      :slotit [
+        :arvo
+      ]
+      :suositus :kaytossa
+    }
+    {
+      :asetukset {
+        :disabled? {
+          :oletus nil
+          :tyyppi :totuusarvo
+        }
+        :placeholder {
+          :oletus nil
+          :tyyppi :merkkijono
+        }
+      }
+      :bootstrapTila :osittain-riippuvainen
+      :designTuki true
+      :id :tekstikentta
+      :legacyPaatos :aktiivinen
+      :luonne :shared-komponentti
+      :nimi "Tekstikenttä"
+      :rooli :syote
+      :ryhma :lomakkeet
+      :sallitutVanhemmat [
+        :kenttaryhma
+        :pino
+        :suodatin
+        :suodatinrivi
+      ]
+      :slotit [
+        :arvo
+      ]
+      :suositus :kaytossa
+    }
+    {
+      :asetukset {
+        :data-cy {
+          :kuvio "^[a-z][a-z0-9-]{0,63}$"
+          :oletus nil
+          :tyyppi :merkkijono
+        }
+        :teksti {
+          :oletus nil
+          :pakollinen true
+          :tyyppi :merkkijono
+        }
+        :tyyli {
+          :arvot [
+            :alaotsikko
+            :perus
+          ]
+          :oletus :perus
+          :sanasto :tekstityyli
+          :tyyppi :sanasto
+        }
+        :vari {
+          :arvot [
+            :onnistui
+            :perus
+            :toissijainen
+            :varoitus
+            :virhe
+          ]
+          :oletus :perus
+          :sanasto :tekstivari
+          :tyyppi :sanasto
+        }
+      }
+      :bootstrapTila :ei-riippuvuutta
+      :designTuki true
+      :id :tekstirooli
+      :korvaa [
+        "Sivukohtainen kappale-markup"
+      ]
+      :legacyPaatos :aktiivinen
+      :luonne :shared-komponentti
+      :nimi "Tekstirooli"
+      :rooli :sisalto
+      :ryhma :sisalto
+      :sallitutVanhemmat [
+        :kortti
+        :laatikko
+        :lomake
+        :osio
+        :pino
+        :ruudukko
+        :sailio
+        :sivu
+        :vaaka
+      ]
+      :sanastot {
+        :tyyli :tekstityyli
+        :vari :tekstivari
+      }
+      :slotit []
+      :suositus :uuteen-ui
+    }
+    {
+      :asetukset {
+        :arvojen-tasaus {
+          :arvot [
+            :alku
+            :keskelle
+            :loppu
+          ]
+          :oletus :alku
+          :sanasto :tekstintasaus
+          :tyyppi :sanasto
+        }
+        :data-cy {
+          :kuvio "^[a-z][a-z0-9-]{0,63}$"
+          :oletus nil
+          :tyyppi :merkkijono
+        }
+        :otsikkoleveys {
+          :arvot [
+            :pieni
+            :keski
+            :suuri
+          ]
+          :oletus :keski
+          :sanasto :tietolista-otsikkoleveys
+          :tyyppi :sanasto
+        }
+        :rivit {
+          :alkio {
+            :avaimet {
+              :arvo {
+                :nullable true
+                :oletus nil
+                :pakollinen true
+                :tyyppi :merkkijono
+              }
+              :korostettu? {
+                :oletus nil
+                :tyyppi :totuusarvo
+              }
+              :otsikko {
+                :oletus nil
+                :pakollinen true
+                :tyyppi :merkkijono
+              }
+              :sisennys {
+                :arvot [
+                  :minimi
+                  :pieni
+                  :keskipieni
+                  :keski
+                  :suuri
+                  :erittain-suuri
+                  :valtava
+                ]
+                :oletus nil
+                :sanasto :vali
+                :tyyppi :sanasto
+              }
+            }
+            :tyyppi :olio
+          }
+          :pakollinen true
+          :tyyppi :vektori
+        }
+        :tiivis? {
+          :oletus false
+          :tyyppi :totuusarvo
+        }
+        :viivat? {
+          :oletus true
+          :tyyppi :totuusarvo
+        }
+      }
+      :bootstrapTila :ei-riippuvuutta
+      :designTuki true
+      :id :tietolista
+      :korvaa [
+        "yleiset/tietoja"
+        "yleiset/kaksi-palstaa-otsikkoja-ja-arvoja"
+      ]
+      :legacyPaatos :aktiivinen
+      :luonne :shared-komponentti
+      :nimi "Tietolista"
+      :rooli :sisalto
+      :ryhma :sisalto
+      :sallitutVanhemmat [
+        :kortti
+        :laatikko
+        :osio
+        :pino
+        :ruudukko
+        :sailio
+        :sivu
+        :vaaka
+      ]
+      :sanastot {
+        :arvojen-tasaus :tekstintasaus
+        :otsikkoleveys :tietolista-otsikkoleveys
+      }
+      :slotit []
+      :suositus :uuteen-ui
+    }
+    {
+      :asetukset {
+        :tila {
+          :oletus nil
+          :pakollinen true
+          :tyyppi :merkkijono
+        }
+      }
+      :bootstrapTila :osittain-riippuvainen
+      :designTuki true
+      :id :tila-indikaattori
+      :legacyPaatos :aktiivinen
+      :luonne :shared-komponentti
+      :nimi "Tila-indikaattori"
+      :rooli :palaute
+      :ryhma :palautteet
+      :sallitutVanhemmat [
+        :muokkausgrid
+        :perusgrid
+        :pino
+        :sivu
+      ]
+      :slotit [
+        :teksti
+      ]
+      :suositus :kaytossa
+    }
+    {
+      :asetukset {
+        :data-cy {
+          :kuvio "^[a-z][a-z0-9-]{0,63}$"
+          :oletus nil
+          :tyyppi :merkkijono
+        }
+        :tila {
+          :arvot [
+            :lataus
+            :onnistui
+            :virhe
+          ]
+          :pakollinen true
+          :tyyppi :avain
+        }
+        :viesti {
+          :oletus nil
+          :tyyppi :merkkijono
+        }
+      }
+      :bootstrapTila :ei-riippuvuutta
+      :designTuki true
+      :id :tilaviesti
+      :legacyPaatos :aktiivinen
+      :luonne :shared-komponentti
+      :nimi "Tilaviesti"
+      :rooli :palaute
+      :ryhma :palautteet
+      :sallitutVanhemmat [
+        :lomake
+        :osio
+        :pino
+        :ruudukko
+        :sivu
+        :vaaka
+      ]
+      :slotit []
+      :suositus :uuteen-ui
+    }
+    {
+      :asetukset {
+        :data-cy {
+          :kuvio "^[a-z][a-z0-9-]{0,63}$"
+          :oletus nil
+          :tyyppi :merkkijono
+        }
+      }
+      :bootstrapTila :ei-riippuvuutta
+      :designTuki true
+      :id :toimintoryhma
+      :legacyPaatos :aktiivinen
+      :luonne :shared-komponentti
+      :nimi "Toimintoryhmä"
+      :rooli :asettelu
+      :ryhma :toiminnot
+      :sallitutVanhemmat [
+        :kortti
+        :laatikko
+        :lomake
+        :osio
+        :pino
+        :ruudukko
+        :sivu
+        :vaaka
+      ]
+      :slotit [
+        :toiminnot
+      ]
+      :suositus :kaytossa
+    }
+    {
+      :asetukset {
+        :leveys {
+          :arvot [
+            :levea
+            :ohut
+          ]
+          :tyyppi :avain
+        }
+        :sisalto {
+          :oletus nil
+          :pakollinen true
+          :tyyppi :merkkijono
+        }
+        :suunta {
+          :arvot [
+            :alas
+            :oikea
+            :vasen
+            :ylos
+          ]
+          :tyyppi :avain
+        }
+        :tooltip-disabloitu? {
+          :oletus nil
+          :tyyppi :totuusarvo
+        }
+      }
+      :bootstrapTila :riippuvainen
+      :designTuki true
+      :id :tooltip
+      :legacyPaatos :aktiivinen
+      :luonne :shared-komponentti
+      :nimi "Tooltip"
+      :rooli :overlay
+      :ryhma :palautteet
+      :sallitutVanhemmat [
+        :pino
+        :sivu
+      ]
+      :slotit [
+        :komponentti
+      ]
+      :suositus :uuteen-ui
+    }
+    {
+      :asetukset {
+        :data-cy {
+          :kuvio "^[a-z][a-z0-9-]{0,63}$"
+          :oletus nil
+          :tyyppi :merkkijono
+        }
+        :ristitasaus {
+          :arvot [
+            :alku
+            :keskelle
+            :loppu
+            :venyta
+          ]
+          :oletus :keskelle
+          :sanasto :ristitasaus
+          :tyyppi :sanasto
+        }
+        :rivita? {
+          :oletus false
+          :tyyppi :totuusarvo
+        }
+        :tasaus {
+          :arvot [
+            :alku
+            :keskelle
+            :loppu
+            :valiin
+          ]
+          :oletus :alku
+          :sanasto :paatasaus
+          :tyyppi :sanasto
+        }
+        :vali {
+          :arvot [
+            :minimi
+            :pieni
+            :keskipieni
+            :keski
+            :suuri
+            :erittain-suuri
+            :valtava
+          ]
+          :oletus :keski
+          :sanasto :vali
+          :tyyppi :sanasto
+        }
+      }
+      :bootstrapTila :ei-riippuvuutta
+      :designTuki true
+      :id :vaaka
+      :korvaa [
+        "Rajauston sisäinen flex-rivi"
+      ]
+      :legacyPaatos :aktiivinen
+      :luonne :shared-komponentti
+      :nimi "Vaaka"
+      :rooli :asettelu
+      :ryhma :layout
+      :sallitutVanhemmat [
+        :kortti
+        :laatikko
+        :osio
+        :pino
+        :ruudukko
+        :sailio
+        :sivu
+        :suodatinrivi
+        :toimintoryhma
+        :vaaka
+      ]
+      :sanastot {
+        :ristitasaus :ristitasaus
+        :tasaus :paatasaus
+        :vali :vali
+      }
+      :slotit [
+        :lapset
+      ]
+      :suositus :uuteen-ui
+    }
+    {
+      :asetukset {
+        :data-cy {
+          :kuvio "^[a-z][a-z0-9-]{0,63}$"
+          :oletus nil
+          :tyyppi :merkkijono
+        }
+        :disabled? {
+          :oletus nil
+          :tyyppi :totuusarvo
+        }
+        :iso-clickalue? {
+          :oletus nil
+          :tyyppi :totuusarvo
+        }
+        :teksti {
+          :oletus nil
+          :tyyppi :merkkijono
+        }
+      }
+      :bootstrapTila :ei-riippuvuutta
+      :designTuki true
+      :id :valintaruutu
+      :legacyPaatos :aktiivinen
+      :luonne :shared-komponentti
+      :nimi "Valintaruutu"
+      :rooli :syote
+      :ryhma :lomakkeet
+      :sallitutVanhemmat [
+        :pino
+        :suodatin
+      ]
+      :slotit [
+        :arvo
+      ]
+      :suositus :kaytossa
+    }
+    {
+      :asetukset {
+        :teksti {
+          :oletus nil
+          :pakollinen true
+          :tyyppi :merkkijono
+        }
+      }
+      :bootstrapTila :ei-riippuvuutta
+      :designTuki true
+      :id :vihje
+      :legacyPaatos :aktiivinen
+      :luonne :shared-komponentti
+      :nimi "Pikkuvihje"
+      :rooli :palaute
+      :ryhma :palautteet
+      :sallitutVanhemmat [
+        :kortti
+        :laatikko
+        :osio
+        :pino
+        :sivu
+      ]
+      :slotit []
+      :suositus :kaytossa
+    }
+  ]
+  :sanastot {
+    :ikoni {
+      :arvot [
+        :huomio
+        :lataa
+        :lisaa
+        :peruuta
+        :raportti
+        :vahvista
+      ]
+      :oletus nil
+      :omistaja :jaettu
+      :sidonnatPuuttuvat [
+        :huomio
+        :lataa
+        :lisaa
+        :peruuta
+        :raportti
+        :vahvista
+      ]
+      :tuntemattomatTokenit []
+    }
+    :kortti-tiiviys {
+      :arvot [
+        :normaali
+        :tiivis
+      ]
+      :oletus :normaali
+      :omistaja :kortti
+      :sidonnatPuuttuvat [
+        :normaali
+        :tiivis
+      ]
+      :tuntemattomatTokenit []
+    }
+    :leveys {
+      :arvot [
+        :pieni
+        :keski
+        :suuri
+        :sisalto
+        :taysi
+      ]
+      :oletus :taysi
+      :omistaja :jaettu
+      :sidonnatPuuttuvat [
+        :pieni
+        :keski
+        :suuri
+        :sisalto
+        :taysi
+      ]
+      :tuntemattomatTokenit []
+    }
+    :merkki-muoto {
+      :arvot [
+        :pilleri
+        :tunniste
+      ]
+      :oletus :pilleri
+      :omistaja :merkki
+      :sidonnatPuuttuvat [
+        :pilleri
+        :tunniste
+      ]
+      :tuntemattomatTokenit []
+    }
+    :nappivariantti {
+      :arvot [
+        :ensisijainen
+        :kielteinen
+        :myonteinen
+        :reunaton
+        :toissijainen
+        :varoitus
+      ]
+      :oletus :ensisijainen
+      :omistaja :legacy
+      :sidonnatPuuttuvat [
+        :ensisijainen
+        :kielteinen
+        :myonteinen
+        :reunaton
+        :toissijainen
+        :varoitus
+      ]
+      :tuntemattomatTokenit []
+    }
+    :paatasaus {
+      :arvot [
+        :alku
+        :keskelle
+        :loppu
+        :valiin
+      ]
+      :oletus :alku
+      :omistaja :jaettu
+      :sidonnatPuuttuvat [
+        :alku
+        :keskelle
+        :loppu
+        :valiin
+      ]
+      :tuntemattomatTokenit []
+    }
+    :reuna {
+      :arvot [
+        :ei
+        :info
+        :neutraali
+        :onnistui
+        :varoitus
+        :virhe
+      ]
+      :oletus :ei
+      :omistaja :jaettu
+      :sidonnatPuuttuvat [
+        :ei
+        :info
+        :neutraali
+        :onnistui
+        :varoitus
+        :virhe
+      ]
+      :tuntemattomatTokenit []
+    }
+    :ristitasaus {
+      :arvot [
+        :alku
+        :keskelle
+        :loppu
+        :venyta
+      ]
+      :oletus :keskelle
+      :omistaja :jaettu
+      :sidonnatPuuttuvat [
+        :alku
+        :keskelle
+        :loppu
+        :venyta
+      ]
+      :tuntemattomatTokenit []
+    }
+    :ruudukko-jako {
+      :arvot [
+        :1-4
+        :2-1
+        :5-7
+        :7-5
+        :tasainen
+      ]
+      :oletus :tasainen
+      :omistaja :ruudukko
+      :sidonnatPuuttuvat [
+        :1-4
+        :2-1
+        :5-7
+        :7-5
+        :tasainen
+      ]
+      :tuntemattomatTokenit []
+    }
+    :sailio-leveys {
+      :arvot [
+        :pieni
+        :keski
+        :suuri
+        :taysi
+      ]
+      :oletus :suuri
+      :omistaja :sailio
+      :sidonnatPuuttuvat [
+        :pieni
+        :keski
+        :suuri
+        :taysi
+      ]
+      :tuntemattomatTokenit []
+    }
+    :savy {
+      :arvot [
+        :ei
+        :info
+        :neutraali
+        :onnistui
+        :varoitus
+        :virhe
+      ]
+      :oletus :ei
+      :omistaja :jaettu
+      :sidonnat {
+        :neutraali {
+          :tausta :savy-neutraali-tausta
+          :teksti :savy-neutraali-teksti
+        }
+      }
+      :sidonnatPuuttuvat [
+        :ei
+        :info
+        :onnistui
+        :varoitus
+        :virhe
+      ]
+      :tuntemattomatTokenit []
+    }
+    :sisennys {
+      :arvot [
+        :ei
+        :minimi
+        :pieni
+        :keskipieni
+        :keski
+        :suuri
+        :erittain-suuri
+        :valtava
+      ]
+      :oletus :keski
+      :omistaja :jaettu
+      :sidonnat {
+        :erittain-suuri :vali-erittain-suuri
+        :keski :vali-keski
+        :keskipieni :vali-keskipieni
+        :minimi :vali-minimi
+        :pieni :vali-pieni
+        :suuri :vali-suuri
+        :valtava :vali-valtava
+      }
+      :sidonnatPuuttuvat [
+        :ei
+      ]
+      :tuntemattomatTokenit []
+    }
+    :tekstintasaus {
+      :arvot [
+        :alku
+        :keskelle
+        :loppu
+      ]
+      :oletus :alku
+      :omistaja :jaettu
+      :sidonnatPuuttuvat [
+        :alku
+        :keskelle
+        :loppu
+      ]
+      :tuntemattomatTokenit []
+    }
+    :tekstityyli {
+      :arvot [
+        :alaotsikko
+        :perus
+      ]
+      :oletus :perus
+      :omistaja :jaettu
+      :sidonnatPuuttuvat [
+        :alaotsikko
+        :perus
+      ]
+      :tuntemattomatTokenit []
+    }
+    :tekstivari {
+      :arvot [
+        :onnistui
+        :perus
+        :toissijainen
+        :varoitus
+        :virhe
+      ]
+      :oletus :perus
+      :omistaja :jaettu
+      :sidonnatPuuttuvat [
+        :onnistui
+        :perus
+        :toissijainen
+        :varoitus
+        :virhe
+      ]
+      :tuntemattomatTokenit []
+    }
+    :tietolista-otsikkoleveys {
+      :arvot [
+        :pieni
+        :keski
+        :suuri
+      ]
+      :oletus :keski
+      :omistaja :tietolista
+      :sidonnatPuuttuvat [
+        :pieni
+        :keski
+        :suuri
+      ]
+      :tuntemattomatTokenit []
+    }
+    :vali {
+      :arvot [
+        :minimi
+        :pieni
+        :keskipieni
+        :keski
+        :suuri
+        :erittain-suuri
+        :valtava
+      ]
+      :oletus :keski
+      :omistaja :jaettu
+      :sidonnat {
+        :erittain-suuri :vali-erittain-suuri
+        :keski :vali-keski
+        :keskipieni :vali-keskipieni
+        :minimi :vali-minimi
+        :pieni :vali-pieni
+        :suuri :vali-suuri
+        :valtava :vali-valtava
+      }
+      :sidonnatPuuttuvat []
+      :tuntemattomatTokenit []
+    }
+  }
+  :tokenit {
+    :harmaa-240 {
+      :arvo "#F0F0F0"
+      :tyyppi :vari
+    }
+    :harmaa-25 {
+      :arvo "#191919"
+      :tyyppi :vari
+    }
+    :mitta-12 {
+      :arvo "0.75"
+      :tyyppi :mitta
+      :yksikko :rem
+    }
+    :mitta-16 {
+      :arvo "1"
+      :tyyppi :mitta
+      :yksikko :rem
+    }
+    :mitta-24 {
+      :arvo "1.5"
+      :tyyppi :mitta
+      :yksikko :rem
+    }
+    :mitta-32 {
+      :arvo "2"
+      :tyyppi :mitta
+      :yksikko :rem
+    }
+    :mitta-4 {
+      :arvo "0.25"
+      :tyyppi :mitta
+      :yksikko :rem
+    }
+    :mitta-48 {
+      :arvo "3"
+      :tyyppi :mitta
+      :yksikko :rem
+    }
+    :mitta-8 {
+      :arvo "0.5"
+      :tyyppi :mitta
+      :yksikko :rem
+    }
+    :savy-neutraali-tausta {
+      :tyyppi :vari
+      :viittaus :harmaa-240
+    }
+    :savy-neutraali-teksti {
+      :tyyppi :vari
+      :viittaus :harmaa-25
+    }
+    :vali-erittain-suuri {
+      :tyyppi :mitta
+      :viittaus :mitta-32
+    }
+    :vali-keski {
+      :tyyppi :mitta
+      :viittaus :mitta-16
+    }
+    :vali-keskipieni {
+      :tyyppi :mitta
+      :viittaus :mitta-12
+    }
+    :vali-minimi {
+      :tyyppi :mitta
+      :viittaus :mitta-4
+    }
+    :vali-pieni {
+      :tyyppi :mitta
+      :viittaus :mitta-8
+    }
+    :vali-suuri {
+      :tyyppi :mitta
+      :viittaus :mitta-24
+    }
+    :vali-valtava {
+      :tyyppi :mitta
+      :viittaus :mitta-48
+    }
+  }
+}

@@ -152,5 +152,5 @@ FOLLOW THESE BEST PRACTICES FOR CYPRESS TEST DEVELOPMENT:
 * Use `cy.intercept` for waiting for network requests instead of arbitrary waits
 * Actively look for deprecated Cypress commands and suggest to replace them with their modern equivalents
 
-
-
+# Component system
+IF you add, change or use shared UI components (`harja.ui.perus`, component registry, UI component review page, example pages) or build a new view from them, YOU MUST first read and follow `.github/skills/komponenttijarjestelma/SKILL.md`.

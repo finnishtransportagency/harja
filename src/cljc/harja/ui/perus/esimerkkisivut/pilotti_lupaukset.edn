@@ -1,0 +1,61 @@
+{:id :pilotti-lupaukset
+ :nimi "Pilotti: lupaukset"
+ :kuvaus "Mittarit, toteuma- ja ennustepisteet sekä ryhmitellyt lupaus- ja tekstirivit."
+ :pilottisivu {:tyyppi :mittari
+               :lahde "src/cljs/harja/views/urakka/lupaus_nakyma.cljs"
+               :less "dev-resources/less/pages/lupaus_tyylit.less"}
+ :puu [{:komponentti :sailio
+        :asetukset {:leveys :suuri
+                    :sisareuna :pieni
+                    :data-cy "pilotti-lupaukset-sailio"}
+        :lapset [{:komponentti :osio
+                  :asetukset {:otsikko "Lupaukset 2026–2027"
+                              :otsikkotaso 1
+                              :vali :pieni
+                              :data-cy "pilotti-lupaukset-otsikko"}
+                  :lapset [{:komponentti :ruudukko
+                            :asetukset {:palstoja 3
+                                        :vali :pieni
+                                        :data-cy "pilotti-lupaukset-mittarit"}
+                            :lapset [{:komponentti :kortti
+                                      :asetukset {:data-cy "pilotti-lupaukset-toteuma-kortti"
+                                                  :otsikko "Toteuma"
+                                                  :otsikkotaso 2}
+                                      :lapset [{:komponentti :tietolista
+                                                :asetukset {:rivit [{:otsikko "Pisteet" :arvo "72"}
+                                                                    {:otsikko "Tila" :arvo "TOTEUMA"}]}}]}
+                                     {:komponentti :kortti
+                                      :asetukset {:data-cy "pilotti-lupaukset-ennuste-kortti"
+                                                  :otsikko "Ennuste"
+                                                  :otsikkotaso 2}
+                                      :lapset [{:komponentti :tietolista
+                                                :asetukset {:rivit [{:otsikko "Pisteet" :arvo "68"}
+                                                                    {:otsikko "Tila" :arvo "ENNUSTE"}]}}]}
+                                     {:komponentti :kortti
+                                      :asetukset {:data-cy "pilotti-lupaukset-maksimi-kortti"
+                                                  :otsikko "Maksimi"
+                                                  :otsikkotaso 2}
+                                      :lapset [{:komponentti :tietolista
+                                                :asetukset {:rivit [{:otsikko "Pisteet" :arvo "80"}
+                                                                    {:otsikko "Puuttuu" :arvo "8"}]}}]}]}
+                           {:komponentti :kortti
+                            :asetukset {:data-cy "pilotti-lupaukset-talvihoito-kortti"
+                                        :otsikko "Talvihoito"
+                                        :otsikkotaso 2}
+                            :lapset [{:komponentti :perusgrid
+                                      :asetukset {:tunniste :id
+                                                  :tyhja "Ei lupauksia."
+                                                  :sarakkeet [{:otsikko "Lupaus" :nimi :lupaus :leveys 8}
+                                                              {:otsikko "Kuukausi" :nimi :kuukausi :leveys 3}
+                                                              {:otsikko "Toteuma" :nimi :toteuma :leveys 2 :solu :tila-indikaattori}
+                                                              {:otsikko "Ennuste" :nimi :ennuste :leveys 2}
+                                                              {:otsikko "Perustelu" :nimi :perustelu :leveys 6}]
+                                                  :rivit [{:rivityyppi :otsikko :teksti "Liukkaudentorjunta"}
+                                                          {:id 1 :lupaus "Auraus alkaa ennen talvikelien alkua" :kuukausi "Lokakuu" :toteuma "valmis" :ennuste "2 / 2" :perustelu "Konevalmius varmistettu kauden alussa."}
+                                                          {:id 2 :lupaus "Hionta käynnistyy tavoiteajassa" :kuukausi "Marraskuu" :toteuma "kesken" :ennuste "1 / 2" :perustelu "Yksi yövuoro jäi toteutumatta huollon vuoksi."}
+                                                          {:rivityyppi :otsikko :teksti "Talvisuunnitelma"}
+                                                          {:id 3 :lupaus "Riskikohteet käydään läpi viikoittain" :kuukausi "Joulukuu" :toteuma "valmis" :ennuste "3 / 3" :perustelu "Viikkokatselmus toteutui ajallaan."}]}}]}
+                           {:komponentti :info-laatikko
+                            :asetukset {:tyyppi :neutraali
+                                        :ensisijainen-viesti "Piste-ennuste perustuu kuluvan kuukauden toteumaan."
+                                        :toissijainen-viesti "Päivitetty 26.11.2026."}}]}]}]}

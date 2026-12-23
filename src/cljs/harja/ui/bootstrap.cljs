@@ -130,8 +130,9 @@ where :ikoni and :vihje are optional. "
    [:a.dropdown-toggle {:role "button" :aria-expanded "false"}
     title [:span.caret]]
    [:ul.dropdown-menu {:role "menu"}
-    (for [item items]
-      [:li item])]])
+    ;; Reagent tarvitsee avaimen listan uloimmalle elementille
+    (for [[i item] (map-indexed vector items)]
+      ^{:key (or (:key (meta item)) i)} [:li item])]])
 
 
 

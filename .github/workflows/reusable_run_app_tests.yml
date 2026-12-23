@@ -436,6 +436,8 @@ jobs:
 
       - name: Setup clojure environment
         uses: $/.github/actions/setup-build-env-and-tools
+        with:
+          install-node-deps: 'true'
 
       - name: Verify CI JVM options
         run: |

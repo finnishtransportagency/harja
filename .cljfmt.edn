@@ -2,14 +2,7 @@
  :remove-trailing-whitespace? true
  :remove-consecutive-blank-lines? false
  :insert-missing-whitespace? false
- :indents ^:replace {#"^\w" [[:inner 0]]
+ :indents ^:replace {#re "^\\w" [[:inner 0]]
                      -> [[:inner 0]]
                      ->> [[:inner 0]]}
- :align-associative? false
- :test-code
- (concat (-> [2]
-             (concat 2))
-         (map #(inc (* % 2))
-              (filter #(aget sieved %)
-                      (range 1
-                             hn))))}
+ :align-associative? false}
