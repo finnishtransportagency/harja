@@ -512,7 +512,7 @@ WHERE (t.urakka IN (:urakat) OR t.urakka IS NULL) AND
 -- maailmassa sellaisia ei ole.
   WITH tot AS (SELECT t.id, t.envelope
                  FROM toteuma t
-                WHERE (t.urakka IN (:urakat) OR t.urakka IS NULL)
+                WHERE t.urakka IN (:urakat)
                   AND (t.alkanut BETWEEN :alku::DATE - INTERVAL '1 day' AND :loppu)
                   AND (t.alkanut, t.paattynyt) OVERLAPS (:alku, :loppu)
                   AND t.poistettu = FALSE
@@ -520,7 +520,9 @@ WHERE (t.urakka IN (:urakat) OR t.urakka IS NULL) AND
 SELECT tt.toimenpidekoodi AS toimenpidekoodi,
        teh.nimi           AS toimenpide
   FROM tot t
-       JOIN toteuma_tehtava tt ON tt.toteuma = t.id AND tt.poistettu = FALSE AND tt.toimenpidekoodi IN (:toimenpidekoodit)
+       JOIN toteuma_tehtava tt ON tt.hoitokauden_alkuvuosi BETWEEN :hk-alku AND :hk-loppu
+                                      AND tt.toteuma = t.id AND tt.poistettu = FALSE
+                                      AND tt.toimenpidekoodi IN (:toimenpidekoodit)
        JOIN tehtava teh ON teh.id = tt.toimenpidekoodi;
 
 -- name: hae-toteumien-asiat
