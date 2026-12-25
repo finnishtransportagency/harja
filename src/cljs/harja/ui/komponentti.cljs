@@ -1,16 +1,15 @@
 (ns harja.ui.komponentti
   "Apureita, joilla voi kasata komponentteja mixin osista."
-  (:require [reagent.core :as r :refer [atom]]
-            [reagent.dom :as rdom]
-            [harja.asiakas.tapahtumat :as t]
-            [harja.tiedot.muokkauslukko :as lukko]
-            [harja.tiedot.istunto :as istunto]
-            [harja.ui.dom :as dom]
-            [harja.loki :refer [log error]]
+  (:require [reagent.core :as r]
             [goog.events :as events]
-            [harja.virhekasittely :as virhekasittely]
-            [goog.events.EventType :as EventType]
-            [harja.tiedot.kartta :as kartta-tiedot]))
+
+            [harja.ui.dom :as dom]
+            [harja.loki :refer [error]]
+            [harja.asiakas.tapahtumat :as t]
+            [harja.tiedot.istunto :as istunto]
+            [harja.tiedot.muokkauslukko :as lukko]
+            [harja.tiedot.kartta :as kartta-tiedot]
+            [harja.virhekasittely :as virhekasittely]))
 
 (defn luo
   "Luo uuden komponentin instanssin annetuista toteutuksista.
@@ -22,7 +21,7 @@
   [& toteutukset]
 
   (let [render (or (some #(when (fn? %) %) toteutukset)
-                   (some :reagent-render toteutukset))
+                 (some :reagent-render toteutukset))
         toteutukset (filter #(not (fn? %)) toteutukset)
 
         get-initial-state (keep :get-initial-state toteutukset)
@@ -41,16 +40,16 @@
                                         (apply render args)
                                         (catch :default e
                                           (error "VIRHE RENDERÖITÄESSÄ KOMPONENTTIA!")
-                                          (error e)         ;; Logita erikseen, jotta helpompi tarkistaa
+                                          (error e) ;; Logita erikseen, jotta helpompi tarkistaa
                                           [virhekasittely/rendaa-virhe e])))
          :get-initial-state (fn [this]
                               (reduce merge (map #(% this) get-initial-state)))
          :should-component-update (fn [this old-argv new-argv]
                                     (if-not (empty? should-component-update)
                                       (every? true?
-                                              (map (fn [f]
-                                                     (f this old-argv new-argv))
-                                                   should-component-update))
+                                        (map (fn [f]
+                                               (f this old-argv new-argv))
+                                          should-component-update))
                                       true))
          :UNSAFE_component-will-receive-props (fn [this new-argv]
                                                 (doseq [f component-will-receive-props]
@@ -86,16 +85,16 @@
                               (if-not aihe
                                 (r/set-state this {::kuuntelijat kahvat})
                                 (recur (concat kahvat
-                                               (doall (map #(t/kuuntele! % (fn [tapahtuma] (kasittelija this tapahtuma)))
-                                                           (if (keyword? aihe)
-                                                             [aihe]
-                                                             (seq aihe)))))
-                                       kuuntelijat))))
-      :component-will-unmount (fn [this _]
-                                (let [kuuntelijat (-> this r/state ::kuuntelijat)]
-                                  (doseq [k kuuntelijat]
-                                    (k))
-                                  (swap! (r/state-atom this) dissoc ::kuuntelijat)))}))
+                                         (doall (map #(t/kuuntele! % (fn [tapahtuma] (kasittelija this tapahtuma)))
+                                                  (if (keyword? aihe)
+                                                    [aihe]
+                                                    (seq aihe)))))
+                                  kuuntelijat))))
+     :component-will-unmount (fn [this _]
+                               (let [kuuntelijat (-> this r/state ::kuuntelijat)]
+                                 (doseq [k kuuntelijat]
+                                   (k))
+                                 (swap! (r/state-atom this) dissoc ::kuuntelijat)))}))
 
 (defn nimi
   [nimi]
@@ -149,32 +148,32 @@
   "Mixin joka asettaa ensimmäisen arvon kun komponentti näytetään ja toisen arvon kun komponentti poistuu."
   [arvo-sisaan arvo-ulos & lippu-atomit]
   (sisaan-ulos #(doseq [lippu-atom lippu-atomit] (reset! lippu-atom arvo-sisaan))
-               #(doseq [lippu-atom lippu-atomit] (reset! lippu-atom arvo-ulos))))
+    #(doseq [lippu-atom lippu-atomit] (reset! lippu-atom arvo-ulos))))
 
 (defn lippu
   "Mixin, joka asettaa annetun atomin tilan joko true tai false sen mukaan onko komponentti näkyvissä."
   [& lippu-atomit]
   (sisaan-ulos #(doseq [lippu-atom lippu-atomit] (reset! lippu-atom true))
-               #(doseq [lippu-atom lippu-atomit] (reset! lippu-atom false))))
+    #(doseq [lippu-atom lippu-atomit] (reset! lippu-atom false))))
 
 (defn avain-lippu
   "Mixin, joka lisää annettuun atomiin avaimen (conj) ja poistaa sen (disj) kun komponentti poistuu.
   Atomin arvon tulee olla setti."
   [atomi avain]
   (sisaan-ulos #(swap! atomi conj avain)
-               #(swap! atomi disj avain)))
+    #(swap! atomi disj avain)))
 
 (defn lukko
   "Mixin, joka hoitaa muokkauslukkoon liittyvät toimenpiteet."
   [lukko-id]
   (sisaan-ulos #(lukko/paivita-lukko lukko-id)
-               #(lukko/vapauta-lukko lukko-id)))
+    #(lukko/vapauta-lukko lukko-id)))
 
 (defn pysayta-ajastin
   "Mixin, joka pysäyttää aikakatkaisun ajastimen komponentin ollessa aktiivinen."
   []
   (sisaan-ulos #(istunto/pysayta-ajastin!)
-               #(istunto/kaynnista-ajastin!)))
+    #(istunto/kaynnista-ajastin!)))
 
 (defn kun-muuttuu
   "Mixin, joka seuraa annetun parametrien muuttumista. Tekee :component-will-receive-props
@@ -207,28 +206,23 @@
        (callback vanhat (vec uudet))))})
 
 (defn klikattu-ulkopuolelle
-  "Mixin, joka kutsuu annettua funktiota kun klikataan komponentin ulkopuolelle. Esim. hovereiden sulkemiseen.
-
-   :tarkista-komponentti?               Jos tätä käytetään, niin eventistä tarkistetaan ensin, että onko sen referoima
-                                        elementti enää mountattuna. On mahdollista, että react on kerennyt jo unmountata
-                                        elementin ja mountata sen takaisin jonkun eventin aiheuttaman päivityksen takia,
-                                        jolloinka dom/sisalla? funktio luulee, että eventin referoima node ei ole tämän
-                                        noden sisällä. Eventin triggeröivällä elementillä täytyy olla id asetettuna."
-  ([ulkopuolella-fn] (klikattu-ulkopuolelle ulkopuolella-fn nil))
-  ([ulkopuolella-fn {:keys [tarkista-komponentti?]}]
-   (let [tarkistettu-komponentti-sisalla? (fn [this tapahtuma]
-                                            (let [elementin-id (-> (:tapahtuma tapahtuma) .-target .-id)
-                                                  dom-elementti (js/document.getElementById elementin-id)
-                                                  tapahtuma-elementti (.-target (:tapahtuma tapahtuma))]
-                                              (if (and (not= "" elementin-id) (not= dom-elementti tapahtuma-elementti))
-                                                (dom/sisalla? this dom-elementti {:elementti? true})
-                                                (dom/sisalla? this (:tapahtuma tapahtuma)))))]
-     (kuuntelija :body-klikkaus
-                 (fn [this tapahtuma]
-                   (when-not (if tarkista-komponentti?
-                               (tarkistettu-komponentti-sisalla? this tapahtuma)
-                               (dom/sisalla? this (:tapahtuma tapahtuma)))
-                     (ulkopuolella-fn)))))))
+  "Kutsuu ulkopuolella-fn, kun klikataan komponentin ulkopuolelle.
+   Tallenna komponentin uloin DOM-elementti refillä, esim. :ref #(vreset! juuri %).
+   Jos React korvaa klikatun elementin, :tarkista-komponentti? hakee uuden samalla id:llä."
+  [juuri ulkopuolella-fn & [{:keys [tarkista-komponentti?]}]]
+  (kuuntelija :body-klikkaus
+    (fn [_ {:keys [tapahtuma]}]
+      (when-let [elementti @juuri]
+        (let [kohde (.-target tapahtuma)
+              id (.-id kohde)
+              nykyinen-kohde (if
+                               (and
+                                 tarkista-komponentti?
+                                 (seq id))
+                               (.getElementById js/document id)
+                               kohde)]
+          (when-not (dom/sisalla? elementti nykyinen-kohde)
+            (ulkopuolella-fn)))))))
 
 (defn klikattu-luokan-ulkopuolelle
   "Kutsuu annettua funktiota, kun klikataan annettujen luokkien ulkopuolelle.
@@ -238,9 +232,9 @@
   Jos nodella on joku annetuista luokista, ei kutsuta funktiota."
   ([{:keys [ulkopuolella-fn luokat]}]
    (kuuntelija :body-klikkaus
-               (fn [_this tapahtuma]
-                 (when-not (some-> tapahtuma :tapahtuma .-target (dom/luokka-polulla? luokat))
-                   (ulkopuolella-fn {:tapahtuma tapahtuma}))))))
+     (fn [_this tapahtuma]
+       (when-not (some-> tapahtuma :tapahtuma .-target (dom/luokka-polulla? luokat))
+         (ulkopuolella-fn {:tapahtuma tapahtuma}))))))
 
 (defn ulos
   "Mixin, joka kutsuu annettua funktiota komponentin poistuessa."
@@ -264,8 +258,8 @@
                                 (r/set-state this {::atomien-watcherit kahvat})
                                 (do (add-watch atomi key (fn [_ _ vanha uusi]
                                                            (kasittelija this vanha uusi)))
-                                    (recur (conj kahvat atomi)
-                                           kasittelijat)))))
+                                  (recur (conj kahvat atomi)
+                                    kasittelijat)))))
      :component-will-unmount (fn [this _]
                                (let [atomit (-> this r/state ::atomien-watcherit)]
                                  (doseq [a atomit]
@@ -275,27 +269,13 @@
   "Näyttää karttakontrollit karttanäkymässä kun tämä komponentti on näkyvissä."
   [nimi kontrollit]
   (sisaan-ulos #(kartta-tiedot/nayta-kartan-kontrollit! nimi kontrollit)
-               #(kartta-tiedot/poista-kartan-kontrollit! nimi)))
-
-(defn fokusoi
-  "Fokusoi komponentin tai annetun CSS-selektorin sen alta piirron jälkeen"
-  ([] (fokusoi nil))
-  ([alipolku]
-   (piirretty
-    (fn [this]
-      (let [elt (rdom/dom-node this)]
-        (when-let [elt (if alipolku
-                         (.querySelector elt alipolku)
-                         elt)]
-          (.focus elt)))))))
+    #(kartta-tiedot/poista-kartan-kontrollit! nimi)))
 
 (defn skrollaa-nakyviin-absolute
-  "Skrollaa absoluuttisesti (ikkunan koordinaateissa olevan) komponentin näkyviin piirron jälkeen"
-  []
-  (piirretty
-   (fn [this]
-     (let [node (rdom/dom-node this)
-           [_ y _ h] (dom/sijainti node)
-           korkeus @dom/korkeus]
-       (when (> (+ y h) korkeus)
-         (.scrollBy js/window 0 (- (+ y h) korkeus)))))))
+  "Tuo elementin alareunan näkyviin. Käytä elementin :ref-funktiona."
+  [elementti]
+  (when elementti
+    (let [[_ y _ h] (dom/sijainti elementti)
+          korkeus @dom/korkeus]
+      (when (> (+ y h) korkeus)
+        (.scrollBy js/window 0 (- (+ y h) korkeus))))))

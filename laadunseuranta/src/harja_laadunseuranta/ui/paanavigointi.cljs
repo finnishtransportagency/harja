@@ -1,6 +1,5 @@
 (ns harja-laadunseuranta.ui.paanavigointi
   (:require [reagent.core :refer [atom] :as r]
-            [reagent.dom :as rdom]
             [cljs.core.async :refer [<! >! timeout]]
             [harja-laadunseuranta.tiedot.asetukset.kuvat :as kuvat]
             [harja-laadunseuranta.ui.nappaimisto :as nappaimisto]
@@ -56,12 +55,12 @@
     [:div {:on-click #(when-not disabloitu?
                         (click-fn tiedot))
            :class (str "toggle-valintapainike "
-                       (when (and (= tyyppi :vali)
-                                  (jatkuvat-havainnot avain))
-                         "toggle-valintapainike-aktiivinen ")
-                       (when (and (= tyyppi :vali)
-                                  disabloitu?)
-                         "toggle-valintapainike-disabloitu "))}
+                    (when (and (= tyyppi :vali)
+                            (jatkuvat-havainnot avain))
+                      "toggle-valintapainike-aktiivinen ")
+                    (when (and (= tyyppi :vali)
+                            disabloitu?)
+                      "toggle-valintapainike-disabloitu "))}
      [:div.toggle-valintapainike-ikoni
       (case tyyppi
         :piste [:img.toggle-piste {:src kuvat/+havainto-piste+}]
@@ -69,8 +68,8 @@
       (when ikoni
         [kuvat/svg-sprite ikoni "toggle-ikoni"])]
      [:div {:class (str "toggle-valintapainike-otsikko "
-                        (when pienempi-fontti?
-                          "toggle-valintapainike-otsikko-pienempi"))}
+                     (when pienempi-fontti?
+                       "toggle-valintapainike-otsikko-pienempi"))}
       nimi]]))
 
 (defn- ryhmittele-valilehdet-uudelleen-tarvittaessa! [{:keys [header-komponentti
@@ -82,7 +81,7 @@
         (.log js/console "Header leveys muuttui " @edellinen-header-leveys " -> " header-leveys ", ryhmitellään tabit uudelleen.")
         (let [valilehtia-per-ryhma
               (maarittele-valilehtien-maara-per-ryhma header-leveys
-                                                      valilehdet)]
+                valilehdet)]
           (when (> valilehtia-per-ryhma 0)
             (reset! valilehtiryhmat (partition-all valilehtia-per-ryhma valilehdet))
             ;; Ryhmittely päivitetty, varmistetaan, että nykyinen valinta on edelleen taulukon sisällä
@@ -103,17 +102,17 @@
          (doall
            (for [{:keys [avain sisalto] :as valilehti} (if kayta-hampurilaisvalikkoa?
                                                          (filter #(= (:avain %)
-                                                                     @valittu-valilehti)
-                                                                 valilehdet)
+                                                                    @valittu-valilehti)
+                                                           valilehdet)
                                                          valitun-valilehtiryhman-valilehdet)]
              (let [valilehden-jatkuvat-havainnot
                    (set/intersection (into #{} (map :avain sisalto))
-                                     jatkuvat-havainnot)]
+                     jatkuvat-havainnot)]
                ^{:key avain}
                [:li {:class (str "valilehti "
-                                 (when (= avain
-                                          @valittu-valilehti)
-                                   "valilehti-valittu"))
+                              (when (= avain
+                                      @valittu-valilehti)
+                                "valilehti-valittu"))
                      :on-click #(valitse-valilehti! avain)}
                 [:span.valilehti-nimi (:nimi valilehti)]
                 [:span.valilehti-havainnot (when-not (empty? valilehden-jatkuvat-havainnot)
@@ -138,8 +137,8 @@
             (fn [index _]
               ^{:key index}
               [:div {:class (str "valilehtiryhma-pallero "
-                                 (when (= index @valittu-valilehtiryhma)
-                                   "valilehtiryhma-pallero-aktiivinen"))}])
+                              (when (= index @valittu-valilehtiryhma)
+                                "valilehtiryhma-pallero-aktiivinen"))}])
             @valilehtiryhmat))]
 
 
@@ -148,14 +147,14 @@
         (let [disabloitu? (>= @valittu-valilehtiryhma (- (count @valilehtiryhmat) 1))]
           [:div
            {:class (str "selaa-valilehtiryhmia selaa-valilehtiryhmia-oikealle "
-                        (when disabloitu? "selaa-valilehtiryhmia-disabled"))
+                     (when disabloitu? "selaa-valilehtiryhmia-disabled"))
             :on-click #(when-not disabloitu?
                          (selauspainike-painettu! :oikea))}
            [:img {:src kuvat/+avausnuoli+}]])
         (let [disabloitu? (<= @valittu-valilehtiryhma 0)]
           [:div
            {:class (str "selaa-valilehtiryhmia selaa-valilehtiryhmia-vasemmalle "
-                        (when disabloitu? "selaa-valilehtiryhmia-disabled"))
+                     (when disabloitu? "selaa-valilehtiryhmia-disabled"))
             :on-click #(when-not disabloitu?
                          (selauspainike-painettu! :vasen))}
            [:img {:src kuvat/+avausnuoli+}]])]
@@ -174,7 +173,7 @@
         (fn [node]
           (when node
             (reset! hampurilaisvalikon-listan-max-korkeus
-                    (dom/elementin-etaisyys-viewportin-alareunaan node))))]
+              (dom/elementin-etaisyys-viewportin-alareunaan node))))]
     (fn [{:keys [hampurilaisvalikko-painettu hampurilaisvalikon-lista-nakyvissa?
                  valilehdet-nakyvissa?
                  valilehdet header-dom-node valittu-valilehti valitun-valilehtiryhman-valilehdet
@@ -209,16 +208,16 @@
                                      hampurilaisvalikon-lista-item-painettu
                                      valittu-valilehtiryhma valilehtiryhmat] :as tiedot}]
   (let [dom-node (atom nil)
+        header-ref #(reset! dom-node %)
         body-click-kuuntelija (atom nil)
         tarkkaile-leveytta? (atom false)]
 
     (r/create-class
-      {:component-did-mount (fn [this]
-                              (reset! dom-node (rdom/dom-node this))
+      {:component-did-mount (fn [_]
                               (reset! body-click-kuuntelija
-                                      (tapahtumat/kuuntele! :body-click
-                                                            #(when-not (dom/sisalla? @dom-node (:tapahtuma %))
-                                                               (body-click %))))
+                                (tapahtumat/kuuntele! :body-click
+                                  #(when-not (dom/sisalla? @dom-node (:tapahtuma %))
+                                     (body-click %))))
                               (reset! tarkkaile-leveytta? true)
                               (go-loop []
                                 ;; Jos joskus löytyy elegantti tapa kutsua välilehtien ryhmittelyä uudelleen
@@ -233,8 +232,7 @@
                                   (recur))))
        :component-will-unmount (fn [_]
                                  (@body-click-kuuntelija)
-                                 (reset! tarkkaile-leveytta? false)
-                                 (reset! dom-node nil))
+                                 (reset! tarkkaile-leveytta? false))
        :reagent-render
        (fn [{:keys [kayta-hampurilaisvalikkoa?
                     valilehdet-nakyvissa? valilehdet jatkuvat-havainnot
@@ -246,7 +244,8 @@
 
          (let [valitun-valilehtiryhman-valilehdet (when-not (empty? @valilehtiryhmat)
                                                     (nth @valilehtiryhmat @valittu-valilehtiryhma))]
-           [:header {:class (when-not kayta-hampurilaisvalikkoa? "hampurilaisvalikko-ei-kaytossa")}
+           [:header {:ref header-ref
+                     :class (when-not kayta-hampurilaisvalikkoa? "hampurilaisvalikko-ei-kaytossa")}
 
             (if kayta-hampurilaisvalikkoa?
               [paanavigointi-header-hampurilaisvalikolla
@@ -282,15 +281,15 @@
                  ^{:key (:nimi havainto)}
                  [toggle-painike
                   (merge havainto
-                         {:click-fn (case (:tyyppi havainto)
-                                      :piste kirjaa-pistemainen-havainto-fn
-                                      :vali kirjaa-valikohtainen-havainto-fn)
-                          :jatkuvat-havainnot jatkuvat-havainnot
-                          :disabloitu? (boolean (and (= (:tyyppi havainto) :vali)
-                                                     jatkuvia-havaintoja-paalla?
-                                                     (not (jatkuvat-havainnot (:avain havainto)))
-                                                     mittaus-paalla?
-                                                     (:vaatii-nappaimiston? havainto)))})])))]]))
+                    {:click-fn (case (:tyyppi havainto)
+                                 :piste kirjaa-pistemainen-havainto-fn
+                                 :vali kirjaa-valikohtainen-havainto-fn)
+                     :jatkuvat-havainnot jatkuvat-havainnot
+                     :disabloitu? (boolean (and (= (:tyyppi havainto) :vali)
+                                             jatkuvia-havaintoja-paalla?
+                                             (not (jatkuvat-havainnot (:avain havainto)))
+                                             mittaus-paalla?
+                                             (:vaatii-nappaimiston? havainto)))})])))]]))
 
 (defn- paanavigointi-footer [{:keys [vapauta-kaikki-painettu havaintolomake-painettu] :as tiedot}]
   [:footer
@@ -320,8 +319,8 @@
         resetoi-valittu-valilehti-tarvittaessa! (fn []
                                                   ;; Resetoi valittu välilehti jos tyhjä tai ei enää valittavissa
                                                   (when (or (nil? @valittu-valilehti)
-                                                            (not-any? #(= (:avain %) @valittu-valilehti)
-                                                                      valilehdet))
+                                                          (not-any? #(= (:avain %) @valittu-valilehti)
+                                                            valilehdet))
                                                     (reset! valittu-valilehti (:avain (first valilehdet)))))]
     (resetoi-valittu-valilehti-tarvittaessa!)
 
@@ -333,21 +332,21 @@
             kayta-hampurilaisvalikkoa? (< @dom/leveys dom/+leveys-tabletti+)
             mitattava-havainto (when mittaus-paalla?
                                  (first (filter #(= (get-in % [:mittaus :tyyppi])
-                                                    nykyinen-mittaustyyppi)
-                                                (mapcat :sisalto valilehdet))))
+                                                   nykyinen-mittaustyyppi)
+                                          (mapcat :sisalto valilehdet))))
             nayta-valilehdet-tarvittaessa! (fn []
                                              ;; Näytä välilehdet jos eivät näkyvissä
                                              ;; ja ei käytetäkään hampurilaisvalikkoa
                                              (if (and (not @valilehdet-nakyvissa?)
-                                                      (not kayta-hampurilaisvalikkoa?))
+                                                   (not kayta-hampurilaisvalikkoa?))
                                                (togglaa-valilehtien-nakyvyys!)))]
 
         (nayta-valilehdet-tarvittaessa!)
 
         [:div {:class (str "paanavigointi-container "
-                           (if @paanavigointi-nakyvissa?
-                             "paanavigointi-container-nakyvissa"
-                             "paanavigointi-container-piilossa"))}
+                        (if @paanavigointi-nakyvissa?
+                          "paanavigointi-container-nakyvissa"
+                          "paanavigointi-container-piilossa"))}
          [:div.navigointilaatikko-container
           [:div.navigointilaatikko
 

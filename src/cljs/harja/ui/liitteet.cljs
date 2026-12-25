@@ -1,18 +1,20 @@
 (ns harja.ui.liitteet
   "Yleisiä UI-komponentteja liitteiden lataamisen hoitamiseksi."
-  (:require [harja.ui.napit :as napit]
-            [reagent.core :refer [atom]]
+  (:require [reagent.core :refer [atom]]
             [cljs.core.async :refer [<!]]
-            [harja.asiakas.kommunikaatio :as k]
-            [harja.ui.modal :as modal]
+
             [harja.loki :refer [log]]
+            [harja.asiakas.kommunikaatio :as k]
+            [harja.domain.oikeudet :as oikeudet]
+
+            [harja.ui.napit :as napit]
+            [harja.ui.modal :as modal]
             [harja.ui.dom :as harja-dom]
             [harja.ui.ikonit :as ikonit]
-            [harja.domain.oikeudet :as oikeudet]
-            [harja.ui.img-with-exif :refer [img-with-exif]]
+            [harja.ui.viesti :as viesti]
             [harja.ui.komponentti :as komp]
-            [harja.ui.varmista-kayttajalta :as varmista-kayttajalta]
-            [harja.ui.viesti :as viesti])
+            [harja.ui.img-with-exif :refer [img-with-exif]]
+            [harja.ui.varmista-kayttajalta :as varmista-kayttajalta])
   (:require-macros [cljs.core.async.macros :refer [go]]))
 
 (defn poista-liite-kannasta-kysely
@@ -35,7 +37,7 @@
       (if (k/virhe? vastaus)
         (viesti/nayta! "Liitteen poisto epäonnistui!" :danger)
         (do (poistettu-fn)
-            (viesti/nayta! "Liite poistettu!" :success))))))
+          (viesti/nayta! "Liite poistettu!" :success))))))
 
 (defn lyhenna-pitkan-liitteen-nimi [nimi]
   (if (> (count nimi) 20)
@@ -87,11 +89,11 @@
 (defn liitteen-poisto [liite poista-fn]
   [napit/poista ""
    #(varmista-kayttajalta/varmista-kayttajalta
-     {:otsikko "Liitteen poistaminen"
-      :sisalto (str "Haluatko varmasti poistaa liitteen " (:nimi liite) "?")
-      :hyvaksy "Poista"
-      :toiminto-fn (fn []
-                     (poista-fn (:id liite)))})
+      {:otsikko "Liitteen poistaminen"
+       :sisalto (str "Haluatko varmasti poistaa liitteen " (:nimi liite) "?")
+       :hyvaksy "Poista"
+       :toiminto-fn (fn []
+                      (poista-fn (:id liite)))})
    {:vayla-tyyli? true :teksti-nappi? false :luokka "napiton-nappi pelkka-ikoni"}])
 
 (defn- sievenna-liitteen-koko
@@ -129,7 +131,7 @@
                                       :alt (:nimi tiedosto)
                                       :src (k/pikkukuva-url (:id tiedosto))
                                       :on-key-down #(when (harja-dom/enter-nappain? %)
-                                                     (nayta-liite-modalissa tiedosto {}))
+                                                      (nayta-liite-modalissa tiedosto {}))
                                       :on-click #(nayta-liite-modalissa tiedosto {})}]
           [:span.liite-nimi (str nimi (when nayta-koko? (str " (" (sievenna-liitteen-koko koko) ") ")))]
           (when salli-poisto?
@@ -234,18 +236,19 @@
    optiot:
    :siltatarkastusliite? Boolean, jos haetaan siltatarkastuksia. Näissä käytetään hieman eri logiikkaa oikeuksien kanssa."
   [liitteet opts]
-  (let [lista-auki? (atom false)]
+  (let [juuri (volatile! nil)
+        lista-auki? (atom false)]
     (komp/luo
-      (komp/klikattu-ulkopuolelle #(reset! lista-auki? false))
+      (komp/klikattu-ulkopuolelle juuri #(reset! lista-auki? false))
       (fn [liitteet opts]
-        [:span
+        [:span {:ref #(vreset! juuri %)}
          (cond (= (count liitteet) 1)
-               [liitelinkki (first liitteet) (ikonit/file) opts]
-               (> (count liitteet) 1)
-               [:a.klikattava
-                {:on-click (fn []
-                             (swap! lista-auki? not))}
-                (ikonit/file)])
+           [liitelinkki (first liitteet) (ikonit/file) opts]
+           (> (count liitteet) 1)
+           [:a.klikattava
+            {:on-click (fn []
+                         (swap! lista-auki? not))}
+            (ikonit/file)])
          (when @lista-auki?
            [liitteet-listalla liitteet opts])]))))
 

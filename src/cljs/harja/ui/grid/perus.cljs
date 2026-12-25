@@ -1,51 +1,53 @@
 (ns harja.ui.grid.perus
   "Harjan käyttöön soveltuva geneerinen muokattava ruudukkokomponentti."
-  (:require [reagent.core :refer [atom] :as r]
-            [reagent.dom :as rdom]
-            [harja.loki :refer [log tarkkaile! logt] :refer-macros [mittaa-aika]]
-            [harja.ui.yleiset :refer [ajax-loader linkki livi-pudotusvalikko virheen-ohje vihje] :as y]
-            [harja.ui.ikonit :as ikonit]
-            [harja.ui.kentat :refer [tee-kentta nayta-arvo vain-luku-atomina]]
-            [harja.ui.validointi :as validointi]
-            [harja.ui.skeema :as skeema]
-            [goog.events :as events]
+  (:require [clojure.string :as str]
+            [cljs.core.async :refer [<!]]
+            [reagent.core :refer [atom] :as r]
             [goog.events.EventType :as EventType]
 
-            [cljs.core.async :refer [<! put! chan]]
-            [clojure.string :as str]
-            [harja.ui.komponentti :as komp]
-            [harja.ui.grid.protokollat :refer
-             [Grid avattavat-rivit-auki? sulje-avattavat-rivit! vetolaatikko-auki? sulje-vetolaatikko!
-              muokkauksessa-olevat-gridit seuraava-grid-id
-              avaa-vetolaatikko! muokkaa-rivit! otsikko?
-              lisaa-rivi! vetolaatikko-rivi vetolaatikon-tila avattavat-rivi-tila
-              aseta-grid +rivimaara-jonka-jalkeen-napit-alaskin+]]
+            [harja.transit :as tr]
             [harja.ui.dom :as dom]
-            [harja.ui.grid.yleiset :as grid-yleiset]
-            [harja.ui.yleiset :as yleiset]
-            [harja.ui.ikonit :as ui-ikonit]
-            [cljs-time.core :as t]
+            [harja.loki :refer [log]]
             [harja.ui.napit :as napit]
-            [harja.ui.kentat :as kentat]
+            [harja.ui.skeema :as skeema]
+            [harja.ui.komponentti :as komp]
+            [harja.ui.ikonit :as ui-ikonit]
+            [harja.ui.grid.yleiset :as grid-y]
             [harja.asiakas.kommunikaatio :as k]
-            [harja.transit :as tr])
+            [harja.ui.validointi :as validointi]
+            [harja.ui.yleiset :refer [ajax-loader virheen-ohje] :as y]
+            [harja.ui.kentat :refer [tee-kentta nayta-arvo vain-luku-atomina] :as kentat]
+
+            [harja.ui.grid.protokollat :refer
+             [Grid
+              avattavat-rivit-auki?
+              muokkauksessa-olevat-gridit
+              seuraava-grid-id
+              otsikko?
+              lisaa-rivi!
+              vetolaatikko-rivi
+              vetolaatikon-tila
+              avattavat-rivi-tila
+              aseta-grid
+              +rivimaara-jonka-jalkeen-napit-alaskin+]])
   (:require-macros [cljs.core.async.macros :refer [go]]
-                   [reagent.ratom :refer [reaction]]
                    [harja.makrot :refer [fnc]]
                    [harja.tyokalut.ui :refer [for*]]))
 
-(defn- muokkauselementti [sarake {:keys [gridin-tietoja] :as asetukset}
+(defn- muokkauselementti [sarake {:keys [grid-ref] :as asetukset}
                           skeema rivi index]
-  (let [this-node (atom nil)
+  ;; Pelkkä rivinumero antaisi saman id:n rivin kaikille kentille
+  (let [kentan-id (str (gensym "grid-kentta-"))
+        solu-ref (volatile! nil)
+        aseta-solu! #(vreset! solu-ref %)
         virhelaatikon-max-koko (atom nil)
         virhelaatikon-max-koon-asetus (fn [_]
-                                        (when-let [grid-node (:grid-node @gridin-tietoja)]
-                                          (reset! virhelaatikon-max-koko (- (.-offsetWidth grid-node)
-                                                                           (.-offsetLeft @this-node)))))]
+                                        (when (and @grid-ref @solu-ref)
+                                          (reset! virhelaatikon-max-koko
+                                            (- (.-offsetWidth @grid-ref) (.-offsetLeft @solu-ref)))))]
     (r/create-class
       {:display-name "Perus-gridin-muokkauselementti"
-       :component-did-mount (fn [this]
-                              (reset! this-node (rdom/dom-node this))
+       :component-did-mount (fn [_]
                               (.addEventListener js/window EventType/RESIZE virhelaatikon-max-koon-asetus)
                               (virhelaatikon-max-koon-asetus nil))
        :component-will-unmount (fn [this]
@@ -67,8 +69,8 @@
                tasaus-luokka (y/tasaus-luokka tasaa)
                tayta-alas (:tayta-alas? sarake)
                fokus-id [id nimi]
-               oma-luokka (if (fn? elementin-id) (elementin-id rivi) elementin-id)
-               elementin-id (or oma-luokka (str rivi-index))]
+               elementin-id (or (if (fn? elementin-id) (elementin-id rivi) elementin-id)
+                              kentan-id)]
 
            ;; muokattava? -> voiko muokata yksittäistä saraketta
            ;; voi-muokata-riviä? -> voiko muokata yksittäistä riviä
@@ -76,10 +78,11 @@
                  (or (nil? voi-muokata-rivia?) (voi-muokata-rivia? rivi index))
                  (or (nil? muokattava?) (muokattava? rivi index)))
 
-             [:td {:class (y/luokat "muokattava"
+             [:td {:ref aseta-solu!
+                   :class (y/luokat "muokattava"
                             tasaus-luokka
                             (when solun-luokka (solun-luokka arvo rivi))
-                            (grid-yleiset/tiivis-tyyli skeema esta-tiivis-grid?)
+                            (grid-y/tiivis-tyyli skeema esta-tiivis-grid?)
                             (cond
                               (not (empty? kentan-virheet)) " sisaltaa-virheen"
                               (not (empty? kentan-varoitukset)) " sisaltaa-varoituksen"
@@ -111,11 +114,11 @@
                 [:span.grid-kentta-wrapper (when tayta-alas {:style {:position "relative"}})
 
                  (when tayta-alas
-                   (grid-yleiset/tayta-alas-nappi {:fokus? (= fokus fokus-id)
-                                                   :arvo arvo :tayta-alas tayta-alas
-                                                   :rivi-index rivi-index
-                                                   :tulevat-elementit (map hae tulevat-rivit)
-                                                   :sarake sarake :ohjaus ohjaus :rivi rivi}))
+                   (grid-y/tayta-alas-nappi {:fokus? (= fokus fokus-id)
+                                             :arvo arvo :tayta-alas tayta-alas
+                                             :rivi-index rivi-index
+                                             :tulevat-elementit (map hae tulevat-rivit)
+                                             :sarake sarake :ohjaus ohjaus :rivi rivi}))
 
                  [tee-kentta (assoc sarake
                                :focus (= fokus fokus-id)
@@ -130,7 +133,7 @@
                                        (aseta rivi uusi)))
                         (muokkaa! id assoc nimi uusi))))]])]
 
-             [:td {:class (y/luokat "ei-muokattava" tasaus-luokka (grid-yleiset/tiivis-tyyli skeema esta-tiivis-grid?)
+             [:td {:class (y/luokat "ei-muokattava" tasaus-luokka (grid-y/tiivis-tyyli skeema esta-tiivis-grid?)
                             (when solun-luokka (solun-luokka arvo rivi)))}
               ((or fmt str) (hae rivi))])))})))
 
@@ -171,7 +174,7 @@
               [vetolaatikon-tila ohjaus vetolaatikot id (y/luokat "vetolaatikon-tila"
                                                           luokka
                                                           (when solun-luokka (solun-luokka (get rivi nimi) rivi))
-                                                          (grid-yleiset/tiivis-tyyli skeema esta-tiivis-grid?))]
+                                                          (grid-y/tiivis-tyyli skeema esta-tiivis-grid?))]
               ^{:key (str nimi)}
               [muokkauselementti sarake asetukset skeema rivi index esta-tiivis-grid?])))
    (when-not piilota-toiminnot?
@@ -190,7 +193,7 @@
                 (not (nil? edellinen-input)) (.focus edellinen-input)
                 (not (nil? seuraava-input)) (.focus seuraava-input)
                 ;; Jos rivejä ei ole, niin myös tyhjä taulukko voidaan tallentaa
-                :else (yleiset/fn-viiveella (fn [] (some-> tallenna-nappi .focus)) 250)))
+                :else (y/fn-viiveella (fn [] (some-> tallenna-nappi .focus)) 250)))
 
 
            {:teksti-nappi? false
@@ -282,13 +285,13 @@
                     ^{:key (str "avattava-rivi-tila" id)}
                     [avattavat-rivi-tila ohjaus avattavat-rivit id (y/luokat "vetolaatikon-tila"
                                                                      (when solun-luokka (solun-luokka (get rivi nimi) rivi))
-                                                                     (grid-yleiset/tiivis-tyyli skeema esta-tiivis-grid?))]
+                                                                     (grid-y/tiivis-tyyli skeema esta-tiivis-grid?))]
 
                     (= :vetolaatikon-tila tyyppi)
                     ^{:key (str "vetolaatikontila" id)}
                     [vetolaatikon-tila ohjaus vetolaatikot id (y/luokat "vetolaatikon-tila"
                                                                 (when solun-luokka (solun-luokka (get rivi nimi) rivi))
-                                                                (grid-yleiset/tiivis-tyyli skeema esta-tiivis-grid?))]
+                                                                (grid-y/tiivis-tyyli skeema esta-tiivis-grid?))]
                     :else
                     ^{:key (str i nimi)}
                     ;; Solu
@@ -304,7 +307,7 @@
                                    (y/tasaus-luokka tasaa)
                                    (when pakota-rivitys? "grid-pakota-rivitys")
                                    (when solu-klikattu "klikattava")
-                                   (grid-yleiset/tiivis-tyyli skeema esta-tiivis-grid?)
+                                   (grid-y/tiivis-tyyli skeema esta-tiivis-grid?)
                                    (case reunus
                                      :ei "grid-reunus-ei"
                                      :vasen "grid-reunus-vasen"
@@ -316,7 +319,7 @@
                                      (luokka rivi)
                                      luokka))}
                      ;; Solun sisältö
-                     [yleiset/tooltip tooltip-params
+                     [y/tooltip tooltip-params
                       [:div (when (and (:oikealle? rivi) ((:oikealle? rivi) nimi)) {:style {:float "right"}})
                        ;; Sijoitetaan infolaatikko suhteessa viimeiseen soluun.
                        ;; Semanttisesti sen kuuluisi olla suhteessa riviin (koska laatikko kuvaa rivin lisätietoa).
@@ -346,10 +349,10 @@
                                          (ui-ikonit/livicon-info))
                                  teksti (:teksti huomion-tiedot)]
                              (when teksti
-                               [yleiset/tooltip {} [:span {:style {:margin-left "3px"}
-                                                           :class (str "grid-huomio-"
-                                                                    (name (:tyyppi huomion-tiedot)))}
-                                                    ikoni]
+                               [y/tooltip {} [:span {:style {:margin-left "3px"}
+                                                     :class (str "grid-huomio-"
+                                                              (name (:tyyppi huomion-tiedot)))}
+                                              ikoni]
                                 teksti]))))]
                       (when solun-tooltip
                         (when-let [solun-tooltip-tiedot (solun-tooltip rivi)]
@@ -414,12 +417,12 @@
 
               ;; Älä aseta olemassa olevia ID:itä napeille
               excel-nappi (if muokkauspaneeli-alhaalla?
-                            (yleiset/tallenna-excel-nappi (k/excel-url :raportointi) "raporttixls-alhaalla")
-                            (yleiset/tallenna-excel-nappi (k/excel-url :raportointi)))
+                            (y/tallenna-excel-nappi (k/excel-url :raportointi) "raporttixls-alhaalla")
+                            (y/tallenna-excel-nappi (k/excel-url :raportointi)))
 
               pdf-nappi (if muokkauspaneeli-alhaalla?
-                          (yleiset/tallenna-pdf-nappi (k/pdf-url :raportointi) "raporttipdf-alhaalla")
-                          (yleiset/tallenna-pdf-nappi (k/pdf-url :raportointi)))
+                          (y/tallenna-pdf-nappi (k/pdf-url :raportointi) "raporttipdf-alhaalla")
+                          (y/tallenna-pdf-nappi (k/pdf-url :raportointi)))
 
               valitut-raportin-vientimuodot (sorted-set
                                               (when (raporttivienti :excel)
@@ -476,7 +479,7 @@
           (when (and tallenna (not (nil? tiedot)))
             (if (and (= :ei-mahdollinen tallenna)
                   tallennus-ei-mahdollinen-tooltip)
-              [yleiset/tooltip {} muokkaa-nappi tallennus-ei-mahdollinen-tooltip]
+              [y/tooltip {} muokkaa-nappi tallennus-ei-mahdollinen-tooltip]
               muokkaa-nappi))))
       (when-not paneelikomponentit-ennen-muokkausta?
         (paneelin-komponentit paneelikomponentit))]
@@ -554,8 +557,8 @@
     nil))
 
 (defn- toimintosarake-nakyvissa? [{:keys [muokataan
-                                      nayta-toimintosarake?
-                                      piilota-toiminnot?]}]
+                                          nayta-toimintosarake?
+                                          piilota-toiminnot?]}]
   (and (not piilota-toiminnot?)
     (or muokataan
       nayta-toimintosarake?)))
@@ -587,7 +590,7 @@
             [:th {:scope "col"
                   :class (y/luokat otsikkorivi-luokka
                            (y/tasaus-luokka tasaa)
-                           (grid-yleiset/tiivis-tyyli skeema esta-tiivis-grid?))
+                           (grid-y/tiivis-tyyli skeema esta-tiivis-grid?))
                   :width (or leveys "5%")
                   :tabIndex (when otsikkorivi-klikattu "0")
                   :on-key-down #(when (and otsikkorivi-klikattu (dom/enter-nappain? %)) (otsikkorivi-klikattu s-opts))
@@ -600,8 +603,8 @@
                   [:span.klikattava {:on-click (:fn sarake-sort)}
                    otsikko " " (sort-ikoni (:suunta sarake-sort)) " "]]))]) skeema)
         (when (toimintosarake-nakyvissa? {:muokataan muokataan
-                                         :nayta-toimintosarake? nayta-toimintosarake?
-                                         :piilota-toiminnot? piilota-toiminnot?})
+                                          :nayta-toimintosarake? nayta-toimintosarake?
+                                          :piilota-toiminnot? piilota-toiminnot?})
           [:th.toiminnot {:width "40px"} " "])])]))
 
 (defn- aseta-leijuvan-otsikkorivin-sarakkeet! [leijuva-otsikkorivi oikea-taulu leveys-atomi scroll
@@ -620,24 +623,26 @@
         (recur (rest leijuvat-sarakkeet) (rest oikeat-sarakkeet))))))
 
 (defn- leijuva-otsikkorivi [taulukon-ref-atom rootin-ref-atom ensimmainen-sarake-sticky? & _]
-  (let [taulukon-leveys (atom 0)
+  (let [otsikkorivi-ref (volatile! nil)
+        aseta-otsikkorivi! #(vreset! otsikkorivi-ref %)
+        taulukon-leveys (atom 0)
         taulukon-scroll (atom 0)
         aseta-taulukon-scroll! (fn [_ tapahtuma] (reset! taulukon-scroll (some-> tapahtuma
                                                                            .-target
                                                                            .-scrollLeft)))
-        aseta-leijuvan-otsikkorivin-sarakkeet! (fn [this & _]
-                                                 (when @taulukon-ref-atom
+        aseta-leijuvan-otsikkorivin-sarakkeet! (fn [& _]
+                                                 (when (and @taulukon-ref-atom @otsikkorivi-ref)
                                                    (aseta-leijuvan-otsikkorivin-sarakkeet!
-                                                     (rdom/dom-node this)
+                                                     @otsikkorivi-ref
                                                      @taulukon-ref-atom
                                                      taulukon-leveys
                                                      @taulukon-scroll
                                                      ensimmainen-sarake-sticky?)))]
     (komp/luo
-      (komp/piirretty (fn [this]
+      (komp/piirretty (fn [_]
                         (when @rootin-ref-atom
                           (reset! taulukon-scroll (.-scrollLeft @rootin-ref-atom))
-                          (aseta-leijuvan-otsikkorivin-sarakkeet! this))))
+                          (aseta-leijuvan-otsikkorivin-sarakkeet!))))
       (komp/dom-kuuntelija @rootin-ref-atom
         EventType/SCROLL aseta-taulukon-scroll!)
       {:component-did-update aseta-leijuvan-otsikkorivin-sarakkeet!}
@@ -646,7 +651,8 @@
             avattavat-rivit-auki]
         @avattavat-rivit-auki
         [:table.grid
-         {:style {:width @taulukon-leveys
+         {:ref aseta-otsikkorivi!
+          :style {:width @taulukon-leveys
                   :position :fixed
                   :top 0
                   :z-index 100
@@ -684,17 +690,17 @@
      [:tr.otsikko
       (merge
         {:class (when luokka luokka)}
-       (when salli-valiotsikoiden-piilotus?
-         {:class (str "gridin-collapsoitava-valiotsikko klikattava"
-                   (when (not (empty? otsikkokomponentit)) " grid-otsikkokomponentti"))
-          :on-click #(toggle-valiotsikko valiotsikko-id
-                       piilotetut-valiotsikot)
-          :style (merge {}
-                   (when (not (empty? otsikkokomponentit))
-                     {:border-bottom "none"
-                      :border-top "solid 0.1mm black"})
-                   (when (:otsikon-tyyli komponentti-otsikon-sisaan)
-                     (:otsikon-tyyli komponentti-otsikon-sisaan)))}))
+        (when salli-valiotsikoiden-piilotus?
+          {:class (str "gridin-collapsoitava-valiotsikko klikattava"
+                    (when (not (empty? otsikkokomponentit)) " grid-otsikkokomponentti"))
+           :on-click #(toggle-valiotsikko valiotsikko-id
+                        piilotetut-valiotsikot)
+           :style (merge {}
+                    (when (not (empty? otsikkokomponentit))
+                      {:border-bottom "none"
+                       :border-top "solid 0.1mm black"})
+                    (when (:otsikon-tyyli komponentti-otsikon-sisaan)
+                      (:otsikon-tyyli komponentti-otsikon-sisaan)))}))
       [:td {:colSpan (if (empty? komponentti-otsikon-sisaan)
                        colspan
                        (- colspan (:col-span komponentti-otsikon-sisaan)))}
@@ -718,7 +724,7 @@
                                        huomautukset fokus ohjaus vetolaatikot muokkaa! voi-poistaa?
                                        esta-poistaminen? tallennus-kaynnissa?
                                        salli-valiotsikoiden-piilotus?
-                                       piilotetut-valiotsikot tiedot gridin-tietoja
+                                       piilotetut-valiotsikot tiedot grid-ref
                                        esta-poistaminen-tooltip piilota-toiminnot?
                                        voi-muokata-rivia? skeema vetolaatikot-auki esta-tiivis-grid? rivin-luokka tallenna-id]}]
   (let [muokatut @muokatut
@@ -768,7 +774,7 @@
                                              :piilota-toiminnot? piilota-toiminnot?
                                              :voi-muokata-rivia? voi-muokata-rivia?
                                              :tallennus-kaynnissa? tallennus-kaynnissa?
-                                             :gridin-tietoja gridin-tietoja
+                                             :grid-ref grid-ref
                                              :esta-tiivis-grid? esta-tiivis-grid?
                                              :tallenna-id tallenna-id}
                                skeema rivi i]
@@ -1003,6 +1009,8 @@
            piilota-border? piilota-sivutus-footer?] :as opts} skeema tiedot]
   (assert (not (and max-rivimaara sivuta)) "Gridille annettava joko :max-rivimaara tai :sivuta, tai ei kumpaakaan.")
   (let [komponentti-id (do (swap! seuraava-grid-id inc) (str "harja-grid-" @seuraava-grid-id))
+        grid-ref (volatile! nil)
+        aseta-gridin-root! #(vreset! grid-ref %)
         taulukon-ref (atom nil)
         taulukon-rootin-ref (atom nil)
         muokatut (atom nil) ;; muokattu datajoukko
@@ -1247,28 +1255,29 @@
                            nil)
         kiinnita-otsikkorivi? (atom false) ;; Jos true, otsikkorivi naulataan kiinni selaimen yläreunaan scrollatessa
         kiinnitetyn-otsikkorivin-leveys (atom 0)
-        maarita-kiinnitetyn-otsikkorivin-leveys (fn [this]
-                                                  (reset! kiinnitetyn-otsikkorivin-leveys (dom/elementin-leveys (rdom/dom-node this))))
-        maarita-rendattavien-rivien-maara (fn [this]
+        maarita-kiinnitetyn-otsikkorivin-leveys (fn [grid]
+                                                  (reset! kiinnitetyn-otsikkorivin-leveys (dom/elementin-leveys grid)))
+        maarita-rendattavien-rivien-maara (fn [grid]
                                             ;; Kasvatetaan max. rendattavien rivien määrää jos viewportissa on tilaa
-                                            (when (and (pos? (dom/elementin-etaisyys-viewportin-alareunaan (rdom/dom-node this)))
+                                            (when (and (pos? (dom/elementin-etaisyys-viewportin-alareunaan grid))
                                                     (< @renderoi-max-rivia @rivien-maara))
                                               (swap! renderoi-max-rivia + renderoi-rivia-kerralla)))
-        kasittele-otsikkorivin-kiinnitys (fn [this]
+        kasittele-otsikkorivin-kiinnitys (fn [grid]
                                            (if (and
                                                  (empty? @vetolaatikot-auki) ;; Jottei naulattu otsikkorivi peitä sisältöä
-                                                 (> (dom/elementin-korkeus (rdom/dom-node this)) @dom/korkeus)
-                                                 (< (dom/elementin-etaisyys-viewportin-ylareunaan (rdom/dom-node this)) -20)
-                                                 (pos? (dom/elementin-etaisyys-viewportin-ylareunaan-alareunasta (rdom/dom-node this))))
+                                                 (> (dom/elementin-korkeus grid) @dom/korkeus)
+                                                 (< (dom/elementin-etaisyys-viewportin-ylareunaan grid) -20)
+                                                 (pos? (dom/elementin-etaisyys-viewportin-ylareunaan-alareunasta grid)))
                                              (reset! kiinnita-otsikkorivi? true)
                                              (reset! kiinnita-otsikkorivi? false)))
-        kasittele-scroll-event (fn [this _]
-                                 (maarita-rendattavien-rivien-maara this)
-                                 (kasittele-otsikkorivin-kiinnitys this))
-        kasittele-resize-event (fn [this _]
-                                 (maarita-kiinnitetyn-otsikkorivin-leveys this)
-                                 (kasittele-otsikkorivin-kiinnitys this))
-        gridin-tietoja (atom nil)]
+        kasittele-scroll-event (fn [_ _]
+                                 (when-let [grid @grid-ref]
+                                   (maarita-rendattavien-rivien-maara grid)
+                                   (kasittele-otsikkorivin-kiinnitys grid)))
+        kasittele-resize-event (fn [_ _]
+                                 (when-let [grid @grid-ref]
+                                   (maarita-kiinnitetyn-otsikkorivin-leveys grid)
+                                   (kasittele-otsikkorivin-kiinnitys grid)))]
 
     (when-let [ohj (:ohjaus opts)]
       (aseta-grid ohj ohjaus))
@@ -1288,7 +1297,7 @@
         EventType/RESIZE kasittele-resize-event)
 
       {:component-will-receive-props
-       (fn [this & [_ _ _ tiedot]]
+       (fn [_ & [_ _ _ tiedot]]
          ;; jos gridin data vaihtuu, muokkaustila on peruttava, jotta uudet datat tulevat näkyviin
          (nollaa-muokkaustiedot!)
          (tarkista-sivutus! tiedot)
@@ -1296,13 +1305,14 @@
          (when muokkaa-aina
            (aloita-muokkaus! tiedot))
          (reset! rivien-maara (count tiedot))
-         (maarita-rendattavien-rivien-maara this))
+         (when-let [grid @grid-ref]
+           (maarita-rendattavien-rivien-maara grid)))
 
        :component-did-mount
-       (fn [this _]
-         (swap! gridin-tietoja assoc :grid-node (rdom/dom-node this))
-         (maarita-kiinnitetyn-otsikkorivin-leveys this)
-         (maarita-rendattavien-rivien-maara this))
+       (fn [_]
+         (when-let [grid @grid-ref]
+           (maarita-kiinnitetyn-otsikkorivin-leveys grid)
+           (maarita-rendattavien-rivien-maara grid)))
 
        :component-will-unmount
        (fn []
@@ -1350,6 +1360,7 @@
               tallenna-id (str "tallenna-" (gensym))]
           [:div.panel.panel-default.livi-grid (merge
                                                 {:id (:id opts)
+                                                 :ref aseta-gridin-root!
                                                  :class (if (seq luokat) (clojure.string/join luokat) luokat)}
                                                 (when data-cy
                                                   {:data-cy data-cy}))
@@ -1412,7 +1423,7 @@
                                            :esta-poistaminen-tooltip esta-poistaminen-tooltip
                                            :piilota-toiminnot? piilota-toiminnot?
                                            :voi-muokata-rivia? voi-muokata-rivia?
-                                           :tiedot tiedot :gridin-tietoja gridin-tietoja
+                                           :tiedot tiedot :grid-ref grid-ref
                                            :piilotetut-valiotsikot piilotetut-valiotsikot
                                            :skeema skeema
                                            :vetolaatikot-auki vetolaatikot-auki

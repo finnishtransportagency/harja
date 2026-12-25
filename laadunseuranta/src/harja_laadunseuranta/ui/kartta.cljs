@@ -1,6 +1,5 @@
 (ns harja-laadunseuranta.ui.kartta
   (:require [reagent.core :as reagent :refer [atom]]
-            [reagent.dom :as rdom]
             [ol]
             [ol.Map]
             [ol.Feature]
@@ -27,8 +26,8 @@
 
 (defn lisaa-kirjausikoni [teksti]
   (swap! s/kirjauspisteet
-         conj (assoc (select-keys (:nykyinen @s/sijainti) [:lat :lon])
-                :label teksti)))
+    conj (assoc (select-keys (:nykyinen @s/sijainti) [:lat :lon])
+           :label teksti)))
 
 (defn- wmts-source [layer url]
   (ol.source.WMTS. #js {:attributions [(ol.Attribution. #js {:html "MML"})]
@@ -174,9 +173,6 @@
 
 ;; karttakomponentti
 
-(defn kartta-render []
-  [:div.map])
-
 (defn- paivita-ajoneuvon-sijainti [kartta ajoneuvo ajoneuvokerros ajoneuvon-sijainti]
   (doto ajoneuvo
     (.setGeometry (tee-piste ajoneuvon-sijainti))
@@ -219,7 +215,7 @@
 
 (defn- etsi-dragpan [kartta]
   (first (filter #(instance? ol.interaction.DragPan %)
-                 (-> kartta .getInteractions .getArray))))
+           (-> kartta .getInteractions .getArray))))
 
 (defn- kytke-dragpan [kartta enable]
   (if enable
@@ -231,9 +227,9 @@
 
 (defn- kytke-taso [taso-idx kartta enable]
   (-> kartta
-      .getLayers .getArray
-      (aget taso-idx)
-      (.setVisible enable)))
+    .getLayers .getArray
+    (aget taso-idx)
+    (.setVisible enable)))
 
 (def kytke-kiinteistorajat (partial kytke-taso taso-kiinteistorajat))
 
@@ -245,7 +241,7 @@
 
 (defn- sijainti-ok? [{:keys [lat lon]}]
   (and (not= 0 lon)
-       (not= 0 lat)))
+    (not= 0 lat)))
 
 (defn- siirra-kontrollit-ylapalkkiin
   "OpenLayers osaa mountata kontrollit vain karttaan, joten
@@ -253,7 +249,7 @@
   []
   (let [kontrollien-paikka (.getElementById js/document "karttakontrollit")
         kontrollit (-> (.getElementsByClassName js/document "ol-zoom")
-                       (.item 0))]
+                     (.item 0))]
     (when (and kontrollien-paikka kontrollit)
       (.appendChild kontrollien-paikka kontrollit))))
 
@@ -264,16 +260,16 @@
     (paivita-kartan-rotaatio kartta (- (math/pisteiden-kulma-radiaaneina
                                          sijainti-edellinen
                                          sijainti-nykyinen)
-                                       (/ Math/PI 2)))))
+                                      (/ Math/PI 2)))))
 
 (defn- maarita-kartan-zoom-taso-ajonopeuden-mukaan [{:keys [kartta nopeus kayttaja-muutti-zoomausta-aikaleima]}]
   (when (or
           (nil? kayttaja-muutti-zoomausta-aikaleima)
           (and kayttaja-muutti-zoomausta-aikaleima
-               (> (t/in-seconds (t/interval kayttaja-muutti-zoomausta-aikaleima (l/local-now)))
-                  asetukset/+kunnioita-kayttajan-zoomia-s+)))
+            (> (t/in-seconds (t/interval kayttaja-muutti-zoomausta-aikaleima (l/local-now)))
+              asetukset/+kunnioita-kayttajan-zoomia-s+)))
     (let [nopeus-tiedossa? (not (or (js/isNaN nopeus) ;; GPS-API palauttaa nopeuden JS NaN -muodossa, jos ei saada
-                                    (nil? nopeus)))
+                                  (nil? nopeus)))
           min-zoom asetukset/+min-zoom+
           max-zoom asetukset/+max-zoom+
           max-nopeus-min-zoomaus 30 ;; m/s, jolla kartta zoomautuu minimiarvoonsa eli niin kauas kuin sallittu
@@ -292,11 +288,10 @@
                                        uusi-zoom-taso)]
       (paivita-kartan-zoom kartta uusi-tarkastettu-zoom-taso))))
 
-(defn kartta-did-mount [this {:keys [wmts-url wmts-url-kiinteistorajat wmts-url-ortokuva keskipiste-atomi
-                                     ajoneuvon-sijainti-atomi reittipisteet-atomi kirjatut-pisteet-atomi optiot
-                                     kayttaja-muutti-zoomausta-aikaleima-atom keskita-ajoneuvoon-atom]}]
+(defn kartta-did-mount [map-element {:keys [wmts-url wmts-url-kiinteistorajat wmts-url-ortokuva keskipiste-atomi
+                                            ajoneuvon-sijainti-atomi reittipisteet-atomi kirjatut-pisteet-atomi optiot
+                                            kayttaja-muutti-zoomausta-aikaleima-atom keskita-ajoneuvoon-atom]}]
   (let [alustava-sijainti-saatu? (cljs.core/atom false)
-        map-element (rdom/dom-node this)
 
         ajoneuvo (tee-piste-feature (:nykyinen @ajoneuvon-sijainti-atomi))
         ajettu-reitti (tee-viiva-featuret @reittipisteet-atomi)
@@ -307,7 +302,7 @@
         ikonikerros (vector-layer (tee-vektorilahde kirjatut-pisteet))
 
         kartta (ol/Map. (clj->js (luo-optiot wmts-url wmts-url-kiinteistorajat wmts-url-ortokuva @keskipiste-atomi
-                                             map-element ajoneuvokerros reittikerros ikonikerros)))]
+                                   map-element ajoneuvokerros reittikerros ikonikerros)))]
 
     ;; instanssi talteen DOMiin testausta varten
     (set! (.-openlayers map-element) kartta)
@@ -340,8 +335,8 @@
       (kytke-kiinteistorajat kartta (:nayta-kiinteistorajat? @optiot)))
 
     (run!
-     ;; Aseta taustakarttatasojen näkyvyydet kun käyttäjän valinta muuttuu
-     (aseta-taustakartta kartta (:taustakartta @optiot)))
+      ;; Aseta taustakarttatasojen näkyvyydet kun käyttäjän valinta muuttuu
+      (aseta-taustakartta kartta (:taustakartta @optiot)))
 
     ;; reagoidaan ajoneuvon sijainnin muutokseen
     (run! (paivita-ajoneuvon-sijainti kartta ajoneuvo ajoneuvokerros (:nykyinen @ajoneuvon-sijainti-atomi)))
@@ -353,23 +348,17 @@
     (run! (paivita-kirjausikonit kartta kirjatut-pisteet ikonikerros @kirjatut-pisteet-atomi))))
 
 
-(defn karttakomponentti [{:keys [wmts-url wmts-url-kiinteistorajat wmts-url-ortokuva sijainti-atomi
-                                 ajoneuvon-sijainti-atomi reittipisteet-atomi kirjauspisteet-atomi optiot
-                                 kayttaja-muutti-zoomausta-aikaleima-atom keskita-ajoneuvoon-atom]}]
-  (reagent/create-class {:reagent-render kartta-render
-                         :component-did-mount
-                         #(kartta-did-mount
-                            %
-                            {:wmts-url wmts-url
-                             :wmts-url-kiinteistorajat wmts-url-kiinteistorajat
-                             :wmts-url-ortokuva wmts-url-ortokuva
-                             :keskipiste-atomi sijainti-atomi
-                             :ajoneuvon-sijainti-atomi ajoneuvon-sijainti-atomi
-                             :reittipisteet-atomi reittipisteet-atomi
-                             :kirjatut-pisteet-atomi kirjauspisteet-atomi
-                             :optiot optiot
-                             :keskita-ajoneuvoon-atom keskita-ajoneuvoon-atom
-                             :kayttaja-muutti-zoomausta-aikaleima-atom kayttaja-muutti-zoomausta-aikaleima-atom})}))
+(defn karttakomponentti [{:keys [sijainti-atomi kirjauspisteet-atomi] :as asetukset}]
+  (let [kartta-elementti (volatile! nil)
+        kartta-ref #(vreset! kartta-elementti %)]
+
+    (reagent/create-class
+      {:reagent-render (fn [_] [:div.map {:ref kartta-ref}])
+       :component-did-mount (fn [_]
+                              (kartta-did-mount @kartta-elementti
+                                (assoc asetukset
+                                  :keskipiste-atomi sijainti-atomi
+                                  :kirjatut-pisteet-atomi kirjauspisteet-atomi)))})))
 
 (defn- taustakartan-valinta
   "Valinnat, jolla voi vaihtaa näytettävä taustakartta: normaali, ortokuva tai maastokartta."
@@ -379,8 +368,8 @@
      ^{:key (str nimi)}
      [:div.kontrollinappi
       {:class (str luokka
-                   (when (= nimi valittu-tyyppi)
-                     " kontrollinappi-aktiivinen"))
+                (when (= nimi valittu-tyyppi)
+                  " kontrollinappi-aktiivinen"))
        :on-click #(aseta-tyyppi! nimi)}
       [kuvat/svg-sprite napin-sprite]])])
 
@@ -403,12 +392,12 @@
      {:on-click #(reset! s/kayttaja-muutti-zoomausta-aikaleima (l/local-now))}]
     [:div
      {:class (str "kontrollinappi kiinteistorajat "
-                  (when @s/nayta-kiinteistorajat? "kontrollinappi-aktiivinen"))
+               (when @s/nayta-kiinteistorajat? "kontrollinappi-aktiivinen"))
       :on-click #(swap! s/nayta-kiinteistorajat? not)}
      [kuvat/svg-sprite "kiinteistoraja-24"]]
     [:div
      {:class (str "kontrollinappi keskityspainike "
-                  (when @s/keskita-ajoneuvoon? "kontrollinappi-aktiivinen"))
+               (when @s/keskita-ajoneuvoon? "kontrollinappi-aktiivinen"))
       :on-click #(do (swap! s/keskita-ajoneuvoon? not))}
      [kuvat/svg-sprite "tahtain-24"]]
     [taustakartan-valinta @s/taustakartta #(reset! s/taustakartta %)]]])

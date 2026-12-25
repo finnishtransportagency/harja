@@ -1,26 +1,21 @@
 (ns harja.ui.pvm
   "Päivämäärän valintakomponentti"
-  (:require [reagent.core :refer [atom] :as r]
-            [reagent.dom :as rdom]
-            [cljs-time.core :as t]
-            [harja.pvm :as pvm]
-            [harja.loki :refer [log]]
-            [harja.ui.ikonit :as ikonit]
-            [goog.events :as events]
+  (:require [cljs-time.core :as t]
+            [reagent.core :refer [atom] :as r]
             [goog.events.EventType :as EventType]
+
+            [harja.pvm :as pvm]
             [harja.ui.dom :as dom]
-            [harja.ui.komponentti :as komp]
-            [harja.fmt :as fmt]
-            [harja.loki :as loki]))
+            [harja.ui.ikonit :as ikonit]
+            [harja.ui.komponentti :as komp]))
 
 (def +paivat+ ["Ma" "Ti" "Ke" "To" "Pe" "La" "Su"])
 
 
-(defn selvita-kalenterin-suunta [komponentti sijainti-atom]
-  (let [etaisyys-alareunaan (dom/elementin-etaisyys-viewportin-alareunaan
-                              (.-parentNode (rdom/dom-node komponentti)))
-        etaisyys-oikeaan-reunaan (dom/elementin-etaisyys-viewportin-oikeaan-reunaan
-                                   (.-parentNode (rdom/dom-node komponentti)))
+(defn- selvita-kalenterin-suunta [kalenteri sijainti-atom]
+  (let [kentta (.-parentNode kalenteri)
+        etaisyys-alareunaan (dom/elementin-etaisyys-viewportin-alareunaan kentta)
+        etaisyys-oikeaan-reunaan (dom/elementin-etaisyys-viewportin-oikeaan-reunaan kentta)
         uusi-suunta (if (< etaisyys-alareunaan 250)
                       (if (< etaisyys-oikeaan-reunaan 100)
                         :ylos-vasen
@@ -31,7 +26,7 @@
     (reset! sijainti-atom uusi-suunta)))
 
 (defn- pilko-viikoiksi [vuosi kk]
-  (let [kk (inc kk)                                         ;; cljs-time käyttää luonnollisia kk numeroita
+  (let [kk (inc kk) ;; cljs-time käyttää luonnollisia kk numeroita
         kk-alku (t/date-time vuosi kk 1)
         ;;_ (log "kk-alku on: " kk-alku)
         viikon-alku (loop [pvm (t/date-time vuosi kk 1)]
@@ -55,7 +50,7 @@
       (if (t/after? p viikon-loppu)
         (vec (partition 7 7 [] paivat))
         (recur (conj paivat p)
-               (t/plus p (t/days 1)))))))
+          (t/plus p (t/days 1)))))))
 
 (defn pvm-valintakalenteri
   "Luo uuden päivämäärävalinnan.
@@ -74,8 +69,10 @@
         sijainti-atom (atom (or pakota-suunta nil))
         nyt (or (:pvm optiot) (pvm/nyt))
         nayta (atom [(.getYear nyt) (.getMonth nyt)])
-        scroll-kuuntelija (fn [this _]
-                            (selvita-kalenterin-suunta this sijainti-atom))
+        kalenteri (volatile! nil)
+        paivita-suunta! (fn [& _]
+                          (when-let [elementti @kalenteri]
+                            (selvita-kalenterin-suunta elementti sijainti-atom)))
         flowissa? (:flowissa? optiot)
         {vayla-tyyli? :vayla-tyyli?} optiot
         tyyli-otsikkorivi (if vayla-tyyli? "calendar-header-row " "pvm-viikonpaivat ")
@@ -87,13 +84,10 @@
          (when-let [pvm (:pvm optiot)]
            ;; päivitetään näytä vuosi ja kk
            (reset! nayta [(.getYear pvm) (.getMonth pvm)])))
-       :component-did-mount
-       (fn [this _]
-         (when (not pakota-suunta)
-           (selvita-kalenterin-suunta this sijainti-atom)))}
+       :component-did-mount (when-not pakota-suunta paivita-suunta!)}
 
       (komp/dom-kuuntelija js/window
-                           EventType/SCROLL scroll-kuuntelija)
+        EventType/SCROLL paivita-suunta!)
 
       (fn [{:keys [pvm valitse style valittava?-fn vayla-tyyli? sulje-kalenteri input-id] :as optiot}]
         (let [[vuosi kk] @nayta
@@ -110,12 +104,13 @@
                                      (if (= kk 11)
                                        [(inc vuosi) 0]
                                        [vuosi (inc kk)])))]
-          [:table {:class (str tyyli-kalenteri)
+          [:table {:ref #(vreset! kalenteri %)
+                   :class (str tyyli-kalenteri)
                    :style (merge
                             {:display (if @sijainti-atom "table" "none")
                              ;; Etenkin jos kalenteri avataan ylöspäin, on tärkeää, että korkeus pysyy vakiona
                              ;; Muuten otsikkorivi hyppii sen mukaan paljonko kuussa on päiviä.
-                             :height  "200px"}
+                             :height "200px"}
                             (if flowissa? {:position "static"} {})
                             (case @sijainti-atom
                               :ylos-oikea {:bottom "100%" :left 0}
@@ -127,23 +122,23 @@
             [:tr
              [:td.pvm-edellinen-kuukausi.klikattava
               {:on-click #(do (.preventDefault %)
-                              (nayta-edellinen-kk)
-                              nil)
+                            (nayta-edellinen-kk)
+                            nil)
                :tabIndex "0"
-               :on-key-down  #(do
-                                (when (dom/enter-nappain? %)
-                                  (.preventDefault %)
-                                  (nayta-edellinen-kk))
-                                (when (or (dom/tab+shift-nappaimet? %) (dom/esc-nappain? %))
-                                  (.preventDefault %)
-                                  (sulje-kalenteri))
-                                nil)}
+               :on-key-down #(do
+                               (when (dom/enter-nappain? %)
+                                 (.preventDefault %)
+                                 (nayta-edellinen-kk))
+                               (when (or (dom/tab+shift-nappaimet? %) (dom/esc-nappain? %))
+                                 (.preventDefault %)
+                                 (sulje-kalenteri))
+                               nil)}
               (ikonit/livicon-chevron-left)]
              [:td {:col-span 5} [:span.pvm-kuukausi (nth pvm/+kuukaudet+ kk)] " " [:span.pvm-vuosi vuosi]]
              [:td.pvm-seuraava-kuukausi.klikattava
               {:on-click #(do (.preventDefault %)
-                              (nayta-seuraava-kk)
-                              nil)
+                            (nayta-seuraava-kk)
+                            nil)
                :tabIndex "0"
                :id "seuraava-kk"
                :on-key-down #(do
@@ -169,25 +164,25 @@
               [:tr
                (for [paiva paivat
                      :let [valittava? (or (not (some? valittava?-fn))
-                                          (valittava?-fn paiva))]]
+                                        (valittava?-fn paiva))]]
                  ^{:key (pvm/millisekunteina paiva)}
-                 [:td {:class    (str tyyli-paivasolu
-                                      (if valittava?
-                                        "klikattava "
-                                        "pvm-disabloitu ")
-                                      (when (pvm/sama-pvm? (pvm/nyt) paiva) "pvm-tanaan ")
-                                      (when (and pvm
-                                                 (= (t/day paiva) (t/day pvm))
-                                                 (= (t/month paiva) (t/month pvm))
-                                                 (= (t/year paiva) (t/year pvm)))
-                                        "pvm-valittu ")
-                                      (if (naytettava-kk-paiva? paiva)
-                                        "pvm-naytettava-kk-paiva" "pvm-muu-kk-paiva"))
+                 [:td {:class (str tyyli-paivasolu
+                                (if valittava?
+                                  "klikattava "
+                                  "pvm-disabloitu ")
+                                (when (pvm/sama-pvm? (pvm/nyt) paiva) "pvm-tanaan ")
+                                (when (and pvm
+                                        (= (t/day paiva) (t/day pvm))
+                                        (= (t/month paiva) (t/month pvm))
+                                        (= (t/year paiva) (t/year pvm)))
+                                  "pvm-valittu ")
+                                (if (naytettava-kk-paiva? paiva)
+                                  "pvm-naytettava-kk-paiva" "pvm-muu-kk-paiva"))
 
                        :on-click #(do (.stopPropagation %)
-                                      (when valittava?
-                                        (valitse paiva))
-                                      nil)
+                                    (when valittava?
+                                      (valitse paiva))
+                                    nil)
                        :tabIndex (if (and valittava? (naytettava-kk-paiva? paiva))
                                    "0")
                        :id (when (and valittava? (naytettava-kk-paiva? paiva)) (str "paiva_" (t/day paiva)))
@@ -252,14 +247,15 @@
 
 (defn pvm-valintakalenteri-inputilla
   [_]
-  (let [auki? (r/atom false)
+  (let [juuri (volatile! nil)
+        auki? (r/atom false)
         suora-syotto-sisalto (r/atom "")]
     (komp/luo
-      (komp/klikattu-ulkopuolelle #(reset! auki? false))
+      (komp/klikattu-ulkopuolelle juuri #(reset! auki? false))
       (fn [{:keys [paivamaara valitse luokat valittava?-fn disabled sumeutus-fn placeholder]}]
         (let [kiinni #(reset! % false)
               elementin-id (str (gensym "pvm-pakollinen-input"))]
-          [:div.kalenteri-kontti {:on-click  #(reset! auki? true)}
+          [:div.kalenteri-kontti {:ref #(vreset! juuri %) :on-click #(reset! auki? true)}
            [:div.pvm-ikoni
             [:input {:disabled disabled
                      :type :text
@@ -276,23 +272,23 @@
                                        (kiinni auki?))
                                      (when (dom/enter-nappain? %)
                                        (reset! auki? (not @auki?))))
-                     :on-blur     (fn []
-                                    (when (not paivamaara) (kiinni auki?)) ; jos ei ole päivämäärää määritelty, niin valintoja ei voi tehdä. droppari jää auki, kunnes koontilaskun kuukausi klikataan. tällä estetään se tilanne.
-                                    (when sumeutus-fn (sumeutus-fn))
-                                    (when (seq @suora-syotto-sisalto)
-                                      (let [pvm-sisalto (pvm/->pvm @suora-syotto-sisalto)]
-                                        (when (valittava?-fn pvm-sisalto)
-                                          (valitse (pvm/->pvm @suora-syotto-sisalto))))
-                                      (reset! suora-syotto-sisalto "")))
+                     :on-blur (fn []
+                                (when (not paivamaara) (kiinni auki?)) ; jos ei ole päivämäärää määritelty, niin valintoja ei voi tehdä. droppari jää auki, kunnes koontilaskun kuukausi klikataan. tällä estetään se tilanne.
+                                (when sumeutus-fn (sumeutus-fn))
+                                (when (seq @suora-syotto-sisalto)
+                                  (let [pvm-sisalto (pvm/->pvm @suora-syotto-sisalto)]
+                                    (when (valittava?-fn pvm-sisalto)
+                                      (valitse (pvm/->pvm @suora-syotto-sisalto))))
+                                  (reset! suora-syotto-sisalto "")))
                      :id elementin-id}]
             [:span.ikoni-osio
              (ikonit/calendar)]]
            (when @auki?
-             [pvm-valintakalenteri {:valitse       #(do
-                                                      (kiinni auki?)
-                                                      (valitse %))
+             [pvm-valintakalenteri {:valitse #(do
+                                                (kiinni auki?)
+                                                (valitse %))
                                     :valittava?-fn valittava?-fn
-                                    :pvm           paivamaara
+                                    :pvm paivamaara
                                     :sulje-kalenteri #(do
                                                         (some-> js/document (.getElementById elementin-id) .focus)
                                                         (reset! auki? false))

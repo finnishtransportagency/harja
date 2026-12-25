@@ -1,27 +1,27 @@
 (ns harja.ui.valinnat
   "Yleisiä valintoihin liittyviä komponentteja.
   Refaktoroitu vanhasta harja.views.urakka.valinnat namespacesta."
-  (:require [harja.tiedot.navigaatio :as nav]
+  (:require [clojure.string :as str]
             [reagent.core :refer [atom] :as r]
-            [reagent.dom :as rdom]
-            [harja.transit :as transit]
-
-            [harja.pvm :as pvm]
-            [harja.loki :refer [log]]
-            [harja.ui.kentat :refer [tee-kentta]]
-            [harja.ui.yleiset :refer [livi-pudotusvalikko] :as yleiset]
-            [harja.domain.tierekisteri.varusteet :as varusteet]
-            [harja.fmt :as fmt]
-            [clojure.string :as str]
             [goog.events.EventType :as EventType]
+            
+            [harja.pvm :as pvm]
+            [harja.fmt :as fmt]
+            [harja.loki :refer [log]]
+            [harja.transit :as transit]
+            [harja.domain.urakka :as u-domain]
+            [harja.tiedot.navigaatio :as nav]
+            [harja.asiakas.kommunikaatio :as komm]
+            [harja.tiedot.urakka.toteumat :as toteumat]
+            [harja.domain.tierekisteri.varusteet :as varusteet]
+
+            [harja.ui.dom :as dom]
+            [harja.ui.napit :as napit]
             [harja.ui.lomake :as lomake]
             [harja.ui.ikonit :as ikonit]
             [harja.ui.komponentti :as komp]
-            [harja.ui.napit :as napit]
-            [harja.tiedot.urakka.toteumat :as toteumat]
-            [harja.asiakas.kommunikaatio :as komm]
-            [harja.ui.dom :as dom]
-            [harja.domain.urakka :as u-domain])
+            [harja.ui.kentat :refer [tee-kentta]]
+            [harja.ui.yleiset :refer [livi-pudotusvalikko] :as yleiset])
   (:require-macros [harja.tyokalut.ui :refer [for*]]))
 
 (defn raporttiviennit
@@ -616,6 +616,10 @@
 (defn urakkatoiminnot [{:keys [sticky? urakka] :as optiot} & sisalto]
   (let [naulattu? (atom false)
         elementin-etaisyys-ylareunaan (atom nil)
+        mittaa-sijainti! (fn [elementti]
+                           (when elementti
+                             (reset! elementin-etaisyys-ylareunaan
+                               (dom/elementin-etaisyys-dokumentin-ylareunaan elementti))))
         maarita-sticky! (fn []
                           (if (and
                                 sticky?
@@ -632,11 +636,9 @@
         EventType/RESIZE kasittele-resize-event)
       (komp/kun-muuttuu (fn [_ _ {:keys [disabled] :as optiot}]
                           (maarita-sticky!)))
-      (komp/piirretty #(reset! elementin-etaisyys-ylareunaan
-                         (dom/elementin-etaisyys-dokumentin-ylareunaan
-                           (rdom/dom-node %))))
       (fn [{:keys [urakka] :as optiot} & sisalto]
-        [:div.urakkatoiminnot {:class (str (when @naulattu? "urakkatoiminnot-naulattu ")
+        [:div.urakkatoiminnot {:ref mittaa-sijainti!
+                               :class (str (when @naulattu? "urakkatoiminnot-naulattu ")
                                         (when (and urakka (not (u-domain/vesivaylaurakka? urakka)))
                                           "urakkatoiminnot-tyyliton "))}
          (for* [item sisalto]

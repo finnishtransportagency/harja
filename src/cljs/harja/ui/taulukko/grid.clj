@@ -42,7 +42,6 @@
                             (let [this-symbol-render# (ffirst (drop-while #(not (vector? %)) render-fn#))]
                               `(reagent.core/create-class
                                  {:constructor (fn [~this-symbol-alustus# ~'_]
-                                                 (set! (.-domNode ~this-symbol-alustus#) (fn [] (reagent.dom/dom-node ~this-symbol-alustus#)))
                                                  (set! (.-state ~this-symbol-alustus#) (cljs.core/clj->js {:error nil})))
                                   :get-derived-state-from-error (fn [error#]
                                                                   (cljs.core/clj->js {:error error#}))

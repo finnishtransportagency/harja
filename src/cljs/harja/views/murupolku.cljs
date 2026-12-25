@@ -26,8 +26,8 @@
                                  {:text-decoration "none"
                                   :color "#323232"})
                         :on-click #(do
-                                    (.preventDefault %)
-                                    (nav/valitse-hallintayksikko-varmistuksella! nil))}
+                                     (.preventDefault %)
+                                     (nav/valitse-hallintayksikko-varmistuksella! nil))}
     "Koko maa"]])
 
 (defn kasittele-toggle-napin-toiminnot [event {:keys [id valinta-auki valikon-tieto]}]
@@ -99,7 +99,7 @@
     [:li.murupolkuvalitsin
      [:label {:for "button-alasveto-hallintayksikko"} "Elinvoimakeskus"]
      [:div.dropdown.livi-alasveto {:id "alasveto-hallintayksikko"
-                                  :class (when (= :hallintayksikko @valinta-auki) "open")}
+                                   :class (when (= :hallintayksikko @valinta-auki) "open")}
       (let [vu @nav/valittu-urakka
             va @valinta-auki]
         (if (or (not (nil? vu)) (= va :hallintayksikko))
@@ -129,8 +129,8 @@
       ;; Alasvetovalikko yksikön nopeaa vaihtamista varten
       [:ul.dropdown-menu.livi-alasvetolista
        {:on-key-down #(kasittele-alasvetovalikon-toiminnot % {:id "alasveto-hallintayksikko"
-                                                             :valittu-rivi valittu-rivi
-                                                             :valinta-auki valinta-auki})}
+                                                              :valittu-rivi valittu-rivi
+                                                              :valinta-auki valinta-auki})}
        (for [muu-yksikko (filter #(not= % valittu) @hal/vaylamuodon-hallintayksikot)]
          ^{:key (str "hy-" (:id muu-yksikko))}
          [:li.harja-alasvetolistaitemi
@@ -156,7 +156,7 @@
       [:li.murupolkuvalitsin
        [:label {:for "button-alasveto-urakka"} "Urakka"]
        [:div.dropdown.livi-alasveto {:id "alasveto-urakka"
-                                    :class (when (= :urakka @valinta-auki) "open")}
+                                     :class (when (= :urakka @valinta-auki) "open")}
         [:span.valittu-urakka.murupolkuteksti (or (:nimi valittu) "- Urakka -") " "]
 
         [:button.nappi-murupolkualasveto.dropdown-toggle
@@ -178,8 +178,8 @@
         [:ul.urakkalista.dropdown-menu.livi-alasvetolista
          {:role "menu"
           :on-key-down #(kasittele-alasvetovalikon-toiminnot % {:id "alasveto-urakka"
-                                                               :valittu-rivi urakka-rivi
-                                                               :valinta-auki valinta-auki})}
+                                                                :valittu-rivi urakka-rivi
+                                                                :valinta-auki valinta-auki})}
 
          (let [muut-kaynnissaolevat-urakat (sort-by :nimi
                                              (filter #(and
@@ -211,9 +211,9 @@
                          :format-fn #(if % (:nimi %) "Kaikki")
                          :valitse-fn nav/valitse-urakoitsija-varmistuksella!
                          :class (str "alasveto-urakoitsija"
-                                     (when (boolean @nav/valittu-urakka) " disabled"))
+                                  (when (boolean @nav/valittu-urakka) " disabled"))
                          :disabled (or (some? @nav/valittu-urakka)
-                                       (= (:sivu @reitit/url-navigaatio) :raportit))}
+                                     (= (:sivu @reitit/url-navigaatio) :raportit))}
     (vec (conj (into [] (case (:arvo @nav/urakkatyyppi)
                           :kaikki @urakoitsijat/urakoitsijat-kaikki
                           :hoito @urakoitsijat/urakoitsijat-hoito
@@ -223,7 +223,7 @@
                           :vesivayla @urakoitsijat/urakoitsijat-vesivaylat
 
                           @urakoitsijat/urakoitsijat-hoito)) ;;defaulttina hoito
-               nil))]])
+           nil))]])
 
 (defn urakkatyyppi []
   [:div.murupolku-urakkatyyppi
@@ -240,15 +240,16 @@
 (defn murupolku
   "Itse murupolkukomponentti joka sisältää html:n"
   []
-  (let [valinta-auki (atom nil)]
+  (let [valinta-auki (atom nil)
+        juuri (volatile! nil)]
     (komp/luo
       (komp/kuuntelija
         [:hallintayksikko-valittu :hallintayksikkovalinta-poistettu
          :urakka-valittu :urakkavalinta-poistettu]
         #(reset! valinta-auki false)
         :body-klikkaus
-        (fn [this {klikkaus :tapahtuma}]
-          (when-not (dom/sisalla? this klikkaus)
+        (fn [_ {klikkaus :tapahtuma}]
+          (when-not (dom/sisalla? @juuri (.-target klikkaus))
             (reset! valinta-auki false))))
       {:component-did-update (fn [_]
                                (t/julkaise! {:aihe :murupolku-naytetty-domissa?
@@ -257,7 +258,8 @@
         (let [ur @nav/valittu-urakka
               ei-urakkaa? (nil? ur)
               urakoitsija? (= (roolit/osapuoli @istunto/kayttaja) :urakoitsija)]
-          [:nav {:aria-label "murupolku"
+          [:nav {:ref #(vreset! juuri %)
+                 :aria-label "murupolku"
                  :class (str "murupolku "
                           (when (empty? @nav/tarvitsen-isoa-karttaa)
                             (if @nav/murupolku-nakyvissa?
