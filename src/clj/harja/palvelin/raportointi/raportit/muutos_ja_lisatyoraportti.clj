@@ -80,9 +80,16 @@
                                                                       :hoitokausinro hoitovuosinro}))
         laskutusraja-kaytossa? (:laskutusraja-kaytossa laskutusraja-rivi)
         laskutusraja-hoitovuoden-alussa (or (:laskutusraja laskutusraja-rivi) 0)
-        ;; Laskutusrajan automaattiset tarkistukset = kirjallisesti sovitut muutokset
-        laskutusrajan-tarkistukset kirjallisesti-sovitut-yht
-        tarkistettu-laskutusraja (:laskutusraja budjettitavoite)]
+        ;; Sama lähde kuin laskutusrajan taulukossa: tarkistus on 0, jos muutosten osuus on alle 3 %
+        viimeinen-tarkistus (some-> (ks-kyselyt/hae-laskutusrajan-tarkistukset
+                                      db
+                                      {:urakka urakka-id
+                                       :hoitokauden_alkuvuosi hoitokauden-alkuvuosi
+                                       :hoitovuoden_indeksikorjattu_tavoitehinta hoitovuoden-alun-indeksikorjattu-tavoitehinta})
+                                    last)
+        laskutusrajan-tarkistukset (or (:laskutusrajan-tarkistus viimeinen-tarkistus) 0)
+        tarkistettu-laskutusraja (or (:tarkistettu-laskutusraja viimeinen-tarkistus)
+                                     laskutusraja-hoitovuoden-alussa)]
     ;; Jos sekä kirjalliset muutokset, että toteutumiin perustuvat muutokset on nil tai nolla, niin yhteenvetoa ei näytetä
     (if (and (= 0 kirjallisesti-sovitut-yht) (= 0 toteumiin-perustuvat-yht))
       [[:tyhja-rivi nil]
@@ -108,18 +115,24 @@
 
           ;; Laskutusrajan taulukko näytetään vain, jos laskutusraja on käytössä
           (when laskutusraja-kaytossa?
-            [[:taulukko {:otsikko "Muutosten vaikutus laskutusrajaan"
-                         :viimeinen-rivi-yhteenveto? true
-                         :samalle-sheetille? true}
-              [{:leveys 20 :otsikko ""}
-               {:leveys 5 :otsikko "" :fmt :raha}]
-              [{:rivi (rivi "Laskutusraja hoitovuoden alussa" laskutusraja-hoitovuoden-alussa)}
-               (if (= 0 laskutusrajan-tarkistukset)
-                 {:rivi (rivi "Ei vaikutusta laskutusrajaan" nil)}
-                 {:rivi (rivi "Laskutusrajan automaattiset tarkistukset" laskutusrajan-tarkistukset)})
-               {:lihavoi? true
-                :korosta-hennosti? true
-                :rivi (rivi "Tarkistettu laskutusraja" tarkistettu-laskutusraja)}]]]))
+            (if (zero? laskutusrajan-tarkistukset)
+              ;; Jos laskutusrajaan vaikuttavien summien arvo on alle 3% tavoitehinnasta, niin ne ei vaikuta laskutusrajaan. Kerrotaan se käyttäjälle.
+              [[:taulukko {:otsikko "Muutosten vaikutus laskutusrajaan"
+                           :viimeinen-rivi-yhteenveto? false
+                           :samalle-sheetille? true}
+                [{:leveys 20 :otsikko ""}
+                 {:leveys 5 :otsikko "" :fmt :raha}]
+                [{:rivi (rivi "Ei vaikutusta laskutusrajaan" nil)}]]]
+              [[:taulukko {:otsikko "Muutosten vaikutus laskutusrajaan"
+                           :viimeinen-rivi-yhteenveto? true
+                           :samalle-sheetille? true}
+                [{:leveys 20 :otsikko ""}
+                 {:leveys 5 :otsikko "" :fmt :raha}]
+                [{:rivi (rivi "Laskutusraja hoitovuoden alussa" laskutusraja-hoitovuoden-alussa)}
+                 {:rivi (rivi "Laskutusrajan automaattiset tarkistukset" laskutusrajan-tarkistukset)}
+                 {:lihavoi? true
+                  :korosta-hennosti? true
+                  :rivi (rivi "Tarkistettu laskutusraja" tarkistettu-laskutusraja)}]]])))
 
         ;; HTML raporttiin tulee hieno sininen tausta ja kaksi vierekkäistä laatikkoa
         [[:tyhja-rivi nil]
@@ -138,14 +151,16 @@
 
           ;; Laskutusrajan laatikko näytetään vain, jos laskutusraja on käytössä
           (when laskutusraja-kaytossa?
-            [:sininen-laatikko {:otsikko "Muutosten vaikutus laskutusrajaan"}
-             [{:avain "Laskutusraja hoitovuoden alussa"
-               :arvo laskutusraja-hoitovuoden-alussa :fmt :raha}
-              (if (= 0 laskutusrajan-tarkistukset)
-                {:avain "Ei vaikutusta laskutusrajaan" :arvo nil :fmt :raha}
-                {:avain "Laskutusrajan automaattiset tarkistukset" :arvo laskutusrajan-tarkistukset :fmt :raha})
-              {:avain "Tarkistettu laskutusraja"
-               :arvo tarkistettu-laskutusraja :fmt :raha :lihavoi? true}]])]]))))
+            (if (zero? laskutusrajan-tarkistukset)
+              [:sininen-laatikko {:otsikko "Muutosten vaikutus laskutusrajaan"
+                                  :nayta-hr? false}
+               [{:avain "Ei vaikutusta laskutusrajaan" :arvo nil :fmt :raha}]]
+              [:sininen-laatikko {:otsikko "Muutosten vaikutus laskutusrajaan"}
+               [{:avain "Laskutusraja hoitovuoden alussa"
+                 :arvo laskutusraja-hoitovuoden-alussa :fmt :raha}
+                {:avain "Laskutusrajan automaattiset tarkistukset" :arvo laskutusrajan-tarkistukset :fmt :raha}
+                {:avain "Tarkistettu laskutusraja"
+                 :arvo tarkistettu-laskutusraja :fmt :raha :lihavoi? true}]]))]]))))
 
 (defn muodosta-kirjalliset-muutokset [db urakka-id alkupvm loppupvm hoitovuosinro hoitokauden-alkuvuosi kasittelija]
   (let [muutokset (hae-kirjallisesti-sovitut-muutokset-raportille db {:urakka-id urakka-id

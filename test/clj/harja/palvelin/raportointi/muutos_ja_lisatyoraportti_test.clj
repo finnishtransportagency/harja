@@ -16,7 +16,8 @@
             [harja.palvelin.raportointi :as raportointi]
 
             [harja.palvelin.palvelut.muutos.muutos-palvelu :as muutos-palvelu]
-            [harja.palvelin.palvelut.raportit :as raportit]))
+            [harja.palvelin.palvelut.raportit :as raportit]
+            [harja.kyselyt.uusi-kustannussuunnitelma-kyselyt :as ks-kyselyt]))
 
 (defn jarjestelma-fixture [testit]
   (alter-var-root #'jarjestelma
@@ -233,6 +234,72 @@
     (is (= (bigdec euromuutos) (nth eka-rivi 1)))
     (is (= (str (fmt/prosentti-opt 5.0M)) (nth eka-rivi 2)))
     (is (= "+5 000,00" (nth eka-rivi 3)))))
+
+(deftest laskutusrajan-tarkistus-nolla-alle-kolmen-prosentin-muutoksella
+  (let [urakka-id (hae-kajaanin-maanteiden-hoitourakan-2025-2030-id)
+        _ (siivoa-muutosdata! urakka-id)
+        hoitokauden-alkuvuosi-ennen 2025
+        hoitokauden-alkuvuosi-myohemmin 2026
+        ei-vaikutusta-laskutusrajaan-summa 1550M
+        vaikutus-laskutusrajaan-summa 90000M
+        tavoitehinta 1600000M
+        valittu-hoitokausi-ennen [(pvm/luo-pvm hoitokauden-alkuvuosi-ennen 10 1) (pvm/luo-pvm (inc hoitokauden-alkuvuosi-ennen) 9 30)]
+        valittu-hoitokausi-myohemmin [(pvm/luo-pvm hoitokauden-alkuvuosi-myohemmin 10 1) (pvm/luo-pvm (inc hoitokauden-alkuvuosi-myohemmin) 9 30)]
+        _ (tallenna-kirjallinen-muutos! urakka-id "pysyva" "Pieni pysyvä" (pvm/luo-pvm hoitokauden-alkuvuosi-ennen 10 15)
+            valittu-hoitokausi-ennen 0 ei-vaikutusta-laskutusrajaan-summa)
+        _ (tallenna-kirjallinen-muutos! urakka-id "pysyva" "Suurempi pysyvä" (pvm/luo-pvm hoitokauden-alkuvuosi-myohemmin 10 15)
+            valittu-hoitokausi-myohemmin 0 vaikutus-laskutusrajaan-summa)
+        laskutusraja-tarkistus-ennen (last (ks-kyselyt/hae-laskutusrajan-tarkistukset
+                          (:db jarjestelma)
+                          {:urakka urakka-id
+                           :hoitokauden_alkuvuosi hoitokauden-alkuvuosi-ennen
+                           :hoitovuoden_indeksikorjattu_tavoitehinta tavoitehinta}))
+        laskutusraja-tarkistus-myohemmin (last (ks-kyselyt/hae-laskutusrajan-tarkistukset
+                                             (:db jarjestelma)
+                                             {:urakka urakka-id
+                                              :hoitokauden_alkuvuosi hoitokauden-alkuvuosi-myohemmin
+                                              :hoitovuoden_indeksikorjattu_tavoitehinta tavoitehinta}))]
+    (is (= ei-vaikutusta-laskutusrajaan-summa (:yhteensa laskutusraja-tarkistus-ennen)))
+    (is (> 3 (:prosenttiosuus laskutusraja-tarkistus-ennen)) "Laskutusrajan prosenttiosuus on alle 3")
+    (is (zero? (:laskutusrajan-tarkistus laskutusraja-tarkistus-ennen))
+        "Alle 3 % muutos ei aiheuta laskutusrajan tarkistusta")
+    (testing "Renderöity raportti kertoo, ettei muutoksilla ole vaikutusta laskutusrajaan"
+      (let [;; Otetaan varalta talteen aiempi tilanne ja muutetaan laskutusraja käyttöön testin ajaksi.
+            aiempi-arvo (ffirst (q (str "SELECT laskutusraja_kaytossa FROM urakka_parametrit WHERE urakkaid = " urakka-id)))]
+        (try
+          (u (str "UPDATE urakka_parametrit SET laskutusraja_kaytossa = TRUE WHERE urakkaid = " urakka-id))
+          (let [vastaus (suorita-raportti urakka-id
+                          (pvm/hoitokauden-alkupvm hoitokauden-alkuvuosi-ennen)
+                          (pvm/hoitokauden-loppupvm (inc hoitokauden-alkuvuosi-ennen)))
+                raportti-tekstina (pr-str vastaus)]
+            (is (.contains raportti-tekstina "Muutosten vaikutus laskutusrajaan"))
+            (is (.contains raportti-tekstina "Ei vaikutusta laskutusrajaan"))
+            (is (not (.contains raportti-tekstina "Laskutusraja hoitovuoden alussa"))
+                "Laskutusrajan muutosrivejä ei näytetä, kun tarkistus on nolla"))
+          (finally
+            ;; Palautetaan tilanne entiselleen.
+            (u (str "UPDATE urakka_parametrit SET laskutusraja_kaytossa = " (boolean aiempi-arvo)
+                 " WHERE urakkaid = " urakka-id))))))
+    (is (<= 3 (:prosenttiosuus laskutusraja-tarkistus-myohemmin)) "Laskutusrajan prosenttiosuus on vähintään 3")
+    (is (pos? (:laskutusrajan-tarkistus laskutusraja-tarkistus-myohemmin))
+      "Vähintään 3 % muutos aiheuttaa laskutusrajan tarkistuksen")
+    (testing "Renderöity raportti kertoo, että muutoksilla on vaikutus laskutusrajaan"
+      (let [;; Otetaan varalta talteen aiempi tilanne ja muutetaan laskutusraja käyttöön testin ajaksi.
+            aiempi-arvo (ffirst (q (str "SELECT laskutusraja_kaytossa FROM urakka_parametrit WHERE urakkaid = " urakka-id)))]
+        (try
+          (u (str "UPDATE urakka_parametrit SET laskutusraja_kaytossa = TRUE WHERE urakkaid = " urakka-id))
+          (let [vastaus (suorita-raportti urakka-id
+                          (pvm/hoitokauden-alkupvm hoitokauden-alkuvuosi-myohemmin)
+                          (pvm/hoitokauden-loppupvm (inc hoitokauden-alkuvuosi-myohemmin)))
+                raportti-tekstina (pr-str vastaus)]
+            (is (.contains raportti-tekstina "Muutosten vaikutus laskutusrajaan"))
+            (is (not (.contains raportti-tekstina "Ei vaikutusta laskutusrajaan")))
+            (is (.contains raportti-tekstina "Laskutusraja hoitovuoden alussa"))
+            (is (.contains raportti-tekstina "Tarkistettu laskutusraja")))
+          (finally
+            ;; Palautetaan tilanne entiselleen.
+            (u (str "UPDATE urakka_parametrit SET laskutusraja_kaytossa = " (boolean aiempi-arvo)
+                 " WHERE urakkaid = " urakka-id))))))))
 
 ;; ============================================================
 ;; Testataan: Aikaisempien vuosien pysyvien muutosten vaikutukset
