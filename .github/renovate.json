@@ -34,6 +34,7 @@
       "minimumReleaseAge": "3 days",
       "description": "Lisätään default clojuren pakettilähteet ja project.clj:ssä olevat muut pakettilähteet",
       "registryUrls": [
+        "https://maven-central.storage-download.googleapis.com/maven2/",
         "https://repo1.maven.org/maven2/",
         "https://repo.clojars.org/",
         "https://repo.osgeo.org/repository/geotools-releases/",

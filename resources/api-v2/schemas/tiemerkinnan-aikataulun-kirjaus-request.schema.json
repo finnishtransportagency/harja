@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["otsikko", "aikataulu"],
+  "properties": {
+    "otsikko": { "$ref": "./entities/otsikko.schema.json" },
+    "aikataulu": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "tiemerkinta-aloitettu": { "type": ["string", "null"], "format": "date-time" },
+        "tiemerkinta-valmis": { "type": ["string", "null"], "format": "date-time" }
+      }
+    }
+  }
+}

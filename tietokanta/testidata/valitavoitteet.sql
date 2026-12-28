@@ -80,28 +80,28 @@ VALUES (null,
 
 -- HOITOVUOSI 2019-2020 (1. hoitovuosi)
 INSERT INTO valitavoite (urakka, nimi, takaraja, valmis_pvm, valmis_kommentti, poistettu)
-VALUES 
+VALUES
   ((SELECT id FROM urakka WHERE nimi = 'Oulun MHU 2019-2024'),
    'HV1: Talvikauden valmistelut tehty',
    '2019-10-15',
    '2019-10-10',
    'Kalusto ja materiaalit valmiina',
    false),
-  
+
   ((SELECT id FROM urakka WHERE nimi = 'Oulun MHU 2019-2024'),
    'HV1: Ensimmäinen lumenauraus suoritettu',
    '2019-11-30',
    '2019-11-28',
    'Auraus onnistui hyvin',
    false),
-  
+
   ((SELECT id FROM urakka WHERE nimi = 'Oulun MHU 2019-2024'),
    'HV1: Liukkauden torjunta käynnissä',
    '2019-12-31',
    NULL,
    NULL,
    false),
-  
+
   ((SELECT id FROM urakka WHERE nimi = 'Oulun MHU 2019-2024'),
    'HV1: Kevään kunnostustyöt aloitettu',
    '2020-04-30',
@@ -111,35 +111,35 @@ VALUES
 
 -- HOITOVUOSI 2020-2021 (2. hoitovuosi)
 INSERT INTO valitavoite (urakka, nimi, takaraja, valmis_pvm, valmis_kommentti, poistettu)
-VALUES 
+VALUES
   ((SELECT id FROM urakka WHERE nimi = 'Oulun MHU 2019-2024'),
    'HV2: Kesähuoltokauden aloitus',
    '2020-05-15',
    '2020-05-14',
    'Kesähuolto aloitettu',
    false),
-  
+
   ((SELECT id FROM urakka WHERE nimi = 'Oulun MHU 2019-2024'),
    'HV2: Päällysteiden paikkaus kesällä',
    '2020-08-31',
    '2020-08-28',
    'Paikkaukset tehty suunnitelman mukaan',
    false),
-  
+
   ((SELECT id FROM urakka WHERE nimi = 'Oulun MHU 2019-2024'),
    'HV2: Syksyn varautuminen talveen',
    '2020-09-30',
    NULL,
    NULL,
    false),
-  
+
   ((SELECT id FROM urakka WHERE nimi = 'Oulun MHU 2019-2024'),
    'HV2: Talvikaluston testaus',
    '2020-10-31',
    '2020-10-29',
    'Kalusto testattu ja toimintakuntoinen',
    false),
-  
+
   ((SELECT id FROM urakka WHERE nimi = 'Oulun MHU 2019-2024'),
    'HV2: Joulukuun liukkauden torjunta',
    '2020-12-31',
@@ -149,35 +149,35 @@ VALUES
 
 -- HOITOVUOSI 2021-2022 (3. hoitovuosi)
 INSERT INTO valitavoite (urakka, nimi, takaraja, valmis_pvm, valmis_kommentti, poistettu)
-VALUES 
+VALUES
   ((SELECT id FROM urakka WHERE nimi = 'Oulun MHU 2019-2024'),
    'HV3: Talven aurauskalusto käytössä',
    '2021-11-01',
    NULL,
    NULL,
    false),
-  
+
   ((SELECT id FROM urakka WHERE nimi = 'Oulun MHU 2019-2024'),
    'HV3: Joulun sääolosuhteet hallinnassa',
    '2021-12-24',
    NULL,
    NULL,
    false),
-  
+
   ((SELECT id FROM urakka WHERE nimi = 'Oulun MHU 2019-2024'),
    'HV3: Talven puolivälin arviointi',
    '2022-01-31',
    NULL,
    NULL,
    false),
-  
+
   ((SELECT id FROM urakka WHERE nimi = 'Oulun MHU 2019-2024'),
    'HV3: Kevään sulatusvesien hallinta',
    '2022-04-15',
    NULL,
    NULL,
    false),
-  
+
   ((SELECT id FROM urakka WHERE nimi = 'Oulun MHU 2019-2024'),
    'HV3: Kesän tienhoitotyöt',
    '2022-08-31',
@@ -187,42 +187,42 @@ VALUES
 
 -- HOITOVUOSI 2022-2023 (4. hoitovuosi)
 INSERT INTO valitavoite (urakka, nimi, takaraja, valmis_pvm, valmis_kommentti, poistettu)
-VALUES 
+VALUES
   ((SELECT id FROM urakka WHERE nimi = 'Oulun MHU 2019-2024'),
    'HV4: Syksyn teiden kunnostus',
    '2022-10-31',
    NULL,
    NULL,
    false),
-  
+
   ((SELECT id FROM urakka WHERE nimi = 'Oulun MHU 2019-2024'),
    'HV4: Talven ensimmäinen suolakierros',
    '2022-11-15',
    NULL,
    NULL,
    false),
-  
+
   ((SELECT id FROM urakka WHERE nimi = 'Oulun MHU 2019-2024'),
    'HV4: Joulun liikenneturvallisuus',
    '2022-12-23',
    NULL,
    NULL,
    false),
-  
+
   ((SELECT id FROM urakka WHERE nimi = 'Oulun MHU 2019-2024'),
    'HV4: Talven loppuvaiheen toimet',
    '2023-03-31',
    NULL,
    NULL,
    false),
-  
+
   ((SELECT id FROM urakka WHERE nimi = 'Oulun MHU 2019-2024'),
    'HV4: Kevätkunnon saavuttaminen',
    '2023-05-31',
    NULL,
    NULL,
    false),
-  
+
   ((SELECT id FROM urakka WHERE nimi = 'Oulun MHU 2019-2024'),
    'HV4: Kesän tiemerkinnät',
    '2023-07-15',
@@ -232,42 +232,42 @@ VALUES
 
 -- HOITOVUOSI 2023-2024 (5. hoitovuosi, viimeinen)
 INSERT INTO valitavoite (urakka, nimi, takaraja, valmis_pvm, valmis_kommentti, poistettu)
-VALUES 
+VALUES
   ((SELECT id FROM urakka WHERE nimi = 'Oulun MHU 2019-2024'),
    'HV5: Viimeisen hoitovuoden aloitus',
    '2023-10-01',
    NULL,
    NULL,
    false),
-  
+
   ((SELECT id FROM urakka WHERE nimi = 'Oulun MHU 2019-2024'),
    'HV5: Loppuvuoden talvihoito',
    '2023-12-31',
    NULL,
    NULL,
    false),
-  
+
   ((SELECT id FROM urakka WHERE nimi = 'Oulun MHU 2019-2024'),
    'HV5: Kevään kuntoarvio tehty',
    '2024-05-31',
    '2024-05-20',
    'Merkinnät kunnostettu hyvällä laadulla',
    false),
-  
+
   ((SELECT id FROM urakka WHERE nimi = 'Oulun MHU 2019-2024'),
    'HV5: Sorateiden hoito',
    '2024-08-15',
    NULL,
    NULL,
    false),
-  
+
   ((SELECT id FROM urakka WHERE nimi = 'Oulun MHU 2019-2024'),
    'HV5: Vesakonraivaus',
    '2024-07-01',
    '2024-06-25',
    'Raivaus suoritettu tehokkaasti',
    false),
-  
+
   ((SELECT id FROM urakka WHERE nimi = 'Oulun MHU 2019-2024'),
    'HV5: Urakan päättävät toimenpiteet',
    '2024-09-30',
@@ -277,37 +277,37 @@ VALUES
 
 -- Valtakunnalliset välitavoitteet eri hoitovuosille
 INSERT INTO valitavoite (urakka, nimi, takaraja, valtakunnallinen_valitavoite, poistettu)
-VALUES 
+VALUES
   ((SELECT id FROM urakka WHERE nimi = 'Oulun MHU 2019-2024'),
    'VK HV1: Koko Suomen liikenneympäristö hoidettu',
    '2020-01-01',
    21,
    false),
-  
+
   ((SELECT id FROM urakka WHERE nimi = 'Oulun MHU 2019-2024'),
    'VK HV2: Koko Suomen liikenneympäristö hoidettu',
    '2021-01-01',
    21,
    false),
-  
+
   ((SELECT id FROM urakka WHERE nimi = 'Oulun MHU 2019-2024'),
    'VK HV3: Koko Suomen liikenneympäristö hoidettu',
    '2022-01-01',
    21,
    false),
-  
+
   ((SELECT id FROM urakka WHERE nimi = 'Oulun MHU 2019-2024'),
    'VK HV4: Kevään kuntoarvo raportoitu',
    '2023-05-31',
    6,
    false),
-  
+
   ((SELECT id FROM urakka WHERE nimi = 'Oulun MHU 2019-2024'),
    'VK HV5: Kevään kuntoarvo raportoitu',
    '2024-05-31',
    6,
    false),
-  
+
   ((SELECT id FROM urakka WHERE nimi = 'Oulun MHU 2019-2024'),
    'VK HV5: Syksyn kuntoarvo raportoitu',
    '2024-10-15',
@@ -330,7 +330,7 @@ VALUES ((SELECT id
          'TEST: Syksyn kuntoarvo, maalivaatimustiet, pituussuuntaiset merkinnät raportoitu',
          '2024-10-15',
          7,
-         false);       
+         false);
 
 -- Valtakunnalliset (toistuvat)
 
@@ -539,6 +539,56 @@ VALUES ((SELECT id
          4,
          false);
 
+-- HARJA-2637: Urakoiden tilanne -näkymän pysyvä välitavoitekooste.
+WITH kittila AS (
+    SELECT id
+    FROM urakka
+    WHERE nimi = 'Kittilän MHU 2025-2030'
+),
+valtakunnallinen AS (
+    SELECT id
+    FROM valitavoite
+    WHERE urakka IS NULL
+      AND takaraja IS NOT NULL
+    ORDER BY id
+    LIMIT 1
+),
+integraatio AS (
+    SELECT id
+    FROM kayttaja
+    WHERE kayttajanimi = 'Integraatio'
+)
+INSERT INTO valitavoite (
+    urakka, nimi, takaraja, valmis_pvm,
+    valtakunnallinen_valitavoite, poistettu, luotu, luoja
+)
+SELECT
+    data.urakka,
+    data.nimi,
+    data.takaraja,
+    data.valmis_pvm,
+    valtakunnallinen.id,
+    false,
+    CURRENT_TIMESTAMP,
+    integraatio.id
+FROM (
+    VALUES
+        ((SELECT id FROM kittila), 'HARJA-2637: Kittilän välitavoite ajoissa',
+         DATE '2026-02-15', DATE '2026-02-15'),
+        ((SELECT id FROM kittila), 'HARJA-2637: Kittilän välitavoite myöhässä',
+         DATE '2026-04-01', DATE '2026-04-02'),
+        ((SELECT id FROM kittila), 'HARJA-2637: Kittilän välitavoite kesken',
+         DATE '2026-06-01', NULL::DATE)
+) AS data(urakka, nimi, takaraja, valmis_pvm)
+CROSS JOIN valtakunnallinen
+CROSS JOIN integraatio
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM valitavoite nykyinen
+    WHERE nykyinen.urakka = data.urakka
+      AND nykyinen.nimi = data.nimi
+);
+
 -- ================================================================
 -- PÄÄLLYSTYSURAKOIDEN VÄLITAVOITTEET
 -- ================================================================
@@ -546,7 +596,7 @@ VALUES ((SELECT id
 -- Utajärven päällystysurakka (id: 7, 2021-2025)
 -- Urakan omat välitavoitteet (ei kohdekohtaisia)
 INSERT INTO valitavoite (nimi, tyyppi, takaraja, valmis_pvm, urakka, yllapitokohde, poistettu, luotu, luoja, muokattu, muokkaaja)
-VALUES 
+VALUES
     ('Päällystyskohdeluettelo hyväksytty', 'kertaluontoinen', '2021-04-30', NULL, 7, NULL, FALSE, NOW(), (SELECT id FROM kayttaja WHERE kayttajanimi = 'yit-rakennus'), NULL, NULL),
     ('Kaikki kohteet aloitettu', 'kertaluontoinen', '2021-06-30', '2021-06-15', 7, NULL, FALSE, NOW(), (SELECT id FROM kayttaja WHERE kayttajanimi = 'yit-rakennus'), NULL, NULL),
     ('Vuoden 2021 kohteet valmis', 'kertaluontoinen', '2021-09-30', '2021-09-28', 7, NULL, FALSE, NOW(), (SELECT id FROM kayttaja WHERE kayttajanimi = 'yit-rakennus'), NOW(), (SELECT id FROM kayttaja WHERE kayttajanimi = 'yit-rakennus')),

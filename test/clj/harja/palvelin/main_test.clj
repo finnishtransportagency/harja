@@ -138,6 +138,7 @@
     :pot2
     :kustannusarvioiduntyontoteumien-ajastus
     :analytiikan-toteumien-ajastus
+    :tieturvallisuuspeiton-laskenta
     :kustannusten-seuranta
     :komponenttien-tila
     :muutokset
@@ -231,6 +232,7 @@
     :paikkaukset
     :kustannusarvioiduntyontoteumien-ajastus
     :analytiikan-toteumien-ajastus
+    :tieturvallisuuspeiton-laskenta
     :jarjestelman-tila
     :yha-paikkauskomponentti
     :pot2

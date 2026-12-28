@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["otsikko", "tietyomaa"],
+  "properties": {
+    "otsikko": { "$ref": "./entities/otsikko.schema.json" },
+    "tietyomaa": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "alkuaidan-sijainti", "loppuaidan-sijainti", "aika"],
+      "properties": {
+        "id": { "type": "integer" },
+        "alkuaidan-sijainti": { "type": "object" },
+        "loppuaidan-sijainti": { "type": "object" },
+        "aika": { "type": "string", "format": "date-time" },
+        "ajoradat": { "type": "array", "maxItems": 10, "items": { "type": "integer", "minimum": 0 } },
+        "kaistat": { "type": "array", "maxItems": 10, "items": { "type": "integer" } },
+        "nopeusrajoitus": { "type": "integer" }
+      }
+    }
+  }
+}

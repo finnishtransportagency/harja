@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "nimi", "urakoitsija", "vaylamuoto", "tyyppi", "alkupvm", "loppupvm"],
+  "properties": {
+    "id": { "type": "integer" },
+    "nimi": { "type": "string" },
+    "urakoitsija": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["nimi"],
+      "properties": {
+        "ytunnus": { "type": "string" },
+        "nimi": { "type": "string" }
+      }
+    },
+    "lyhyt-nimi": { "type": "string" },
+    "vaylamuoto": { "type": "string" },
+    "tyyppi": { "$ref": "./urakkatyyppi.schema.json" },
+    "alkupvm": { "type": "string", "format": "date-time" },
+    "loppupvm": { "type": "string", "format": "date-time" },
+    "alueurakkanumero": { "type": "string" }
+  }
+}

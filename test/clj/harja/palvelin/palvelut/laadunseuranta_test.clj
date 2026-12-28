@@ -2272,7 +2272,7 @@
 
 (def odotettu-urakan-jalkeinen-sanktio
   [{:yllapitokohde {:tr {:loppuetaisyys nil, :loppuosa nil, :numero nil, :alkuetaisyys nil, :alkuosa nil}, :numero nil, :id nil, :nimi nil :yhaid nil}
-    :suorasanktio false, :laji :C, :omailmoitettu false, :laskutusrajan-ylitys nil :maarattypvm #inst"2019-10-10T21:00:00.000-00:00" :maaraystapa nil :indeksikorjaus nil
+    :suorasanktio false, :laji :C, :omailmoitettu false, :laskutusrajan-ylitys nil :sanktion-kirjaaja "Tero Toripolliisi" :maarattypvm #inst"2019-10-10T21:00:00.000-00:00" :maaraystapa nil :indeksikorjaus nil
     :tehtava {:id nil :nimi nil}
     :tehtavaryhma {:id nil :nimi nil}
     :laatupoikkeama {:sijainti {:type :point, :coordinates [418237.0 7207744.0]},
@@ -3770,3 +3770,52 @@
         (is (zero? (compare laskutusrajan-ylitys
                              (get-in lisatty-sanktio [:laskennan-syote :syote])))
           "Profiilin laskennan syöte tallentuu snapshotiin")))))
+
+(deftest sanktion-kirjaaja-on-sanktion-luoja-eika-poikkeaman-luoja
+  ;; Tuotannon tilanne: urakoitsijan poikkeamaraportin kautta syntynyt laatupoikkeama, johon
+  ;; projektipäällikkö lisää myöhemmin muistutuksen (sanktion). Luojat ovat siis eri käyttäjiä.
+  (let [urakka-id (hae-urakan-id-nimella "Muhoksen päällystysurakka")
+        yllapitokohde-id (hae-muhoksen-paallystysurakan-testikohteen-id)
+        perustelu "Varmistetaan, että on sanktion luoja on eri henkilö, kuin laatupoikkeaman luoja"
+        hk-alkupvm (pvm/->pvm "1.10.2016")
+        hk-loppupvm (pvm/->pvm "30.9.2017")
+        lp-vastaus (kutsu-http-palvelua :tallenna-laatupoikkeama
+                     +kayttaja-vastuuhlo-muhos+
+                     {:yllapitokohde yllapitokohde-id
+                      :urakka urakka-id
+                      :aika (pvm/->pvm-aika "1.1.2017 08:00:00")
+                      :kuvaus "Poikkeama luotu urakoitsijan toimesta"
+                      :kohde "Kohde"
+                      :tekija :urakoitsija
+                      :selvitys-pyydetty false})
+        laatupoikkeama {:id (:id lp-vastaus)
+                        :tekijanimi "Antero Asfalttimies"
+                        :paatos {:paatos "sanktio", :kasittelyaika (pvm/->pvm-aika "2.1.2017 22:00:00"), :kasittelytapa :kommentit, :perustelu perustelu}
+                        :aika (pvm/->pvm-aika "1.1.2017 08:00:00"), :urakka urakka-id,
+                        :yllapitokohde yllapitokohde-id}
+        sanktio {:suorasanktio true
+                 :laji :yllapidon_sakko
+                 :tyyppi {:id (ffirst (q "SELECT id FROM sanktiotyyppi WHERE koodi = 3;"))}
+                 :toimenpideinstanssi (hae-muhoksen-paallystysurakan-tpi-id)
+                 :perintapvm (pvm/->pvm-aika "3.1.2017 22:00:00")
+                 :summa 1234
+                 :vakiofraasi :laadunvalvontaan-liittyvien-mittausten-ym-toimien-laiminlyonnit}
+        sanktio-id (palvelukutsu-tallenna-suorasanktio
+                     +kayttaja-tero+ sanktio laatupoikkeama hk-alkupvm hk-loppupvm)
+        lp-id (:id lp-vastaus)
+        lp-luoja (ffirst (q (str "SELECT luoja FROM laatupoikkeama WHERE id = " lp-id)))
+        sanktio-luoja (ffirst (q (str "SELECT luoja FROM sanktio WHERE id = " sanktio-id)))
+        vastaus (kutsu-palvelua (:http-palvelin jarjestelma)
+                  :hae-urakan-sanktiot-ja-bonukset +kayttaja-jvh+ {:urakka-id urakka-id
+                                                                   :alku hk-alkupvm
+                                                                   :loppu hk-loppupvm})
+        lisatty (first (filter #(= sanktio-id (:id %)) vastaus))]
+    (is (= (:id +kayttaja-vastuuhlo-muhos+) lp-luoja)
+      "Laatupoikkeaman luoja on urakoitsijan käyttäjä")
+    (is (= (:id +kayttaja-tero+) sanktio-luoja)
+      "Sanktion luoja on käyttäjä, joka sanktion tallensi")
+    (is (not= lp-luoja sanktio-luoja)
+      "Poikkeaman ja sanktion luojien tulee olla eri käyttäjiä")
+    (is (= "Tero Toripolliisi" (:sanktion-kirjaaja lisatty))
+      "Kirjaajaksi tulee sanktion luoja, ei poikkeaman luoja")
+    (testidatan-kaytto/poista-sanktio-perustelulla perustelu)))

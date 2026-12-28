@@ -177,6 +177,7 @@
     [harja.palvelin.ajastetut-tehtavat.kanavasiltojen-geometriat :as kanavasiltojen-geometriat]
     [harja.palvelin.ajastetut-tehtavat.kustannusarvioiden-toteumat :as kustannusarvioiden-toteumat]
     [harja.palvelin.ajastetut-tehtavat.analytiikan-toteumat :as analytiikan-toteumat]
+    [harja.palvelin.ajastetut-tehtavat.tieturvallisuuspeitto :as tieturvallisuuspeitto]
     [harja.palvelin.ajastetut-tehtavat.urakan-tyotuntimuistutukset :as urakan-tyotuntimuistutukset]
     [harja.palvelin.ajastetut-tehtavat.yleiset-ajastukset :as yleiset-ajastukset]
     [harja.palvelin.tyokalut.koordinaatit :as koordinaatit]
@@ -810,6 +811,10 @@
       :analytiikan-toteumien-ajastus
       (component/using (analytiikan-toteumat/->AnalytiikanToteumat)
         [:http-palvelin :db])
+
+      :tieturvallisuuspeiton-laskenta
+      (component/using (tieturvallisuuspeitto/->TieturvallisuuspeitonLaskenta)
+        [:db])
 
       #_#_:mobiili-laadunseuranta
               (component/using

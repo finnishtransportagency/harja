@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["otsikko", "tiemerkintatoteumat"],
+  "properties": {
+    "otsikko": { "$ref": "./entities/otsikko.schema.json" },
+    "tiemerkintatoteumat": {
+      "type": "array",
+      "maxItems": 4096,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["tiemerkintatoteuma"],
+        "properties": {
+          "tiemerkintatoteuma": {
+            "$ref": "./entities/urakan-yllapitokohteen-tiemerkintatoteuma.schema.json"
+          }
+        }
+      }
+    }
+  }
+}

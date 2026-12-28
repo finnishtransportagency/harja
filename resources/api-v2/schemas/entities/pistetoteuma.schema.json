@@ -1,0 +1,106 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["toteuma", "sijainti"],
+  "properties": {
+    "toteuma": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["tunniste", "alkanut", "paattynyt", "toteumatyyppi"],
+      "properties": {
+        "tunniste": { "$ref": "./tunniste.schema.json" },
+        "alueurakkanumero": { "type": ["string", "integer"] },
+        "sopimusId": { "type": "integer" },
+        "alkanut": { "type": "string", "format": "date-time" },
+        "paattynyt": { "type": "string", "format": "date-time" },
+        "suorittaja": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "nimi": { "type": "string" },
+            "ytunnus": { "type": "string" }
+          }
+        },
+        "toteumatyyppi": {
+          "enum": [
+            "yksikkohintainen",
+            "kokonaishintainen",
+            "akillinen-hoitotyo",
+            "lisatyo",
+            "muutostyo",
+            "vahinkojen-korjaukset"
+          ]
+        },
+        "lisatieto": { "type": "string" },
+        "tehtavat": {
+          "type": "array",
+          "maxItems": 10,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "tehtava": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["id"],
+                "properties": {
+                  "id": { "type": "integer" },
+                  "maara": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "yksikko": { "type": "string" },
+                      "maara": { "type": "number" }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "materiaalit": {
+          "type": "array",
+          "maxItems": 100,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "materiaali": { "type": "string" },
+              "maara": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["yksikko", "maara"],
+                "properties": {
+                  "yksikko": { "type": "string" },
+                  "maara": { "type": "number" }
+                }
+              }
+            }
+          }
+        },
+        "tiesijainti": { "type": "object" },
+        "muutostiedot": { "type": "object" },
+        "poistettu": { "type": "boolean" }
+      }
+    },
+    "sijainti": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["koordinaatit"],
+      "properties": {
+        "koordinaatit": { "$ref": "./koordinaattisijainti.schema.json" }
+      }
+    },
+    "tyokone": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "tunnus", "tyokonetyyppi"],
+      "properties": {
+        "id": { "type": "string" },
+        "tunnus": { "type": "string" },
+        "tyokonetyyppi": { "type": "string" }
+      }
+    }
+  }
+}

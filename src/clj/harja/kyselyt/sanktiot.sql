@@ -79,6 +79,7 @@ SELECT s.id,
        s.toimenpideinstanssi,
        s.indeksi,
        s.vakiofraasi,
+       CONCAT_WS(' ', ks.etunimi, ks.sukunimi) AS "sanktion-kirjaaja",
        t.id                               AS tyyppi_id,
        t.nimi                             AS tyyppi_nimi,
        t.toimenpidekoodi                  AS tyyppi_toimenpidekoodi,
@@ -88,6 +89,7 @@ FROM sanktio s
     JOIN laatupoikkeama lp ON s.laatupoikkeama = lp.id
     LEFT JOIN sanktiotyyppi t ON s.tyyppi = t.id
     JOIN kayttaja k ON lp.luoja = k.id
+    LEFT JOIN kayttaja ks ON s.luoja = ks.id
 WHERE laatupoikkeama = :laatupoikkeama
   AND s.poistettu IS NOT TRUE;
 
@@ -112,11 +114,13 @@ SELECT s.id,
        s.indeksi,
        s.vakiofraasi,
        s.laatupoikkeama       AS laatupoikkeama_id,
+       CONCAT_WS(' ', ks.etunimi, ks.sukunimi) AS "sanktion-kirjaaja",
        t.id                   AS tyyppi_id,
        t.nimi                 AS tyyppi_nimi,
        t.toimenpidekoodi      AS tyyppi_toimenpidekoodi,
        t.koodi                AS tyyppi_koodi
 FROM sanktio s
+         LEFT JOIN kayttaja ks ON s.luoja = ks.id
          LEFT JOIN sanktiotyyppi t ON s.tyyppi = t.id
 WHERE s.id = :id;
 
@@ -159,6 +163,7 @@ SELECT s.id,
        lp.tekija                                    AS laatupoikkeama_tekija,
        lp.urakka                                    AS laatupoikkeama_urakka,
        CONCAT(k.etunimi, ' ', k.sukunimi)           AS laatupoikkeama_tekijanimi,
+       CONCAT_WS(' ', ks.etunimi, ks.sukunimi)      AS "sanktion-kirjaaja",
        lp.kasittelyaika                             AS laatupoikkeama_paatos_kasittelyaika,
        lp.paatos                                    AS laatupoikkeama_paatos_paatos,
        lp.kasittelytapa                             AS laatupoikkeama_paatos_kasittelytapa,
@@ -199,6 +204,7 @@ FROM sanktio s
          JOIN laatupoikkeama lp ON s.laatupoikkeama = lp.id
          JOIN urakka u ON lp.urakka = u.id
          JOIN kayttaja k ON lp.luoja = k.id
+         LEFT JOIN kayttaja ks ON s.luoja = ks.id
          LEFT JOIN sanktiotyyppi t ON s.tyyppi = t.id
          LEFT JOIN yllapitokohde ypk ON lp.yllapitokohde = ypk.id
          LEFT JOIN tehtavaryhma tryhma ON s.tehtavaryhma = tryhma.id

@@ -1,0 +1,104 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["otsikko", "turvallisuuspoikkeamat"],
+  "properties": {
+    "otsikko": { "$ref": "./entities/otsikko.schema.json" },
+    "viimeksipaivitetty": { "type": "string", "format": "date-time" },
+    "turvallisuuspoikkeamat": {
+      "type": "array",
+      "maxItems": 100,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["tunniste", "sijainti", "otsikko", "tapahtumapaivamaara", "vakavuusaste"],
+        "properties": {
+          "tunniste": { "$ref": "./entities/tunniste.schema.json" },
+          "kohde": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["sopimusId"],
+            "properties": {
+              "sopimusId": { "type": "integer" },
+              "tehtavaId": { "type": "integer" }
+            }
+          },
+          "sijainti": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "koordinaatit": { "$ref": "./entities/koordinaattisijainti.schema.json" },
+              "tie": { "type": "object" },
+              "linkki": { "type": "object" },
+              "viivageometria": { "type": "object" }
+            }
+          },
+          "vaylamuoto": { "type": "string", "enum": ["tie", "vesi", "rautatie"] },
+          "luokittelu": {
+            "type": "array",
+            "items": { "type": "string", "enum": ["tyotapaturma", "vaaratilanne", "turvallisuushavainto"] }
+          },
+          "ilmoittaja": { "$ref": "./entities/henkilo.schema.json" },
+          "otsikko": { "type": "string" },
+          "tapahtumapaivamaara": { "type": "string", "format": "date-time" },
+          "kasitelty": { "type": "string", "format": "date-time" },
+          "toteuttaja": { "type": "string" },
+          "tilaaja": { "type": "string" },
+          "turvallisuuskoordinaattori": { "$ref": "./entities/henkilo.schema.json" },
+          "kuvaus": { "type": "string" },
+          "paikan_kuvaus": { "type": "string" },
+          "vaarallisten_aineiden_kuljetus": { "type": "boolean" },
+          "vaarallisten_aineiden_vuoto": { "type": "boolean" },
+          "henkilovahinko": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "tyontekijanammatti": { "type": "string" },
+              "ammatinselite": { "type": "string" },
+              "aiheutuneetVammat": { "type": "array", "items": { "type": "string" } },
+              "vahingoittuneetRuumiinosat": { "type": "array", "items": { "type": "string" } },
+              "sairauspoissaoloJatkuu": { "type": "boolean" },
+              "sairauspoissaolopaivat": { "type": "integer" },
+              "sairaalahoitovuorokaudet": { "type": "integer" }
+            }
+          },
+          "vahinkoluokittelu": {
+            "type": "array",
+            "items": { "type": "string", "enum": ["henkilovahinko", "omaisuusvahinko", "ymparistovahinko"] }
+          },
+          "vakavuusaste": { "type": "string", "enum": ["vakava", "lieva"] },
+          "seuraukset": { "type": "string" },
+          "korjaavatToimenpiteet": {
+            "type": "array",
+            "maxItems": 100,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "otsikko": { "type": "string" },
+                "toteuttaja": { "type": "string" },
+                "kuvaus": { "type": "string" },
+                "suoritettu": { "type": "string", "format": "date-time" },
+                "vastaavahenkilo": { "$ref": "./entities/henkilo.schema.json" }
+              }
+            }
+          },
+          "liitteet": { "$ref": "./entities/liitteet.schema.json" },
+          "kommentit": {
+            "type": "array",
+            "maxItems": 100,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": { "kommentti": { "type": "string" } }
+            }
+          },
+          "juurisyy1": { "$ref": "./entities/turvallisuuspoikkeama-juurisyy.schema.json" },
+          "juurisyy2": { "$ref": "./entities/turvallisuuspoikkeama-juurisyy.schema.json" },
+          "juurisyy3": { "$ref": "./entities/turvallisuuspoikkeama-juurisyy.schema.json" }
+        }
+      }
+    }
+  }
+}

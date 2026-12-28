@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["otsikko", "aikataulu"],
+  "properties": {
+    "otsikko": { "$ref": "./entities/otsikko.schema.json" },
+    "aikataulu": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "kohde-aloitettu": { "type": ["string", "null"], "format": "date-time" },
+        "paallystys-aloitettu": { "type": ["string", "null"], "format": "date-time" },
+        "paallystys-valmis": { "type": ["string", "null"], "format": "date-time" },
+        "valmis-tiemerkintaan": { "type": ["string", "null"], "format": "date-time" },
+        "tiemerkinta-takaraja": { "type": ["string", "null"], "format": "date-time" },
+        "kohde-valmis": { "type": ["string", "null"], "format": "date-time" },
+        "paallystysilmoitus": { "type": ["object", "null"] }
+      }
+    }
+  }
+}

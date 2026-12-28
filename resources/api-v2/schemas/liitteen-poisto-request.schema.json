@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["otsikko", "liite-poisto"],
+  "properties": {
+    "otsikko": { "$ref": "./entities/otsikko.schema.json" },
+    "liite-poisto": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["tunniste"],
+      "properties": {
+        "tunniste": { "$ref": "./entities/tunniste.schema.json" }
+      }
+    }
+  }
+}

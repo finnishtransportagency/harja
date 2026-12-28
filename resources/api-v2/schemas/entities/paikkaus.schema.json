@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["tunniste", "paikkauskohde", "alkuaika", "loppuaika", "sijainti", "tyomenetelma", "massatyyppi"],
+  "properties": {
+    "tunniste": { "$ref": "./tunniste.schema.json" },
+    "paikkauskohde": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["tunniste"],
+      "properties": {
+        "nimi": { "type": "string" },
+        "tunniste": { "$ref": "./tunniste.schema.json" }
+      }
+    },
+    "alkuaika": { "type": ["string", "null"], "format": "date-time" },
+    "loppuaika": { "type": ["string", "null"], "format": "date-time" },
+    "sijainti": { "$ref": "./tieosoitevali-tienkohdilla.schema.json" },
+    "tyomenetelma": { "enum": ["MPA", "HJYR", "KTVA", "REPA", "SIPA", "SIPU", "UREM"] },
+    "massatyyppi": { "enum": ["AB, Asfalttibetoni", "SMA, Kivimastiksiasfaltti", "PAB-B, Pehmeät asfalttibetonit", "PAB-V, Pehmeät asfalttibetonit", "PAB-O, Pehmeät asfalttibetonit", "VA, valuasfaltti", "SIP, Sirotepintaus", "SOP, Soratien pintaus"] },
+    "leveys": { "type": "number" },
+    "massamenekki": { "type": "integer", "description": "Poistumassa käytöstä, massamäärä korvaa tämän." },
+    "massamaara": { "type": "integer", "description": "Massamäärä kilogrammoina." },
+    "raekoko": { "$ref": "./paallystys-raekoko.schema.json" },
+    "kuulamylly": { "enum": ["AN5", "AN7", "AN10", "AN14", "AN19", "AN30"] },
+    "kivi-ja-sideaineet": {
+      "type": "array",
+      "maxItems": 100,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "kivi-ja-sideaine": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "esiintyma": { "type": "string" },
+              "km-arvo": { "type": "string" },
+              "muotoarvo": { "type": "string" },
+              "sideainetyyppi": { "type": "string" },
+              "pitoisuus": { "type": "number" },
+              "lisa-aineet": { "type": "string" }
+            }
+          }
+        }
+      }
+    }
+  }
+}
