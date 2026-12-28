@@ -618,7 +618,8 @@
                       hoitovuoden-alkuvuosi sopimus-id toimenpideinstanssi-id (:id kayttaja) urakan-indeksit hoitovuosi-nro)
                   ;; Tallenna loppujakso
                   _ (tallenna-hankintojen-kuukausittainen-summa db (range 1 10) false loppukausi-viimeinen-kuukausi loppukausi-kuukausisumma
-                      (inc hoitovuoden-alkuvuosi) sopimus-id toimenpideinstanssi-id (:id kayttaja) urakan-indeksit hoitovuosi-nro)]))]))
+                      (inc hoitovuoden-alkuvuosi) sopimus-id toimenpideinstanssi-id (:id kayttaja) urakan-indeksit hoitovuosi-nro)
+                  _ (ka-q/merkitse-kustannussuunnitelmat-likaisiksi! db {:toimenpideinstanssi toimenpideinstanssi-id})]))]))
 
 (defn tallenna-erillishankinnat
   [db kayttaja urakka-id erillishankinnat hoitovuoden-alkuvuosi]
@@ -656,7 +657,8 @@
                          :summa (:summa rivi)
                          :summa_indeksikorjattu (laske-indeksikorjattu-summa (:summa rivi) urakan-indeksit hoitovuosi-nro)
                          :tehtavaryhma-id (:id tehtavaryhma)
-                         :luoja (:id kayttaja)}))]))]))
+                         :luoja (:id kayttaja)}))]))
+        _ (ka-q/merkitse-kustannussuunnitelmat-likaisiksi! db {:toimenpideinstanssi hoidonjohto-tpi-id})]))
 
 (defn tallenna-kuukausittaiset-muut-kulut [db kuukaudet urakan-indeksit kayttaja sopimus-id
                                            toimenpideinstanssi-id hoitovuosi-nro hoitovuoden-alkuvuosi]
@@ -823,7 +825,8 @@
                          :summa summa
                          :summa_indeksikorjattu (laske-indeksikorjattu-summa summa urakan-indeksit hoitovuosi-nro)
                          :tehtava-id (:id tehtava)
-                         :luoja (:id kayttaja)}))]))]))
+                         :luoja (:id kayttaja)}))]))
+        _ (ka-q/merkitse-kustannussuunnitelmat-likaisiksi! db {:toimenpideinstanssi hoidonjohto-tpi-id})]))
 
 (defn puuttuvat-suunnitelmat
   "Jotta urakan tavoitehinta voidaan vahvistaa, Kustannusten Suunnittelussa pitää olla täydennettynä kaikki tiedot ja niiden

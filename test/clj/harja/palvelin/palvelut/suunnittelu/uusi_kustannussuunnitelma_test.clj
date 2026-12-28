@@ -952,3 +952,60 @@
         ;; laske-hoitovuoden-tavoitehinta-kustannussuunnitelman-tiedoista
         tavoitehinta (kust-palvelu/laske-hoitovuoden-tavoitehinta-kustannussuunnitelman-tiedoista kustannussuunnitelma)]
     (is (= (:yhteenlaskettu-tavoitehinta tavoitehinta) indeksikorjaamattomat-yhteensa) "Kaikki indeksikorjaamattomat, tavoitehintaan vaikuttavat luvut pitäisi laskea mukaan kustannussuunnitelman yhteissummaan.")))
+
+
+(defn- aseta-toimenpideinstanssin-loppupvm! [tpi-id loppupvm-sql]
+  (u "UPDATE toimenpideinstanssi SET loppupvm = " loppupvm-sql " WHERE id = " tpi-id))
+
+(defn- luo-kustannussuunnitelma-maksueralle! [maksuera-numero]
+  (u "INSERT INTO kustannussuunnitelma (maksuera, likainen, luotu) VALUES (" maksuera-numero ", TRUE, current_timestamp)"))
+
+(defn- kustannussuunnitelman-muokattu [maksuera-numero]
+  (:muokattu (first (q-map (format "SELECT muokattu FROM kustannussuunnitelma WHERE maksuera = %s" maksuera-numero)))))
+
+(defn- maksuera-tpilla [tpi-id]
+  (:numero (first (q-map (format "SELECT numero FROM maksuera WHERE toimenpideinstanssi = %s" tpi-id)))))
+
+(deftest kilpailutettavat-hankinnat-merkitsee-voimassaolevan-kustannussuunnitelman-likaiseksi
+  (let [db (:db jarjestelma)
+        urakka-id (hae-urakan-id-nimella "Iin MHU 2021-2026")
+        tpi-id (:id (first (tpi-kyselyt/hae-urakan-toimenpideinstanssi-toimenpidekoodilla db {:urakka urakka-id :koodi "23104"})))
+        maksuera-numero (maksuera-tpilla tpi-id)]
+    (aseta-toimenpideinstanssin-loppupvm! tpi-id "current_timestamp + INTERVAL '1 year'")
+    (luo-kustannussuunnitelma-maksueralle! maksuera-numero)
+    (uusi-kust-kyselyt/tallenna-kilpailutettavat-hankinnat db +kayttaja-jvh+ urakka-id 2024
+      [{:alkukausi 1000 :loppukausi 9000 :toimenpideinstanssi-id tpi-id}])
+    (is (some? (kustannussuunnitelman-muokattu maksuera-numero)))))
+
+(deftest kilpailutettavat-hankinnat-ei-merkitse-yli-3kk-sitten-paattyneen-kustannussuunnitelmaa-likaiseksi
+  (let [db (:db jarjestelma)
+        urakka-id (hae-urakan-id-nimella "Iin MHU 2021-2026")
+        tpi-id (:id (first (tpi-kyselyt/hae-urakan-toimenpideinstanssi-toimenpidekoodilla db {:urakka urakka-id :koodi "23104"})))
+        maksuera-numero (maksuera-tpilla tpi-id)]
+    (aseta-toimenpideinstanssin-loppupvm! tpi-id "current_timestamp - INTERVAL '4 months'")
+    (luo-kustannussuunnitelma-maksueralle! maksuera-numero)
+    (uusi-kust-kyselyt/tallenna-kilpailutettavat-hankinnat db +kayttaja-jvh+ urakka-id 2024
+      [{:alkukausi 1000 :loppukausi 9000 :toimenpideinstanssi-id tpi-id}])
+    (is (nil? (kustannussuunnitelman-muokattu maksuera-numero)))))
+
+(deftest erillishankinnat-merkitsee-hoidonjohdon-kustannussuunnitelman-likaiseksi
+  (let [db (:db jarjestelma)
+        urakka-id (hae-urakan-id-nimella "Iin MHU 2021-2026")
+        tpi-id (:id (first (tpi-kyselyt/hae-urakan-toimenpideinstanssi-toimenpidekoodilla db {:urakka urakka-id :koodi "23151"})))
+        maksuera-numero (maksuera-tpilla tpi-id)]
+    (aseta-toimenpideinstanssin-loppupvm! tpi-id "current_timestamp + INTERVAL '1 year'")
+    (luo-kustannussuunnitelma-maksueralle! maksuera-numero)
+    (uusi-kust-kyselyt/tallenna-erillishankinnat db +kayttaja-jvh+ urakka-id
+      [{:kuukausi 10 :summa 100}] 2024)
+    (is (some? (kustannussuunnitelman-muokattu maksuera-numero)))))
+
+(deftest hoidonjohtopalkkiot-merkitsee-hoidonjohdon-kustannussuunnitelman-likaiseksi
+  (let [db (:db jarjestelma)
+        urakka-id (hae-urakan-id-nimella "Iin MHU 2021-2026")
+        tpi-id (:id (first (tpi-kyselyt/hae-urakan-toimenpideinstanssi-toimenpidekoodilla db {:urakka urakka-id :koodi "23151"})))
+        maksuera-numero (maksuera-tpilla tpi-id)]
+    (aseta-toimenpideinstanssin-loppupvm! tpi-id "current_timestamp + INTERVAL '1 year'")
+    (luo-kustannussuunnitelma-maksueralle! maksuera-numero)
+    (uusi-kust-kyselyt/tallenna-hoidonjohtopalkkiot db +kayttaja-jvh+ urakka-id
+      [{:kuukausi 10 :summa 100}] 2024)
+    (is (some? (kustannussuunnitelman-muokattu maksuera-numero)))))
