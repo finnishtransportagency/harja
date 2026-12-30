@@ -285,11 +285,11 @@ VALUES ((select id from toimenpide where koodi = '20191' ), (select id from teht
         true, false, true, true, 200330, '{kokonaishintainen}', true,
         current_timestamp, (select id from kayttaja where kayttajanimi = 'Integraatio'));
 
--- Syväkeräsyastian uusiminen, E - Elinvoimakeskusrahoitus, ylläpito, MHU YLLÄPITO
+-- Syväkeräysastian uusiminen, E - Elinvoimakeskusrahoitus, ylläpito, MHU YLLÄPITO
 -- Ivalo
 INSERT INTO tehtava (emo, tehtavaryhma, nimi, voimassaolo_alkuvuosi, voimassaolo_loppuvuosi, yksikko, suunnitteluyksikko,
                      api_seuranta, api_tunnus, suoritettavatehtava, "mhu-tehtava?", aluetieto, kasin_lisattava_maara, "raportoi-tehtava?", jarjestys, hinnoittelu, "maaramitattava?", luotu, luoja)
-VALUES ((select id from toimenpide where koodi = '20191' ), (select id from tehtavaryhma where yksiloiva_tunniste = 'c8c65700-7178-4de0-b298-a715d6552840'), 'Syväkeräsyastian uusiminen',
+VALUES ((select id from toimenpide where koodi = '20191' ), (select id from tehtavaryhma where yksiloiva_tunniste = 'c8c65700-7178-4de0-b298-a715d6552840'), 'Syväkeräysastian uusiminen',
         2024, 2024, 'kpl', 'kpl', false, null, null,
         true, false, true, true, 200340, '{kokonaishintainen}', true,
         current_timestamp, (select id from kayttaja where kayttajanimi = 'Integraatio'));
@@ -297,12 +297,12 @@ VALUES ((select id from toimenpide where koodi = '20191' ), (select id from teht
 -- Tilaajan rahavaraus kannustinjärjestelmään
 -- Tehtävä on jo olemassa ja voimassa nimellä Tilaajan rahavaraus lupaukseen 1 / kannustinjärjestelmään
 
--- Tilaajan rahavaraus varaslaskupaikan harjoituskäyttöön liittyviin järjestelyihin, F - Muut, MHU ylläpito
+-- Tilaajan rahavaraus varalaskupaikan harjoituskäyttöön liittyviin järjestelyihin, F - Muut, MHU ylläpito
 -- Nummi, Heinola, Huittinen
 INSERT INTO tehtava (emo, tehtavaryhma, nimi, voimassaolo_alkuvuosi, voimassaolo_loppuvuosi, yksikko, suunnitteluyksikko,
                      api_seuranta, api_tunnus, suoritettavatehtava, "mhu-tehtava?", aluetieto, kasin_lisattava_maara, "raportoi-tehtava?", jarjestys, hinnoittelu, "maaramitattava?", luotu, luoja)
-VALUES ((select id from toimenpide where koodi = '20191' ), (select id from tehtavaryhma where yksiloiva_tunniste = '4e3cf237-fdf5-4f58-b2ec-319787127b3e'), 'Tilaajan rahavaraus varaslaskupaikan harjoituskäyttöön liittyviin järjestelyihin',
-        2022, 2024, 'euroa', 'euroa', false, null, null,
+VALUES ((select id from toimenpide where koodi = '20191' ), (select id from tehtavaryhma where yksiloiva_tunniste = '4e3cf237-fdf5-4f58-b2ec-319787127b3e'), 'Tilaajan rahavaraus varalaskupaikan harjoituskäyttöön liittyviin järjestelyihin',
+        2022, 2026, 'euroa', 'euroa', false, null, null,
         true, false, false, false, 100360, '{kokonaishintainen}', true,
         current_timestamp, (select id from kayttaja where kayttajanimi = 'Integraatio'));
 
@@ -311,7 +311,7 @@ VALUES ((select id from toimenpide where koodi = '20191' ), (select id from teht
 -- Tehtävä on jo olemassa nimellä KT-reikävaluasfalttipaikkaus (elinvoimakeskusrahoitus)
 
 -- Vanhojen kivisten kilometripylväiden hoito ja maalaus, N - Nurmetukset ja muut vihertyöt, LIIKENNEYMPÄRISTÖN HOITO
--- Jyväskylä 27
+-- Merikarvia, Pori
 INSERT INTO tehtava (emo, tehtavaryhma, nimi, voimassaolo_alkuvuosi, voimassaolo_loppuvuosi, yksikko, suunnitteluyksikko,
                      api_seuranta, api_tunnus, suoritettavatehtava, "mhu-tehtava?", aluetieto, kasin_lisattava_maara, "raportoi-tehtava?", jarjestys, hinnoittelu, "maaramitattava?", luotu, luoja)
 VALUES ((select id from toimenpide where koodi = '23116' ), (select id from tehtavaryhma where yksiloiva_tunniste = '1855032a-2bb3-46d4-b9b4-c6d4e4c25d05'), 'Vanhojen kivisten kilometripylväiden hoito ja maalaus',
@@ -403,7 +403,7 @@ INSERT INTO rahavaraus_tehtava (rahavaraus_id, tehtava_id, luotu, luoja)
 VALUES ((select id from rahavaraus where nimi = 'Varalaskupaikat'),
         (select id
          from tehtava
-         where nimi = 'Tilaajan rahavaraus varaslaskupaikan harjoituskäyttöön liittyviin järjestelyihin'),
+         where nimi = 'Tilaajan rahavaraus varalaskupaikan harjoituskäyttöön liittyviin järjestelyihin'),
         current_timestamp, (select id from kayttaja where kayttajanimi = 'Integraatio'));
 
 INSERT INTO rahavaraus_tehtava (rahavaraus_id, tehtava_id, luotu, luoja)
