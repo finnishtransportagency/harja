@@ -16,6 +16,9 @@
        (testing "Valmistunut takarajan jälkeen on myöhässä"
          (is (true? (vt/myohastynyt? {:takaraja mennyt
                                       :valmispvm #inst "2001-01-01T00:00:00.000-00:00"}))))
+       (testing "Takarajapäivänä kellonajan kanssa valmistunut ei ole myöhässä"
+         (is (false? (vt/myohastynyt? {:takaraja #inst "2001-01-01T12:00:00.000-00:00"
+                                       :valmispvm #inst "2001-01-01T15:00:00.000-00:00"}))))
        (testing "Valmistunut ennen takarajaa ei ole myöhässä"
          (is (false? (vt/myohastynyt? {:takaraja tuleva
                                        :valmispvm mennyt})))))))

@@ -143,7 +143,13 @@
                        :huomio? huomio?})
         solun-tyyli (if-not (empty? solun-tyyli)
                       solun-tyyli
-                      oletustyyli)]
+                      oletustyyli)
+        ;; Elementtikohtainen varoitus ylikirjoittaa rivin tyylin, kuten :arvo-ja-yksikko-korostettu -elementillä
+        solun-tyyli (if varoitus?
+                      (merge solun-tyyli
+                        {:background :red
+                         :font {:color :white :name "Open Sans" :size 12}})
+                      solun-tyyli)]
     [arvo solun-tyyli]))
 
 (defmethod muodosta-solu :boolean [[_ {:keys [arvo]}] solun-tyyli]
