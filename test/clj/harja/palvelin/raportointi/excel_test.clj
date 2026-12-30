@@ -192,3 +192,20 @@
       (is (= 400.0 (.getNumericCellValue (.getCell (.getRow sheet 2) 0))))
       (is (nil? (.getRow sheet 3))))))
 
+
+(deftest arvo-elementin-varoitus-korostaa-solun-punaisella
+  (let [workbook (XSSFWorkbook.)]
+    (excel/muodosta-excel
+      [:taulukko {:nimi "Varoitus"
+                  :sheet-nimi "Varoitus"}
+       [{:otsikko "Takaraja"}]
+       [[[:arvo {:arvo "1.1.2000" :varoitus? true}]]
+        [[:arvo {:arvo "1.1.2999"}]]]]
+      workbook)
+    (let [sheet (.getSheetAt workbook 0)
+          varoitus (.getCell (.getRow sheet 3) 0)
+          normaali (.getCell (.getRow sheet 4) 0)]
+      (is (not= (.getFillPattern (.getCellStyle normaali))
+                (.getFillPattern (.getCellStyle varoitus))))
+      (is (not= (rgb (.getXSSFColor (cast XSSFFont (.getFont (.getCellStyle normaali)))))
+                (rgb (.getXSSFColor (cast XSSFFont (.getFont (.getCellStyle varoitus))))))))))

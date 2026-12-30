@@ -83,15 +83,23 @@
     :default
     nil))
 
+(defn- varoita-jos
+  "Korostaa solun varoitusvärillä, jos ehto täyttyy."
+  [ehto? arvo]
+  (if ehto?
+    [:arvo {:arvo arvo :varoitus? true}]
+    arvo))
+
 (defn- muodosta-raportin-rivit-urakkakohtaisissa [valitavoitteet alkupvm loppupvm vesivaylaurakka?]
   (let [valitavoiterivi (fn [valitavoite]
                           (filterv some?
                             [(:nimi valitavoite)
                              (when vesivaylaurakka? (if (:aloituspvm valitavoite) (pvm/pvm-opt (:aloituspvm valitavoite)) (str "-")))
                              (let [kuvaus (kuvaile-keskenerainen-valitavoite valitavoite)]
-                               (str (pvm/pvm-opt (:takaraja valitavoite))
-                                    (when kuvaus
-                                      (str " (" kuvaus ")"))))
+                               (varoita-jos (vt-domain/myohastynyt? valitavoite)
+                                 (str (pvm/pvm-opt (:takaraja valitavoite))
+                                      (when kuvaus
+                                        (str " (" kuvaus ")")))))
                              (str (vt-domain/valmiustilan-kuvaus valitavoite))
                              (let [valmispvm (:valmispvm valitavoite)
                                    kuvaus (kuvaile-valmistunut-valitavoite valitavoite alkupvm loppupvm)]
@@ -124,7 +132,8 @@
 
                                :else
                                "Ei takarajaa"))
-                           (pvm/pvm-opt (:takaraja valitavoite))
+                           (varoita-jos (vt-domain/myohastynyt? valitavoite)
+                             (pvm/pvm-opt (:takaraja valitavoite)))
                            (str (vt-domain/valmiustilan-kuvaus valitavoite))
                            (let [valmis-pvm (:valmispvm valitavoite)
                                  kuvaus (kuvaile-valmistunut-valitavoite valitavoite alkupvm loppupvm)]
