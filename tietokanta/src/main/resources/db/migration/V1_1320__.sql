@@ -334,7 +334,7 @@ VALUES ((select id from toimenpide where koodi = '23116' ), (select id from teht
 UPDATE tehtava
 SET jarjestys = 100400,
     "mhu-tehtava?" = TRUE,
-    "maaramitattava?" = TRUE, -- vaikuttaa tavoitehintaan
+    aluetieto = TRUE,
     hinnoittelu = '{kokonaishintainen}',
     muokattu  = current_timestamp,
     muokkaaja = (select id from kayttaja where kayttajanimi = 'Integraatio')
