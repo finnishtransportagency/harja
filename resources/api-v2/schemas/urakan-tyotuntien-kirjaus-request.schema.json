@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["otsikko", "tyotunnit"],
+  "properties": {
+    "otsikko": { "$ref": "./entities/otsikko.schema.json" },
+    "tyotunnit": {
+      "type": "array",
+      "maxItems": 4096,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["vuosikolmannes"],
+        "properties": {
+          "vuosikolmannes": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["vuosi", "kolmannes", "tunnit"],
+            "properties": {
+              "vuosi": { "type": "number" },
+              "kolmannes": { "type": "number", "minimum": 1, "maximum": 3 },
+              "tunnit": { "type": "number" }
+            }
+          }
+        }
+      }
+    }
+  }
+}

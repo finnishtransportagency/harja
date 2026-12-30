@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["tunniste", "nimi", "tyyppi", "sisalto"],
+  "properties": {
+    "tunniste": { "$ref": "./tunniste.schema.json" },
+    "nimi": { "type": "string" },
+    "tyyppi": { "type": "string" },
+    "kuvaus": { "type": "string" },
+    "sisalto": { "type": "string" }
+  }
+}

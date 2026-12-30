@@ -4,9 +4,20 @@
    [taoensso.timbre :as log]
    [slingshot.slingshot :refer [throw+]]
 
+   [harja.kyselyt.kustannusten-kirjaus :as q]
    [harja.pvm :as pvm]
    [harja.palvelin.integraatiot.api.tyokalut.virheet :as virheet]))
 
+
+(defn tallenna-yllapitokohteen-kustannus!
+  "Lisää tai päivittää päällystyskohteen tiemerkintäkustannukset. Odottaa avaimia :id (ylläpitokohde) ja kustannukset."
+  [db user tiedot]
+  (let [tiedot (assoc tiedot
+                 :muokkaaja (:id user)
+                 :muokattu (pvm/nyt))]
+    (if (empty? (q/hae-yllapitokustannus db {:yllapitokohde (:id tiedot)}))
+      (q/lisaa-tiemerkinta-yllapitokohde-kustannuskirjaus! db (assoc tiedot :luoja (:id user)))
+      (q/paivita-tiemerkinta-yllapitokohde-kustannuskirjaus! db tiedot))))
 
 (defn default-kustannuslista
   "Palauttaa oletus nolla-arvot vuosille, joille ei ole merkitty kustannuksia

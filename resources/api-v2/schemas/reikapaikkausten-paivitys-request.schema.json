@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["otsikko", "reikapaikkaukset"],
+  "properties": {
+    "otsikko": { "$ref": "./entities/otsikko.schema.json" },
+    "reikapaikkaukset": {
+      "type": "array",
+      "maxItems": 200,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["reikapaikkaus"],
+        "properties": { "reikapaikkaus": { "$ref": "./entities/reikapaikkaus.schema.json" } }
+      }
+    }
+  }
+}

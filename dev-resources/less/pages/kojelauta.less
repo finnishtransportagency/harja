@@ -27,4 +27,184 @@
       }
     }
   }
+
+  .kojelauta-erittely {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: @valistys-8 @valistys-16;
+    margin: @valistys-4 0 @valistys-16;
+
+    .kojelauta-erittely-ohje {
+      color: @gray100;
+    }
+  }
+
+  .kojelauta-mittariotsikko-info {
+    display: inline-block;
+    margin-left: @valistys-4;
+    vertical-align: middle;
+    line-height: 1;
+  }
+
+  .kojelauta-tarkastuspeitto {
+    display: flex;
+    flex-direction: column;
+    gap: @valistys-4;
+
+    .kojelauta-tarkastuspeitto-nimi {
+      display: inline-block;
+      min-width: 8.5rem;
+      margin-right: @valistys-8;
+      color: @gray100;
+    }
+
+    .kojelauta-tarkastuspeitto-arvo {
+      font-weight: 600;
+    }
+  }
+
+  .kojelauta-peittokartta {
+    display: flex;
+    flex-direction: column;
+    gap: @valistys-16;
+    padding: @valistys-16;
+    border: 0.0625rem solid @gray200;
+    border-radius: 0.25rem;
+    background: @white;
+
+    h2,
+    h3,
+    p {
+      margin: 0;
+    }
+
+    .kojelauta-peittokartta-otsikko,
+    .kojelauta-peittokartta-lisatiedot,
+    .kojelauta-peittokartta-jaksovalinta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      gap: @valistys-16;
+      justify-content: space-between;
+    }
+
+    .kojelauta-peittokartta-tilanne,
+    .kojelauta-peittokartta-tasot,
+    .kojelauta-peittokartta-vertailu {
+      display: flex;
+      flex-direction: column;
+      gap: @valistys-8;
+      min-width: 0;
+    }
+
+    .kojelauta-peittokartta-tasot,
+    .kojelauta-peittokartta-vertailu {
+      flex: 1 1 20rem;
+    }
+
+    .kojelauta-peittokartta-yhteenveto {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: @valistys-8 @valistys-16;
+      margin: 0;
+
+      > div {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: @valistys-8;
+        padding: @valistys-6 @valistys-8;
+        border-bottom: 0.0625rem solid @gray230;
+      }
+
+      dt {
+        color: @gray100;
+      }
+
+      dd {
+        margin: 0;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        text-align: right;
+      }
+    }
+
+    .kojelauta-peittokartta-taulukko {
+      width: 100%;
+      border-collapse: collapse;
+
+      th,
+      td {
+        padding: @valistys-6 @valistys-8;
+        border-bottom: 0.0625rem solid @gray230;
+        text-align: left;
+      }
+
+      td {
+        font-variant-numeric: tabular-nums;
+      }
+    }
+
+    .kojelauta-peittokartta-vertailu {
+      padding-top: @valistys-8;
+      border-top: 0.0625rem solid @gray230;
+
+      summary {
+        cursor: pointer;
+        font-weight: 600;
+      }
+
+      p {
+        margin: @valistys-8 0;
+      }
+    }
+
+    .kojelauta-peittokartta-tasovalinnat {
+      display: flex;
+      flex-direction: column;
+      gap: @valistys-6;
+    }
+
+    .kojelauta-peittokartta-tasovalinta {
+      display: grid;
+      grid-template-columns: auto 3rem minmax(0, 1fr);
+      gap: @valistys-8;
+      align-items: center;
+      cursor: pointer;
+    }
+
+    .kojelauta-peittokartta-viiva {
+      display: inline-block;
+      height: 0;
+      border-top-width: 0.1875rem;
+      border-top-style: solid;
+    }
+
+    .kojelauta-peittokartta-tason-tiedot {
+      color: @gray100;
+    }
+
+    .kojelauta-peittokartta-varoitus,
+    .kojelauta-peittokartta-virhe,
+    .kojelauta-peittokartta-tyhja {
+      padding: @valistys-12;
+      border: 0.0625rem solid @gray200;
+      border-left: 0.25rem solid @orange;
+      background: @gray245;
+    }
+
+    .kojelauta-peittokartta-virhe {
+      border-left-color: @punainen4;
+    }
+
+    .kojelauta-peittokartta-selitys {
+      color: @gray100;
+    }
+
+    @media (max-width: 48rem) {
+      .kojelauta-peittokartta-yhteenveto {
+        grid-template-columns: 1fr;
+      }
+    }
+  }
 }

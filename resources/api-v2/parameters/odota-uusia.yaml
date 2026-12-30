@@ -1,0 +1,7 @@
+name: odotaUusia
+in: query
+required: false
+description: Jää odottamaan uusia ilmoituksia, jos vanhoja ei löydy.
+schema:
+  type: boolean
+  default: false

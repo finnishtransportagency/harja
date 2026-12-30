@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["tunniste"],
+  "properties": {
+    "tunniste": { "$ref": "./tunniste.schema.json" },
+    "sopimus": { "$ref": "./tunniste.schema.json" },
+    "kohdenumero": { "type": "string", "maxLength": 16 },
+    "nimi": { "type": "string", "maxLength": 128 },
+    "tunnus": { "type": "string", "maxLength": 1 },
+    "tyyppi": { "enum": ["paallyste", "sora", "kevytliikenne"] },
+    "tyotyyppi": { "enum": ["paikkaus", "paallystys"] },
+    "sijainti": { "$ref": "./tiesijainti-myos-vanhat-kaistat.schema.json" },
+    "yllapitoluokka": { "type": "integer" },
+    "keskimaarainen-vuorokausiliikenne": { "type": "integer" },
+    "alikohteet": { "type": "array", "maxItems": 500 },
+    "aikataulu": { "type": "object" },
+    "geometria": { "type": "string" }
+  }
+}

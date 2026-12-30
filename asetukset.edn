@@ -194,7 +194,10 @@
          :varuste-salasana #=(eval (some->
                                      (slurp "../.harja/velho-varuste-salasana")
                                      (clojure.string/trim-newline)))
-         :oid-tuonti-suoritusaika nil}
+         ;; Velho päivittää MHU urakoiden lyhytnimet
+         ;; Hallinnasta asetettu lyhytnimi yliajaa tämän aina 
+         ;; Päivittää vain käynnissä olevat teiden-hoito urakat, joilla ei ole lyhytnimeä
+         :velho-lyhytnimi-tuonti-suoritusaika nil}
 
  ;; SMS-integraatio tekstiviestien lähetykseen
  :sms {:url "https://api.testivaylapilvi.fi/harja/sms/"

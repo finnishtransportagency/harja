@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["tie", "aosa", "aet", "losa", "let"],
+  "properties": {
+    "tie": { "type": "integer", "minimum": 0 },
+    "aosa": { "type": "integer", "minimum": 0 },
+    "aet": { "type": "integer", "minimum": 0 },
+    "losa": { "type": "integer", "minimum": 0 },
+    "let": { "type": "integer", "minimum": 0 },
+    "ajoradat": {
+      "type": "array",
+      "maxItems": 2,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["ajorata"],
+        "properties": {
+          "ajorata": { "type": "integer", "minimum": 0, "maximum": 2 },
+          "tienkohdat": { "type": "object" }
+        }
+      }
+    },
+    "karttapvm": { "type": "string", "format": "date-time" }
+  }
+}

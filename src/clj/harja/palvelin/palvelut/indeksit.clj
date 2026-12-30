@@ -63,7 +63,8 @@
   ;; Jos kk on joko 8, 9, 10, 11 halutaan laskea uusiksi:
   ;; Elokuun indeksiä tarvitaan >=23 urakoihin
   ;; [syys, loka,  marras] indekseistä lasketaan taas perusluku
-  ;; Kesäkuun indeksiä tarvitaan vesiväyläurakoiden ensimmäisenä urakkavuotena
+  ;; Kesäkuun indeksiä tarvitaan vesiväyläurakoiden ensimmäisenä urakkavuotena.
+  ;; Vesiväyläurakoiden yksikköhintojen indeksikorjaukset tehdään, kun elokuun indeksi on syötetty.
   (when (#{6 8 9 10 11} kuukausi)
     (log/debug "Lasketaan indeksikorjaukset uusiksi")
     (log/debug
@@ -81,6 +82,10 @@
     (log/debug
       "Urakan tavoite:"
       (budjettisuunnittelu-q/paivita-urakka-tavoite-indeksille! db indeksi)
+      "riviä päivitetty")
+    (log/debug
+      "Yksikköhintaiset työt:"
+      (budjettisuunnittelu-q/paivita-yksikkohintaiset-tyot-indeksille! db indeksi)
       "riviä päivitetty")))
 
 (defn tallenna-indeksi

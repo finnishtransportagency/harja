@@ -1,0 +1,10 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["otsikko", "tyomaapaivakirja"],
+  "properties": {
+    "otsikko": { "$ref": "./entities/otsikko.schema.json" },
+    "tyomaapaivakirja": { "$ref": "./entities/tyomaapaivakirja-kirjaus.schema.json" }
+  }
+}

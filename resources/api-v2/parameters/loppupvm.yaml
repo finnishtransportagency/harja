@@ -1,0 +1,7 @@
+name: loppupvm
+in: path
+required: true
+description: Raportin aikavälin loppupäivä ISO-8601-muodossa.
+schema:
+  type: string
+  format: date-time

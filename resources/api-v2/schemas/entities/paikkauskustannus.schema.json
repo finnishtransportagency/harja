@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["tunniste", "paikkauskohde", "kirjausaika"],
+  "properties": {
+    "tunniste": { "$ref": "./tunniste.schema.json" },
+    "paikkauskohde": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["tunniste"],
+      "properties": {
+        "nimi": { "type": "string" },
+        "tunniste": { "$ref": "./tunniste.schema.json" }
+      }
+    },
+    "kirjausaika": { "type": ["string", "null"], "format": "date-time" },
+    "kokonaishintaiset-kustannukset": {
+      "type": "array",
+      "maxItems": 100,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "kokonaishintainen-kustannus": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": { "selite": { "type": "string" }, "hinta": { "type": "number" } }
+          }
+        }
+      }
+    },
+    "yksikkohintaiset-kustannukset": {
+      "type": "array",
+      "maxItems": 100,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "yksikkohintainen-kustannus": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "selite": { "type": "string" },
+              "yksikko": { "type": "string" },
+              "yksikkohinta": { "type": "number" },
+              "maara": { "type": "number" }
+            }
+          }
+        }
+      }
+    }
+  }
+}

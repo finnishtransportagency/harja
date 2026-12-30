@@ -2,6 +2,8 @@
   "Päätason sivu Hallinta, josta kaikkeen ylläpitötyöhön pääsee käsiksi."
   (:require [harja.ui.bootstrap :as bs]
             [harja.domain.oikeudet :as oikeudet]
+            [harja.ui.ikonit :as ikonit]
+            [harja.domain.roolit :as roolit]
             [harja.tiedot.navigaatio :as nav]
             [harja.views.toimenpidekoodit :as tp]
             [harja.views.hallinta.indeksit :as i]
@@ -10,6 +12,7 @@
             [harja.views.hallinta.urakoiden-lyhytnimet :as lyhytnimet]
             [harja.views.hallinta.integraatiotilanne :as integraatiotilanne]
             [harja.views.hallinta.tyokalut.hairiot :as hairiot]
+            [harja.views.hallinta.tyokalut.kayttoliittyma-inventaario :as kayttoliittyma-inventaario]
             [harja.views.hallinta.valtakunnalliset-valitavoitteet :as valitavoitteet]
             [harja.views.hallinta.api-jarjestelmatunnukset :as api-jarjestelmatunnukset]
             [harja.views.vesivaylat.hallinta :as vu]
@@ -38,6 +41,13 @@
             [harja.views.hallinta.urakkatiedot.urakkaparametrit-nakyma :as urakkaparametrit]
             [harja.views.hallinta.urakkatiedot.sanktio-profiilit-nakyma :as sanktio-profiilit]
             [harja.tiedot.istunto :as istunto]))
+
+(defn- testiymparistovalilehti
+  "Välilehti, joka näkyy vain testi- ja kehitysympäristössä (:toteumatyokalu-ominaisuus)."
+  [teksti]
+  {:teksti teksti
+   :ikoni [ikonit/livicon-wrench]
+   :vihje "Näkyy vain lokaalissa kehitysympäristössä, ei tuotannossa"})
 
 (defn hallinta []
   [bs/tabs {:style :tabs :classes "tabs-taso1"
@@ -223,35 +233,35 @@
       ^{:key "integraatioloki"}
       [hairiot/hairiot])
 
-    "Toteumatyökalu"
+    (testiymparistovalilehti "Toteumatyökalu")
     :toteumatyokalu
     (when (and (istunto/ominaisuus-kaytossa? :toteumatyokalu)
             (oikeudet/voi-kirjoittaa? oikeudet/hallinta-toteumatyokalu))
       ^{:key "toteumatyokalu"}
       [toteumatyokalu-nakyma/simuloi-toteuma])
 
-    "Ilmoitustyökalu"
+    (testiymparistovalilehti "Ilmoitustyökalu")
     :ilmoitustyokalu
     (when (and (istunto/ominaisuus-kaytossa? :toteumatyokalu)
             (oikeudet/voi-kirjoittaa? oikeudet/hallinta-toteumatyokalu))
       ^{:key "ilmoitustyokalu"}
       [ilmoitustyokalu-nakyma/simuloi-ilmoitus])
 
-    "Työmaapäiväkirjatyökalu"
+    (testiymparistovalilehti "Työmaapäiväkirjatyökalu")
     :tyomaapaivakirjatyokalu
     (when (and (istunto/ominaisuus-kaytossa? :toteumatyokalu)
             (oikeudet/voi-kirjoittaa? oikeudet/hallinta-toteumatyokalu))
       ^{:key "tyomaapaivakirjatyokalu"}
       [paivakirjatyokalu-nakyma/simuloi-tyomaapaivakirja])
 
-    "Talvihoitoreittityökalu"
+    (testiymparistovalilehti "Talvihoitoreittityökalu")
     :talvihoitoreittityokalu
     (when (and (istunto/ominaisuus-kaytossa? :toteumatyokalu)
             (oikeudet/voi-kirjoittaa? oikeudet/hallinta-toteumatyokalu))
       ^{:key "talvihoitoreittityokalu"}
       [talvihoitoreitit-tyokalu-nakyma/simuloi-talvihoitoreitti])
 
-    "Tieosoitteet"
+    (testiymparistovalilehti "Tieosoitteet")
     :tieosoitteet
     (when (and (istunto/ominaisuus-kaytossa? :toteumatyokalu)
             (oikeudet/voi-kirjoittaa? oikeudet/hallinta-toteumatyokalu))
@@ -260,19 +270,25 @@
 
     "Ajastukset"
     :ajastukset
-    (when (and (istunto/ominaisuus-kaytossa? :toteumatyokalu)
-            (oikeudet/voi-kirjoittaa? oikeudet/hallinta-toteumatyokalu))
+    (when (oikeudet/voi-kirjoittaa? oikeudet/hallinta-toteumatyokalu)
       ^{:key "ajastukset"}
       [ajastukset-nakyma/nayta-ajastukset])
 
-    "Raporttityökalut"
+    (testiymparistovalilehti "Testiympäristön ajot")
+    :ajojen-kasinkaynnistys
+    (when (and (istunto/ominaisuus-kaytossa? :toteumatyokalu)
+            (oikeudet/voi-kirjoittaa? oikeudet/hallinta-toteumatyokalu))
+      ^{:key "ajojen-kasinkaynnistys"}
+      [ajastukset-nakyma/nayta-kasikaynnistykset])
+
+    (testiymparistovalilehti "Raporttityökalut")
     :raportittityokalut
     (when (and (istunto/ominaisuus-kaytossa? :toteumatyokalu)
             (oikeudet/voi-kirjoittaa? oikeudet/hallinta-toteumatyokalu))
       ^{:key "raporttityokalut"}
       [raporttityokalu-nakyma/nayta-raporttityokalut])
 
-    "Sanktiotyökalu"
+    (testiymparistovalilehti "Sanktiotyökalu")
     :sanktiotyokalu
     (when (and (istunto/ominaisuus-kaytossa? :toteumatyokalu)
             (oikeudet/voi-kirjoittaa? oikeudet/hallinta-toteumatyokalu))
@@ -283,4 +299,9 @@
     :viestitestaus
     (when true
       ^{:key "viestitestaus"}
-      [viestinakyma/viestitestaus])]])
+      [viestinakyma/viestitestaus])
+
+    "UI-inventaario"
+    :kayttoliittyma-inventaario
+    (when (roolit/jvh? @istunto/kayttaja)
+      [kayttoliittyma-inventaario/kayttoliittyma-inventaario])]])

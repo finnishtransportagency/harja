@@ -1,0 +1,7 @@
+name: silta-oid
+in: path
+required: true
+description: Taitorakennerekisterin sillan OID-tunniste.
+schema:
+  type: string
+  pattern: '^[0-9.]+$'

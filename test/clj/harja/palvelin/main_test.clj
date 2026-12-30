@@ -138,6 +138,7 @@
     :pot2
     :kustannusarvioiduntyontoteumien-ajastus
     :analytiikan-toteumien-ajastus
+    :tieturvallisuuspeiton-laskenta
     :kustannusten-seuranta
     :komponenttien-tila
     :muutokset
@@ -178,7 +179,8 @@
     :api-taitorakennerekisteri
     :uusi-kustannussuunnitelma
     :tehtavat-maarat
-    :urakkaparametrit-hallinta})
+    :urakkaparametrit-hallinta
+    :kayttoliittyma-inventaario})
 
 (def ei-statusta
   #{:metriikka
@@ -230,6 +232,7 @@
     :paikkaukset
     :kustannusarvioiduntyontoteumien-ajastus
     :analytiikan-toteumien-ajastus
+    :tieturvallisuuspeiton-laskenta
     :jarjestelman-tila
     :yha-paikkauskomponentti
     :pot2
@@ -272,7 +275,8 @@
     :api-taitorakennerekisteri
     :uusi-kustannussuunnitelma
     :tehtavat-maarat
-    :urakkaparametrit-hallinta})
+    :urakkaparametrit-hallinta
+    :kayttoliittyma-inventaario})
 
 (def hidas-ok-status #{:itmf})
 

@@ -159,6 +159,35 @@ INSERT INTO indeksi (nimi, vuosi, kuukausi, arvo) VALUES ('MAKU 2010 Maarakennus
 INSERT INTO indeksi (nimi, vuosi, kuukausi, arvo) VALUES ('MAKU 2010 Maarakennuskustannukset, kokonaisindeksi', 2017, 8, 106.2);
 INSERT INTO indeksi (nimi, vuosi, kuukausi, arvo) VALUES ('MAKU 2010 Maarakennuskustannukset, kokonaisindeksi', 2017, 9, 106.2);
 
+INSERT INTO indeksi (nimi, vuosi, kuukausi, arvo) VALUES ('MAKU 2015, kokonaisindeksi', 2022, 9, 128.1);
+INSERT INTO indeksi (nimi, vuosi, kuukausi, arvo) VALUES ('MAKU 2015, kokonaisindeksi', 2022, 10, 128.4);
+INSERT INTO indeksi (nimi, vuosi, kuukausi, arvo) VALUES ('MAKU 2015, kokonaisindeksi', 2022, 11, 127.9);
+INSERT INTO indeksi (nimi, vuosi, kuukausi, arvo) VALUES ('MAKU 2015, kokonaisindeksi', 2022, 12, 127.2);
+INSERT INTO indeksi (nimi, vuosi, kuukausi, arvo) VALUES ('MAKU 2015, kokonaisindeksi', 2023, 1, 129.2);
+INSERT INTO indeksi (nimi, vuosi, kuukausi, arvo) VALUES ('MAKU 2015, kokonaisindeksi', 2023, 2, 129.3);
+INSERT INTO indeksi (nimi, vuosi, kuukausi, arvo) VALUES ('MAKU 2015, kokonaisindeksi', 2023, 3, 129.8);
+INSERT INTO indeksi (nimi, vuosi, kuukausi, arvo) VALUES ('MAKU 2015, kokonaisindeksi', 2023, 4, 129.3);
+INSERT INTO indeksi (nimi, vuosi, kuukausi, arvo) VALUES ('MAKU 2015, kokonaisindeksi', 2023, 5, 130.4);
+INSERT INTO indeksi (nimi, vuosi, kuukausi, arvo) VALUES ('MAKU 2015, kokonaisindeksi', 2023, 6, 130.1);
+INSERT INTO indeksi (nimi, vuosi, kuukausi, arvo) VALUES ('MAKU 2015, kokonaisindeksi', 2023, 7, 131.1);
+INSERT INTO indeksi (nimi, vuosi, kuukausi, arvo) VALUES ('MAKU 2015, kokonaisindeksi', 2023, 8, 131.6);
+INSERT INTO indeksi (nimi, vuosi, kuukausi, arvo) VALUES ('MAKU 2015, kokonaisindeksi', 2023, 9, 132.4);
+INSERT INTO indeksi (nimi, vuosi, kuukausi, arvo) VALUES ('MAKU 2015, kokonaisindeksi', 2023, 10, 132.8);
+INSERT INTO indeksi (nimi, vuosi, kuukausi, arvo) VALUES ('MAKU 2015, kokonaisindeksi', 2023, 11, 131.7);
+INSERT INTO indeksi (nimi, vuosi, kuukausi, arvo) VALUES ('MAKU 2015, kokonaisindeksi', 2023, 12, 131.1);
+INSERT INTO indeksi (nimi, vuosi, kuukausi, arvo) VALUES ('MAKU 2015, kokonaisindeksi', 2024, 1, 130.5);
+INSERT INTO indeksi (nimi, vuosi, kuukausi, arvo) VALUES ('MAKU 2015, kokonaisindeksi', 2024, 2, 130.8);
+INSERT INTO indeksi (nimi, vuosi, kuukausi, arvo) VALUES ('MAKU 2015, kokonaisindeksi', 2024, 3, 131.6);
+INSERT INTO indeksi (nimi, vuosi, kuukausi, arvo) VALUES ('MAKU 2015, kokonaisindeksi', 2024, 4, 131.2);
+INSERT INTO indeksi (nimi, vuosi, kuukausi, arvo) VALUES ('MAKU 2015, kokonaisindeksi', 2024, 5, 132.9);
+INSERT INTO indeksi (nimi, vuosi, kuukausi, arvo) VALUES ('MAKU 2015, kokonaisindeksi', 2024, 6, 131.2);
+INSERT INTO indeksi (nimi, vuosi, kuukausi, arvo) VALUES ('MAKU 2015, kokonaisindeksi', 2024, 7, 131.3);
+INSERT INTO indeksi (nimi, vuosi, kuukausi, arvo) VALUES ('MAKU 2015, kokonaisindeksi', 2024, 8, 131.4);
+INSERT INTO indeksi (nimi, vuosi, kuukausi, arvo) VALUES ('MAKU 2015, kokonaisindeksi', 2024, 9, 130.2);
+INSERT INTO indeksi (nimi, vuosi, kuukausi, arvo) VALUES ('MAKU 2015, kokonaisindeksi', 2024, 10, 129.8);
+INSERT INTO indeksi (nimi, vuosi, kuukausi, arvo) VALUES ('MAKU 2015, kokonaisindeksi', 2024, 11, 131.0);
+INSERT INTO indeksi (nimi, vuosi, kuukausi, arvo) VALUES ('MAKU 2015, kokonaisindeksi', 2024, 12, 131.1);
+
 -- Maku 2015
 DO $$
 DECLARE

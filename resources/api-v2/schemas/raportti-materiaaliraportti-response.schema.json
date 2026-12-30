@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["raportti"],
+  "properties": {
+    "raportti": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["nimi", "aikavali", "alueurakkanumero", "materiaaliraportti"],
+      "properties": {
+        "nimi": { "type": "string" },
+        "aikavali": { "$ref": "./entities/paivamaaravali.schema.json" },
+        "alueurakkanumero": {
+          "type": ["string", "integer"]
+        },
+        "materiaaliraportti": {
+          "$ref": "./entities/raportti-materiaalit.schema.json"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,7 @@
+name: suljeVastauksenJalkeen
+in: query
+required: false
+description: Sulje ilmoituskanava vastauksen jälkeen.
+schema:
+  type: boolean
+  default: true

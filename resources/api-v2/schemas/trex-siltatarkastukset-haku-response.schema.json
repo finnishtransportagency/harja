@@ -1,0 +1,138 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["siltatarkastukset"],
+  "properties": {
+    "siltatarkastukset": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["siltatarkastus"],
+        "properties": {
+          "siltatarkastus": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["harja-id", "tarkastusaika", "tarkastaja", "harja-url", "luotu", "muokattu", "poistettu", "urakka", "silta", "tarkastuskohteet"],
+            "properties": {
+              "harja-id": { "type": "integer", "minimum": 1 },
+              "tarkastusaika": { "type": ["string", "null"], "format": "date-time" },
+              "tarkastaja": { "type": ["string", "null"] },
+              "harja-url": { "type": ["string", "null"] },
+              "luotu": { "type": ["string", "null"], "format": "date-time" },
+              "muokattu": { "type": ["string", "null"], "format": "date-time" },
+              "poistettu": { "type": "boolean" },
+              "urakka": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["harja-id", "tunnus", "nimi"],
+                "properties": {
+                  "harja-id": { "type": "integer" },
+                  "tunnus": { "type": "string" },
+                  "nimi": { "type": "string" }
+                }
+              },
+              "silta": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["harja-id", "tunnus", "oid"],
+                "properties": {
+                  "harja-id": { "type": "integer" },
+                  "tunnus": { "type": "string" },
+                  "oid": { "type": "string" },
+                  "siltaid": { "type": ["integer", "null"] }
+                }
+              },
+              "tarkastuskohteet": {
+                "type": ["array", "null"],
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["kohde"],
+                  "properties": {
+                    "kohde": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": ["tyyppi-id", "tyyppi", "nimi", "paarakenneosa", "havainnot"],
+                      "properties": {
+                        "tyyppi-id": { "type": "integer", "minimum": 1, "maximum": 24 },
+                        "tyyppi": { "type": "string" },
+                        "nimi": { "type": "string" },
+                        "paarakenneosa": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": ["tyyppi", "nimi"],
+                          "properties": {
+                            "tyyppi": { "type": "string" },
+                            "nimi": { "type": "string" }
+                          }
+                        },
+                        "havainnot": {
+                          "type": ["array", "null"],
+                          "items": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "required": ["toimenpidetarpeet", "lisatieto", "kuvat"],
+                            "properties": {
+                              "toimenpidetarpeet": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "additionalProperties": false,
+                                  "required": ["toimenpidetarve"],
+                                  "properties": {
+                                    "toimenpidetarve": {
+                                      "type": "object",
+                                      "additionalProperties": false,
+                                      "required": ["koodi", "arvo", "kuvaus"],
+                                      "properties": {
+                                        "koodi": { "type": "string" },
+                                        "arvo": { "type": "string" },
+                                        "kuvaus": { "type": "string" }
+                                      }
+                                    }
+                                  }
+                                }
+                              },
+                              "lisatieto": { "type": ["string", "null"] },
+                              "kuvat": {
+                                "type": ["array", "null"],
+                                "items": {
+                                  "type": "object",
+                                  "additionalProperties": false,
+                                  "required": ["kuva"],
+                                  "properties": {
+                                    "kuva": {
+                                      "type": "object",
+                                      "additionalProperties": false,
+                                      "required": ["harja-id", "liite-oid", "nimi", "tiedostotyyppi", "koko", "kuvaus", "url", "pikkukuva"],
+                                      "properties": {
+                                        "harja-id": { "type": "integer", "minimum": 1 },
+                                        "liite-oid": { "type": ["string", "null"] },
+                                        "nimi": { "type": "string" },
+                                        "tiedostotyyppi": { "type": "string" },
+                                        "koko": { "type": ["number", "null"] },
+                                        "kuvaus": { "type": ["string", "null"] },
+                                        "url": { "type": ["string", "null"] },
+                                        "pikkukuva": { "type": ["string", "null"] }
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -133,7 +133,8 @@ SELECT EXISTS(SELECT id
                UNION ALL
               SELECT id
                 FROM kulu_kohdistus kk
-               WHERE kk.rahavaraus_id = :id :: BIGINT);
+               WHERE kk.rahavaraus_id = :id :: BIGINT
+                 AND kk.poistettu IS NOT TRUE);
 
 -- name: poista-rahavaraus-urakoilta!
 DELETE

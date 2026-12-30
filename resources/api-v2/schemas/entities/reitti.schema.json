@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "array",
+  "maxItems": 20000,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["reittipiste"],
+    "properties": {
+      "reittipiste": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["aika", "koordinaatit"],
+        "properties": {
+          "aika": { "type": "string", "format": "date-time" },
+          "koordinaatit": { "$ref": "./koordinaattisijainti.schema.json" },
+          "tehtavat": { "$ref": "./tehtavat.schema.json" },
+          "materiaalit": { "$ref": "./materiaalit.schema.json" },
+          "havainnot": { "type": "array" },
+          "mittaustulokset": { "type": "object" }
+        }
+      }
+    }
+  }
+}
