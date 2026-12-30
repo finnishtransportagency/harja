@@ -293,13 +293,25 @@
        {:otsikko "Merkitsijä" :leveys 20 :tyyppi :string :muokattava? (constantly false)
         :nimi :merkitsija :hae (fn [rivi]
                                  (str (:valmis-merkitsija-etunimi rivi) " " (:valmis-merkitsija-sukunimi rivi)))}]
-      (suodata-valitavoitteet-hoitokaudella valtakunnalliset-valitavoitteet valittu-hoitokausi)]
+      (suodata-valitavoitteet-hoitokaudella valtakunnalliset-valitavoitteet valittu-hoitokausi)]]))
 
-     (when (ainakin-yksi-tavoite-muutettu-urakkaan? valtakunnalliset-valitavoitteet)
-       [yleiset/vihje-elementti [:span
-                                 [:span "Urakkakohtaiset tarkennukset ja myöhästyneet välitavoitteet värjätty "]
-                                 [:span.grid-solu-varoitus "punaisella"]
-                                 [:span "."]]])]))
+(defn- varoitusvarin-selite
+  "Selite punaiselle värille. Näytetään, jos jokin näkyvistä välitavoitteista on myöhässä
+  tai (valtakunnallisissa tavoitteissa) urakkakohtaisesti muutettu."
+  [urakan-valitavoitteet valtakunnalliset-valitavoitteet valittu-hoitokausi]
+  (let [urakan-rivit (suodata-valitavoitteet-hoitokaudella urakan-valitavoitteet valittu-hoitokausi)
+        valtakunnalliset-rivit (suodata-valitavoitteet-hoitokaudella valtakunnalliset-valitavoitteet valittu-hoitokausi)
+        myohassa? (boolean (some vt-domain/myohastynyt? (concat urakan-rivit valtakunnalliset-rivit)))
+        muutettu? (ainakin-yksi-tavoite-muutettu-urakkaan? valtakunnalliset-rivit)]
+    (when (or myohassa? muutettu?)
+      [yleiset/vihje-elementti
+       [:span
+        [:span (cond
+                 (and myohassa? muutettu?) "Myöhästyneet välitavoitteet ja urakkakohtaiset tarkennukset värjätty "
+                 myohassa? "Myöhästyneet välitavoitteet värjätty "
+                 :else "Urakkakohtaiset tarkennukset värjätty ")]
+        [:span.grid-solu-varoitus "punaisella"]
+        [:span "."]]])))
 
 (defn- valitavoitteet*
   "Sisäinen komponentti joka saa app-tilan Tuck:lta"
@@ -379,6 +391,8 @@
 
            (when nayta-yhdistetty-grid?
              [urakan-omat-ja-valtakunnalliset-valitavoitteet-grid e! app])
+
+           [varoitusvarin-selite urakan-valitavoitteet valtakunnalliset-valitavoitteet valittu-hoitokausi]
 
            (when nayta-valtakunnalliset-grid?
              [yleiset/vihje (str
