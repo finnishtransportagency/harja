@@ -12,6 +12,15 @@
 
 (defonce nakymassa? (atom false))
 
+(defn jaa-summa-kuukausille-tasan
+  "Jakaa summan 12 kuukaudelle senttitarkkuudella. Laskenta tehdään kokonaisluvuilla senteissä,
+  jotta liukulukukohina ei siirry tallennettaviin arvoihin. Viimeinen kuukausi saa jakojäännöksen."
+  [summa]
+  (let [sentit (Math/round (* summa 100))
+        kk-sentit (quot sentit 12)]
+    {:kk-summa (/ kk-sentit 100)
+     :viimeinen-summa (/ (- sentit (* 11 kk-sentit)) 100)}))
+
 (defn laske-rivit-yhteen [rivi]
   (let [vuosikohtaiset-avaimet (filter #(str/starts-with? (name %) "vuosi-") (keys rivi))
         vuosikohtaiset-kustannukset (map #(get rivi % 0) vuosikohtaiset-avaimet)
@@ -527,8 +536,7 @@
   (process-event [{:keys [summa elementti]} app]
     (let [indeksikerroin (get-in app [:kustannussuunnitelma :indeksikerroin])
           erillishankinnat (get-in app [:kustannussuunnitelma :erillishankinnat])
-          kk-summa (tyokalut/round2 2 (/ summa 12))
-          viimeneinen-summa (- summa (tyokalut/round2 2 (* 11 kk-summa)))
+          {kk-summa :kk-summa viimeneinen-summa :viimeinen-summa} (jaa-summa-kuukausille-tasan summa)
           erillishankinnat (map-indexed (fn [indeksi rivi]
                                           (let [summa (if (= indeksi 11) viimeneinen-summa kk-summa)
                                                 summa-indeksikorjattu (when indeksikerroin
@@ -597,8 +605,7 @@
   (process-event [{:keys [summa hoidonjohtopalkkio-elementti]} app]
     (let [indeksikerroin (get-in app [:kustannussuunnitelma :indeksikerroin])
           hoidonjohtopalkkiot (get-in app [:kustannussuunnitelma :hoidonjohtopalkkiot])
-          kk-summa (tyokalut/round2 2 (/ summa 12))
-          viimeneinen-summa (- summa (tyokalut/round2 2 (* 11 kk-summa)))
+          {kk-summa :kk-summa viimeneinen-summa :viimeinen-summa} (jaa-summa-kuukausille-tasan summa)
           hoidonjohtopalkkiot (map-indexed (fn [indeksi rivi]
                                              (let [summa (if (= indeksi 11) viimeneinen-summa kk-summa)
                                                    summa-indeksikorjattu (when indeksikerroin
@@ -684,8 +691,7 @@
   (process-event [{:keys [summa johto-ja-hallintokorvaukset-elementti]} app]
     (let [indeksikerroin (get-in app [:kustannussuunnitelma :indeksikerroin])
           johto-ja-hallintokorvaukset (get-in app [:kustannussuunnitelma :johto-ja-hallintokorvaukset])
-          kk-summa (tyokalut/round2 2 (/ summa 12))
-          viimeneinen-summa (- summa (tyokalut/round2 2 (* 11 kk-summa)))
+          {kk-summa :kk-summa viimeneinen-summa :viimeinen-summa} (jaa-summa-kuukausille-tasan summa)
           johto-ja-hallintokorvaukset (map-indexed (fn [indeksi rivi]
                                                      (let [summa (if (= indeksi 11) viimeneinen-summa kk-summa)
                                                            summa-indeksikorjattu (when indeksikerroin

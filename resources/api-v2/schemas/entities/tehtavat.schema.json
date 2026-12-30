@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "array",
+  "maxItems": 10,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["tehtava"],
+    "properties": {
+      "tehtava": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id"],
+        "properties": {
+          "id": { "type": "integer" },
+          "maara": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "yksikko": { "type": "string" },
+              "maara": { "type": "number" }
+            }
+          }
+        }
+      }
+    }
+  }
+}

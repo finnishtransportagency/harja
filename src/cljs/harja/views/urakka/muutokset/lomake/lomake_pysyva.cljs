@@ -227,7 +227,7 @@
           "Tavoitehinnan muutos (+/-)"]
 
          [kentat/tee-kentta {:elementin-id (str "tavoitehintainput-" (:toimenpideinstanssi rivi))
-                             :tyyppi :numero
+                             :tyyppi :euro
                              :fmt fmt/euro-opt
                              :disabled? (not voi-muokata?)
                              :pakollinen? true

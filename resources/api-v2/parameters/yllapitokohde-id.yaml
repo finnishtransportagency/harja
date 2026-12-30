@@ -1,0 +1,6 @@
+name: kohde-id
+in: path
+required: true
+description: Ylläpitokohteen tunniste.
+schema:
+  type: integer

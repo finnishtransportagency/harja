@@ -1,0 +1,11 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["status"],
+  "properties": {
+    "status": { "type": "string", "enum": ["OK", "VIRHE"] },
+    "tyomaapaivakirja-id": { "type": "integer" },
+    "virheet": { "type": "array", "items": { "type": "string" } }
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "nimi": { "type": "string" },
+    "ytunnus": { "type": "string" }
+  },
+  "required": ["ytunnus"]
+}

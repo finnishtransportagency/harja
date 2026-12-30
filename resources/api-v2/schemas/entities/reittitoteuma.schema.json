@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["toteuma", "reitti"],
+  "properties": {
+    "toteuma": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["tunniste", "alkanut", "paattynyt"],
+      "properties": {
+        "tunniste": { "$ref": "./tunniste.schema.json" },
+        "alueurakkanumero": { "type": ["string", "integer"] },
+        "sopimusId": { "type": "integer" },
+        "alkanut": { "type": "string", "format": "date-time" },
+        "paattynyt": { "type": "string", "format": "date-time" },
+        "suorittaja": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "nimi": { "type": "string" },
+            "ytunnus": { "type": "string" }
+          }
+        },
+        "toteumatyyppi": {
+          "enum": [
+            "yksikkohintainen",
+            "kokonaishintainen",
+            "akillinen-hoitotyo",
+            "lisatyo",
+            "muutostyo",
+            "vahinkojen-korjaukset"
+          ]
+        },
+        "lisatieto": { "type": "string" },
+        "tehtavat": { "$ref": "./tehtavat.schema.json" },
+        "materiaalit": { "$ref": "./materiaalit.schema.json" },
+        "tiesijainti": { "type": "object" },
+        "muutostiedot": { "type": "object" },
+        "poistettu": { "type": "boolean" }
+      }
+    },
+    "reitti": { "$ref": "./reitti.schema.json" },
+    "tyokone": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "tunnus", "tyokonetyyppi"],
+      "properties": {
+        "id": { "type": "string" },
+        "tunnus": { "type": "string" },
+        "tyokonetyyppi": { "type": "string" }
+      }
+    }
+  }
+}

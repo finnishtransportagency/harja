@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["otsikko", "tarkastukset"],
+  "properties": {
+    "otsikko": { "$ref": "./entities/otsikko.schema.json" },
+    "tarkastukset": {
+      "type": "array",
+      "maxItems": 1000,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["tarkastus", "tarkastustyyppi"],
+        "properties": {
+          "tarkastus": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["tunniste", "aika", "alkusijainti"],
+            "properties": {
+              "tunniste": { "$ref": "./entities/tunniste.schema.json" },
+              "tarkastusajo": { "$ref": "./entities/tunniste.schema.json" },
+              "havainnot": { "type": "string", "maxLength": 4096 },
+              "laadunalitus": { "type": "boolean" },
+              "naytetaan-urakoitsijalle": { "type": "boolean" },
+              "liitteet": { "type": "object" },
+              "aika": { "type": "string", "format": "date-time" },
+              "tarkastaja": { "type": ["object", "null"] },
+              "alkusijainti": { "$ref": "./entities/koordinaattisijainti.schema.json" },
+              "loppusijainti": { "$ref": "./entities/koordinaattisijainti.schema.json" }
+            }
+          },
+          "tarkastustyyppi": { "enum": ["katselmus", "pistokoe", "vastaanottotarkastus", "takuutarkastus"] }
+        }
+      }
+    }
+  }
+}

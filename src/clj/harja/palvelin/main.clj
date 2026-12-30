@@ -81,6 +81,7 @@
     [harja.palvelin.palvelut.hallinta.lupaukset-palvelu :as lupaukset-hallinta]
     [harja.palvelin.palvelut.hallinta.ajastukset-palvelu :as ajastukset-hallinta]
     [harja.palvelin.palvelut.hallinta.raporttityokalu-palvelu :as raporttityokalu-hallinta]
+    [harja.palvelin.palvelut.hallinta.kayttoliittyma-inventaario-palvelu :as kayttoliittyma-inventaario]
     [harja.palvelin.palvelut.hallinta.paallystysilmoitukset-hallinta-palvelu :as paallystysilmoitukset-hallinta]
     [harja.palvelin.palvelut.hallinta.tieosoitteet-palvelu :as tieosoitteet-hallinta]
     [harja.palvelin.palvelut.hallinta.rahavaraukset :as rahavaraukset-hallinta]
@@ -176,6 +177,7 @@
     [harja.palvelin.ajastetut-tehtavat.kanavasiltojen-geometriat :as kanavasiltojen-geometriat]
     [harja.palvelin.ajastetut-tehtavat.kustannusarvioiden-toteumat :as kustannusarvioiden-toteumat]
     [harja.palvelin.ajastetut-tehtavat.analytiikan-toteumat :as analytiikan-toteumat]
+    [harja.palvelin.ajastetut-tehtavat.tieturvallisuuspeitto :as tieturvallisuuspeitto]
     [harja.palvelin.ajastetut-tehtavat.urakan-tyotuntimuistutukset :as urakan-tyotuntimuistutukset]
     [harja.palvelin.ajastetut-tehtavat.yleiset-ajastukset :as yleiset-ajastukset]
     [harja.palvelin.tyokalut.koordinaatit :as koordinaatit]
@@ -525,7 +527,7 @@
                            [:http-palvelin :db])
       :tiemerkinnan-kustannuskirjaukset (component/using
                                           (tiemerkinnan-kustannus-kirjaukset/->TiemerkinnanKustannusKirjaukset)
-                                          [:http-palvelin :db])
+                                          [:http-palvelin :db :excel-vienti])
       :lampotilat (component/using
                     (lampotilat/->Lampotilat
                       (:lampotilat-url (:ilmatieteenlaitos asetukset))
@@ -810,6 +812,10 @@
       (component/using (analytiikan-toteumat/->AnalytiikanToteumat)
         [:http-palvelin :db])
 
+      :tieturvallisuuspeiton-laskenta
+      (component/using (tieturvallisuuspeitto/->TieturvallisuuspeitonLaskenta)
+        [:db])
+
       #_#_:mobiili-laadunseuranta
               (component/using
                 (harja-laadunseuranta/->Laadunseuranta)
@@ -869,6 +875,11 @@
       :raporttityokalu-hallinta
       (component/using
         (raporttityokalu-hallinta/->RaporttityokaluHallinta)
+        [:http-palvelin :db])
+
+      :kayttoliittyma-inventaario
+      (component/using
+        (kayttoliittyma-inventaario/->KayttoliittymaInventaario)
         [:http-palvelin :db])
 
       :paallystysilmoitukset-hallinta

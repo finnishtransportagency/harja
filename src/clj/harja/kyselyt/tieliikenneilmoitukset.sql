@@ -106,8 +106,8 @@ WHERE ulompi_i.id IN
        -- Rajaa aiheella ja tarkenteella
       (:aihe::INTEGER IS NULL OR
        sisempi_i.aihe = :aihe) AND
-      (:tarkenne::INTEGER IS NULL OR
-       sisempi_i.tarkenne = :tarkenne)
+          (:tarkenteet_annettu IS FALSE OR
+           sisempi_i.tarkenne IN (:tarkenteet))
        ORDER BY
             CASE WHEN :lajittelu-suunta = 'nouseva' THEN sisempi_i."valitetty-urakkaan" END ASC,
             CASE WHEN :lajittelu-suunta = 'laskeva' THEN sisempi_i."valitetty-urakkaan" END DESC

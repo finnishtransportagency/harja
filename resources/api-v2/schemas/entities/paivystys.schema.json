@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "paivystaja", "alku", "loppu"],
+  "properties": {
+    "id": { "type": "integer" },
+    "paivystaja": { "$ref": "./paivystajahenkilo.schema.json" },
+    "alku": { "type": "string", "format": "date-time" },
+    "loppu": { "type": "string", "format": "date-time" },
+    "vastuuhenkilo": { "type": "boolean" },
+    "varahenkilo": { "type": "boolean" }
+  }
+}

@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["otsikko", "liite-lahetys"],
+  "properties": {
+    "otsikko": { "$ref": "./entities/otsikko.schema.json" },
+    "liite-lahetys": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kohdeluokka", "kohdetunniste", "liite"],
+      "properties": {
+        "kohdeluokka": {
+          "type": "string",
+          "enum": [
+            "siltatarkastuskohde",
+            "tarkastus",
+            "tarkastushavainto",
+            "laatupoikkeama",
+            "turvallisuuspoikkeama"
+          ],
+          "description": "Liitteen kohdeluokka. Palvelin hyväksyy vain tuetut kategoriat."
+        },
+        "kohdetunniste": {
+          "$ref": "./entities/tunniste.schema.json",
+          "description": "Liitteeseen liitettävän urakan tietokokonaisuuden ulkoinen tunniste."
+        },
+        "siltatarkastuskohde": {
+          "type": "string",
+          "enum": [
+            "maatukienSiisteysJaKunto",
+            "valitukienSiisteysJaKunto",
+            "laakeritasojenSiisteysJaKunto",
+            "kansilaatta",
+            "paallysteenKunto",
+            "reunapalkinSiisteysJaKunto",
+            "reunapalkinLiikuntasauma",
+            "reunapalkinJaPaallysteenValisenSaumanSiisteysJaKunto",
+            "sillanpaidenSaumat",
+            "sillanJaPenkereenRaja",
+            "kaiteidenJaSuojaverkkojenVauriot",
+            "liikuntasaumalaitteidenSiisteysJaKunto",
+            "laakerit",
+            "syoksytorvet",
+            "tippuputket",
+            "kosketussuojatJaNiidenKiinnitykset",
+            "valaistuslaitteet",
+            "johdotJaKaapelit",
+            "liikennemerkit",
+            "kuivatuslaitteidenSiisteysJaKunto",
+            "etuluiskienSiisteysJaKunto",
+            "keilojenSiisteysJaKunto",
+            "tieluiskienSiisteysJaKunto",
+            "portaidenSiisteysJaKunto"
+          ],
+          "description": "Siltatarkastuskohde, joka tarvitaan siltatarkastuskohteen liitteissä."
+        },
+        "liite": { "$ref": "./entities/liite.schema.json" }
+      }
+    }
+  }
+}

@@ -341,9 +341,9 @@
     (is (= 700 (:yhteensa sopimus-1-tyorivi)) viesti)))
 
 (deftest vesivaylaurakan-hoitokaudet
-  (is (= [[(pvm/->pvm "1.8.2015") (pvm/paivan-lopussa (pvm/->pvm "31.7.2016"))]
-          [(pvm/->pvm "1.8.2016") (pvm/paivan-lopussa (pvm/->pvm "31.7.2017"))]
-          [(pvm/->pvm "1.8.2017") (pvm/paivan-lopussa (pvm/->pvm "31.7.2018"))]]
-         (u/hoito-tai-sopimuskaudet {:alkupvm (pvm/->pvm "1.8.2015")
-                                     :loppupvm (pvm/->pvm "31.7.2018")
+  (is (= [[(pvm/->pvm "1.10.2023") (pvm/paivan-lopussa (pvm/->pvm "30.9.2024"))]
+          [(pvm/->pvm "1.10.2024") (pvm/paivan-lopussa (pvm/->pvm "30.9.2025"))]
+          [(pvm/->pvm "1.10.2025") (pvm/paivan-lopussa (pvm/->pvm "30.9.2026"))]]
+         (u/hoito-tai-sopimuskaudet {:alkupvm (pvm/->pvm "1.10.2023")
+                                     :loppupvm (pvm/->pvm "30.9.2026")
                                      :tyyppi :vesivayla-hoito}))))

@@ -851,6 +851,32 @@ tr.otsikko {
   z-index: 1000;
 }
 
+.livi-grid td.valinta-puuttuu {
+  .alasveto-gridin-kentta
+  button.nappi-alasveto {
+    border: 1.5px solid @vaara;
+
+    .livicon-exclamation-triangle {
+      color: @vaara;
+    }
+  }
+}
+livi-grid td.indeksi-valittu
+.alasveto-gridin-kentta
+button.nappi-alasveto {
+  border: 1.5px solid @black-lighter;
+}
+
+.yksikkohinnat {
+  .livi-grid {
+    table:not(.pvm-valinta) {
+      thead th {
+        border-bottom: 0.1rem solid @gray210;
+      }
+    }
+  }
+}
+
 // Apuluokkia gridin hallintaan
 
 .grid-header-keskita {

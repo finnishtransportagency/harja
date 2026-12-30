@@ -1,0 +1,6 @@
+name: ytunnus
+in: path
+required: true
+description: Organisaation Y-tunnus.
+schema:
+  type: string

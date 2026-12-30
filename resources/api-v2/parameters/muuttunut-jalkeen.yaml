@@ -1,0 +1,7 @@
+name: muuttunutJalkeen
+in: query
+required: false
+description: Aikaleima, jonka jälkeen ilmoitukset haetaan.
+schema:
+  type: string
+  format: date-time

@@ -71,7 +71,7 @@
 
                  ;; -- Tietokanta: ajuri, kirjastot ja -migraatiot --
                  ;; Ajuria päivittäessä, muista päivittää myös pom.xml, koska flyway käyttää sitä ajurin versiota
-                 [org.postgresql/postgresql "42.7.14"]
+                 [org.postgresql/postgresql "42.7.15"]
                  [net.postgis/postgis-jdbc "2025.1.1"]
                  [org.locationtech.jts/jts-core "1.20.0"]
                  ;; cp3p0 on tietokantayhteyksien hallintaan
@@ -149,7 +149,7 @@
                  [org.apache.commons/commons-compress "1.28.0"]
 
                  ;; Apache POI wrapper (Excel yms lukemiseen)
-                 [dk.ative/docjure "1.22.0"]
+                 [dk.ative/docjure "1.23.0"]
 
                  ;; -- Front-end tilan hallinta
                  [webjure/tuck "20181204"]
@@ -171,8 +171,8 @@
                          ;;   Pakotetaan commons-codec korkeampaan versioon
                          [commons-codec "1.23.0"]
                          ;; jackson-core tulee gt-shapefilen mukana (versio 3.1.2, jossa haavoittuvuus) uudempaa ei ole tarjolla. Joten niin pakotetaan se uudempi mukaan.
-                         [tools.jackson.core/jackson-core "3.3.0"]
-                         [com.fasterxml.jackson.core/jackson-core "2.23.0"]
+                         [tools.jackson.core/jackson-core "3.3.1"]
+                         [com.fasterxml.jackson.core/jackson-core "2.23.1"]
                          ;; uudemmassa org.clojure/clojurescript voisi saada myös tähän päivityksen - Eli tarkista tämä kun clojurescript päivitetään
                          [com.google.code.gson/gson "2.15.0"]]
 

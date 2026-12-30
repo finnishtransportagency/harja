@@ -1,0 +1,96 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["tunniste", "saatiedot", "kaluston-kaytto", "paivystajan-tiedot", "tyonjohtajan-tiedot", "tieston-toimenpiteet"],
+  "properties": {
+    "tunniste": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "paivamaara"],
+      "properties": {
+        "id": { "type": ["string", "integer"] },
+        "versio": { "type": "integer", "minimum": 1 },
+        "paivamaara": { "type": "string", "format": "date" }
+      }
+    },
+    "saatiedot": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["saatieto"],
+        "properties": {
+          "saatieto": {
+            "type": "object",
+            "required": ["havaintoaika", "aseman-tunniste", "aseman-tietojen-paivityshetki", "ilman-lampotila"],
+            "properties": {
+              "havaintoaika": { "type": "string", "format": "date-time" },
+              "aseman-tunniste": { "type": "string" },
+              "aseman-tietojen-paivityshetki": { "type": "string", "format": "date-time" },
+              "ilman-lampotila": { "type": "number" },
+              "tien-lampotila": { "type": "number" },
+              "keskituuli": { "type": "integer" },
+              "sateen-olomuoto": { "type": "number" },
+              "sadesumma": { "type": "integer" }
+            }
+          }
+        }
+      }
+    },
+    "poikkeukselliset-saahavainnot": { "$ref": "#/$defs/poikkeukselliset-saahavainnot" },
+    "kaluston-kaytto": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "object", "required": ["kalusto"], "properties": { "kalusto": { "$ref": "#/$defs/kalusto" } } }
+    },
+    "paivystajan-tiedot": { "$ref": "#/$defs/henkilotiedot" },
+    "tyonjohtajan-tiedot": { "$ref": "#/$defs/henkilotiedot" },
+    "tieston-toimenpiteet": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "object", "required": ["tieston-toimenpide"], "properties": { "tieston-toimenpide": { "$ref": "#/$defs/toimenpide" } } }
+    },
+    "tieston-muut-toimenpiteet": { "$ref": "#/$defs/muut-toimenpiteet" },
+    "liikenteenohjaus-muutokset": { "$ref": "#/$defs/kuvauslista" },
+    "onnettomuudet": { "$ref": "#/$defs/kuvauslista" },
+    "viranomaisen-avustaminen": { "$ref": "#/$defs/avustuslista" },
+    "palautteet": { "$ref": "#/$defs/kuvauslista" },
+    "muut-kirjaukset": { "$ref": "#/$defs/kuvaus" },
+    "urakoitsijan-merkinnat": { "$ref": "#/$defs/urakoitsijan-merkinnat" },
+    "tilaajan-yhteydenotot": { "$ref": "#/$defs/kuvauslista" }
+  },
+  "$defs": {
+    "kalusto": {
+      "type": "object",
+      "required": ["aloitus", "lopetus", "tyokoneiden-lkm", "lisakaluston-lkm"],
+      "properties": {
+        "aloitus": { "type": "string", "format": "date-time" },
+        "lopetus": { "type": "string", "format": "date-time" },
+        "tyokoneiden-lkm": { "type": "integer", "minimum": 0 },
+        "lisakaluston-lkm": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "henkilotiedot": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "object", "required": ["aloitus", "nimi"], "properties": { "aloitus": { "type": "string", "format": "date-time" }, "lopetus": { "type": "string", "format": "date-time" }, "nimi": { "type": "string", "minLength": 1 } } }
+    },
+    "toimenpide": {
+      "type": "object",
+      "required": ["aloitus", "tehtavat"],
+      "properties": {
+        "aloitus": { "type": "string", "format": "date-time" },
+        "lopetus": { "type": "string", "format": "date-time" },
+        "tehtavat": { "type": "array", "items": { "type": "object", "properties": { "tehtava": { "type": "object", "properties": { "id": { "type": "integer" }, "kuvaus": { "type": "string" } } } } } }
+      }
+    },
+    "muut-toimenpiteet": { "type": "array", "items": { "type": "object", "required": ["tieston-muu-toimenpide"], "properties": { "tieston-muu-toimenpide": { "$ref": "#/$defs/toimenpide" } } } },
+    "kuvaus": { "type": "object", "required": ["kuvaus"], "properties": { "kuvaus": { "type": "string" } } },
+    "kuvauslista": { "type": "array", "items": { "type": "object", "properties": { "kuvaus": { "type": "string" }, "liikenteenohjaus-muutos": { "$ref": "#/$defs/kuvaus" }, "onnettomuus": { "$ref": "#/$defs/kuvaus" }, "palaute": { "$ref": "#/$defs/kuvaus" }, "tilaajan-yhteydenotto": { "$ref": "#/$defs/kuvaus" } } } },
+    "avustuslista": { "type": "array", "items": { "type": "object", "properties": { "viranomaisen-avustus": { "type": "object", "required": ["kuvaus"], "properties": { "kuvaus": { "type": "string" }, "tunnit": { "type": "number", "minimum": 0 } } } } } },
+    "urakoitsijan-merkinnat": { "type": "object", "required": ["kuvaus"], "properties": { "kuvaus": { "type": "string" }, "nimi": { "type": "string" } } },
+    "poikkeukselliset-saahavainnot": { "type": "array", "items": { "type": "object", "required": ["poikkeuksellinen-saahavainto"], "properties": { "poikkeuksellinen-saahavainto": { "type": "object", "required": ["havaintoaika", "paikka", "kuvaus"], "properties": { "havaintoaika": { "type": "string", "format": "date-time" }, "paikka": { "type": "string" }, "kuvaus": { "type": "string" } } } } } }
+  }
+}

@@ -247,7 +247,8 @@
                       :ilmoittaja-puhelin (when-not (str/blank? ilmoittaja-puhelin)
                                             (str "%" ilmoittaja-puhelin "%"))
                       :aihe aihe
-                      :tarkenne tarkenne
+                      :tarkenteet_annettu (boolean (seq tarkenne))
+                      :tarkenteet tarkenne
                       :max-maara max-maara
                       :lajittelu-suunta (name lajittelu-suunta)}))
              {:kuittaus :kuittaukset}))

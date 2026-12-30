@@ -1,0 +1,7 @@
+name: alkuaika
+in: path
+required: true
+description: Haun alkuaika.
+schema:
+  type: string
+  format: date-time

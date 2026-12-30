@@ -16,7 +16,10 @@ The following keys are supported in the configuration:
   :style      Tab style, either :pills or :tabs. Defaults to :tabs.
   :on-change  Optional callback function called when tab is changed. If provided,
               it will be called with the new tab keyword instead of directly
-              resetting the :active atom. "
+              resetting the :active atom.
+
+Tab title is a string or a map {:teksti \"Nimi\" :ikoni [komponentti] :vihje \"Tooltip\"},
+where :ikoni and :vihje are optional. "
 
   [{:keys [active style classes on-change]} & alternating-title-and-component]
   (let [tarkista-aktiivinen-tabi (fn [active alternating-title-and-component]
@@ -50,24 +53,28 @@ The following keys are supported in the configuration:
             [:span "Ei käyttöoikeutta."]
             [:span
              [:ul.nav {:class style-class}
-              (for [[title keyword] tabs]
-                ^{:key title}
+              (for [[title keyword] tabs
+                    :let [{:keys [teksti ikoni vihje]} (if (map? title) title {:teksti title})]]
+                ^{:key teksti}
                 [:li {:class (when (= keyword active-tab-keyword)
                                "active")}
                  [:a.klikattava (merge
                                   {:tabIndex "0"
                                    :on-click #(vaihda-aktiivinen-tabi keyword %)
+                                   :title vihje
                                    :on-key-down #(when (dom/enter-nappain? %)
                                                    (vaihda-aktiivinen-tabi keyword %))}
                                   (let [tabs-taso (re-find #"tabs-taso\d" (str classes))
-                                        cy-title (-> title
+                                        cy-title (-> teksti
                                                    str
                                                    (clj-str/replace #"ä" "a")
                                                    (clj-str/replace #"ö" "o"))]
                                     (if tabs-taso
                                       {:data-cy (str tabs-taso "-" cy-title)}
                                       {:data-cy cy-title})))
-                  title]])]
+                  (when ikoni
+                    [:span.valilehden-ikoni ikoni])
+                  teksti]])]
              [:div.valilehti active-component]]))))))
 
 (defn navbar

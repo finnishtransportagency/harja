@@ -15,46 +15,48 @@ Autentikointiin käytetään KOKAa.
 
 <!-- TOC -->
 * [Väylän Harja-järjestelmä](#väylän-harja-järjestelmä)
-  * [Sisältö](#sisältö)
-  * [Hakemistorakenne](#hakemistorakenne)
-    * [Sovelluksen lähdekoodi](#sovelluksen-lähdekoodi)
-    * [Integraatiot ja API](#integraatiot-ja-api)
-      * [Urakoitsija-API](#urakoitsija-api)
-      * [Integraatiot muihin järjestelmiin](#integraatiot-muihin-järjestelmiin)
-      * [Integraatioiden yhteinen infra](#integraatioiden-yhteinen-infra)
-    * [Resurssit, tietokanta ja testit](#resurssit-tietokanta-ja-testit)
-    * [Build, julkaisu ja kehitystyökalut](#build-julkaisu-ja-kehitystyökalut)
-    * [Juuren asetustiedostot](#juuren-asetustiedostot)
-  * [Kehitysympäristön pystyttäminen](#kehitysympäristön-pystyttäminen)
-    * [Työkansion sijainti](#työkansion-sijainti)
-    * [Paikallisesti](#paikallisesti)
-* [Docker](#docker)
-  * [GitHub Container Registry](#github-container-registry)
-    * [Kehittäjän kirjautuminen Container Registryyn](#kehittäjän-kirjautuminen-container-registryyn)
-  * [GitHub Actions & Docker](#github-actions--docker)
-  * [Kirjautuminen ja ModHeader](#kirjautuminen-ja-modheader)
-  * [Docker - paikallinen kehitysympäristö](#docker---paikallinen-kehitysympäristö)
-  * [ActiveMQ Artemis](#activemq-artemis)
-  * [Dokumentaatio](#dokumentaatio)
+    * [Sisältö](#sisältö)
+    * [Hakemistorakenne](#hakemistorakenne)
+        * [Sovelluksen lähdekoodi](#sovelluksen-lähdekoodi)
+        * [Integraatiot ja API](#integraatiot-ja-api)
+            * [Urakoitsija-API](#urakoitsija-api)
+            * [Integraatiot muihin järjestelmiin](#integraatiot-muihin-järjestelmiin)
+            * [Integraatioiden yhteinen infra](#integraatioiden-yhteinen-infra)
+        * [Resurssit, tietokanta ja testit](#resurssit-tietokanta-ja-testit)
+        * [Build, julkaisu ja kehitystyökalut](#build-julkaisu-ja-kehitystyökalut)
+        * [Juuren asetustiedostot](#juuren-asetustiedostot)
     * [Uuden kehittäjän ohjeet](#uuden-kehittäjän-ohjeet)
-    * [Tietokanta](#tietokanta)
-      * [Tietokantataulujen nimeäminen](#tietokantataulujen-nimeäminen)
-    * [Namespacet](#namespacet)
-    * [Tiedostojen nimeäminen](#tiedostojen-nimeäminen)
-      * [Miksi?](#miksi)
-  * [Testaus](#testaus)
-    * [Fronttitestit](#fronttitestit)
-    * [Backend-testit](#backend-testit)
-    * [End-to-end testit](#end-to-end-testit)
-  * [Debug lokituksen näyttäminen](#debug-lokituksen-näyttäminen)
-  * [Tietokanta](#tietokanta-1)
-  * [Tieverkon tuonti kantaan](#tieverkon-tuonti-kantaan)
-  * [FIM](#fim)
+    * [RFC:n lisääminen](#rfcn-lisääminen)
+        * [Usein kysyttyä (FAQ)](#usein-kysyttyä-faq)
+    * [Kehitysympäristön pystyttäminen](#kehitysympäristön-pystyttäminen)
+        * [Työkansion sijainti](#työkansion-sijainti)
+        * [Paikallisesti](#paikallisesti)
+    * [Docker](#docker)
+        * [GitHub Container Registry](#github-container-registry)
+            * [Kehittäjän kirjautuminen Container Registryyn](#kehittäjän-kirjautuminen-container-registryyn)
+        * [GitHub Actions & Docker](#github-actions--docker)
+        * [Docker - paikallinen kehitysympäristö](#docker---paikallinen-kehitysympäristö)
+    * [Kirjautuminen ja Requestly HTTP interceptor](#kirjautuminen-ja-requestly-http-interceptor)
+    * [ActiveMQ Artemis](#activemq-artemis)
+    * [Dokumentaatio - kuinka dokumentoidaan](#dokumentaatio---kuinka-dokumentoidaan)
+        * [Tietokanta](#tietokanta)
+            * [Tietokantataulujen nimeäminen](#tietokantataulujen-nimeäminen)
+        * [Namespacet](#namespacet)
+        * [Tiedostojen nimeäminen](#tiedostojen-nimeäminen)
+            * [Miksi?](#miksi)
+    * [Testaus](#testaus)
+        * [Fronttitestit](#fronttitestit)
+        * [Backend-testit](#backend-testit)
+        * [End-to-end testit](#end-to-end-testit)
+    * [Debug lokituksen näyttäminen](#debug-lokituksen-näyttäminen)
+    * [Tietokanta](#tietokanta-1)
+    * [Tieverkon tuonti kantaan](#tieverkon-tuonti-kantaan)
+    * [FIM](#fim)
 * [Harvoin tarvittavaa (jos koskaan)](#harvoin-tarvittavaa-jos-koskaan)
-  * [Autogeneroi nuolikuvat SVG:nä](#autogeneroi-nuolikuvat-svgnä)
-  * [Konvertoi SVG kuvia PNG:ksi](#konvertoi-svg-kuvia-pngksi)
-  * [`.harja`-hakemiston ylläpito](#harja-hakemiston-ylläpito)
-  * [Lisenssi](#lisenssi)
+    * [Autogeneroi nuolikuvat SVG:nä](#autogeneroi-nuolikuvat-svgnä)
+    * [Konvertoi SVG kuvia PNG:ksi](#konvertoi-svg-kuvia-pngksi)
+    * [`.harja`-hakemiston ylläpito](#harja-hakemiston-ylläpito)
+    * [Lisenssi](#lisenssi)
 <!-- TOC -->
 
 ## Hakemistorakenne
@@ -201,6 +203,34 @@ Integraatioiden testit ovat järjestelmittäin hakemistossa
 | [`asetukset.edn`](asetukset.edn)                                         | Sovelluksen asetukset paikallisessa ajossa   |
 | [`cypress.config.js`](cypress.config.js)                                 | Cypressin asetukset                          |
 
+## Uuden kehittäjän ohjeet
+
+- Uuden harja-tiimiläisen ohjeet löytyy knowledgestä otsikolla "Uudelle tiimiläiselle".
+- Täältä löytyy tarvittavaa perehdytystä domainista, kehityskäytänteistä ja muusta.
+
+## RFC:n lisääminen
+
+* RFC:tä suositellaan muutoksille, jotka muuttavat merkittävästi Harjan toimintaa tai kehityskäytäntöjä,
+  sekä laaja-alaisille tai riskialttiille muutoksille, joiden epäonnistuminen olisi kallista. RFC sopii
+  myös tilanteisiin, joissa ratkaisusta tarvitaan laajempaa keskustelua ennen toteutusta.
+* Laadi RFC [templaatin ohjeiden](docs/rfc/0000-template.md) mukaisesti.
+
+### Usein kysyttyä (FAQ)
+
+**Pitääkö RFC olla valmis ennen prototypointia?**
+
+Ei. RFC ei estä prototypointia: esim. AI:lla (RFC Challenger) voi pallotella ideaa ja tehdä sen tueksi kokeiluja.
+Pidä ne vain hyvin rajattuina ja tarvittaessa poisheitettävinä, esimerkiksi mockattuina kokeiluina tai spikeinä.
+Liian pitkälle viety prototyyppi voi nostaa kynnystä hylätä jo tehty työ (sunk cost -ilmiö) tai lukita keskustelun
+yhden toteutustavan ympärille, siitä voi tulla myös turhan paljon toteutuskustannuksia vaikka yksinkertaisemmallakin pärjäisi.
+
+**Miten RFC liittyy suunnitelmaan (plan) ja teknisiin spekseihin (AI-näkökulmasta)?**
+
+RFC kuvaa ongelmaa, ratkaisusuuntaa ja riskejä ennen yksityiskohtaista suunnittelua ja teknisiä speksejä. Jaa RFC
+tiimille ajoissa, jotta mahdollinen palaute voi vielä muuttaa suuntaa. 
+Tiimissä muovattua RFC:tä voi käyttää AI-suunnitelman (plan) ja speksien taustamateriaalina, ja se auttaa potentiaalisesti 
+tekemään niistä laadukkaampia, mutta se ei korvaa niitä.
+
 ## Kehitysympäristön pystyttäminen
 
 ### Työkansion sijainti
@@ -260,11 +290,11 @@ harjaroot/
    Skripti asentaa tarvittaessa npm-riippuvuudet ja Cypressin binäärin automaattisesti.
    Testit ovat [`cypress/e2e/`](cypress/e2e)-hakemistossa.
 
-# Docker
+## Docker
 
-## GitHub Container Registry
+### GitHub Container Registry
 
-### Kehittäjän kirjautuminen Container Registryyn
+#### Kehittäjän kirjautuminen Container Registryyn
 
 Harjassa käytetään Harjan GitHub repositorioon julkaistuja Docker imageita.
 Imaget on varastoitu GitHub Packagesiin, johon pääsee käsiksi riittävillä oikeuksilla.
@@ -289,44 +319,11 @@ oikeudet.
     * Navigoi: https://github.com/settings/tokens
         * Paina tokenin kohdalla "Configure SSO" ja luvita tokenin käyttö finnistransportagency-organisaatiolle.
 
-## GitHub Actions & Docker
+### GitHub Actions & Docker
 
 Lue: [tools/docker/README.md](tools/docker/README.md)
 
-## Kirjautuminen ja ModHeader
-
-Harja käyttää Väylän extranetista tulevia headereita kirjautumiseen.
-Käytä ModHeader tai vastaavaa asettaaksesi itselle oikeudet paikallisessa ympäristössä, pyydä apua tiimiläiseltä
-pikaviestimen kautta miten homma tehdään.
-
-Oikeudet on määritelty tiedostossa resources/roolit.xslx: 1. välilehti kertoo oikeudet, 2. välilehti roolit
-Harjan harja.domain.oikeudet.makrot luo Excelin pohjalta roolit käytettäväksi koodista.
-Käyttäjällä voi olla useita rooleja. Oikeustarkistuksia tehdään sekä frontissa että backissä. Frontissa yleensä
-piilotetaan tai disabloidaan kontrollit joihin ei ole oikeutta. Tämän lisäksi backissä vaaditaan
-luku- ja/tai kirjoitusoikeus tietyn tiedon käsittelyyn.
-
-Lisätietoa käyttäjärooleista ohjelmistokehittäjän näkökulmasta löytyy Knowledgesta otsikolla Autentikointi ja
-autorisointi
-
-Seuraavat headerit tuettuna:
-
-* OAM_REMOTE_USER: käyttäjätunnus, esim. LX123123
-* OAM_GROUPS: pilkulla erotettu lista ryhmistä (roolit ja niiden linkit). Esim:
-    * Järjestelmävastaava: Jarjestelmavastaava
-    * ELY urakanvalvoja: <urakan-SAMPO-ID>_ELY_Urakanvalvoja
-    * Urakoitisijan laatupäällikkö: <urakoitsijan-ytunnus>_Laatupaallikko
-    * Urakan vastuuhenkilö: <urakan-sampoid>_vastuuhenkilo
-* OAM_ORGANIZATION: Organisaation nimi, esim. "Väylä" tai "YIT Rakennus Oy"
-* OAM_DEPARTMENTNUMBER: Organisaation ELYNUMERO, esim. 12 (POP ELY)
-* OAM_USER_FIRST_NAME: Etunimi
-* OAM_USER_LAST_NAME: Sukunimi
-* OAM_USER_MAIL: Sähköpostiosoite
-* OAM_USER_MOBILE: Puhelinnumero
-
-Staging-ympäristössä voidaan lisäksi testata eri rooleja testitunnuksilla,
-jotka löytyvät toisesta Excelistä, mitä ei ole Harjan repossa (ei salasanoja repoon).
-
-## Docker - paikallinen kehitysympäristö
+### Docker - paikallinen kehitysympäristö
 
 Kannan uudelleenluonti (vanha paikallinen kanta poistetaan ja testidata alustetaan uudelleen).
 Aja projektin juuresta:
@@ -351,6 +348,40 @@ Jos testaat paikallisesti JMS-jonoja ja erityisesti ITMF:ään, katso lisäohjei
 * ActiveMQ Artemis: katso [paikallisen käynnistyksen ohjeet](#activemq-artemis).
 
 Kantaimagen päivitys: docker pull ghcr.io/finnishtransportagency/harja_harjadb:latest
+
+## Kirjautuminen ja Requestly HTTP interceptor
+
+Harja käyttää Väylän extranetista tulevia headereita kirjautumiseen.
+Käytä Requestly tai vastaavaa asettaaksesi itselle oikeudet paikallisessa ympäristössä, pyydä apua tiimiläiseltä
+pikaviestimen kautta miten homma tehdään.
+Requestlyn konfiguraatio löytyy tiedostosta `requestly_http-interceptor-rules.json`.
+
+Oikeudet on määritelty tiedostossa resources/roolit.xslx: 1. välilehti kertoo oikeudet, 2. välilehti roolit
+Harjan harja.domain.oikeudet.makrot luo Excelin pohjalta roolit käytettäväksi koodista.
+Käyttäjällä voi olla useita rooleja. Oikeustarkistuksia tehdään sekä frontissa että backissä. Frontissa yleensä
+piilotetaan tai disabloidaan kontrollit joihin ei ole oikeutta. Tämän lisäksi backissä vaaditaan
+luku- ja/tai kirjoitusoikeus tietyn tiedon käsittelyyn.
+
+Lisätietoa käyttäjärooleista ohjelmistokehittäjän näkökulmasta löytyy Confluensesta otsikolla Autentikointi ja
+autorisointi
+
+Seuraavat headerit tuettuna:
+
+* OAM_REMOTE_USER: käyttäjätunnus, esim. LX123123
+* OAM_GROUPS: pilkulla erotettu lista ryhmistä (roolit ja niiden linkit). Esim:
+    * Järjestelmävastaava: Jarjestelmavastaava
+    * ELY urakanvalvoja: <urakan-SAMPO-ID>_ELY_Urakanvalvoja
+    * Urakoitisijan laatupäällikkö: <urakoitsijan-ytunnus>_Laatupaallikko
+    * Urakan vastuuhenkilö: <urakan-sampoid>_vastuuhenkilo
+* OAM_ORGANIZATION: Organisaation nimi, esim. "Väylä" tai "YIT Rakennus Oy"
+* OAM_DEPARTMENTNUMBER: Organisaation ELYNUMERO, esim. 12 (POP ELY)
+* OAM_USER_FIRST_NAME: Etunimi
+* OAM_USER_LAST_NAME: Sukunimi
+* OAM_USER_MAIL: Sähköpostiosoite
+* OAM_USER_MOBILE: Puhelinnumero
+
+Staging-ympäristössä voidaan lisäksi testata eri rooleja testitunnuksilla,
+jotka löytyvät toisesta Excelistä, mitä ei ole Harjan repossa (ei salasanoja repoon).
 
 ## ActiveMQ Artemis
 
@@ -383,12 +414,7 @@ Pysäytä ja poista kontti komennolla `docker rm -f activemq-artemis-itmf`.
 * [tools/docker/activemq-artemis/README.md](tools/docker/activemq-artemis/README.md)
 * [tools/docker/README.md](tools/docker/README.md)
 
-## Dokumentaatio
-
-### Uuden kehittäjän ohjeet
-
-- Uuden harja-tiimiläisen ohjeet löytyy knowledgestä otsikolla "Uudelle tiimiläiselle".
-- Täältä löytyy tarvittavaa perehdytystä domainista, kehityskäytänteistä ja muusta.
+## Dokumentaatio - kuinka dokumentoidaan
 
 ### Tietokanta
 
