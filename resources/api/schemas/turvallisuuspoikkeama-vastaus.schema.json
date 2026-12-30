@@ -496,21 +496,7 @@
                             },
                             "elyalue": {
                                 "type": "string",
-                                "description": "ELY-alue.",
-                                "enum": [
-                                    "UUD ELY",
-                                    "VAR ELY",
-                                    "PIR ELY",
-                                    "KAS ELY",
-                                    "KES ELY",
-                                    "POS ELY",
-                                    "EPO ELY",
-                                    "POP ELY",
-                                    "LAP ELY",
-                                    "KAN ELY",
-                                    "SV ELY",
-                                    "MV ELY"
-                                ]
+                                "description": "Elinvoimakeskus."
                             },
                             "alueurakkanro": {
                                 "type": "string",
