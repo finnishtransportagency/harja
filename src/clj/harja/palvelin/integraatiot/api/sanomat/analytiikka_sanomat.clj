@@ -112,12 +112,12 @@
 (defn- tapahtumatiedot [{:keys [turi-id hanke-nimi hanke-sampoid tilaajanvastuuhenkilo-kayttajatunnus
                                 tilaajanvastuuhenkilo-etunimi tilaajanvastuuhenkilo-sukunimi
                                 tilaajanvastuuhenkilo-sposti urakka-nimi urakka-sampoid
-                                urakka-loppupvm vaylamuoto urakka-tyyppi urakka-ely alueurakkanro
+                                urakka-loppupvm vaylamuoto urakka-tyyppi urakka-elinvoimakeskus alueurakkanro
                                 tyyppi tapahtunut kuvaus]}]
   {:tapahtumantiedot
    (merge
-     (when urakka-ely
-       {:elyalue (str urakka-ely " ELY")})
+     (when urakka-elinvoimakeskus
+       {:elyalue urakka-elinvoimakeskus})
      (when-let [turi-id turi-id]
        {:id turi-id})
      {:tyyppi (poikkeamatyypit->tekstit tyyppi)}

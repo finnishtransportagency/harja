@@ -215,7 +215,7 @@ SELECT
     hlo.sukunimi                          AS "tilaajanvastuuhenkilo-sukunimi",
     hlo.sahkoposti                        AS "tilaajanvastuuhenkilo-sposti",
     u.tyyppi                              AS "urakka-tyyppi",
-    o.lyhenne                             AS "urakka-ely",
+    o.lyhenne                             AS "urakka-elinvoimakeskus",
     u.loppupvm                            AS "urakka-loppupvm",
     u.nimi                                AS "urakka-nimi",
     h.nimi                                AS "hanke-nimi",
@@ -291,7 +291,7 @@ FROM turvallisuuspoikkeama t
 
          LEFT JOIN kayttaja khlo ON k.vastuuhenkilo = khlo.id
 
-         LEFT JOIN organisaatio o ON u.hallintayksikko = o.id
+         LEFT JOIN organisaatio o ON u.elinvoimakeskus_id = o.id
 
 WHERE (t.luotu BETWEEN :alku::TIMESTAMP AND :loppu::TIMESTAMP
            OR t.muokattu BETWEEN :alku::TIMESTAMP AND :loppu::TIMESTAMP)
